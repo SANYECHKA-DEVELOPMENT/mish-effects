@@ -77,10 +77,10 @@ pub fn package(job: &Job) -> Result<Vec<PathBuf>> {
         .replace("@MACOS@", &format!("{}.{}", oldest.0, oldest.1));
     write(&contents.join("Info.plist"), &plist)?;
     let resources = contents.join("Resources");
-    copy(
-        &job.root.join("assets/brand/icon.icns"),
-        &resources.join("icon.icns"),
-    )?;
+    for icon in ["icon.icns", "project.icns"] {
+        let from = job.root.join("assets/brand").join(icon);
+        copy(&from, &resources.join(icon))?;
+    }
     let real: Vec<PathBuf> = libs.into_values().collect();
     licenses(job, &real, &resources.join("licenses"))?;
 

@@ -15,6 +15,10 @@ Removing: drag the application to the Trash, remove the package `mish-effects`, 
 MISH Effects in Windows' Settings → Apps.
 Settings stay in the system's settings folder (`mish-effects`).
 
+Project files have an icon of their own in Finder, Explorer and the file managers of Linux
+([BRAND.md](../assets/brand/BRAND.md)). On macOS the application says what a `.mish` file is
+but does not open it from Finder yet: use File → Open.
+
 ## What is inside
 
 The application, the command line tool and the media helper, with the FFmpeg libraries the

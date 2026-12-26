@@ -40,6 +40,30 @@
 		<string>hi</string>
 		<string>ar</string>
 	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>io.github.j4sm1num.mish-effects.project</string>
+			<key>UTTypeDescription</key>
+			<string>MISH Effects project</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.json</string>
+			</array>
+			<key>UTTypeIconFile</key>
+			<string>project</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>mish</string>
+				</array>
+				<key>public.mime-type</key>
+				<string>application/x-mish-project</string>
+			</dict>
+		</dict>
+	</array>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.video</string>
 	<key>LSMinimumSystemVersion</key>

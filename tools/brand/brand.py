@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The MISH Effects mark, its system icons, wordmark and social preview, as SVG.
+"""The MISH Effects mark, its system icons, project files, wordmark and social preview, as SVG.
 
 The mark is a drawing of a graph editor: the Mish curve f(x) = x * tanh(ln(1 + e^x)) as a
 lemon stroke between two rounded keyframes, each with a tangent handle, over a faint grid.
@@ -203,6 +203,60 @@ write("icon-linux.svg", linux(mark()))
 write("icon-linux-small.svg", linux(mark_small()))
 # GNOME symbolic icon: one colour, recoloured by the theme.
 write("icon-symbolic.svg", doc(mark_small("#2e3436", "#2e3436", gap=104), vb=bounds(True, 8)))
+
+# --- project files (.mish): a sheet with the graph editor on it and a timeline below ---
+EDGE = "#2B5553"      # keeps the sheet apart from a dark background
+LAYER = "#3F6B63"     # layers that are not chosen
+
+
+def sheet(x0, y0, x1, y1, r, fold, cut):
+    """A sheet whose upper right corner is folded over, and the fold; `cut` rounds its ends."""
+    k = cut * math.sqrt(0.5)
+    a, b = x1 - fold, y0 + fold
+    slope = f"{a + k:.1f} {y0 + k:.1f}L{x1 - k:.1f} {b - k:.1f}"
+    body = (f"M{x0 + r} {y0}H{a - cut}Q{a} {y0} {slope}Q{x1} {b} {x1} {b + cut}V{y1 - r}"
+            f"A{r} {r} 0 0 1 {x1 - r} {y1}H{x0 + r}A{r} {r} 0 0 1 {x0} {y1 - r}"
+            f"V{y0 + r}A{r} {r} 0 0 1 {x0 + r} {y0}Z")
+    s = r * 0.7
+    flap = (f"M{a} {y0 + 4}Q{a} {y0} {slope}Q{x1} {b} {x1 - 4} {b}"
+            f"H{a + s:.1f}A{s:.1f} {s:.1f} 0 0 1 {a} {b - s:.1f}Z")
+    return body, flap
+
+
+def placed(x, y, side, small, body):
+    return f'<svg x="{x}" y="{y}" width="{side}" height="{side}" viewBox="{bounds(small, 0)}">{body}</svg>'
+
+
+def edge(path, width):
+    """A line along the inside of a shape: half of it is cut off."""
+    return (f'<clipPath id="in"><path d="{path}"/></clipPath>'
+            f'<path d="{path}" clip-path="url(#in)" stroke="{EDGE}" stroke-width="{2 * width}" fill="none"/>')
+
+
+def project():
+    body, flap = sheet(76, 24, 436, 488, 40, 116, 16)
+    out = f'<path d="{body}" fill="{P}"/>'
+    out += "".join(f'<path d="{d}" stroke="{GRID}" stroke-width="4" stroke-linecap="round"/>'
+                   for d in ("M196 64V348", "M316 180V348", "M112 164H400", "M112 264H400"))
+    # The timeline: a chosen layer, two others and the playhead.
+    out += f'<path d="M76 364H436V448A40 40 0 0 1 396 488H116A40 40 0 0 1 76 448Z" fill="{SHADOW}"/>'
+    for x, y, w, c in ((108, 388, 184, L), (184, 420, 220, LAYER), (132, 452, 140, LAYER)):
+        out += f'<rect x="{x}" y="{y}" width="{w}" height="18" rx="6" fill="{c}"/>'
+    out += edge(body, 4)
+    out += f'<path d="{flap}" fill="{L}"/>' + placed(104, 122, 236, False, mark(grid=False))
+    out += f'<path d="M328 372V484" stroke="{W}" stroke-width="6"/>'
+    return out + f'<path d="M314 354H342V370L328 384L314 370Z" fill="{W}" stroke="{W}" stroke-width="4" stroke-linejoin="round"/>'
+
+
+def project_small():
+    """16-48 px: the sheet, its fold, and the mark for small sizes."""
+    body, flap = sheet(56, 8, 456, 504, 56, 156, 20)
+    return (f'<path d="{body}" fill="{P}"/>' + edge(body, 12) + f'<path d="{flap}" fill="{L}"/>'
+            + placed(100, 184, 288, True, mark_small()))
+
+
+write("project.svg", doc(project(), title="MISH Effects project"))
+write("project-small.svg", doc(project_small(), title="MISH Effects project"))
 
 # --- wordmark: the UI typeface (IBM Plex Sans, OFL) converted to curves, no live text ---
 fonts = os.path.join(ROOT, "assets", "fonts")

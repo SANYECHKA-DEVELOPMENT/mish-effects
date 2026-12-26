@@ -62,7 +62,8 @@ Name: "{autodesktop}\{#App}"; Filename: "{app}\mish.exe"; Comment: "{cm:About}";
 [Registry]
 ; HKA is the person's own classes, or everyone's, as the installation is.
 Root: HKA; Subkey: "Software\Classes\{#Project}"; ValueType: string; ValueData: "{cm:ProjectType}"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\{#Project}\DefaultIcon"; ValueType: string; ValueData: "{app}\mish.exe,0"
+; The icon with the number 2 in the program (crates/mish-app/build.rs).
+Root: HKA; Subkey: "Software\Classes\{#Project}\DefaultIcon"; ValueType: string; ValueData: "{app}\mish.exe,-2"
 Root: HKA; Subkey: "Software\Classes\{#Project}\shell\open\command"; ValueType: string; ValueData: """{app}\mish.exe"" ""%1"""
 Root: HKA; Subkey: "Software\Classes\.mish"; Flags: uninsdeletekeyifempty
 Root: HKA; Subkey: "Software\Classes\.mish"; ValueType: string; ValueData: "{#Project}"; Flags: uninsdeletevalue

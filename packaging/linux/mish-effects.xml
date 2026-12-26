@@ -6,6 +6,6 @@
     <comment xml:lang="ru">Проект MISH Effects</comment>
     <sub-class-of type="application/json"/>
     <glob pattern="*.mish"/>
-    <icon name="mish-effects"/>
+    <icon name="application-x-mish-project"/>
   </mime-type>
 </mime-info>

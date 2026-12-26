@@ -281,6 +281,7 @@ fn rpm(job: &Job, stage: &Path, base: &str, requires: &[String]) -> Result<PathB
          /usr/share/applications/mish-effects.desktop\n\
          /usr/share/mime/packages/mish-effects.xml\n\
          /usr/share/icons/hicolor/*/apps/mish-effects*\n\
+         /usr/share/icons/hicolor/*/mimetypes/application-x-mish-project*\n\
          /usr/share/doc/mish-effects\n",
         version = job.version,
         stage = stage.display(),

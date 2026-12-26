@@ -38,45 +38,59 @@ fn small(p: vec2<f32>, t: f32) -> vec4<f32> {
     return sum / all;
 }
 
-fn level(i: i32, p: vec2<f32>, t: f32) -> vec4<f32> {
-    switch (i) {
-        case 0: {
-            if (fx.numbers.w > 0.0) {
-                return small(p, t);
-            }
-            return at1(p);
-        }
-        case 1: { return soft2(p); }
-        case 2: { return soft3(p); }
-        case 3: { return soft4(p); }
-        case 4: { return soft5(p); }
-        case 5: { return soft6(p); }
-        default: { return soft7(p); }
-    }
-}
-
+// Each input is read in one place: Direct3D's compiler puts every call in whole, and does not
+// get through a choice between them that is made more than once.
 fn blurred(p: vec2<f32>, bright: f32) -> vec4<f32> {
     let t = select(bright, 1.0 - bright, param.invert == 1u);
     let n = fx.numbers;
     let last = i32(n.z);
-    var near = n.x;
-    if (t <= near || last == 0) {
-        return finished(level(0, p, t));
+    // The picture `i` and `share` of the next one.
+    var i = 0;
+    var share = 0.0;
+    if (t > n.x && last > 0) {
+        var near = n.x;
+        var far = n.y;
+        while (i < last - 1 && t > far) {
+            near = far;
+            far = far * STEP;
+            i = i + 1;
+        }
+        // The widths of what is mixed add up by their squares.
+        share = clamp((t * t - near * near) / max(far * far - near * near, 1e-9), 0.0, 1.0);
+        if (share >= 0.9999) {
+            i = i + 1;
+            share = 0.0;
+        }
     }
-    var far = n.y;
-    var i = 1;
-    while (i < last && t > far) {
-        near = far;
-        far = far * STEP;
-        i = i + 1;
+    let own = 1.0 - share;
+    let next = i + 1;
+    var sum = vec4<f32>(0.0);
+    if (i == 0) {
+        if (n.w > 0.0) {
+            sum = small(p, min(t, n.x)) * own;
+        } else {
+            sum = at1(p) * own;
+        }
     }
-    // The widths of what is mixed add up by their squares.
-    let share = clamp((t * t - near * near) / max(far * far - near * near, 1e-9), 0.0, 1.0);
-    let c = level(i, p, far);
-    if (share >= 0.9999) {
-        return finished(c);
+    if (i == 1 || (next == 1 && share > 0.0)) {
+        sum = sum + soft2(p) * select(share, own, i == 1);
     }
-    return finished(mix(level(i - 1, p, near), c, share));
+    if (i == 2 || (next == 2 && share > 0.0)) {
+        sum = sum + soft3(p) * select(share, own, i == 2);
+    }
+    if (i == 3 || (next == 3 && share > 0.0)) {
+        sum = sum + soft4(p) * select(share, own, i == 3);
+    }
+    if (i == 4 || (next == 4 && share > 0.0)) {
+        sum = sum + soft5(p) * select(share, own, i == 4);
+    }
+    if (i == 5 || (next == 5 && share > 0.0)) {
+        sum = sum + soft6(p) * select(share, own, i == 5);
+    }
+    if (i == 6 || (next == 6 && share > 0.0)) {
+        sum = sum + soft7(p) * select(share, own, i == 6);
+    }
+    return finished(sum);
 }
 
 // By the layer itself. Beside it the edge goes on, or nothing of it would get there.

@@ -1,0 +1,305 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! What the render queue says about how a render went: in the language of the window, also
+//! when that is changed later.
+
+use super::scenario::{Folder, ready, wait};
+use super::{Launch, MishApp};
+use crate::i18n::Lang;
+use crate::queue::{Failure, State};
+use crate::session::Session;
+use egui::Shape;
+use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
+use mish_core::layer::LayerKind;
+use mish_core::project::{CompSettings, Footage, MotionBlur};
+use mish_core::property::Expression;
+use mish_core::{Command, FrameRate, Id, Layer, LayerRef, Time};
+use mish_export::{Broken, ExportError, Report, Unread, Warning, Wrote};
+use std::time::Duration;
+
+type Window = Harness<'static, MishApp>;
+
+const GOOD: Id = Id(1);
+const WRONG: Id = Id(2);
+const LOST: Id = Id(3);
+
+fn comp(s: &mut Session, id: Id, name: &str) {
+    let settings = CompSettings {
+        width: 64,
+        height: 48,
+        pixel_aspect: [1, 1],
+        frame_rate: FrameRate::FPS_25,
+        duration: Time(mish_core::time::FLICKS_PER_SECOND),
+        start_time: Time::ZERO,
+        background: [0.1, 0.2, 0.3],
+        motion_blur: MotionBlur::default(),
+    };
+    let name = name.into();
+    let add = Command::AddComp {
+        id,
+        name,
+        parent: None,
+        settings,
+    };
+    assert!(s.apply_in(add, None));
+}
+
+fn window(lang: Lang) -> Window {
+    let mut s = Session::untitled();
+    comp(&mut s, GOOD, "Good");
+    comp(&mut s, WRONG, "Wrong");
+    comp(&mut s, LOST, "Lost");
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1440.0, 900.0))
+        .with_max_steps(20)
+        .build_eframe(|cc| {
+            MishApp::new(
+                cc,
+                Launch {
+                    session: Some(s),
+                    adapter: "test".into(),
+                    lang: Some(lang),
+                    ..Launch::default()
+                },
+            )
+        });
+    h.run_steps(8);
+    h.get_by_label(crate::i18n::tr_in(lang, "panel-render-queue"))
+        .click();
+    h.run_steps(4);
+    h
+}
+
+fn texts(s: &Shape, out: &mut Vec<String>) {
+    match s {
+        Shape::Vec(all) => all.iter().for_each(|s| texts(s, out)),
+        Shape::Text(t) => out.push(t.galley.text().to_owned()),
+        _ => {}
+    }
+}
+
+/// All that is written in the window.
+fn written(h: &Window) -> Vec<String> {
+    let mut all = Vec::new();
+    h.output()
+        .shapes
+        .iter()
+        .for_each(|s| texts(&s.shape, &mut all));
+    all
+}
+
+fn assert_said(h: &Window, all: &[&str]) {
+    let said = written(h);
+    for want in all {
+        assert!(said.iter().any(|s| s == want), "no {want:?} in {said:?}");
+    }
+}
+
+fn unread() -> Vec<Unread> {
+    ["a.mov", "b.png"]
+        .map(|name| Unread {
+            name: name.into(),
+            why: "media helper stopped: gone".into(),
+        })
+        .into()
+}
+
+fn broken(message: &str) -> Warning {
+    Warning::Expression(Broken {
+        comp: "Main".into(),
+        layer: "Title".into(),
+        problem: mish_expr::Problem {
+            comp: GOOD,
+            layer: Id(9),
+            path: vec!["opacity".into()],
+            message: message.into(),
+            place: None,
+        },
+        line: format!("expression in \"Main\": {message}"),
+    })
+}
+
+/// The states of renders that ended in every way there is.
+fn ends() -> Vec<State> {
+    let done = |wrote, warnings| State::Done(Report { wrote, warnings });
+    let film = Wrote::Movie {
+        frames: 21,
+        video: "h264".into(),
+        audio: Some("aac".into()),
+    };
+    let failed = |e: ExportError| State::Failed(Failure::of(e));
+    let full = || std::io::Error::from(std::io::ErrorKind::StorageFull);
+    vec![
+        done(film, vec![]),
+        done(Wrote::Frames(5), vec![broken("x is not defined")]),
+        done(Wrote::Frames(2), vec![broken("x"), broken("y")]),
+        done(
+            Wrote::Sound { seconds: 1.5 },
+            vec![Warning::Without(unread())],
+        ),
+        failed(ExportError::Missing {
+            files: unread(),
+            frame: Some(7),
+        }),
+        failed(full().into()),
+        failed(ExportError::Unnamed {
+            out: "film.mp4".into(),
+            kept: "film.part-1.mp4".into(),
+            error: std::io::ErrorKind::PermissionDenied.into(),
+        }),
+        failed(ExportError::NoComp),
+        State::Failed(Failure::Crashed),
+        State::Stopped,
+    ]
+}
+
+const RU: [&str; 10] = [
+    "Готово: 21 кадр, h264 + aac",
+    "Готово: 5 кадров. Не работает 1 выражение",
+    "Готово: 2 кадра. Не работают 2 выражения",
+    "Готово: 1.5 с звука. Отрендерено без футажа, который не удалось прочитать: a.mov, b.png",
+    "Ошибка: не удалось прочитать футаж: a.mov, b.png",
+    "Ошибка: на диске нет места",
+    "Ошибка: нет доступа; готовое лежит в film.part-1.mp4",
+    "Ошибка: этой композиции больше нет в проекте",
+    "Ошибка: рендер неожиданно прервался",
+    "Остановлено",
+];
+
+const EN: [&str; 10] = [
+    "Done: 21 frames, h264 + aac",
+    "Done: 5 frames. 1 expression does not work",
+    "Done: 2 frames. 2 expressions do not work",
+    "Done: 1.5 s of sound. Rendered without footage that cannot be read: a.mov, b.png",
+    "Failed: some footage cannot be read: a.mov, b.png",
+    "Failed: there is no space left on the disk",
+    "Failed: access is denied; what was rendered is in film.part-1.mp4",
+    "Failed: the composition is no longer in the project",
+    "Failed: the render ended unexpectedly",
+    "Stopped",
+];
+
+#[test]
+fn how_renders_went_is_said_in_the_language_of_the_window() {
+    let mut h = window(Lang::Ru);
+    for (n, state) in ends().into_iter().enumerate() {
+        let q = &mut h.state_mut().queue;
+        q.items.clear();
+        q.add(GOOD, "Good".into(), "good.mp4".into(), [0, 21]);
+        q.items[0].state = state;
+        for (lang, want) in [(Lang::Ru, RU[n]), (Lang::En, EN[n])] {
+            // What was said before changes with the language.
+            h.state_mut().settings.language = Some(lang);
+            h.run_steps(4);
+            assert_said(&h, &[want]);
+        }
+    }
+}
+
+/// The expressions that did not work are named under the pointer.
+#[test]
+fn a_render_with_a_broken_expression_names_it_under_the_pointer() {
+    let mut h = window(Lang::Ru);
+    let q = &mut h.state_mut().queue;
+    q.add(GOOD, "Good".into(), "good.mp4".into(), [0, 5]);
+    q.items[0].state = ends().swap_remove(1);
+    h.run_steps(4);
+    let mut at = None;
+    for s in &h.output().shapes {
+        if let Shape::Text(t) = &s.shape
+            && t.galley.text() == RU[1]
+        {
+            at = Some(t.visual_bounding_rect().center());
+        }
+    }
+    h.hover_at(at.expect("the line about it"));
+    std::thread::sleep(Duration::from_millis(600));
+    h.run_steps(8);
+    let want = format!("{}\nTitle (Main): x is not defined", RU[1]);
+    assert_said(&h, &[&want]);
+}
+
+/// The same with real renders: one that goes well, one with an expression that does not work,
+/// and one whose footage is gone.
+#[test]
+fn real_renders_tell_how_they_went() {
+    let _turn = super::viewer_tests::gpu_turn();
+    if !ready() {
+        return;
+    }
+    let dir = Folder::new("mish-queue");
+    let mut h = window(Lang::Ru);
+    let s = h.state_mut().session.as_mut().expect("session");
+    let end = Time(mish_core::time::FLICKS_PER_SECOND);
+    let item = Id(10);
+    let footage = Footage::file(dir.join("gone.mp4").to_string_lossy());
+    let add = Command::AddFootage {
+        id: item,
+        name: "gone.mp4".into(),
+        parent: None,
+        footage,
+    };
+    assert!(s.apply_in(add, None));
+    let solid = LayerKind::Solid {
+        color: [1.0; 4],
+        width: 32,
+        height: 24,
+    };
+    for (comp, id, name, kind) in [
+        (WRONG, Id(11), "Title", solid),
+        (LOST, Id(12), "Clip", LayerKind::Footage { item }),
+    ] {
+        let layer = Box::new(Layer::new(name, kind, Time::ZERO, end));
+        let add = Command::AddLayer {
+            comp,
+            id,
+            index: 0,
+            layer,
+        };
+        assert!(s.apply_in(add, None));
+    }
+    let write = Command::SetExpression {
+        at: LayerRef {
+            comp: WRONG,
+            layer: Id(11),
+        },
+        path: mish_core::property::path(&["transform", "opacity"]),
+        expression: Some(Expression::new("nothing.at.all")),
+    };
+    assert!(s.apply_in(write, None));
+    let project = s.doc.project().clone();
+
+    let q = &mut h.state_mut().queue;
+    for (comp, name) in [(GOOD, "good"), (WRONG, "wrong"), (LOST, "lost")] {
+        let out = dir.join(format!("{name}.png"));
+        q.add(comp, name.into(), out, [0, 5]);
+    }
+    q.start(&project);
+    wait(&mut h, Duration::from_secs(120), |a| !a.queue.rendering());
+    let states: Vec<_> = h.state().queue.items.iter().map(|i| &i.state).collect();
+    assert!(matches!(states[0], State::Done(_)), "{states:?}");
+
+    for (lang, want) in [
+        (
+            Lang::Ru,
+            [
+                "Готово: 5 кадров",
+                "Готово: 5 кадров. Не работает 1 выражение",
+                "Ошибка: не удалось прочитать футаж: gone.mp4",
+            ],
+        ),
+        (
+            Lang::En,
+            [
+                "Done: 5 frames",
+                "Done: 5 frames. 1 expression does not work",
+                "Failed: some footage cannot be read: gone.mp4",
+            ],
+        ),
+    ] {
+        h.state_mut().settings.language = Some(lang);
+        h.run_steps(4);
+        assert_said(&h, &want);
+    }
+    assert!(dir.join("good_00004.png").is_file());
+}

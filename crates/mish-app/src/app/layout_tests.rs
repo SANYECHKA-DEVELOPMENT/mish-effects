@@ -138,7 +138,8 @@ fn queue(comp: mish_core::Id) -> Queue {
     let (done, total) = (1200, 12_500);
     q.items[1].state = crate::queue::State::Rendering { done, total };
     let why = "the disk is full, nothing more can be written to it";
-    q.items[2].state = crate::queue::State::Failed(why.into());
+    let why = crate::queue::Failure::of(std::io::Error::other(why));
+    q.items[2].state = crate::queue::State::Failed(why);
     q
 }
 

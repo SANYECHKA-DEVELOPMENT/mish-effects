@@ -151,5 +151,7 @@ why-unsupported = формат не підтримується, або файл 
 why-picture-too-large = { $w } × { $h } більше, ніж може намалювати відеокарта
 why-too-deep = композиції вкладено занадто глибоко
 why-too-many-layers = у кадрі забагато шарів
+why-no-comp = цієї композиції більше немає в проєкті
+why-kept = { $why }; готове лежить у { $file }
 status-no-letters = Тут немає літер, з яких можна зробити фігури
 text-shapes-name = { $name }, контури

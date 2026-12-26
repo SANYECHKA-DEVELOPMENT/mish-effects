@@ -6,6 +6,7 @@
 
 use crate::i18n::{tr, trf};
 use mish_audio::player::PlayError;
+use mish_export::{ExportError, Unfit};
 use mish_media::client::MediaError;
 use mish_media::proto::ErrorKind as Helper;
 use mish_project::LoadError;
@@ -35,6 +36,9 @@ fn known(e: &(dyn Error + 'static)) -> Option<String> {
     }
     if let Some(e) = e.downcast_ref::<MediaError>() {
         return of_media(e);
+    }
+    if let Some(e) = e.downcast_ref::<ExportError>() {
+        return of_export(e);
     }
     if let Some(e) = e.downcast_ref::<PlayError>() {
         return match e {
@@ -105,6 +109,30 @@ fn of_media(e: &MediaError) -> Option<String> {
     Some(tr(key).to_owned())
 }
 
+/// What the command line can do about footage that is missing is of no use in the window.
+fn of_export(e: &ExportError) -> Option<String> {
+    match e {
+        ExportError::NoComp => Some(tr("why-no-comp").to_owned()),
+        ExportError::Unfit(Unfit::OddSides(w, h)) => {
+            let sides = [("w", w.into()), ("h", h.into())];
+            Some(trf("rq-odd-sides", &sides))
+        }
+        ExportError::Missing { files, .. } => Some(crate::queue::named("rq-missing", files)),
+        ExportError::Unnamed { kept, error, .. } => {
+            let file = kept.display().to_string();
+            let names = [("why", why(error).into()), ("file", file.into())];
+            Some(trf("why-kept", &names))
+        }
+        // The reason is their source.
+        ExportError::Stopped
+        | ExportError::Media(_)
+        | ExportError::Render(_)
+        | ExportError::Sound(_)
+        | ExportError::System(_)
+        | ExportError::File { .. } => None,
+    }
+}
+
 fn of_plan(e: &PlanError) -> Option<String> {
     let key = match e {
         PlanError::TooDeep => "why-too-deep",
@@ -164,8 +192,35 @@ mod tests {
         assert_eq!(why(&refused(Helper::Other)), "in English");
         assert_eq!(why(&PlayError::NoDevice), tr("why-no-device"));
 
-        let deep = RenderError::Plan(PlanError::TooDeep);
-        assert_eq!(why(&deep), tr("why-too-deep"));
+        let deep = || RenderError::Plan(PlanError::TooDeep);
+        assert_eq!(why(&deep()), tr("why-too-deep"));
         assert_eq!(why(&PlanError::TooManyLayers), tr("why-too-many-layers"));
+
+        // The same when an export meets them.
+        assert_eq!(why(&ExportError::from(deep())), tr("why-too-deep"));
+        let refused = ExportError::from(refused(Helper::Unsupported));
+        assert_eq!(why(&refused), tr("why-unsupported"));
+        let full = || io::Error::from(ErrorKind::StorageFull);
+        assert_eq!(why(&ExportError::from(full())), tr("why-disk-full"));
+        let file = |error: io::Error| ExportError::File {
+            path: "f_00001.png".into(),
+            error: error.into(),
+        };
+        assert_eq!(why(&file(full())), tr("why-disk-full"));
+        let strange = file(io::Error::other("a strange thing"));
+        assert_eq!(why(&strange), "f_00001.png: a strange thing");
+        let kept = ExportError::Unnamed {
+            out: "film.mp4".into(),
+            kept: "film.part-1.mp4".into(),
+            error: ErrorKind::PermissionDenied.into(),
+        };
+        let names = [
+            ("why", tr("why-denied").into()),
+            ("file", "film.part-1.mp4".into()),
+        ];
+        assert_eq!(why(&kept), trf("why-kept", &names));
+        let odd = ExportError::from(Unfit::OddSides(321, 240));
+        let sides = [("w", 321.into()), ("h", 240.into())];
+        assert_eq!(why(&odd), trf("rq-odd-sides", &sides));
     }
 }

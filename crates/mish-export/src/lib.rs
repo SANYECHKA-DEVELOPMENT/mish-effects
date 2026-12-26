@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 
 mod part;
+mod report;
 
 use mish_audio::{FootageAudio, Mixer, WavFormat, WavWriter};
 use mish_core::layer::LayerKind;
@@ -12,19 +13,9 @@ use mish_media::client::MediaClient;
 use mish_media::proto::{AudioCodec, AudioEncode, EncodeSettings, VideoCodec, VideoEncode};
 use mish_render::{Engine, FootageMedia, RenderSettings};
 use part::Part;
+pub use report::{Broken, ExportError, Report, Unfit, Unread, Warning, Wrote};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-
-/// The error of an export stopped by its progress callback.
-pub const STOPPED: &str = "stopped";
-
-fn with_warnings(done: String, warnings: &[String]) -> String {
-    if warnings.is_empty() {
-        done
-    } else {
-        format!("{done}; warning: {}", warnings.join("; "))
-    }
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -101,14 +92,17 @@ fn used_comps(project: &Project, comp: Id, through: fn(&Layer) -> bool) -> Vec<&
 }
 
 /// Every footage the composition uses that cannot be read, with the reason.
-fn unreadable(project: &Project, comp: Id, media: &FootageMedia) -> Vec<String> {
+fn unreadable(project: &Project, comp: Id, media: &FootageMedia) -> Vec<Unread> {
     used_footage(project, comp)
         .into_iter()
         .filter_map(|id| {
             media.info(id);
-            media.error(id).map(|e| {
+            media.error(id).map(|why| {
                 let name = project.items.get(&id).map_or("?", |i| i.name.as_str());
-                format!("{name}: {e}")
+                Unread {
+                    name: name.to_owned(),
+                    why,
+                }
             })
         })
         .collect()
@@ -141,11 +135,14 @@ pub struct Export {
 
 const RATE: u32 = 48_000;
 
-/// Why a composition of these sides cannot be written as `kind`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
-pub enum Unfit {
-    #[error("H.264 and HEVC need even sides; the composition is {0} × {1}")]
-    OddSides(u32, u32),
+/// The expressions that did not work in the frames this thread has drawn.
+fn broken(project: &Project) -> Vec<Warning> {
+    let all = mish_expr::with(project, mish_render::plan::host(), |project, e| {
+        let all = e.problems().into_iter();
+        all.map(|p| Warning::Expression(Broken::of(p, project)))
+            .collect()
+    });
+    all.unwrap_or_default()
 }
 
 impl Kind {
@@ -169,37 +166,34 @@ pub fn export(
     out: &Path,
     x: &Export,
     progress: &mut dyn FnMut(i64, i64) -> bool,
-) -> Result<String, String> {
-    let c = project.comp(comp).ok_or("no such composition")?;
+) -> Result<Report, ExportError> {
+    let c = project.comp(comp).ok_or(ExportError::NoComp)?;
     if let Some(why) = x.kind.unfit(c) {
-        return Err(why.to_string());
+        return Err(why.into());
     }
-    let mut warnings: Vec<String> = Vec::new();
+    let mut warnings = Vec::new();
     let fr = c.settings.frame_rate;
-    let media = FootageMedia::new(MediaClient::new().map_err(|e| e.to_string())?);
+    let media = FootageMedia::new(MediaClient::new()?);
     media.sync(project);
     let settings = RenderSettings::default();
-    let mixer = Mixer::new(RATE).map_err(|e| e.to_string())?;
-    let mixer = mixer.with_host(mish_render::plan::host());
-    let audio_src = FootageAudio::new(MediaClient::new().map_err(|e| e.to_string())?, RATE);
+    let mixer = Mixer::new(RATE)?.with_host(mish_render::plan::host());
+    let audio_src = FootageAudio::new(MediaClient::new()?, RATE);
     audio_src.sync(project);
     // A render with holes where footage should be is not a result: stop, unless asked.
     let missing = unreadable(project, comp, &media);
     if !missing.is_empty() {
-        let list = missing.join("\n  ");
         if !x.allow_missing {
-            return Err(format!(
-                "footage cannot be read (use --allow-missing to render without it):\n  {list}"
-            ));
+            return Err(ExportError::Missing {
+                files: missing,
+                frame: None,
+            });
         }
-        warnings.push(format!(
-            "rendering without footage that cannot be read:\n  {list}"
-        ));
+        warnings.push(Warning::Without(missing));
     }
     // What went wrong on the way does not stop it: the keyframes count there.
-    let all = |mut warnings: Vec<String>| {
-        warnings.extend(mish_render::expression_problems(project));
-        warnings
+    let report = |wrote: Wrote, mut warnings: Vec<Warning>| {
+        warnings.extend(broken(project));
+        Report { wrote, warnings }
     };
     let samples_of = |frame: i64| mixer.sample_at(fr.frame_to_time(frame));
     let mix_range = |a: i64, b: i64| {
@@ -210,12 +204,12 @@ pub fn export(
     // Footage that opened can still fail at a later frame: that is a hole as well.
     let draw = |engine: &mut Engine, f: i64| {
         let before = engine.stats.missing_media;
-        let frame = engine
-            .render_output_f32(project, comp, f, &settings, &media)
-            .map_err(|e| e.to_string())?;
+        let frame = engine.render_output_f32(project, comp, f, &settings, &media)?;
         if engine.stats.missing_media > before && !x.allow_missing {
-            let why = unreadable(project, comp, &media).join("\n  ");
-            return Err(format!("footage cannot be read at frame {f}:\n  {why}"));
+            return Err(ExportError::Missing {
+                files: unreadable(project, comp, &media),
+                frame: Some(f),
+            });
         }
         Ok(frame)
     };
@@ -223,8 +217,12 @@ pub fn export(
     match x.kind {
         Kind::Wav => {
             let part = Part::new(out);
-            let mut w = WavWriter::create(part.path(), RATE, WavFormat::Pcm24)
-                .map_err(|e| format!("{}: {e}", out.display()))?;
+            let mut w = WavWriter::create(part.path(), RATE, WavFormat::Pcm24).map_err(|e| {
+                ExportError::File {
+                    path: out.to_path_buf(),
+                    error: e.into(),
+                }
+            })?;
             let (a, b) = (samples_of(x.from), samples_of(x.to));
             let mut s = a;
             let mut stopped = false;
@@ -235,30 +233,28 @@ pub fn export(
                     break;
                 }
                 let n = (b - s).min(i64::from(RATE));
-                w.write(&mix_range(s, s + n)).map_err(|e| e.to_string())?;
+                w.write(&mix_range(s, s + n))?;
                 s += n;
             }
-            w.finish().map_err(|e| e.to_string())?;
+            w.finish()?;
             if stopped {
                 if s > a {
                     part.finish_short()?;
                 }
-                return Err(STOPPED.into());
+                return Err(ExportError::Stopped);
             }
             part.finish()?;
             progress(frames, frames);
-            Ok(with_warnings(
-                format!("{} s of audio", (b - a) as f64 / f64::from(RATE)),
-                &all(warnings),
-            ))
+            let seconds = (b - a) as f64 / f64::from(RATE);
+            Ok(report(Wrote::Sound { seconds }, warnings))
         }
         Kind::Png8 | Kind::Png16 | Kind::Exr => {
             if let Some(dir) = out.parent() {
-                std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+                std::fs::create_dir_all(dir)?;
             }
             for f in x.from..x.to {
                 if !progress(f - x.from, frames) {
-                    return Err(STOPPED.into());
+                    return Err(ExportError::Stopped);
                 }
                 let (w, h, px) = draw(engine, f)?;
                 let name = numbered(out, f);
@@ -295,11 +291,11 @@ pub fn export(
                         })
                         .and_then(|img| img.save(p)),
                 };
-                r.map_err(|e| format!("{}: {e}", name.display()))?;
+                r.map_err(|e| report::picture(name, e))?;
                 part.finish()?;
             }
             progress(frames, frames);
-            Ok(with_warnings(format!("{frames} frames"), &all(warnings)))
+            Ok(report(Wrote::Frames(frames), warnings))
         }
         Kind::Movie(codec) => {
             let alpha = codec == VideoCodec::ProRes4444;
@@ -319,7 +315,7 @@ pub fn export(
             };
             // Dropped after the client, whose helper holds the file.
             let part = Part::new(out);
-            let mut client = MediaClient::for_writing().map_err(|e| e.to_string())?;
+            let mut client = MediaClient::for_writing()?;
             let settings_enc = EncodeSettings {
                 video: Some(VideoEncode {
                     codec,
@@ -332,17 +328,12 @@ pub fn export(
                 }),
                 audio: audio.map(|codec| AudioEncode { codec, rate: RATE }),
             };
-            let enc = client
-                .encode_start(part.path(), settings_enc)
-                .map_err(|e| e.to_string())?;
-            let used = format!(
-                "{}{}",
-                enc.video.clone().unwrap_or_default(),
-                enc.audio
-                    .as_ref()
-                    .map(|a| format!(" + {a}"))
-                    .unwrap_or_default()
-            );
+            let enc = client.encode_start(part.path(), settings_enc)?;
+            let wrote = Wrote::Movie {
+                frames,
+                video: enc.video.clone().unwrap_or_default(),
+                audio: enc.audio.clone(),
+            };
             let mut stopped = None;
             for f in x.from..x.to {
                 if !progress(f - x.from, frames) {
@@ -360,27 +351,22 @@ pub fn export(
                     })
                     .map(|v| (v.clamp(0.0, 1.0) * 65535.0).round() as u16)
                     .collect();
-                client
-                    .encode_video(&enc, w, h, &rgba)
-                    .map_err(|e| e.to_string())?;
+                client.encode_video(&enc, w, h, &rgba)?;
                 if audio.is_some() {
                     let buf = mix_range(samples_of(f), samples_of(f + 1));
-                    client.encode_audio(&enc, &buf).map_err(|e| e.to_string())?;
+                    client.encode_audio(&enc, &buf)?;
                 }
             }
-            client.encode_finish(enc).map_err(|e| e.to_string())?;
+            client.encode_finish(enc)?;
             if let Some(at) = stopped {
                 if at > x.from {
                     part.finish_short()?;
                 }
-                return Err(STOPPED.into());
+                return Err(ExportError::Stopped);
             }
             part.finish()?;
             progress(frames, frames);
-            Ok(with_warnings(
-                format!("{frames} frames with {used}"),
-                &all(warnings),
-            ))
+            Ok(report(wrote, warnings))
         }
     }
 }

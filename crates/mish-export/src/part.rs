@@ -2,6 +2,7 @@
 //! A file being written: it has a name of its own beside the final one until it is whole,
 //! so a render that fails leaves the file that was there alone.
 
+use crate::ExportError;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug)]
@@ -38,20 +39,18 @@ impl Part {
 
     /// The file is whole: give it its name, in place of a file that has it. If that cannot
     /// be done (another program holds it), the new file stays where it is.
-    pub fn finish(mut self) -> Result<(), String> {
+    pub fn finish(mut self) -> Result<(), ExportError> {
         self.remove = false;
-        std::fs::rename(&self.path, &self.out).map_err(|e| {
-            format!(
-                "{}: {e}; what was rendered is in {}",
-                self.out.display(),
-                self.path.display()
-            )
+        std::fs::rename(&self.path, &self.out).map_err(|error| ExportError::Unnamed {
+            out: self.out.clone(),
+            kept: self.path.clone(),
+            error,
         })
     }
 
     /// The file can be played but is shorter than asked for: keep it, unless there is
     /// another one with its name.
-    pub fn finish_short(self) -> Result<(), String> {
+    pub fn finish_short(self) -> Result<(), ExportError> {
         if self.out.exists() {
             return Ok(());
         }
@@ -105,7 +104,7 @@ mod tests {
         let path = p.path().to_path_buf();
         std::fs::write(&path, "whole").expect("write");
         let e = p.finish().expect_err("the name is taken");
-        assert!(e.contains(&*path.to_string_lossy()), "{e}");
+        assert!(e.to_string().contains(&*path.to_string_lossy()), "{e}");
         assert!(path.is_file());
         std::fs::remove_dir_all(&dir).expect("clean");
     }

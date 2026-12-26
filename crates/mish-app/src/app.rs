@@ -222,6 +222,8 @@ mod panel_tests;
 #[cfg(test)]
 mod project_tests;
 #[cfg(test)]
+mod queue_tests;
+#[cfg(test)]
 mod reach_tests;
 #[cfg(test)]
 mod region_tests;

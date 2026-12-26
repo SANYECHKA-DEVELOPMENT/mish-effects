@@ -2734,6 +2734,7 @@ dependencies = [
  "image",
  "mish-audio",
  "mish-core",
+ "mish-expr",
  "mish-media",
  "mish-render",
  "thiserror 2.0.21",

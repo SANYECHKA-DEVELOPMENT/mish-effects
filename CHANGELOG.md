@@ -70,6 +70,7 @@
 - The composition fills the whole screen with F or the button in the corner of the viewer, with nothing over it. A bar with the line of the time, the transport, the loop and the sound comes with the pointer and goes when it rests.
 - The timeline goes along with the playhead, by the page, and with the keys that move the time; dragged past its edge, the playhead, keyframes and layers take the view along. Keyframes stop at the ends of the composition. Those of a locked layer stay where they are and no longer hold back the others that are selected with them.
 - Text is made larger by its corner in points and keeps its form; the handle across stays where it is. The size of the text of the interface is in points too.
-- Themes for holidays (New Year, Lunar New Year, Valentine's Day, 8 March, Halloween), for the national days of Serbia, Pakistan, India and Ukraine, nine for pride and feminism, and three punk ones (Zine, Safety Pin, Acid), with drawings of their own.
+- Themes for holidays (New Year, Lunar New Year, Valentine's Day, 8 March, Halloween), for the national days of Serbia, Pakistan, India and Ukraine, nine for pride and feminism, three for those who play (Side of Light, Side of Dark, Runes), and three punk ones (Zine, Safety Pin, Acid), with drawings of their own.
 - Large compositions in each other no longer take many gigabytes of memory while they are drawn.
 - Long words keep to narrow panels: the lists of masks and animators stand under their names there, lists of effects are all as wide, and times in the Info panel are no longer broken in two.
+- Sizes from a list: for the text of the interface, and ready ones behind the size of letters.

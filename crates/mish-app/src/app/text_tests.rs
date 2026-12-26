@@ -106,7 +106,6 @@ fn a_change_goes_to_every_selected_text_in_one_undo_step() {
     assert_eq!(value(&b, OTHER, props::CHAR_WIDTH), None);
 }
 
-/// Width, corners and order of the stroke, for all texts that are selected.
 /// Behind the number there is a list of ready sizes; one that is chosen is for all selected
 /// texts and one step to undo.
 #[test]
@@ -151,6 +150,7 @@ fn a_size_is_chosen_from_the_list() {
     assert_eq!(sizes(&b)[0], Some(Value::Scalar(12.0)));
 }
 
+/// Width, corners and order of the stroke, for all texts that are selected.
 #[test]
 fn letters_get_a_stroke() {
     let Some(_turn) = gpu() else {

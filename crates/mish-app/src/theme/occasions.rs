@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Themes of our own that are not neutral: for holidays, for pride and feminism, for those who play, and loud ones with hard corners, thick
-//! lines and tabs like printed labels. Their drawings are in `decor.rs`. Around the image they
-//! are grey like all others, and their text passes the same test of contrast.
+//! Themes of our own that are not neutral: for holidays, for pride and feminism, for those who
+//! play, and loud ones with hard corners, thick lines and tabs like printed labels. Their
+//! drawings are in `decor.rs`. Around the image they are grey like all others, and their text
+//! passes the same test of contrast.
 
 use super::schemes::{faint, rgb};
 use super::{DARK, Palette};

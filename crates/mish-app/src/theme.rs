@@ -71,6 +71,9 @@ pub enum Theme {
     Nonbinary,
     Asexual,
     Feminism,
+    LightSide,
+    DarkSide,
+    Runes,
     Zine,
     SafetyPin,
     Acid,
@@ -124,13 +127,16 @@ impl Theme {
         Theme::Feminism,
     ];
 
+    /// Two sides and the river between them, for those who play in the evening.
+    pub const ARENA: [Theme; 3] = [Theme::LightSide, Theme::DarkSide, Theme::Runes];
+
     /// Punk, with hard corners and thick lines.
     pub const LOUD: [Theme; 3] = [Theme::Zine, Theme::SafetyPin, Theme::Acid];
 
     pub fn all() -> impl Iterator<Item = Theme> {
         let known = Theme::OWN.into_iter().chain(Theme::KNOWN);
         let ours = Theme::FESTIVE.into_iter().chain(Theme::PROUD);
-        known.chain(ours).chain(Theme::LOUD)
+        known.chain(ours).chain(Theme::ARENA).chain(Theme::LOUD)
     }
 
     /// The theme's name; those of the known ones are the same in every language.
@@ -169,6 +175,9 @@ impl Theme {
             Theme::Nonbinary => crate::i18n::tr("theme-nonbinary"),
             Theme::Asexual => crate::i18n::tr("theme-asexual"),
             Theme::Feminism => crate::i18n::tr("theme-feminism"),
+            Theme::LightSide => crate::i18n::tr("theme-light-side"),
+            Theme::DarkSide => crate::i18n::tr("theme-dark-side"),
+            Theme::Runes => crate::i18n::tr("theme-runes"),
             Theme::Zine => crate::i18n::tr("theme-zine"),
             Theme::SafetyPin => crate::i18n::tr("theme-safety-pin"),
             Theme::Acid => crate::i18n::tr("theme-acid"),
@@ -211,6 +220,9 @@ impl Theme {
             Theme::Nonbinary => "nonbinary",
             Theme::Asexual => "asexual",
             Theme::Feminism => "feminism",
+            Theme::LightSide => "light-side",
+            Theme::DarkSide => "dark-side",
+            Theme::Runes => "runes",
             Theme::Zine => "zine",
             Theme::SafetyPin => "safety-pin",
             Theme::Acid => "acid",
@@ -286,6 +298,9 @@ impl Theme {
             Theme::Nonbinary => occasions::NONBINARY,
             Theme::Asexual => occasions::ASEXUAL,
             Theme::Feminism => occasions::FEMINISM,
+            Theme::LightSide => occasions::LIGHT_SIDE,
+            Theme::DarkSide => occasions::DARK_SIDE,
+            Theme::Runes => occasions::RUNES,
             Theme::Zine => occasions::ZINE,
             Theme::SafetyPin => occasions::SAFETY_PIN,
             Theme::Acid => occasions::ACID,
@@ -832,7 +847,7 @@ mod tests {
             assert_eq!(Theme::from_key(t.key()), Some(t));
         }
         assert_eq!(Theme::from_key("petrol"), None);
-        assert_eq!(Theme::all().count(), 36);
+        assert_eq!(Theme::all().count(), 39);
     }
 
     /// Text must stay readable on every surface it is drawn on (WCAG AA: 4.5 for text,

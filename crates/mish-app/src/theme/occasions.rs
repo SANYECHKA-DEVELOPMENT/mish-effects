@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Themes of our own that are not neutral: for holidays, for pride and feminism, and loud ones with hard corners, thick
+//! Themes of our own that are not neutral: for holidays, for pride and feminism, for those who play, and loud ones with hard corners, thick
 //! lines and tabs like printed labels. Their drawings are in `decor.rs`. Around the image they
 //! are grey like all others, and their text passes the same test of contrast.
 
@@ -364,6 +364,66 @@ pub(super) const FEMINISM: Palette = Palette {
     warn: rgb(0x6F4500),
     error: rgb(0xA3221A),
     main: rgb(0x7CCB98),
+};
+
+/// White stone in an old forest, and gold.
+pub(super) const LIGHT_SIDE: Palette = Palette {
+    light: true,
+    base: rgb(0xE3DDCB),
+    panel: rgb(0xFAF7EC),
+    raised: rgb(0xEFEADB),
+    hover: rgb(0xE4DECB),
+    pressed: rgb(0xD0C8AF),
+    line: rgb(0xD9D1BB),
+    text: rgb(0x25260F),
+    text_dim: rgb(0x52512F),
+    text_faint: rgb(0x7D7A56),
+    row_alt: rgb(0xF3EFE1),
+    accent: rgb(0x2C641C),
+    selected: faint(0x2C641C),
+    warn: rgb(0x744300),
+    error: rgb(0xA3221A),
+    main: rgb(0xF2C14E),
+};
+
+/// Dead wood, black stone and embers.
+pub(super) const DARK_SIDE: Palette = Palette {
+    base: rgb(0x150D0D),
+    panel: rgb(0x201515),
+    raised: rgb(0x2D1E1D),
+    hover: rgb(0x392725),
+    pressed: rgb(0x4C3431),
+    line: rgb(0x34211F),
+    text: rgb(0xF5E9E1),
+    text_dim: rgb(0xC9B2A8),
+    text_faint: rgb(0x937A71),
+    row_alt: rgb(0x271A19),
+    accent: rgb(0xFF7A4A),
+    selected: faint(0xFF7A4A),
+    warn: rgb(0xF2C260),
+    error: rgb(0xFF8F9A),
+    main: rgb(0xFF7A4A),
+    ..DARK
+};
+
+/// A river at night, with something glowing in it.
+pub(super) const RUNES: Palette = Palette {
+    base: rgb(0x0B1F29),
+    panel: rgb(0x112A36),
+    raised: rgb(0x1A3845),
+    hover: rgb(0x214553),
+    pressed: rgb(0x2F5868),
+    line: rgb(0x1D3F4D),
+    text: rgb(0xE8F7FB),
+    text_dim: rgb(0xACCBD5),
+    text_faint: rgb(0x7598A5),
+    row_alt: rgb(0x15323F),
+    accent: rgb(0x59DDF2),
+    selected: faint(0x59DDF2),
+    warn: rgb(0xF5C660),
+    error: rgb(0xFF9A8C),
+    main: rgb(0xF5C042),
+    ..DARK
 };
 
 /// A photocopied fanzine: newsprint, black toner and one pink ink.

@@ -53,6 +53,9 @@ impl Theme {
             Theme::Nonbinary => decor!("nonbinary"),
             Theme::Asexual => decor!("asexual"),
             Theme::Feminism => decor!("feminism"),
+            Theme::LightSide => decor!("light-side"),
+            Theme::DarkSide => decor!("dark-side"),
+            Theme::Runes => decor!("runes"),
             Theme::LunarNewYear => decor!("lunar-new-year"),
             Theme::Zine => decor!("zine"),
             Theme::SafetyPin => decor!("safety-pin"),
@@ -185,7 +188,12 @@ mod tests {
             assert_eq!(band.resolution()[1], 6, "{t:?}");
             assert!(band.pixels().iter().any(|c| c.a() > 200), "{t:?}");
         }
-        let ours = [Theme::FESTIVE.len(), Theme::PROUD.len(), Theme::LOUD.len()];
+        let ours = [
+            Theme::FESTIVE.len(),
+            Theme::PROUD.len(),
+            Theme::ARENA.len(),
+            Theme::LOUD.len(),
+        ];
         assert_eq!(count, ours.iter().sum::<usize>());
     }
 }

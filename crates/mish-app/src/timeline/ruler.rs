@@ -251,14 +251,11 @@ pub(super) fn ruler_ui(ui: &mut Ui, st: &mut TimelineState, geo: &Geo, cx: &mut 
     }
     let scrub = resp.clicked() && !on_handle || matches!(st.drag, Some(Drag::Scrub));
     if scrub && let Some(q) = ui.input(|i| i.pointer.interact_pos()) {
-        // Past an edge it stays at the last frame in view, and the view goes along.
-        let frame = if q.x > ruler.right() {
-            geo.frame_at(ruler.right()).floor()
-        } else if q.x < ruler.left() {
-            geo.frame_at(ruler.left()).ceil()
-        } else {
-            geo.frame_at(q.x).round()
-        };
+        // Never out of view, not even by the half of a frame that rounding adds: at an edge it
+        // stays at the last one that is seen, and the view goes along.
+        let [first, last] = [ruler.left(), ruler.right()].map(|x| geo.frame_at(x));
+        let at = geo.frame_at(q.x.clamp(ruler.left(), ruler.right()));
+        let frame = at.round().min(last.floor()).max(first.ceil());
         *cx.frame = (frame as i64).clamp(0, (len - 1).max(0));
     }
     // Over the ruler, so that they are what is clicked and dragged.

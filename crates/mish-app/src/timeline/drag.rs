@@ -49,6 +49,13 @@ pub(super) enum BarPart {
 
 /// How many times its distance from the edge the view goes in a second with a pointer beyond it.
 const GO_ALONG: f32 = 8.0;
+/// The playhead takes the view along this close to the edge already, and every point there counts
+/// as three beyond it: the time area may end where the screen does.
+const NEAR: f32 = 24.0;
+const HASTE: f32 = 3.0;
+/// A pointer at the edge of the window, which cannot go farther if that is the edge of the
+/// screen, is taken for one that is so far beyond the time area.
+const STOPPED: f32 = 80.0;
 
 /// The candidate closest to `x` within `limit`, if any.
 pub fn snap_to(x: f64, candidates: &[f64], limit: f64) -> Option<f64> {
@@ -59,9 +66,36 @@ pub fn snap_to(x: f64, candidates: &[f64], limit: f64) -> Option<f64> {
         .min_by(|a, b| (a - x).abs().total_cmp(&(b - x).abs()))
 }
 
+/// How far a pointer at `x` is beyond the right edge of the time area, as far as that matters for
+/// the view. `near` is for a drag that goes on close to the edge, and says where it began: from
+/// there it has to go towards the edge, or a frame could not be picked where it is seen.
+fn beyond(x: f32, edge: f32, screen: f32, near: Option<f32>) -> f32 {
+    let mut past = (x - edge).max(0.0);
+    if x >= screen - 1.5 && screen - edge < 2.0 * MARGIN {
+        past = past.max(STOPPED);
+    }
+    let zone = edge - NEAR;
+    if near.is_some_and(|from| from < zone || x > from + 4.0) {
+        past = past.max((x - edge).max(0.0) + (x - zone).clamp(0.0, NEAR) * HASTE);
+    }
+    past
+}
+
 /// Past an edge of the time area the view goes along with the pointer, faster the farther it is.
-fn go_along(ui: &Ui, st: &mut TimelineState, geo: &Geo, x: f32, comp: &Comp, len: i64) {
-    let past = (x - geo.time.right()).max(0.0) + (x - geo.time.left()).min(0.0);
+fn go_along(
+    ui: &Ui,
+    st: &mut TimelineState,
+    geo: &Geo,
+    x: f32,
+    near: Option<f32>,
+    comp: &Comp,
+    len: i64,
+) {
+    let screen = ui.ctx().content_rect();
+    let right = beyond(x, geo.time.right(), screen.right(), near);
+    // The same the other way around.
+    let left = beyond(-x, -geo.time.left(), -screen.left(), near.map(|x| -x));
+    let past = right - left;
     if past == 0.0 {
         return;
     }
@@ -137,7 +171,12 @@ pub(super) fn drags(
             | Drag::Marker(_)
     );
     if in_time {
-        go_along(ui, st, geo, q.x, cx.comp, len);
+        // What is dropped at a place has to be able to stay close to the edge.
+        let near = matches!(drag, Drag::Scrub)
+            .then(|| ui.input(|i| i.pointer.press_origin()))
+            .flatten()
+            .map(|q| q.x);
+        go_along(ui, st, geo, q.x, near, cx.comp, len);
     }
     match &mut drag {
         Drag::Scrub => {}

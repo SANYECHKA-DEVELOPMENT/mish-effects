@@ -921,6 +921,73 @@ fn the_view_goes_along_with_a_drag() {
     h.run_steps(2);
 }
 
+/// In a window as large as the screen the pointer cannot go farther than its edge, and the time
+/// area ends right before that. The playhead still gets to what is out of view, and soon.
+#[test]
+fn the_playhead_goes_on_where_the_screen_ends() {
+    let begin = |from: f64| {
+        let mut h = harness(world(1));
+        h.run_steps(2);
+        h.state_mut().st.px_per_frame *= 8.0;
+        h.state_mut().st.start = 0.0;
+        h.run_steps(2);
+        let mut at = aim(h.state(), from, 0);
+        at.y = h.state().area.top() + 10.0;
+        h.hover_at(at);
+        h.step();
+        h.drag_at(at);
+        h.step();
+        (h, at.y)
+    };
+    let hold = |h: &mut Harness<'static, World>, x: f32, y: f32, steps: usize| {
+        for _ in 0..steps {
+            h.hover_at(pos2(x, y));
+            h.step();
+            let w = h.state();
+            let playhead = aim(w, w.frame as f64, 0).x;
+            assert!(playhead <= w.area.right() + 1.0, "frame {}", w.frame);
+        }
+    };
+    // How many frames are in view.
+    let span = |w: &World| {
+        let left = aim(w, w.st.start, 0).x;
+        f64::from((w.area.right() - left) / w.st.px_per_frame)
+    };
+
+    // The last point of the screen: half of what is in view in a second.
+    let (mut h, y) = begin(1.0);
+    let last = h.ctx.content_rect().right() - 1.0;
+    assert!(
+        last - h.state().area.right() < 10.0,
+        "there is no room beyond"
+    );
+    let half = span(h.state()) / 2.0;
+    hold(&mut h, last, y, 60);
+    let gone = h.state().st.start;
+    assert!(gone > half, "{gone} of {half} frames");
+    hold(&mut h, last, y, 600);
+    assert_eq!(h.state().frame, 99, "the last frame");
+
+    // Close to the edge it begins already.
+    let (mut h, y) = begin(1.0);
+    let near = h.state().area.right() - 6.0;
+    hold(&mut h, near, y, 60);
+    assert!(h.state().st.start > 1.0, "{}", h.state().st.start);
+
+    // Taken there, it stays where it is put until it is moved towards the edge.
+    let there = {
+        let (h, _) = begin(1.0);
+        let w = h.state();
+        w.st.start + span(w) - f64::from(10.0 / w.st.px_per_frame)
+    };
+    let (mut h, y) = begin(there);
+    let x = h.state().area.right() - 10.0;
+    for x in [x, x - 1.0, x + 1.0, x - 30.0] {
+        hold(&mut h, x, y, 20);
+        assert_eq!(h.state().st.start, 0.0, "at {x}");
+    }
+}
+
 #[test]
 fn the_ruler_moves_the_playhead() {
     let mut h = harness(world(1));

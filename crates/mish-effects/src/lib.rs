@@ -24,6 +24,7 @@ mod probe;
 mod shader;
 mod tint;
 mod values;
+mod warp;
 mod wipes;
 
 pub use curve::POINTS;
@@ -61,10 +62,21 @@ pub static ALL: &[&Description] = &[
     &control::LAYER,
     &control::POINT,
     &control::SLIDER,
+    &warp::BULGE,
+    &warp::CORNER_PIN,
+    &warp::DISPLACEMENT_MAP,
+    &warp::LENS_DISTORTION,
+    &warp::MAGNIFY,
     &motion::MIRROR,
     &motion::MOTION_TILE,
     &motion::OFFSET,
+    &warp::POLAR,
+    &warp::RIPPLE,
+    &warp::SPHERIZE,
     &motion::TRANSFORM,
+    &warp::TURBULENT_DISPLACE,
+    &warp::TWIRL,
+    &warp::WAVE,
     &generate::FILL,
     &generate::FOUR_COLORS,
     &generate::GRADIENT,
@@ -129,6 +141,9 @@ pub enum Unit {
     /// Degrees that are no direction on the layer, for a hue: an `f32` in radians. Unlike
     /// [`ParamKind::Angle`] they do not turn with it.
     Degrees,
+    /// Degrees that go on counting, for what has another look after a whole turn: an `f32` in
+    /// turns, 720 comes as 2.
+    Turns,
     /// Pixels of the layer. They come as a `vec2<f32>`, the pixels of the picture that is
     /// worked on across and down: it may be of half the size, or its pixels not square.
     Pixels,
@@ -200,6 +215,25 @@ impl Param {
                 range: [0.0, 100.0],
                 slider: [0.0, 100.0],
                 unit: Unit::Percent,
+            },
+        )
+    }
+
+    /// A number that counts `unit`: its default, where it ends, and what a slider goes over.
+    pub const fn of(
+        id: &'static str,
+        unit: Unit,
+        default: f64,
+        range: [f64; 2],
+        slider: [f64; 2],
+    ) -> Param {
+        Param::new(
+            id,
+            ParamKind::Number {
+                default,
+                range,
+                slider,
+                unit,
             },
         )
     }

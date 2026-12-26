@@ -249,6 +249,66 @@ In projects: `slider_control`.
 
 ## Distort
 
+### Bulge (Выпуклость)
+
+In projects: `bulge`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Centre | `center` | a point | 50 %, 50 % of the layer |
+| Horizontal Radius | `horizontal` | 0 to 10000 px | 200 px |
+| Vertical Radius | `vertical` | 0 to 10000 px | 200 px |
+| Amount | `amount` | -100 to 100 % | 50 % |
+
+### Corner Pin (Закрепление углов)
+
+In projects: `corner_pin`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Upper Left | `upper_left` | a point | 0 %, 0 % of the layer |
+| Upper Right | `upper_right` | a point | 100 %, 0 % of the layer |
+| Lower Left | `lower_left` | a point | 0 %, 100 % of the layer |
+| Lower Right | `lower_right` | a point | 100 %, 100 % of the layer |
+
+### Displacement Map (Карта смещения)
+
+In projects: `displacement_map`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Map Layer | `map` | a layer of the composition | none |
+| Map Placement | `place` | Stretched over the Layer, In Its Place | Stretched over the Layer |
+| Horizontal By | `horizontal_by` | Red, Green, Blue, Alpha, Luminance, Lightness, Saturation, Hue, Off | Red |
+| Horizontal, Most | `horizontal` | -10000 to 10000 px | 30 px |
+| Vertical By | `vertical_by` | Red, Green, Blue, Alpha, Luminance, Lightness, Saturation, Hue, Off | Green |
+| Vertical, Most | `vertical` | -10000 to 10000 px | 30 px |
+| Wrap Around | `wrap` | on, off | off |
+
+### Lens Distortion (Искажение объектива)
+
+In projects: `lens_distortion`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Field of View | `field_of_view` | 0 to 170° | 60° |
+| Straighten | `reverse` | on, off | off |
+| Measured Along | `along` | Width, Height, Diagonal | Width |
+| Centre | `center` | a point | 50 %, 50 % of the layer |
+
+### Magnify (Лупа)
+
+In projects: `magnify`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Centre | `center` | a point | 50 %, 50 % of the layer |
+| Magnification | `magnification` | 1 to 10000 % | 150 % |
+| Size | `size` | 0 to 10000 px | 150 px |
+| Shape | `shape` | Circle, Square | Circle |
+| Feather | `feather` | 0 to 10000 px | 0 px |
+| Opacity | `opacity` | 0 to 100 % | 100 % |
+
 ### Mirror (Зеркало)
 
 In projects: `mirror`.
@@ -282,6 +342,38 @@ In projects: `offset`.
 | New Centre | `center` | a point | 50 %, 50 % of the layer |
 | Original | `original` | 0 to 100 % | 0 % |
 
+### Polar Coordinates (Полярные координаты)
+
+In projects: `polar`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Conversion | `kind` | Layer to Disc, Disc to Layer | Layer to Disc |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
+### Ripple (Круги на воде)
+
+In projects: `ripple`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Centre | `center` | a point | 50 %, 50 % of the layer |
+| Radius | `radius` | 0 to 10000 | 400 |
+| Type | `kind` | Straight, With a Swirl | Straight |
+| Wave Width | `width` | 1 to 10000 | 60 |
+| Wave Height | `height` | -1000 to 1000 | 15 |
+| Phase | `phase` | -360000 to 360000° | 0° |
+
+### Spherize (Сфера)
+
+In projects: `spherize`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Centre | `center` | a point | 50 %, 50 % of the layer |
+| Radius | `radius` | 0 to 10000 px | 300 px |
+| Amount | `amount` | -100 to 100 % | 100 % |
+
 ### Transform (Трансформация)
 
 In projects: `transform`.
@@ -297,6 +389,44 @@ In projects: `transform`.
 | Skew Axis | `skew_axis` | -360000 to 360000° | 0° |
 | Rotation | `rotation` | -360000 to 360000° | 0° |
 | Opacity | `opacity` | 0 to 100 % | 100 % |
+
+### Turbulent Displace (Турбулентное смещение)
+
+In projects: `turbulent_displace`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Type | `kind` | Turbulent, Twist, Bulge, Horizontal, Vertical | Turbulent |
+| Amount | `amount` | -10000 to 10000 px | 50 px |
+| Size | `size` | 1 to 10000 | 100 |
+| Offset | `offset` | a point | 0 %, 0 % of the layer |
+| Complexity | `complexity` | 1 to 6 | 2 |
+| Evolution | `evolution` | -360000 to 360000° | 0° |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+| Edges That Stay | `pin` | None, All, Left and Right, Top and Bottom, Left, Top, Right, Bottom | None |
+
+### Twirl (Скручивание)
+
+In projects: `twirl`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Centre | `center` | a point | 50 %, 50 % of the layer |
+| Radius | `radius` | 0 to 10000 px | 300 px |
+| Angle | `angle` | -360000 to 360000° | 90° |
+
+### Wave (Волна)
+
+In projects: `wave`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Type | `kind` | Sine, Triangle, Square, Sawtooth, Half Circles, Random | Sine |
+| Wave Height | `height` | -1000 to 1000 | 15 |
+| Wave Width | `width` | 1 to 10000 | 80 |
+| Direction | `direction` | any angle | 90° |
+| Phase | `phase` | -360000 to 360000° | 0° |
+| Edges That Stay | `pin` | None, All, Left and Right, Top and Bottom, Left, Top, Right, Bottom | None |
 
 ## Generate
 

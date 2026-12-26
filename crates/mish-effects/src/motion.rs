@@ -6,18 +6,18 @@ use crate::{
     Area, Category, Description, Param, ParamKind, Pass, Picture, Unit, Values, grown, same,
 };
 
-fn around(points: impl IntoIterator<Item = [f64; 2]>, and: Area) -> Area {
+pub(crate) fn around(points: impl IntoIterator<Item = [f64; 2]>, and: Area) -> Area {
     points.into_iter().fold(and, |a, [x, y]| {
         [a[0].min(x), a[1].min(y), a[2].max(x), a[3].max(y)]
     })
 }
 
-fn corners([x0, y0, x1, y1]: Area) -> [[f64; 2]; 4] {
+pub(crate) fn corners([x0, y0, x1, y1]: Area) -> [[f64; 2]; 4] {
     [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
 }
 
 /// The corners of the layer, made so many times larger around its middle.
-fn whole(v: &Values, by: [f64; 2]) -> [[f64; 2]; 4] {
+pub(crate) fn whole(v: &Values, by: [f64; 2]) -> [[f64; 2]; 4] {
     let [corner, across, down] = v.layer();
     let to = |x: f64, y: f64| {
         let (x, y) = (0.5 + (x - 0.5) * by[0], 0.5 + (y - 0.5) * by[1]);

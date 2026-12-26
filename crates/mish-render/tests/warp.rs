@@ -1,0 +1,710 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! What bends the picture, against its formulas worked out here. The layer says by its colour
+//! where a pixel of it is, so the result says where each of its pixels came from.
+
+mod common;
+
+use common::{B, at, render_with, smooth};
+use mish_core::effect::Effect;
+use mish_core::layer::{BlendMode, LayerKind};
+use mish_core::project::BitDepth;
+use mish_core::property::{PropGroup, Property};
+use mish_core::{Command, Id, LayerRef, Value};
+use mish_render::{Engine, RenderSettings};
+use std::f64::consts::{FRAC_PI_2, TAU};
+
+type Own<'a> = &'a [(&'a str, Value)];
+type P = [f64; 2];
+
+fn n(v: f64) -> Value {
+    Value::Scalar(v)
+}
+
+const W: i32 = 64;
+const H: i32 = 48;
+/// Where the layer lies in a frame of 160 by 120.
+const X: i32 = 48;
+const Y: i32 = 36;
+
+fn add(b: &mut B, at: LayerRef, kind: &str, values: Own<'_>) {
+    let id = b.p().peek_id();
+    let mut props = PropGroup::default();
+    for (name, v) in values {
+        props.insert(&[(*name).to_owned()], Property::new(v.clone()));
+    }
+    b.ap(Command::AddEffect {
+        at,
+        index: 0,
+        effect: Effect::new(id, kind),
+        props,
+    });
+}
+
+/// Red goes from 0 to 1 across, green from 0 to 1 down.
+fn scene(effects: &[(&str, Own<'_>)]) -> (B, Id, LayerRef) {
+    let mut b = B::new();
+    b.depth(BitDepth::ThirtyTwo, false, None);
+    let inner = b.comp(W as u32, H as u32, [0.0; 3]);
+    let end = [f64::from(W), f64::from(H)];
+    for i in 0..2 {
+        let at = b.solid(inner, [0.0, 0.0, 0.0, 1.0], W as u32, H as u32, [0.0; 2]);
+        let (mut to, mut color) = ([0.0; 2], [0.0, 0.0, 0.0, 1.0]);
+        (to[i], color[i]) = (end[i], 1.0);
+        let own = [
+            ("start", Value::Vec2([0.0; 2])),
+            ("end", Value::Vec2(to)),
+            ("end_color", Value::Color(color)),
+        ];
+        add(&mut b, at, "gradient", &own);
+        let mode = BlendMode::Add;
+        b.ap(Command::SetBlendMode { at, mode });
+    }
+    let c = b.comp(160, 120, [0.0; 3]);
+    let kind = LayerKind::Comp { item: inner };
+    let l = b.layer(c, kind, [f64::from(X), f64::from(Y)]);
+    // The first is added last, for each goes before the others.
+    for (kind, values) in effects.iter().rev() {
+        add(&mut b, l, kind, values);
+    }
+    (b, c, l)
+}
+
+fn see(e: &mut Engine, b: &B, c: Id, downsample: u32) -> (u32, Vec<f32>) {
+    let s = RenderSettings {
+        transparent: true,
+        downsample,
+        ..RenderSettings::default()
+    };
+    render_with(e, b.p(), c, 0, &s)
+}
+
+/// Where the pixel at a place of the frame came from, in pixels of the layer, and how much of
+/// it is there.
+fn came(px: &[f32], w: u32, x: i32, y: i32) -> (P, f64) {
+    let [r, g, _, a] = at(px, w, x as u32, y as u32).map(f64::from);
+    let whole = a.max(1e-6);
+    let from = [r / whole * f64::from(W), g / whole * f64::from(H)];
+    (from, a)
+}
+
+/// Where nothing is said about a pixel.
+const UNSURE: P = [f64::NAN; 2];
+
+/// Every pixel of the frame came from where `from` says, `None` for a place where nothing is. A
+/// few places in it are looked at if it stands for more than one of the layer, as the shader
+/// does. Beside the edges of the layer nothing is said.
+#[track_caller]
+fn check(e: &mut Engine, effects: &[(&str, Own<'_>)], most: f64, from: impl Fn(P) -> Option<P>) {
+    let (b, c, _) = scene(effects);
+    let (w, px) = see(e, &b, c, 1);
+    let far = |a: P, b: P| (a[0] - b[0]).hypot(a[1] - b[1]);
+    let (iw, ih) = (f64::from(W), f64::from(H));
+    let (mut seen, mut empty, mut worst) = (0, 0, 0.0f64);
+    for y in 0..120 {
+        for x in 0..160 {
+            let p = [f64::from(x - X) + 0.5, f64::from(y - Y) + 0.5];
+            let (got, there) = came(&px, w, x, y);
+            let around = [[0.5, 0.0], [-0.5, 0.0], [0.0, 0.5], [0.0, -0.5]];
+            let beside = around.map(|d| from([p[0] + d[0], p[1] + d[1]]));
+            let nothing = |p: Option<P>| match p {
+                None => true,
+                Some([x, y]) => x < -1.0 || y < -1.0 || x > iw + 1.0 || y > ih + 1.0,
+            };
+            if from(p).is_none() && beside.into_iter().all(nothing) {
+                assert!(there < 1e-3, "{x} {y}: {there} of something");
+                empty += 1;
+                continue;
+            }
+            let [Some(a), Some(b), Some(c), Some(d)] = beside else {
+                continue;
+            };
+            let wide = [far(a, b), far(c, d)];
+            if wide.iter().any(|w| w.is_nan()) {
+                continue;
+            }
+            // They come out of the middle as the picture gets smaller.
+            let places = wide.map(|w| {
+                let n = (w - 1e-3).ceil().clamp(1.0, 5.0);
+                let gap = (1.0 - 1.0 / w.max(1.0)) / (n - 1.0).max(1.0);
+                let one = move |i: i32| (f64::from(i) - (n - 1.0) / 2.0) * gap;
+                (0..n as i32).map(one).collect::<Vec<f64>>()
+            });
+            let [across, down] = &places;
+            let all = across
+                .iter()
+                .flat_map(|x| down.iter().map(move |y| [p[0] + x, p[1] + y]));
+            let all: Vec<Option<P>> = all.map(&from).collect();
+            if all.iter().copied().all(nothing) {
+                assert!(there < 1e-3, "{x} {y}: {there} of something");
+                empty += 1;
+                continue;
+            }
+            let inside = |p: &Option<P>| {
+                p.is_some_and(|[x, y]| {
+                    (1.0..=iw - 1.0).contains(&x) && (1.0..=ih - 1.0).contains(&y)
+                })
+            };
+            if !all.iter().all(inside) {
+                continue;
+            }
+            let sum = |i: usize| all.iter().flatten().map(|p| p[i]).sum::<f64>();
+            let n = all.len() as f64;
+            let want = [sum(0) / n, sum(1) / n];
+            seen += 1;
+            assert!(there > 0.999, "{x} {y}: {there} from {want:?}");
+            worst = worst.max(far(got, want));
+            assert!(far(got, want) < most, "{x} {y}: from {got:?}, not {want:?}");
+        }
+    }
+    println!(
+        "{}: {seen} pixels, {empty} empty, worst {worst:.4}",
+        effects[0].0
+    );
+    assert!(seen > 300, "{seen}");
+}
+
+fn mix(a: f64, b: f64, t: f64) -> f64 {
+    a + (b - a) * t
+}
+
+const MIDDLE: P = [32.0, 24.0];
+
+fn from_middle(p: P) -> P {
+    [p[0] - MIDDLE[0], p[1] - MIDDLE[1]]
+}
+
+fn turned(d: P, by: f64) -> P {
+    let (s, c) = by.sin_cos();
+    [c * d[0] - s * d[1], s * d[0] + c * d[1]]
+}
+
+#[test]
+fn a_bulge_brings_the_middle_nearer() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    for amount in [60.0, -80.0] {
+        let own = [
+            ("horizontal", n(28.0)),
+            ("vertical", n(18.0)),
+            ("amount", n(amount)),
+        ];
+        check(&mut e, &[("bulge", &own)], 0.05, |p| {
+            let d = from_middle(p);
+            let far = (d[0] / 28.0).powi(2) + (d[1] / 18.0).powi(2);
+            let k = 1.0 - amount / 100.0 * (1.0 - far.min(1.0)).powi(2);
+            Some([MIDDLE[0] + d[0] * k, MIDDLE[1] + d[1] * k])
+        });
+    }
+}
+
+#[test]
+fn a_twirl_turns_the_middle_most() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    // More than a whole turn is not the same as what is left of it.
+    for angle in [90.0, -200.0, 500.0] {
+        let own = [("radius", n(40.0)), ("angle", n(angle))];
+        check(&mut e, &[("twirl", &own)], 0.12, |p| {
+            let d = from_middle(p);
+            let left = (1.0 - d[0].hypot(d[1]) / 40.0).max(0.0);
+            let d = turned(d, -f64::to_radians(angle) * left * left);
+            Some([MIDDLE[0] + d[0], MIDDLE[1] + d[1]])
+        });
+    }
+}
+
+#[test]
+fn a_ball_and_a_bowl() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    for amount in [100.0, 40.0, -100.0] {
+        let own = [("radius", n(22.0)), ("amount", n(amount))];
+        check(&mut e, &[("spherize", &own)], 0.06, |p| {
+            let d = from_middle(p);
+            let far = d[0].hypot(d[1]) / 22.0;
+            if far >= 1.0 {
+                return Some(p);
+            }
+            let over = if amount > 0.0 {
+                far.asin() / FRAC_PI_2
+            } else {
+                (far * FRAC_PI_2).sin()
+            };
+            let k = mix(far, over, amount.abs() / 100.0) / far;
+            Some([MIDDLE[0] + d[0] * k, MIDDLE[1] + d[1] * k])
+        });
+    }
+}
+
+#[test]
+fn rings_go_out_from_a_point() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    for (kind, phase) in [(0, 0.0), (0, 130.0), (1, 40.0)] {
+        let own = [
+            ("kind", Value::Enum(kind)),
+            ("radius", n(45.0)),
+            ("width", n(20.0)),
+            ("height", n(2.0)),
+            ("phase", n(phase)),
+        ];
+        check(&mut e, &[("ripple", &own)], 0.05, |p| {
+            let d = from_middle(p);
+            let far = d[0].hypot(d[1]);
+            let left = (1.0 - far / 45.0).max(0.0);
+            let high = far.min(2.0) * left * left * (3.0 - 2.0 * left);
+            let x = TAU * (far / 20.0 - phase / 360.0);
+            let way = [d[0] / far, d[1] / far];
+            let (out, round) = (x.sin() * high, x.cos() * high * f64::from(kind));
+            Some([
+                p[0] + way[0] * out - way[1] * round,
+                p[1] + way[1] * out + way[0] * round,
+            ])
+        });
+    }
+}
+
+#[test]
+fn waves_run_through_the_layer() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let shapes: [fn(f64) -> f64; 5] = [
+        |t| (TAU * t).sin(),
+        |t| 1.0 - 4.0 * ((t + 0.25).rem_euclid(1.0) - 0.5).abs(),
+        |t| if t.rem_euclid(1.0) < 0.5 { 1.0 } else { -1.0 },
+        |t| 2.0 * t.rem_euclid(1.0) - 1.0,
+        |t| {
+            let u = 2.0 * (2.0 * t).rem_euclid(1.0) - 1.0;
+            let up = if t.rem_euclid(1.0) < 0.5 { 1.0 } else { -1.0 };
+            up * (1.0 - u * u).max(0.0).sqrt()
+        },
+    ];
+    for (kind, shape) in shapes.into_iter().enumerate() {
+        for direction in [90.0, 25.0] {
+            let own = [
+                ("kind", Value::Enum(kind as u32)),
+                ("height", n(4.0)),
+                ("width", n(24.0)),
+                ("direction", n(direction)),
+                ("phase", n(61.0)),
+            ];
+            check(&mut e, &[("wave", &own)], 0.12, |p| {
+                let d = from_middle(p);
+                let (s, c) = f64::to_radians(direction).sin_cos();
+                // Clockwise from above, and to its right.
+                let (way, side) = ([s, -c], [c, s]);
+                let high = 4.0 * shape((d[0] * way[0] + d[1] * way[1]) / 24.0 - 61.0 / 360.0);
+                Some([p[0] + side[0] * high, p[1] + side[1] * high])
+            });
+        }
+    }
+}
+
+/// An edge that is held stays where it is, and the others move.
+#[test]
+fn edges_can_be_held() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let edges = [("left", 4), ("top", 5), ("right", 6), ("bottom", 7)];
+    let held = |kind: u32| match kind {
+        0 => vec![],
+        1 => vec!["left", "top", "right", "bottom"],
+        2 => vec!["left", "right"],
+        3 => vec!["top", "bottom"],
+        _ => edges.iter().filter(|x| x.1 == kind).map(|x| x.0).collect(),
+    };
+    for (effect, high) in [("wave", "height"), ("turbulent_displace", "amount")] {
+        for pin in 0..8 {
+            let mut own = vec![("pin", Value::Enum(pin)), (high, n(9.0))];
+            if effect == "wave" {
+                own.extend([("width", n(26.0)), ("direction", n(45.0))]);
+            } else {
+                own.push(("size", n(20.0)));
+            }
+            let (b, c, _) = scene(&[(effect, &own)]);
+            let (w, px) = see(&mut e, &b, c, 1);
+            // How much is there in the row of pixels right inside each edge, and outside.
+            let row = |edge: &str, out: i32| -> f64 {
+                let along: Vec<(i32, i32)> = match edge {
+                    "left" => (0..H).map(|y| (-out, y)).collect(),
+                    "right" => (0..H).map(|y| (W - 1 + out, y)).collect(),
+                    "top" => (0..W).map(|x| (x, -out)).collect(),
+                    _ => (0..W).map(|x| (x, H - 1 + out)).collect(),
+                };
+                let all = along.iter().map(|(x, y)| came(&px, w, X + x, Y + y).1);
+                all.sum::<f64>() / along.len() as f64
+            };
+            for (edge, _) in edges {
+                let (inside, outside) = (row(edge, 0), row(edge, 2));
+                let still = inside > 0.9 && outside < 0.05;
+                let want = held(pin).contains(&edge);
+                assert_eq!(still, want, "{effect} {pin} {edge}: {inside} {outside}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_layer_becomes_a_disc_and_a_disc_a_layer() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let (w, h) = (f64::from(W), f64::from(H));
+    check(&mut e, &[("polar", &[])], 0.15, |p| {
+        let d = from_middle(p);
+        let far = d[0].hypot(d[1]);
+        // Clockwise from above.
+        let turn = (d[0].atan2(-d[1]) / TAU).rem_euclid(1.0);
+        // The first and the last pixel lie side by side there.
+        if d[1] < 0.0 && d[0].abs() < 2.0 {
+            return Some(UNSURE);
+        }
+        Some([turn * w, far / 24.0 * h])
+    });
+    let own = [("kind", Value::Enum(1))];
+    check(&mut e, &[("polar", &own)], 0.1, |p| {
+        let (s, c) = (TAU * p[0] / w).sin_cos();
+        let far = p[1] / h * 24.0;
+        let there = p[0] > 0.0 && p[1] > 0.0 && p[0] < w && p[1] < h;
+        there.then_some([32.0 + s * far, 24.0 - c * far])
+    });
+    let own = [("kind", Value::Enum(1)), ("amount", n(35.0))];
+    check(&mut e, &[("polar", &own)], 0.1, |p| {
+        let (s, c) = (TAU * p[0] / w).sin_cos();
+        let far = p[1] / h * 24.0;
+        let to = [32.0 + s * far, 24.0 - c * far];
+        let there = p[0] > 0.0 && p[1] > 0.0 && p[0] < w && p[1] < h;
+        there.then(|| [mix(p[0], to[0], 0.35), mix(p[1], to[1], 0.35)])
+    });
+}
+
+#[test]
+fn a_glass_makes_a_part_larger() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    for (shape, size) in [(0, 250.0), (1, 250.0), (0, 60.0)] {
+        let own = [
+            ("shape", Value::Enum(shape)),
+            ("size", n(15.0)),
+            ("magnification", n(size)),
+        ];
+        check(&mut e, &[("magnify", &own)], 0.02, |p| {
+            let d = from_middle(p);
+            let far = if shape == 0 {
+                d[0].hypot(d[1])
+            } else {
+                d[0].abs().max(d[1].abs())
+            };
+            let k = 100.0 / size;
+            // Its edge is soft, over a pixel.
+            Some(match far {
+                far if far > 16.0 => p,
+                far if far > 14.0 => UNSURE,
+                _ => [MIDDLE[0] + d[0] * k, MIDDLE[1] + d[1] * k],
+            })
+        });
+    }
+}
+
+/// The eight numbers that lead from the four corners to where they are pinned, by elimination.
+fn seen_by_a_camera(corners: [P; 4], pins: [P; 4]) -> [f64; 8] {
+    let mut m = [[0.0f64; 9]; 8];
+    for (i, ([x, y], [u, v])) in corners.into_iter().zip(pins).enumerate() {
+        m[2 * i] = [x, y, 1.0, 0.0, 0.0, 0.0, -x * u, -y * u, u];
+        m[2 * i + 1] = [0.0, 0.0, 0.0, x, y, 1.0, -x * v, -y * v, v];
+    }
+    for i in 0..8 {
+        let best = (i..8).max_by(|a, b| m[*a][i].abs().total_cmp(&m[*b][i].abs()));
+        m.swap(i, best.expect("a row"));
+        let row = m[i];
+        for (j, other) in m.iter_mut().enumerate().filter(|(j, _)| *j != i) {
+            let k = other[i] / row[i];
+            assert!(k.is_finite(), "{j}");
+            other.iter_mut().zip(row).for_each(|(a, b)| *a -= k * b);
+        }
+    }
+    std::array::from_fn(|i| m[i][8] / m[i][i])
+}
+
+#[test]
+fn corners_are_put_where_the_pins_are() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let (w, h) = (f64::from(W), f64::from(H));
+    let corners = [[0.0, 0.0], [w, 0.0], [0.0, h], [w, h]];
+    for pins in [
+        [[10.0, 5.0], [55.0, -8.0], [-6.0, 50.0], [80.0, 44.0]],
+        // Slanted, turned over, and seen from close to one side.
+        [[8.0, 0.0], [72.0, 0.0], [-8.0, 48.0], [56.0, 48.0]],
+        [[64.0, 0.0], [0.0, 0.0], [64.0, 48.0], [0.0, 48.0]],
+        [[0.0, 16.0], [70.0, -20.0], [0.0, 32.0], [70.0, 68.0]],
+    ] {
+        let names = ["upper_left", "upper_right", "lower_left", "lower_right"];
+        let own: Vec<_> = names.into_iter().zip(pins.map(Value::Vec2)).collect();
+        // The way back leads from the pins to the corners.
+        let [a, b, c, d, f, g, i, j] = seen_by_a_camera(pins, corners);
+        let front = i * pins[0][0] + j * pins[0][1] + 1.0;
+        check(&mut e, &[("corner_pin", &own)], 0.05, |[x, y]| {
+            let k = i * x + j * y + 1.0;
+            (k * front > 0.0).then(|| [(a * x + b * y + c) / k, (d * x + f * y + g) / k])
+        });
+    }
+}
+
+#[test]
+fn a_wide_lens_bends_and_another_straightens() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let half = 50f64.to_radians();
+    for (along, long) in [(0, 64.0), (1, 48.0), (2, 80.0)] {
+        for reverse in [0, 1] {
+            let own = [
+                ("field_of_view", n(100.0)),
+                ("along", Value::Enum(along)),
+                ("reverse", Value::Enum(reverse)),
+            ];
+            check(&mut e, &[("lens_distortion", &own)], 0.06, |p| {
+                let d = from_middle(p);
+                let far = d[0].hypot(d[1]) / (long / 2.0);
+                let to = if reverse == 1 {
+                    (far * half.tan()).atan() / half
+                } else if far * half < FRAC_PI_2 * 0.999 {
+                    (far * half).tan() / half.tan()
+                } else {
+                    return None;
+                };
+                let k = to / far;
+                Some([MIDDLE[0] + d[0] * k, MIDDLE[1] + d[1] * k])
+            });
+        }
+    }
+    // One after the other leaves the picture as it was, but for its edges, which get soft twice.
+    let bent = [("field_of_view", n(80.0))];
+    let back = [("field_of_view", n(80.0)), ("reverse", Value::Enum(1))];
+    let (b, c, _) = scene(&[("lens_distortion", &bent), ("lens_distortion", &back)]);
+    let (w, px) = see(&mut e, &b, c, 1);
+    for (x, y) in (4..W - 4).flat_map(|x| (4..H - 4).map(move |y| (x, y))) {
+        let (got, there) = came(&px, w, X + x, Y + y);
+        let far = (got[0] - f64::from(x) - 0.5).hypot(got[1] - f64::from(y) - 0.5);
+        assert!(there > 0.999 && far < 0.01, "{x} {y}: from {got:?}");
+    }
+}
+
+/// Noise worked out here moves the places as the shader does.
+#[test]
+fn turbulence_goes_by_the_noise() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let field = |p: P, first: u32| -> f64 {
+        let layer = |i: u32| {
+            let by = 2f64.powi(i as i32);
+            let aside = 0.37 * f64::from(i);
+            let q = [0, 1].map(|k| (p[k] - 5.0) / 30.0 * by + aside);
+            smooth([q[0], q[1], 200.0 / 360.0], 3 * 32 + first + i)
+        };
+        (layer(0) + 0.5 * 0.5 * layer(1)) / 1.25
+    };
+    // How steep it is, in cells of the noise. Each layer is steeper for what it is laid out in.
+    let steep = |p: P, i: usize| -> f64 {
+        let layer = |o: u32| {
+            let by = 2f64.powi(o as i32);
+            let aside = 0.37 * f64::from(o);
+            let q = [0, 1].map(|k| (p[k] - 5.0) / 30.0 * by + aside);
+            let at = |d: f64| {
+                let mut q = [q[0], q[1], 200.0 / 360.0];
+                q[i] += d;
+                smooth(q, 3 * 32 + o)
+            };
+            (at(1e-4) - at(-1e-4)) / 2e-4
+        };
+        (layer(0) + 0.5 * 0.5 * layer(1)) / 1.25 * 0.5
+    };
+    for kind in 0..5 {
+        let own = [
+            ("kind", Value::Enum(kind)),
+            ("amount", n(7.0)),
+            ("size", n(30.0)),
+            ("offset", Value::Vec2([5.0, 5.0])),
+            ("complexity", n(1.5)),
+            ("evolution", n(200.0)),
+            ("seed", n(3.0)),
+        ];
+        check(&mut e, &[("turbulent_displace", &own)], 0.08, |p| {
+            let by = match kind {
+                0 => [field(p, 0), field(p, 16)],
+                1 => [-steep(p, 1), steep(p, 0)],
+                2 => [steep(p, 0), steep(p, 1)],
+                3 => [field(p, 0), 0.0],
+                _ => [0.0, field(p, 0)],
+            };
+            let by = by.map(|v| v.clamp(-1.0, 1.0) * 7.0);
+            Some([p[0] + by[0], p[1] + by[1]])
+        });
+    }
+}
+
+/// By another layer: each half of it says something else. And by the layer itself.
+#[test]
+fn a_map_moves_the_picture() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    // What the two colours say: red, green, blue, alpha, luminance, lightness, saturation, hue.
+    let colors = [[0.8, 0.2, 0.4, 1.0], [0.1, 0.5, 0.9, 1.0]];
+    let says = |c: [f64; 4], kind: u32| -> f64 {
+        let [r, g, b, a] = c;
+        let (high, low) = (r.max(g).max(b), r.min(g).min(b));
+        match kind {
+            0 => r,
+            1 => g,
+            2 => b,
+            3 => a,
+            4 => 0.2126 * r + 0.7152 * g + 0.0722 * b,
+            5 => (high + low) / 2.0,
+            6 => (high - low) / (1.0 - (high + low - 1.0).abs()),
+            7 if high == r => ((g - b) / (high - low) / 6.0).rem_euclid(1.0),
+            7 => ((r - g) / (high - low) + 4.0) / 6.0,
+            _ => 0.5,
+        }
+    };
+    for (across, down) in [(0, 1), (2, 3), (4, 5), (6, 7), (8, 0)] {
+        let (mut b, c, l) = scene(&[]);
+        let map = b.comp(8, 6, [0.0; 3]);
+        b.solid(map, colors[0], 4, 6, [0.0, 0.0]);
+        b.solid(map, colors[1], 4, 6, [4.0, 0.0]);
+        let other = b.layer(c, LayerKind::Comp { item: map }, [0.0, 0.0]);
+        b.ap(Command::SetSwitch {
+            at: other,
+            switch: mish_core::layer::Switch::Visible,
+            on: false,
+        });
+        let own = [
+            ("map", Value::Layer(Some(other.layer))),
+            ("horizontal_by", Value::Enum(across)),
+            ("horizontal", n(12.0)),
+            ("vertical_by", Value::Enum(down)),
+            ("vertical", n(-8.0)),
+        ];
+        add(&mut b, l, "displacement_map", &own);
+        let (w, px) = see(&mut e, &b, c, 1);
+        let mut seen = 0;
+        for y in 12..H - 12 {
+            for x in 0..W {
+                // Where the halves meet they are mixed.
+                if (x - W / 2).abs() < 6 {
+                    continue;
+                }
+                let color = colors[usize::from(x > W / 2)];
+                let by = |kind, most: f64| (2.0 * says(color, kind) - 1.0) * most;
+                let p = [f64::from(x) + 0.5, f64::from(y) + 0.5];
+                let want = [p[0] - by(across, 12.0), p[1] - by(down, -8.0)];
+                if !(1.0..f64::from(W) - 1.0).contains(&want[0]) {
+                    continue;
+                }
+                let (got, there) = came(&px, w, X + x, Y + y);
+                let far = (got[0] - want[0]).hypot(got[1] - want[1]);
+                assert!(
+                    there > 0.999 && far < 0.01,
+                    "{across} {down}, {x} {y}: {got:?}, not {want:?}"
+                );
+                seen += 1;
+            }
+        }
+        assert!(seen > 600, "{seen}");
+    }
+    // By itself, and what goes out at one edge comes in at the other.
+    let own = [("horizontal", n(20.0)), ("vertical_by", Value::Enum(8))];
+    check(&mut e, &[("displacement_map", &own)], 0.02, |p| {
+        // Beside the layer its edge goes on.
+        let red = p[0].clamp(0.5, f64::from(W) - 0.5) / f64::from(W);
+        Some([p[0] - (2.0 * red - 1.0) * 20.0, p[1]])
+    });
+    let own = [
+        ("horizontal_by", Value::Enum(3)),
+        ("horizontal", n(10.0)),
+        ("vertical_by", Value::Enum(8)),
+        ("wrap", Value::Enum(1)),
+    ];
+    let (b, c, _) = scene(&[("displacement_map", &own)]);
+    let (w, px) = see(&mut e, &b, c, 1);
+    for x in 0..W {
+        let (got, there) = came(&px, w, X + x, Y + 20);
+        let want = f64::from((x - 10).rem_euclid(W)) + 0.5;
+        assert!(
+            there > 0.999 && (got[0] - want).abs() < 0.01,
+            "{x}: {got:?}"
+        );
+    }
+}
+
+/// At half and quarter size the picture is bent in the same places, and a new effect that is
+/// set to nothing leaves it alone.
+#[test]
+fn a_preview_is_bent_as_the_whole_is() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let some: [(&str, Vec<(&str, Value)>); 6] = [
+        (
+            "bulge",
+            vec![("horizontal", n(30.0)), ("vertical", n(20.0))],
+        ),
+        ("twirl", vec![("radius", n(40.0)), ("angle", n(60.0))]),
+        (
+            "ripple",
+            vec![("radius", n(60.0)), ("width", n(40.0)), ("height", n(4.0))],
+        ),
+        ("wave", vec![("width", n(50.0)), ("height", n(5.0))]),
+        (
+            "turbulent_displace",
+            vec![("amount", n(8.0)), ("size", n(50.0))],
+        ),
+        ("lens_distortion", vec![("field_of_view", n(70.0))]),
+    ];
+    for (kind, own) in &some {
+        let (b, c, _) = scene(&[(kind, own)]);
+        let (w, whole) = see(&mut e, &b, c, 1);
+        let (hw, half) = see(&mut e, &b, c, 2);
+        let (mut worst, mut seen) = (0.0f64, 0);
+        for y in (Y / 2 + 4)..((Y + H) / 2 - 4) {
+            for x in (X / 2 + 4)..((X + W) / 2 - 4) {
+                let (a, _) = came(&half, hw, x, y);
+                let four = [(0, 0), (1, 0), (0, 1), (1, 1)];
+                let all = four.map(|(i, j)| came(&whole, w, 2 * x + i, 2 * y + j).0);
+                let b = [0, 1].map(|i| all.iter().map(|p| p[i]).sum::<f64>() / 4.0);
+                worst = worst.max((a[0] - b[0]).hypot(a[1] - b[1]));
+                seen += 1;
+            }
+        }
+        println!("{kind}: {seen} pixels, worst {worst:.3}");
+        assert!(worst < 0.4, "{kind}: {worst}");
+    }
+    let (b, c, _) = scene(&[]);
+    let (_, plain) = see(&mut e, &b, c, 1);
+    for (kind, id) in [
+        ("bulge", "amount"),
+        ("twirl", "angle"),
+        ("spherize", "amount"),
+        ("ripple", "height"),
+        ("wave", "height"),
+        ("polar", "amount"),
+        ("magnify", "opacity"),
+        ("turbulent_displace", "amount"),
+        ("lens_distortion", "field_of_view"),
+    ] {
+        let (b, c, _) = scene(&[(kind, &[(id, n(0.0))])]);
+        assert_eq!(see(&mut e, &b, c, 1).1, plain, "{kind}");
+    }
+    let (b, c, _) = scene(&[("corner_pin", &[])]);
+    assert_eq!(see(&mut e, &b, c, 1).1, plain, "a new corner pin");
+}

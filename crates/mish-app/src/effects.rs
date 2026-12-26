@@ -109,7 +109,7 @@ pub fn format(p: &Param) -> Format {
             let suffix = match unit {
                 Unit::None => "",
                 Unit::Percent => " %",
-                Unit::Degrees => "°",
+                Unit::Degrees | Unit::Turns => "°",
                 Unit::Pixels => " px",
             };
             let f = Format::plain((to - from) / 200.0).suffix(suffix);

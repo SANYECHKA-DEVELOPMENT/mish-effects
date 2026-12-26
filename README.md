@@ -125,4 +125,9 @@ MISH Effects is free software under the [GNU General Public License v3.0 only](L
 Adobe did not make it, did not endorse it and was not asked. We are not affiliated with them, and we sleep like babies. After Effects is a trademark of Adobe. They can keep it, we have effects of our own. 💅
 
 > [!IMPORTANT]
-> <h1 align="center">🖕 Adobe fuck you! 🖕</h1>
+> <p align="center">
+>   <picture>
+>     <source media="(prefers-color-scheme: dark)" srcset="docs/images/last-word-dark.svg">
+>     <img alt="🖕 Adobe fuck you! 🖕" src="docs/images/last-word-light.svg" width="480">
+>   </picture>
+> </p>

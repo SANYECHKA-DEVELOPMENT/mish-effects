@@ -32,6 +32,7 @@ desktop-file-validate /usr/share/applications/mish-effects.desktop
 grep -q '^StartupWMClass=mish-effects$' /usr/share/applications/mish-effects.desktop
 for size in 16x16 48x48 256x256; do
   [ -s "/usr/share/icons/hicolor/$size/apps/mish-effects.png" ]
+  [ -s "/usr/share/icons/hicolor/$size/mimetypes/application-x-mish-project.png" ]
 done
 update-mime-database /usr/share/mime
 type=$(xdg-mime query filetype examples/hello.mish)

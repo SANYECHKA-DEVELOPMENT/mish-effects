@@ -126,7 +126,13 @@ pub static MAP: Description = Description {
             chunks.push(&[]);
         }
         for some in chunks {
-            let by_itself = direct && now == Input::Source;
+            // How many pixels to each side a place needs to be blurred by itself; with none it
+            // is what it was.
+            let side = if direct && now == Input::Source {
+                (done * radius[0].max(radius[1])).ceil().min(NEAR) - 1.0
+            } else {
+                0.0
+            };
             let mut inputs = vec![by, now];
             inputs.extend(some.iter().map(|t| all.blurred(radius.map(|r| r * t))));
             all.passes.push(Pass {
@@ -135,7 +141,7 @@ pub static MAP: Description = Description {
                     done as f32,
                     some.first().copied().unwrap_or(1.0) as f32,
                     some.len() as f32,
-                    f32::from(u8::from(by_itself)),
+                    side.max(0.0) as f32,
                 ],
                 work: 40.0,
                 ..Pass::new(entry)

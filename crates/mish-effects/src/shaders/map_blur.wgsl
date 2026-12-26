@@ -1,45 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The first input is what tells how bright a place is. The second is right up to `numbers.x` of
 // the radius, or with `numbers.w` the picture as it is, and a place is blurred by itself up to
-// there. The next ones, `numbers.z` of them, are the picture blurred by `numbers.y` of the radius
+// there, with so many pixels to each side at most. The next ones, `numbers.z` of them, are the picture blurred by `numbers.y` of the radius
 // and by the root of two times more each time.
 
 const STEP: f32 = 1.41421356;
 
-// The bell of `fs_bell`, for few pixels.
-fn weight(x: f32, wide: f32) -> f32 {
-    if (wide < 0.05) {
-        return select(0.0, 1.0, x == 0.0);
-    }
-    let v = x / wide;
-    return max(exp(-0.5 * v * v) - 0.011109, 0.0);
-}
-
-// The second input blurred by `t` of the radius, which is less than six pixels.
+// The second input blurred by `t` of the radius, which is less than six pixels, with the bell of
+// `fs_bell`. One loop over all places, and `numbers.w` says how far it can go: Direct3D's
+// compiler wants to write out two loops in each other whose ends it can work out, and gives up.
 fn small(p: vec2<f32>, t: f32) -> vec4<f32> {
     let radius = param.radius * t;
-    let wide = radius / 3.0;
-    if (max(wide.x, wide.y) < 0.05) {
-        return at1(p);
-    }
-    let n = min(vec2<i32>(ceil(radius)), vec2<i32>(6)) - 1;
-    let reach = max(n, vec2<i32>(0));
+    let wide = max(radius / 3.0, vec2<f32>(1e-3));
+    let reach = vec2<i32>(clamp(ceil(radius) - 1.0, vec2<f32>(0.0), vec2<f32>(fx.numbers.w)));
+    let row = 2 * reach.x + 1;
+    let last = row * (2 * reach.y + 1);
     let k = vec2<i32>(floor(p * fx.inputs[1].xy + fx.inputs[1].zw));
     var sum = vec4<f32>(0.0);
     var all = 0.0;
-    for (var y = -reach.y; y <= reach.y; y = y + 1) {
-        let row = weight(f32(y), wide.y);
-        for (var x = -reach.x; x <= reach.x; x = x + 1) {
-            let w = row * weight(f32(x), wide.x);
-            sum = sum + texel1(k + vec2<i32>(x, y)) * w;
-            all = all + w;
-        }
+    for (var i = 0; i < last; i = i + 1) {
+        let at = vec2<i32>(i % row, i / row) - reach;
+        let v = vec2<f32>(at) / wide;
+        let bell = max(exp(-0.5 * v * v) - 0.011109, vec2<f32>(0.0));
+        let w = bell.x * bell.y;
+        sum = sum + texel1(k + at) * w;
+        all = all + w;
     }
     return sum / all;
 }
 
-// Each input is read in one place: Direct3D's compiler puts every call in whole, and does not
-// get through a choice between them that is made more than once.
+// Each input is read in one place, for Direct3D's compiler puts every call in whole.
 fn blurred(p: vec2<f32>, bright: f32) -> vec4<f32> {
     let t = select(bright, 1.0 - bright, param.invert == 1u);
     let n = fx.numbers;

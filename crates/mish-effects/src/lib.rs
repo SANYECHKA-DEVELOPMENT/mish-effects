@@ -14,6 +14,7 @@ mod blurs;
 mod color;
 mod control;
 mod curve;
+mod draw;
 mod generate;
 mod light;
 mod live;
@@ -77,9 +78,16 @@ pub static ALL: &[&Description] = &[
     &warp::TURBULENT_DISPLACE,
     &warp::TWIRL,
     &warp::WAVE,
+    &draw::BEAM,
+    &draw::CELLS,
+    &draw::CHECKERBOARD,
+    &draw::ELLIPSE,
     &generate::FILL,
     &generate::FOUR_COLORS,
     &generate::GRADIENT,
+    &draw::GRID,
+    &draw::LENS_FLARE,
+    &draw::LIGHTNING,
     &noise::FRACTAL_NOISE,
     &light::DROP_SHADOW,
     &light::GLOW,

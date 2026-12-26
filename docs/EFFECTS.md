@@ -430,6 +430,72 @@ In projects: `wave`.
 
 ## Generate
 
+### Beam (Луч)
+
+In projects: `beam`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Start | `start` | a point | 10 %, 50 % of the layer |
+| End | `end` | a point | 90 %, 50 % of the layer |
+| Length | `length` | 0 to 100 % | 40 % |
+| Time | `time` | 0 to 100 % | 50 % |
+| Width at the Start | `start_width` | 0 to 10000 | 10 |
+| Width at the End | `end_width` | 0 to 10000 | 20 |
+| Softness | `softness` | 0 to 100 % | 50 % |
+| Inside Colour | `inside` | a colour | 1, 1, 1, alpha 1 |
+| Edge Colour | `outside` | a colour | 1, 0.25, 0.2, alpha 1 |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
+### Cells (Клетки)
+
+In projects: `cells`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Type | `kind` | Bubbles, Borders, Plates | Bubbles |
+| Size | `size` | 1 to 10000 | 80 |
+| Offset | `offset` | a point | 0 %, 0 % of the layer |
+| Disorder | `disorder` | 0 to 100 % | 100 % |
+| Contrast | `contrast` | 0 to 10000 % | 100 % |
+| Invert | `invert` | on, off | off |
+| Evolution | `evolution` | -360000 to 360000° | 0° |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+| Dark Colour | `dark` | a colour | 0, 0, 0, alpha 1 |
+| Bright Colour | `bright` | a colour | 1, 1, 1, alpha 1 |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
+### Checkerboard (Шахматная доска)
+
+In projects: `checkerboard`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Anchor | `anchor` | a point | 50 %, 50 % of the layer |
+| Cell Width | `width` | 1 to 10000 | 80 |
+| Cell Height | `height` | 1 to 10000 | 80 |
+| Colour | `color` | a colour | 1, 1, 1, alpha 1 |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
+### Ellipse (Эллипс)
+
+In projects: `ellipse`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Centre | `center` | a point | 50 %, 50 % of the layer |
+| Width | `width` | 0 to 10000 | 400 |
+| Height | `height` | 0 to 10000 | 400 |
+| Ring Thickness | `thickness` | 0 to 10000 | 0 |
+| Feather | `feather` | 0 to 10000 | 0 |
+| Invert | `invert` | on, off | off |
+| Colour | `color` | a colour | 1, 1, 1, alpha 1 |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
 ### Fill (Заливка)
 
 In projects: `fill`.
@@ -469,6 +535,55 @@ In projects: `gradient`.
 | End Colour | `end_color` | a colour | 1, 1, 1, alpha 1 |
 | Shape | `shape` | Linear, Radial | Linear |
 | Scatter | `scatter` | 0 to 100 % | 0 % |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
+### Grid (Сетка)
+
+In projects: `grid`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Anchor | `anchor` | a point | 50 %, 50 % of the layer |
+| Cell Width | `width` | 1 to 10000 | 100 |
+| Cell Height | `height` | 1 to 10000 | 100 |
+| Line Width | `border` | 0 to 10000 | 4 |
+| Colour | `color` | a colour | 1, 1, 1, alpha 1 |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
+### Lens Flare (Блик объектива)
+
+In projects: `lens_flare`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Light | `light` | a point | 30 %, 30 % of the layer |
+| Size | `size` | 1 to 10000 | 500 |
+| Brightness | `brightness` | 0 to 1000 % | 100 % |
+| Colour | `color` | a colour | 1, 0.75, 0.45, alpha 1 |
+| Rays | `rays` | 0 to 64 | 8 |
+| Turn of the Rays | `turn` | any angle | 0° |
+| Reflections | `ghosts` | 0 to 100 % | 60 % |
+| Mode | `blend` | Add, Screen, Without the Layer | Add |
+
+### Lightning (Молния)
+
+In projects: `lightning`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Start | `start` | a point | 50 %, 5 % of the layer |
+| End | `end` | a point | 50 %, 95 % of the layer |
+| Amplitude | `amplitude` | 0 to 100 % | 20 % |
+| Detail | `detail` | 1 to 7 | 5 |
+| Branches | `branches` | 0 to 8 | 4 |
+| Width | `width` | 0 to 10000 | 5 |
+| Glow Radius | `glow` | 0 to 10000 | 60 |
+| Core Colour | `core` | a colour | 1, 1, 1, alpha 1 |
+| Glow Colour | `color` | a colour | 0.35, 0.55, 1, alpha 1 |
+| Evolution | `evolution` | -360000 to 360000° | 0° |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
 | Amount | `amount` | 0 to 100 % | 100 % |
 
 ## Noise & Grain

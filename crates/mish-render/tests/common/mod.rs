@@ -181,7 +181,7 @@ pub fn close(a: [f32; 4], b: [f32; 4], tol: f32) -> bool {
     a.iter().zip(b).all(|(x, y)| (x - y).abs() <= tol)
 }
 
-fn scrambled([x, y, z]: [i64; 3], seed: u32) -> u32 {
+pub fn scrambled([x, y, z]: [i64; 3], seed: u32) -> u32 {
     let of = |v: i64| v as i32 as u32;
     let mut h = seed.wrapping_mul(747_796_405).wrapping_add(2_891_336_453);
     h = (h ^ (h >> 16) ^ of(x)).wrapping_mul(2_654_435_769);

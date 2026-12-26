@@ -443,6 +443,24 @@ pub fn as_wide<R>(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) -> R) -> R 
     shown.inner
 }
 
+/// A list that has just been opened is scrolled to `entry` of it, and can be scrolled on from
+/// there. `slot` says so: see [`opened`].
+pub fn reveal(ui: &Ui, slot: egui::Id, entry: &Response) {
+    if ui.data(|d| d.get_temp(slot) == Some(true)) {
+        // At once: what moves under the pointer would be clicked by mistake.
+        let at_once = egui::style::ScrollAnimation::none();
+        entry.scroll_to_me_animation(Some(egui::Align::Center), at_once);
+        if ui.clip_rect().contains_rect(entry.rect) {
+            ui.data_mut(|d| d.remove::<bool>(slot));
+        }
+    }
+}
+
+/// The list is being opened: [`reveal`] shows what is chosen in it.
+pub fn opened(ui: &Ui, slot: egui::Id) {
+    ui.data_mut(|d| d.insert_temp(slot, true));
+}
+
 /// One line as a label that ends with "…" if there is no room for all of it; then the pointer
 /// over it shows it whole.
 pub fn label(ui: &mut Ui, text: &str, size: f32, color: Color32) -> Response {

@@ -1490,8 +1490,8 @@ const SHADES: [(Theme, &str); 2] = [(Theme::Graphite, "dark"), (Theme::Light, "l
 /// larger; how large everything is drawn, and the letters alone.
 const NARROW: [(Vec2, [f32; 2]); 3] = [
     (SMALL, [1.0, 1.0]),
-    (SMALL, [1.0, 1.3]),
-    (LARGE, [1.5, 1.3]),
+    (SMALL, [1.0, crate::settings::TEXT_MAX]),
+    (LARGE, [1.5, crate::settings::TEXT_MAX]),
 ];
 
 /// The text, the buttons and what is wrong stay in the panel, and the reason is all there.
@@ -1944,6 +1944,78 @@ fn times_in_the_info_panel_stay_in_one_line() {
                 "{size} {scale}: {:?}",
                 t.galley.text()
             );
+        }
+    }
+}
+
+/// The least and the largest scale, some between that are no round numbers, and each with the
+/// smallest, the usual and the largest letters, in windows that have room for them: nothing is
+/// cut or over something else, and the settings say what was chosen.
+#[test]
+fn every_scale_goes_with_every_size_of_the_text() {
+    let [least, most] = [crate::settings::SCALE_MIN, crate::settings::SCALE_MAX];
+    let wide = vec2(3840.0, 2160.0);
+    let rooms = [
+        (SMALL, least),
+        (LARGE, least),
+        (LARGE, 1.0),
+        (LARGE, 1.33),
+        (LARGE, 1.8),
+        (wide, 2.75),
+        (wide, most),
+    ];
+    for lang in [Lang::De, Lang::Ru, Lang::Ar] {
+        for (size, scale) in rooms {
+            let mut h = window(size, lang, "text", None, "");
+            for points in [8.0, 13.0, 18.0] {
+                let what = format!("{lang:?} {size} {scale} {points}");
+                h.state_mut().dialog = Dialog::None;
+                enlarge(&mut h, scale, points / crate::settings::TEXT_POINTS);
+                assert!((h.ctx.zoom_factor() - scale).abs() < 1e-3, "{what}");
+                assert_eq!(faults_of(&h), [""; 0], "{what}");
+                h.state_mut().dialog = Dialog::Settings(State::at(Page::Size));
+                h.run_steps(8);
+                assert_eq!(faults_of(&h), [""; 0], "{what}, settings");
+                let said: Vec<String> = written(&h).into_iter().map(|w| w.0).collect();
+                let percents = (scale * 100.0).round().to_string();
+                for want in [percents, format!("{points} pt")] {
+                    assert!(said.contains(&want), "{what}: no {want} in {said:?}");
+                }
+                // Both are in one line, the list at the right of the slider.
+                let at = |role, key| {
+                    let name = crate::i18n::tr_in(lang, key);
+                    h.get_by_role_and_label(role, name).rect()
+                };
+                let slider = at(Role::Slider, "settings-scale");
+                let list = at(Role::ComboBox, "settings-text-size");
+                assert!(slider.right() < list.left(), "{what}: {slider} {list}");
+                let level = (slider.center().y - list.center().y).abs();
+                assert!(level < 3.0, "{what}: {slider} {list}");
+            }
+        }
+    }
+}
+
+/// All the scales of the View menu can be got at in the smallest window.
+#[test]
+fn the_menu_of_scales_fits_into_the_smallest_window() {
+    for letters in [1.0, crate::settings::TEXT_MAX] {
+        let mut h = window(SMALL, Lang::En, "text", None, "");
+        h.state_mut().settings.letters.size = letters;
+        h.run_steps(6);
+        h.get_by_role_and_label(Role::Button, "View").click();
+        h.run_steps(6);
+        h.get_by_role_and_label(Role::Button, "Interface scale")
+            .click();
+        h.run_steps(10);
+        let screen = h.ctx.content_rect();
+        let mut above = f32::NEG_INFINITY;
+        for v in crate::scale::STEPS {
+            let label = format!("{} %", crate::scale::percent(v));
+            let r = h.get_by_role_and_label(Role::RadioButton, &label).rect();
+            assert!(screen.contains_rect(r), "{letters} {label}: {r}");
+            assert!(r.top() >= above - 0.5, "{letters} {label}: {r}");
+            above = r.bottom();
         }
     }
 }

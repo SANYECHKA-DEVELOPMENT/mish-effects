@@ -15,7 +15,9 @@ use std::path::Path;
 pub const ROOM: Vec2 = vec2(800.0, 500.0);
 
 /// What menus and the keys go through.
-pub const STEPS: [f32; 9] = [1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 3.0];
+pub const STEPS: [f32; 14] = [
+    0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 3.0, 3.5, 4.0,
+];
 
 /// The largest scale that leaves room in a window of this size, measured at 100 %. In steps
 /// of 5 %, for else everything would creep while the window is made larger.
@@ -91,22 +93,22 @@ mod tests {
             ([1440.0, 900.0], 1.8),
             ([1512.0, 860.0], 1.7),
             ([1920.0, 1080.0], 2.15),
-            ([3840.0, 2160.0], 3.0),
+            ([3840.0, 2160.0], 4.0),
             // Smaller than it should ever be.
-            ([300.0, 200.0], 1.0),
+            ([300.0, 200.0], SCALE_MIN),
         ] {
             let got = largest(window.into());
             assert!((got - most).abs() < 1e-4, "{window:?}: {got}");
-            assert!(window[0] / got >= 799.0 || got == 1.0);
+            assert!(window[0] / got >= 799.0 || got == SCALE_MIN);
         }
     }
 
     #[test]
     fn steps_go_through_all_scales_and_stop_at_the_room() {
-        let mut s = 1.0;
+        let mut s = SCALE_MIN;
         let mut seen = vec![s];
-        while step(s, true, 3.0) > s {
-            s = step(s, true, 3.0);
+        while step(s, true, SCALE_MAX) > s {
+            s = step(s, true, SCALE_MAX);
             seen.push(s);
         }
         assert_eq!(seen, STEPS);
@@ -114,7 +116,8 @@ mod tests {
         assert_eq!(step(1.6, true, 1.6), 1.6);
         // Down from a scale between the steps, and never below the first.
         assert_eq!(step(1.6, false, 1.6), 1.5);
-        assert_eq!(step(1.0, false, 1.6), 1.0);
+        assert_eq!(step(1.0, false, 1.6), 0.9);
+        assert_eq!(step(SCALE_MIN, false, 1.6), SCALE_MIN);
         // A window that got too small does not make a larger scale by itself.
         assert_eq!(step(2.0, true, 1.2), 2.0);
     }

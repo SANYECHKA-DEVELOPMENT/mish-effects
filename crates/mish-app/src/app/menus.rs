@@ -12,6 +12,9 @@ use crate::widgets::Marks as _;
 use crate::workspace::{Preset, Workspace, Workspaces};
 use egui::{CornerRadius, FontFamily, FontId, Vec2};
 
+/// The sign of the program before the menus.
+const SIGN: f32 = 20.0;
+
 /// The room of the undo, redo and save buttons.
 const BUTTONS: f32 = 3.0 * 28.0 + 2.0 * 2.0 + 8.0;
 
@@ -68,16 +71,19 @@ impl MishApp {
         }
         ui.horizontal_centered(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            ui.add(egui::Image::new(&logo).fit_to_exact_size(Vec2::splat(20.0)));
-            ui.add_space(4.0);
-            // The name goes if there is no room for it with the menus and the buttons. How wide the
-            // menus are is known from the last frame.
+            // First the name goes if there is no room for it with the menus and the buttons, then
+            // the sign. How wide the menus are is known from the last frame.
+            let menus: f32 = ui.data(|d| d.get_temp(menus_slot())).unwrap_or_default();
+            let buttons = self.session.as_ref().map_or(0.0, |_| BUTTONS);
+            if SIGN + 8.0 + menus + buttons <= ui.available_width() {
+                ui.add(egui::Image::new(&logo).fit_to_exact_size(Vec2::splat(SIGN)));
+                ui.add_space(4.0);
+            }
             let font = FontId::new(13.0, FontFamily::Name(theme::SEMIBOLD.into()));
             let name = egui::RichText::new(tr("app-name")).font(font.clone());
             let long = ui
                 .painter()
                 .layout_no_wrap(tr("app-name").into(), font, p.text);
-            let menus: f32 = ui.data(|d| d.get_temp(menus_slot())).unwrap_or_default();
             // The name of the project says more.
             let project = self.session.as_ref().map_or(0.0, |_| BUTTONS + LINE + 80.0);
             if long.size().x + 12.0 + menus + project <= ui.available_width() {

@@ -86,20 +86,25 @@ fn the_slider_waits_until_it_is_let_go() {
     let slider = h
         .get_by_role_and_label(Role::Slider, "Interface scale")
         .rect();
-    // The knob is at the left end.
-    let from = slider.left_center() + vec2(6.0, 0.0);
+    // The knob is where 100 % is, between the least and the most there is room for.
+    let [least, most] = [crate::settings::SCALE_MIN, 1.8];
+    let part = (1.0 - least) / (most - least);
+    let from = slider.left_center() + vec2(8.0 + part * (slider.width() - 16.0), 0.0);
     h.drag_at(from);
     steps(&mut h, size, 2);
-    for x in [40.0, 120.0, 200.0] {
+    for x in [20.0, 60.0, 110.0] {
         h.hover_at(from + vec2(x, 0.0));
         steps(&mut h, size, 2);
         assert_eq!(zoom(&h), 100, "the window changes under the pointer");
         assert_eq!(h.state().settings.scale, 1.0);
     }
-    h.drop_at(from + vec2(200.0, 0.0));
+    h.drop_at(from + vec2(110.0, 0.0));
     steps(&mut h, size, 4);
     let chosen = h.state().settings.scale;
     assert!((1.4..=1.8).contains(&chosen), "{chosen}");
+    // By single percents.
+    let percents = chosen * 100.0;
+    assert!((percents - percents.round()).abs() < 1e-3, "{percents}");
     assert_eq!(zoom(&h), crate::scale::percent(chosen));
     // Everything of the window is still on the screen.
     let close = h.get_by_role_and_label(Role::Button, "Close").rect();

@@ -14,12 +14,13 @@ use crate::icons::{self, Icon};
 use crate::settings::{
     Letters, SCALE_MIN, Settings, Surround, TEXT_MAX, TEXT_MIN, TEXT_POINTS, Tips, VERSION_MINUTES,
 };
+use crate::theme::MEDIUM;
 use crate::widgets::Marks as _;
 use crate::{font_picker, scale, theme, widgets};
-use egui::{CornerRadius, FontId, RichText, Sense, Ui, Vec2};
+use egui::{CornerRadius, FontFamily, FontId, RichText, Sense, Ui, Vec2};
 use std::sync::mpsc;
 
-const PAGES: f32 = 148.0;
+const PAGES: f32 = 156.0;
 const PAGE: f32 = 440.0;
 const HEIGHT: f32 = 440.0;
 
@@ -189,17 +190,13 @@ fn pages(ui: &mut Ui, st: &mut State) {
         if let Some(fill) = fill {
             ui.painter().rect_filled(rect, CornerRadius::same(4), fill);
         }
-        ui.painter()
-            .with_clip_rect(rect.shrink2(Vec2::new(4.0, 0.0)))
-            .text(
-                rect.left_center() + Vec2::new(8.0, 0.0),
-                egui::Align2::LEFT_CENTER,
-                name,
-                FontId::proportional(13.0),
-                if on { p.text } else { p.text_dim },
-            );
+        let color = if on { p.text } else { p.text_dim };
+        let room = rect.shrink2(Vec2::new(8.0, 0.0));
         if r.clicked() {
             st.page = page;
+        }
+        if widgets::text_in(ui, room, name, FontId::proportional(13.0), color) {
+            r.on_hover_text(name);
         }
     }
 }
@@ -258,37 +255,67 @@ fn look(ui: &mut Ui, s: &mut Settings) {
     ui.check(&mut s.scroll_bars, tr("settings-scroll-bars"));
 }
 
-/// A list with the size of the text, in whole points, each written as large as it is.
+/// A list with the size of the text, by half points, each written as large as it is.
 fn text_size(ui: &mut Ui, name: &str, size: &mut f32) {
     let points = |v: f32| (v * TEXT_POINTS * 10.0).round() / 10.0;
     let now = points(*size);
-    let [least, most] = [TEXT_MIN, TEXT_MAX].map(|v| points(v) as u8);
-    let list = egui::ComboBox::from_id_salt("text_size")
-        .selected_text(format!("{now} pt"))
-        .width(120.0)
-        .height(320.0)
-        .show_ui(ui, |ui| {
-            for n in least..=most {
-                let n = f32::from(n);
-                // All that is written is as large as the size says already.
-                let text = RichText::new(format!("{n} pt")).size(n / *size);
-                if ui.selectable_label(n == now, text).clicked() {
-                    *size = n / TEXT_POINTS;
+    let [least, most] = [TEXT_MIN, TEXT_MAX].map(|v| (points(v) * 2.0) as u8);
+    let slot = egui::Id::unique("text_size_opened");
+    let width = ui.available_width();
+    let list = widgets::as_wide(ui, width, |ui| {
+        egui::ComboBox::from_id_salt("text_size")
+            .selected_text(format!("{now} pt"))
+            .width(width)
+            .height(320.0)
+            .show_ui(ui, |ui| {
+                for n in least..=most {
+                    let n = f32::from(n) / 2.0;
+                    // All that is written is as large as the size says already.
+                    let text = RichText::new(format!("{n} pt")).size(n / *size);
+                    let entry = ui.selectable_label(n == now, text);
+                    if n == now {
+                        widgets::reveal(ui, slot, &entry);
+                    }
+                    if entry.clicked() {
+                        *size = n / TEXT_POINTS;
+                    }
                 }
-            }
-        });
+            })
+    });
+    if list.response.clicked() {
+        widgets::opened(ui, slot);
+    }
     crate::focus::name(&list.response, name);
+}
+
+/// The name of a setting over it, in one line however narrow its column is.
+fn caption(ui: &mut Ui, name: &str) {
+    ui.add_space(8.0);
+    let font = FontId::new(11.0, FontFamily::Name(MEDIUM.into()));
+    let whole = name.to_uppercase();
+    let short = widgets::shortened(ui, &whole, &font, ui.available_width());
+    let text = RichText::new(short).font(font);
+    let text = text.color(widgets::palette(ui).text_faint);
+    ui.add(egui::Label::new(text).truncate());
+    ui.add_space(2.0);
 }
 
 /// A slider in percent. What it is dragged to is in `held` until it is let go.
 fn percent(ui: &mut Ui, name: &str, held: &mut Option<f32>, value: &mut f32, range: [f32; 2]) {
     let mut n = (held.unwrap_or(*value) * 100.0).round();
     let slider = egui::Slider::new(&mut n, range[0] * 100.0..=range[1] * 100.0)
-        .step_by(5.0)
+        .step_by(1.0)
         .max_decimals(0)
         .update_while_editing(false)
         .suffix(" %");
-    ui.spacing_mut().slider_width = 240.0;
+    // What the number behind it leaves, however large the letters are.
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let widest = ui
+        .painter()
+        .layout_no_wrap("400 %".into(), font, egui::Color32::WHITE);
+    let space = ui.spacing();
+    let number = widest.size().x + 2.0 * space.button_padding.x + space.item_spacing.x + 4.0;
+    ui.spacing_mut().slider_width = (ui.available_width() - number).clamp(80.0, 240.0);
     let r = ui.add_enabled(range[1] > range[0], slider);
     crate::focus::name(&r, name);
     if r.dragged() {
@@ -312,16 +339,40 @@ fn sizes(ui: &mut Ui, st: &mut State, s: &mut Settings, most: f32) {
         *o = Offer::Here(found);
     }
 
-    section(ui, tr("settings-scale"));
+    // Both sizes side by side, as they go together; one under the other in a narrow window.
     let drawn = s.scale.min(most);
     let mut scale = drawn;
-    percent(
-        ui,
-        tr("settings-scale"),
-        &mut st.scale,
-        &mut scale,
-        [SCALE_MIN, most],
-    );
+    let (room, list) = (ui.available_width(), 112.0);
+    let gap = 20.0;
+    let beside = room >= 340.0;
+    let mut part = |ui: &mut Ui, first: bool, width: f32| {
+        ui.vertical(|ui| {
+            ui.set_width(width);
+            // Large letters are as high as a row; with room around them the two would differ.
+            ui.spacing_mut().button_padding.y = 0.0;
+            let name = tr(if first {
+                "settings-scale"
+            } else {
+                "settings-text-size"
+            });
+            caption(ui, name);
+            if first {
+                percent(ui, name, &mut st.scale, &mut scale, [SCALE_MIN, most]);
+            } else {
+                text_size(ui, name, &mut s.letters.size);
+            }
+        });
+    };
+    if beside {
+        ui.horizontal_top(|ui| {
+            ui.spacing_mut().item_spacing.x = gap;
+            part(ui, true, room - gap - list);
+            part(ui, false, list);
+        });
+    } else {
+        part(ui, true, room);
+        part(ui, false, list);
+    }
     if scale != drawn {
         s.scale = scale;
     }
@@ -336,8 +387,6 @@ fn sizes(ui: &mut Ui, st: &mut State, s: &mut Settings, most: f32) {
         hint(ui, &trf("settings-scale-room", &[("most", n(most))]));
     }
 
-    section(ui, tr("settings-text-size"));
-    text_size(ui, tr("settings-text-size"), &mut s.letters.size);
     hint(ui, tr("settings-text-size-hint"));
 
     let none = Fonts::default();

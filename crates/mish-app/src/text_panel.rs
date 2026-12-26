@@ -702,7 +702,7 @@ fn number_or_ready(
         // The list opens where the size is or would be, and can be scrolled from there.
         let opened = id.with("opened");
         if arrow.clicked() {
-            ui.data_mut(|d| d.insert_temp(opened, true));
+            widgets::opened(ui, opened);
         }
         let off = |v: f64| (v / now).ln().abs();
         let nearest = READY.into_iter().min_by(|a, b| off(*a).total_cmp(&off(*b)));
@@ -716,11 +716,8 @@ fn number_or_ready(
                     let text = egui::RichText::new(fmt.text(v)).monospace();
                     let entry = egui::Button::selectable(on, text);
                     let entry = ui.add_sized([ui.available_width(), 24.0], entry);
-                    if nearest == Some(v) && ui.data(|d| d.get_temp(opened) == Some(true)) {
-                        entry.scroll_to_me(Some(egui::Align::Center));
-                        if ui.clip_rect().contains_rect(entry.rect) {
-                            ui.data_mut(|d| d.remove::<bool>(opened));
-                        }
+                    if nearest == Some(v) {
+                        widgets::reveal(ui, opened, &entry);
                     }
                     if entry.clicked() {
                         chosen = Some(v);

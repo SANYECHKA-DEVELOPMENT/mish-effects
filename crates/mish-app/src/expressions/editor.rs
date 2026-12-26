@@ -242,10 +242,13 @@ impl Editor {
                 self.toolbar(ui, &place, now_written.as_ref(), edits);
             });
             let shown = self.shown(ui.ctx(), &place);
-            // Room for a mistake that takes three lines, whether there is one or not: the text
-            // would jump while it is typed.
-            let foot = 12.0 + 3.0 * line_height(ui);
-            let foot = foot.min(ui.available_height() / 2.0);
+            // Room for a mistake, whether there is one or not: the text would jump while it is
+            // typed. Three lines are enough, but for large letters in a narrow panel.
+            let line = line_height(ui);
+            let narrow = ui.available_width() < 8.0 * line;
+            let foot = 12.0 + if narrow { 4.0 } else { 3.0 } * line;
+            let most = if narrow { 0.65 } else { 0.5 };
+            let foot = foot.min(ui.available_height() * most);
             let height = (ui.available_height() - foot).max(40.0);
             let size = Vec2::new(ui.available_width(), height);
             ui.allocate_ui(size, |ui| {
@@ -583,11 +586,20 @@ impl Editor {
                 ),
                 None => wrong.message.clone(),
             };
-            // As many lines as there is room for: the reason is at the end.
-            let font = FontId::proportional(12.0);
-            let rows = ui.available_height() / line_height(ui);
-            let rows = (rows as usize).max(1);
-            let job = widgets::lines(ui, &text, font, p.error, ui.available_width(), rows);
+            // As many lines as there is room for: the reason is at the end. Large letters in a
+            // narrow panel get smaller before anything of it is left out.
+            let (width, room) = (ui.available_width(), ui.available_height());
+            let lay = |size: f32, rows: usize| {
+                let font = FontId::proportional(size);
+                widgets::lines(ui, &text, font, p.error, width, rows)
+            };
+            let all = |size: &f32| {
+                let whole = ui.painter().layout_job(lay(*size, usize::MAX));
+                whole.size().y <= room
+            };
+            let size = [12.0, 11.0, 10.0].into_iter().find(all).unwrap_or(10.0);
+            let rows = room / (line_height(ui) * size / 12.0);
+            let job = lay(size, (rows as usize).max(1));
             let r = ui.add(egui::Label::new(job)).on_hover_text(&wrong.message);
             if let Some((n, column)) = wrong.place
                 && r.interact(Sense::click())

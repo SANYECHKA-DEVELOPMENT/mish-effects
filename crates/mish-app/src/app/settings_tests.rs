@@ -49,9 +49,12 @@ fn the_size_of_the_text_is_chosen_from_a_list_and_kept() {
     h.get_by_role_and_label(Role::ComboBox, "Text size").click();
     h.run_steps(4);
     // From the smallest to the largest there is room for.
-    for size in ["10 pt", "17 pt"] {
+    for size in ["8 pt", "10.5 pt", "18 pt"] {
         assert!(h.query_by_label(size).is_some(), "{size}");
     }
+    // It opens at the one that is chosen, and this one is further down.
+    h.get_by_label("16 pt").scroll_to_me();
+    h.run_steps(20);
     h.get_by_label("16 pt").click();
     h.run_steps(4);
     let points = h.state().settings.letters.size * crate::settings::TEXT_POINTS;

@@ -19,15 +19,16 @@ pub const KEY: &str = "settings";
 /// Storage key of the theme before settings existed (phase 3 builds).
 const OLD_THEME_KEY: &str = "theme";
 
-pub const SCALE_MIN: f32 = 1.0;
-pub const SCALE_MAX: f32 = 3.0;
+/// How large the interface can be drawn.
+pub const SCALE_MIN: f32 = 0.75;
+pub const SCALE_MAX: f32 = 4.0;
 
 /// The size of most of the text of the interface, in points.
 pub const TEXT_POINTS: f32 = 13.0;
-/// How large it can be beside everything else, as a part of that: from 10 to 17 points. More
-/// does not fit the rows: then the scale is what to change.
-pub const TEXT_MIN: f32 = 10.0 / TEXT_POINTS;
-pub const TEXT_MAX: f32 = 17.0 / TEXT_POINTS;
+/// How large it can be beside everything else, as a part of that: from 8 to 18 points. A line of
+/// 18 is as high as a row; with more the scale is what to change.
+pub const TEXT_MIN: f32 = 8.0 / TEXT_POINTS;
+pub const TEXT_MAX: f32 = 18.0 / TEXT_POINTS;
 
 /// Minutes between earlier versions of a project that can be chosen; 0 keeps only those
 /// that were saved.

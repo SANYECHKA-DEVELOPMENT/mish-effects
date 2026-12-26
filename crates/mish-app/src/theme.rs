@@ -159,6 +159,18 @@ impl Theme {
         known.chain(ours).chain(Theme::DOTA).chain(Theme::LOUD)
     }
 
+    /// All of them as the settings show them, with the keys of what the groups are called.
+    pub fn groups() -> [(&'static str, Vec<Theme>); 5] {
+        let usual = Theme::OWN.into_iter().chain(Theme::KNOWN);
+        [
+            ("theme-usual", usual.collect()),
+            ("theme-festive", Theme::FESTIVE.into()),
+            ("theme-proud", Theme::PROUD.into()),
+            ("theme-dota", Theme::DOTA.into()),
+            ("theme-loud", Theme::LOUD.into()),
+        ]
+    }
+
     /// The theme's name; those of the known ones are the same in every language.
     pub fn name(self) -> &'static str {
         match self {

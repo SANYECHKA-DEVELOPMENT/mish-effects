@@ -257,6 +257,52 @@ impl Marks for Ui {
     }
 }
 
+/// Corners as round as that, or hard ones in a theme that has only those.
+pub fn corners(ui: &Ui, round: u8) -> CornerRadius {
+    if ui.visuals().window_corner_radius == CornerRadius::ZERO {
+        return CornerRadius::ZERO;
+    }
+    CornerRadius::same(round)
+}
+
+pub const SWITCH: Vec2 = Vec2::new(34.0, 18.0);
+
+/// On or off. The knob is a key frame, as in the mark and on the timeline.
+pub fn switch(ui: &mut Ui, on: &mut bool, name: &str) -> Response {
+    let p = palette(ui);
+    let (rect, mut r) = ui.allocate_exact_size(SWITCH, Sense::click());
+    if r.clicked() {
+        *on = !*on;
+        r.mark_changed();
+    }
+    let on = *on;
+    r.widget_info(|| egui::WidgetInfo::selected(egui::Role::Switch, true, on, name));
+    if ui.is_rect_visible(rect) {
+        let way = ui.ctx().animate_bool(r.id, on);
+        let (fill, line, knob) = if on {
+            (p.accent, p.accent, p.panel)
+        } else if r.hovered() {
+            (p.base, p.text_dim, p.text)
+        } else {
+            (p.base, p.mark(), p.text_dim)
+        };
+        let round = corners(ui, 5);
+        let line = Stroke::new(1.5, line);
+        let inside = egui::StrokeKind::Inside;
+        ui.painter().rect(rect, round, fill, line, inside);
+        let ends = rect.shrink2(Vec2::new(10.0, 0.0)).x_range();
+        let at = pos2(egui::lerp(ends.min..=ends.max, way), rect.center().y);
+        let knob = egui::epaint::RectShape::filled(
+            Rect::from_center_size(at, Vec2::splat(8.0)),
+            corners(ui, 2),
+            knob,
+        );
+        ui.painter()
+            .add(knob.with_angle(std::f32::consts::FRAC_PI_4));
+    }
+    r
+}
+
 /// Mark all the text of a field, so that typing replaces it.
 pub fn select_all(ui: &Ui, field: egui::Id, text: &str) {
     use egui::text::{CCursor, CCursorRange};

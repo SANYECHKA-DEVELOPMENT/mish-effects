@@ -109,10 +109,11 @@ fn the_slider_waits_until_it_is_let_go() {
     // Everything of the window is still on the screen.
     let close = h.get_by_role_and_label(Role::Button, "Close").rect();
     assert!(h.ctx.content_rect().contains_rect(close), "{close}");
-    h.get_by_label("Restore the usual size and fonts")
-        .scroll_to_me();
+    // The button is called like its row.
+    let reset = "Restore the usual size and fonts";
+    h.get_by_role_and_label(Role::Button, reset).scroll_to_me();
     steps(&mut h, size, 20);
-    h.get_by_label("Restore the usual size and fonts").click();
+    h.get_by_role_and_label(Role::Button, reset).click();
     steps(&mut h, size, 4);
     assert_eq!(zoom(&h), 100);
 }

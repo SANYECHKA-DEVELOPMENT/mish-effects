@@ -1771,11 +1771,19 @@ fn pictures_of_themes() {
         Some(Theme::Graphite),
         "",
     );
-    h.state_mut().dialog = Dialog::Settings(State::at(Page::Look));
-    h.run_steps(8);
-    h.get_by_label(Theme::Acid.name()).scroll_to_me();
-    h.run_steps(20);
-    camera.take(&mut h, "themes");
+    for (key, themes) in Theme::groups() {
+        // In the last one of the group, whose looks differ most.
+        h.state_mut().settings.theme = themes[themes.len() - 1];
+        h.state_mut().dialog = Dialog::Settings(State::at(Page::Look));
+        h.run_steps(20);
+        camera.take(&mut h, &format!("settings-{key}"));
+    }
+    for t in [Theme::Light, Theme::Zine] {
+        h.state_mut().settings.theme = t;
+        h.state_mut().dialog = Dialog::Settings(State::at(Page::Size));
+        h.run_steps(20);
+        camera.take(&mut h, &format!("settings-{}", t.key()));
+    }
 }
 
 /// The title of the text example with everything that a text can have: a mask that it goes
@@ -1981,16 +1989,17 @@ fn every_scale_goes_with_every_size_of_the_text() {
                 for want in [percents, format!("{points} pt")] {
                     assert!(said.contains(&want), "{what}: no {want} in {said:?}");
                 }
-                // Both are in one line, the list at the right of the slider.
+                // Each has a row of its own, and what sets it is under the other.
                 let at = |role, key| {
                     let name = crate::i18n::tr_in(lang, key);
                     h.get_by_role_and_label(role, name).rect()
                 };
                 let slider = at(Role::Slider, "settings-scale");
                 let list = at(Role::ComboBox, "settings-text-size");
-                assert!(slider.right() < list.left(), "{what}: {slider} {list}");
-                let level = (slider.center().y - list.center().y).abs();
-                assert!(level < 3.0, "{what}: {slider} {list}");
+                assert!(slider.bottom() < list.top(), "{what}: {slider} {list}");
+                let ends = [slider.left() - list.left(), slider.right() - list.right()];
+                let inside = ends[0] > -0.6 && ends[1] < 0.6;
+                assert!(inside, "{what}: {slider} {list}");
             }
         }
     }
@@ -2037,6 +2046,131 @@ fn the_settings_are_in_one_column() {
             }
         }
     }
+}
+
+/// The names of the settings of a page with what is said about each.
+fn settings_of(page: Page) -> Vec<[&'static str; 2]> {
+    match page {
+        Page::General => vec![
+            ["settings-language", "settings-language-hint"],
+            ["shortcuts-title", "shortcuts-physical-note"],
+            ["settings-tips", "settings-tips-hint"],
+            ["settings-updates", "update-privacy"],
+            ["update-have", "settings-version-hint"],
+        ],
+        Page::Look => vec![
+            ["settings-theme", "settings-theme-hint"],
+            ["settings-surround", "settings-surround-hint"],
+            ["settings-motion", "settings-motion-hint"],
+            ["settings-scroll-bars", "settings-scroll-bars-hint"],
+        ],
+        Page::Size => vec![
+            ["settings-scale", "settings-scale-hint"],
+            ["settings-text-size", "settings-text-size-hint"],
+            ["settings-font", "settings-font-hint"],
+            ["settings-number-font", "settings-number-font-hint"],
+            ["settings-size-reset", "settings-size-reset-hint"],
+        ],
+        Page::Projects => vec![
+            ["settings-reopen", "settings-reopen-hint"],
+            ["settings-versions", "settings-versions-hint"],
+        ],
+        Page::Cache => vec![
+            ["cache-video", "cache-video-hint"],
+            ["cache-memory", "cache-memory-hint"],
+            ["cache-disk", "cache-disk-hint"],
+            ["settings-cache", "settings-cache-hint"],
+        ],
+    }
+}
+
+/// Every setting has a row of its own with its name, and under that what it does; the next one
+/// begins below.
+#[test]
+fn every_setting_has_its_row_and_says_what_it_does() {
+    for lang in [Lang::En, Lang::Ru, Lang::De, Lang::Ja] {
+        for letters in [1.0, crate::settings::TEXT_MAX] {
+            let mut h = window(LARGE, lang, "text", None, "");
+            h.state_mut().settings.letters.size = letters;
+            for page in Page::ALL {
+                h.state_mut().dialog = Dialog::Settings(State::at(page));
+                h.run_steps(12);
+                assert_eq!(faults_of(&h), [""; 0], "{lang:?} {letters} {page:?}");
+                // A panel may be called like one of the others.
+                let tab = crate::i18n::tr_in(lang, Page::General.name_key());
+                let pages = h.get_by_role_and_label(Role::Tab, tab).rect().right();
+                // Where it is, also if it has to be scrolled to.
+                let find = |key: &str| {
+                    let version = crate::updates::current().to_string();
+                    let want = crate::i18n::trf_in(lang, key, &[("version", version.into())]);
+                    let all = h.query_all_by_role_and_label(Role::Label, &want);
+                    // Not those of the panels behind the window.
+                    let here = all.map(|n| n.rect()).filter(|r| r.left() > pages);
+                    let here: Vec<Rect> = here.collect();
+                    assert_eq!(here.len(), 1, "{lang:?} {letters} {page:?}: {want:?}");
+                    here[0]
+                };
+                let mut above = f32::NEG_INFINITY;
+                for [name, does] in settings_of(page) {
+                    let (name, does) = (find(name), find(does));
+                    let what = format!("{lang:?} {letters} {page:?}: {name} {does}");
+                    assert!(name.top() > above, "{what}");
+                    assert!(does.top() > name.center().y, "{what}");
+                    assert!((does.left() - name.left()).abs() < 0.6, "{what}");
+                    above = does.bottom();
+                }
+            }
+        }
+    }
+}
+
+/// A switch is turned by itself and by the words beside it, once each.
+#[test]
+fn a_switch_of_the_settings_is_turned_by_all_of_its_row() {
+    let mut h = window(LARGE, Lang::En, "text", None, "");
+    h.state_mut().dialog = Dialog::Settings(State::at(Page::Projects));
+    h.run_steps(8);
+    let reopen = |h: &Window| h.state().settings.reopen;
+    let begun = reopen(&h);
+    let name = crate::i18n::tr_in(Lang::En, "settings-reopen");
+    h.get_by_role_and_label(Role::Switch, name).click();
+    h.run_steps(4);
+    assert_eq!(reopen(&h), !begun, "by itself");
+    let at = h.get_by_role_and_label(Role::Switch, name).rect();
+    let words = at.left_center() - vec2(200.0, 0.0);
+    for (at, want) in [(words, begun), (at.center(), !begun)] {
+        h.hover_at(at);
+        h.run_steps(2);
+        h.drag_at(at);
+        h.drop_at(at);
+        h.run_steps(4);
+        assert_eq!(reopen(&h), want, "at {at}");
+    }
+}
+
+/// The settings open at the group of the theme in use, and every theme there is can be found in
+/// one of the groups and chosen.
+#[test]
+fn every_theme_can_be_chosen_in_the_settings() {
+    let mut h = window(LARGE, Lang::En, "text", None, "");
+    h.state_mut().settings.theme = Theme::Pudge;
+    h.state_mut().dialog = Dialog::Settings(State::at(Page::Look));
+    h.run_steps(8);
+    assert!(h.query_by_label(Theme::Pudge.name()).is_some());
+    let mut chosen = Vec::new();
+    for (key, themes) in Theme::groups() {
+        let name = crate::i18n::tr_in(Lang::En, key);
+        h.get_by_role_and_label(Role::Tab, name).click();
+        h.run_steps(6);
+        assert_eq!(faults_of(&h), [""; 0], "{name}");
+        for t in themes {
+            h.get_by_role_and_label(Role::RadioButton, t.name()).click();
+            h.run_steps(3);
+            assert_eq!(h.state().settings.theme, t);
+            chosen.push(t);
+        }
+    }
+    assert_eq!(chosen, Theme::all().collect::<Vec<_>>());
 }
 
 /// All the scales of the View menu can be got at in the smallest window.

@@ -16,9 +16,16 @@ fn a_theme_is_chosen_in_the_settings_and_kept() {
     h.get_by_role_and_label(Role::Tab, "Appearance").click();
     h.run_steps(3);
     let swatch = |t: Theme| (Role::RadioButton, t.name());
-    for t in Theme::all() {
-        let (role, name) = swatch(t);
-        h.get_by_role_and_label(role, name);
+    // The first group again at the end.
+    let groups = Theme::groups();
+    for (key, themes) in groups.iter().skip(1).chain(&groups[..1]) {
+        let name = crate::i18n::tr_in(crate::i18n::Lang::En, key);
+        h.get_by_role_and_label(Role::Tab, name).click();
+        h.run_steps(3);
+        for t in themes {
+            let (role, name) = swatch(*t);
+            h.get_by_role_and_label(role, name);
+        }
     }
     let (role, name) = swatch(Theme::Dracula);
     let button = h.get_by_role_and_label(role, name);

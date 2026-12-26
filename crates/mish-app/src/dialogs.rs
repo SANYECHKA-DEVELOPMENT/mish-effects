@@ -529,42 +529,28 @@ pub(crate) fn language_choice(ui: &mut Ui, s: &mut Settings, offer_system: bool,
     crate::focus::name(&list.response, tr("settings-language"));
 }
 
-/// The program's own themes, and with `all` those from elsewhere, for holidays and loud ones
-/// below them, as many side by side as there is room for.
-pub(crate) fn theme_choice(ui: &mut Ui, s: &mut Settings, all: bool) {
-    const LEAST: f32 = 132.0;
+/// Some themes to choose from; if they are to `fill` the room there is, as many side by side as
+/// fit into it.
+pub(crate) fn theme_choice(ui: &mut Ui, s: &mut Settings, themes: &[Theme], fill: bool) {
+    const LEAST: f32 = 108.0;
+    const USUAL: f32 = 132.0;
     let (room, gap) = (ui.available_width(), ui.spacing().item_spacing.x);
-    let (columns, width) = if all {
-        let n = ((room + gap) / (LEAST + gap)).floor().max(1.0);
+    let (columns, width) = if fill {
+        // The longest name fits under its picture, also in large letters.
+        let least = LEAST * s.letters.size.max(1.0);
+        let n = ((room + gap) / (least + gap)).floor().max(1.0);
         (n as usize, (room - (n - 1.0) * gap) / n)
     } else {
-        (3, LEAST)
+        (3, USUAL)
     };
-    let mut group = |ui: &mut Ui, themes: &[Theme]| {
-        for row in themes.chunks(columns) {
-            ui.horizontal(|ui| {
-                for t in row {
-                    if theme_swatch(ui, *t, s.theme == *t, width).clicked() {
-                        s.theme = *t;
-                    }
+    for row in themes.chunks(columns) {
+        ui.horizontal(|ui| {
+            for t in row {
+                if theme_swatch(ui, *t, s.theme == *t, width).clicked() {
+                    s.theme = *t;
                 }
-            });
-        }
-    };
-    if all {
-        let first: Vec<Theme> = Theme::OWN.into_iter().chain(Theme::KNOWN).collect();
-        group(ui, &first);
-        for (name, themes) in [
-            ("theme-festive", &Theme::FESTIVE[..]),
-            ("theme-proud", &Theme::PROUD[..]),
-            ("theme-dota", &Theme::DOTA[..]),
-            ("theme-loud", &Theme::LOUD[..]),
-        ] {
-            section(ui, tr(name));
-            group(ui, themes);
-        }
-    } else {
-        group(ui, &Theme::OWN);
+            }
+        });
     }
 }
 
@@ -572,17 +558,17 @@ pub(crate) fn theme_choice(ui: &mut Ui, s: &mut Settings, all: bool) {
 fn theme_swatch(ui: &mut Ui, t: Theme, selected: bool, width: f32) -> egui::Response {
     let p = widgets::palette(ui);
     let tp = t.palette();
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 76.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 68.0), Sense::click());
     resp.widget_info(|| {
         egui::WidgetInfo::selected(egui::Role::RadioButton, true, selected, t.name())
     });
-    let pic = Rect::from_min_size(rect.min, Vec2::new(rect.width(), 52.0));
+    let pic = Rect::from_min_size(rect.min, Vec2::new(rect.width(), 48.0));
     let painter = ui.painter();
     painter.rect_filled(pic, CornerRadius::same(4), tp.base);
-    let panel = pic.shrink2(Vec2::new(8.0, 8.0));
+    let panel = pic.shrink(6.0);
     painter.rect_filled(panel, CornerRadius::same(2), tp.panel);
     let row = Rect::from_min_size(
-        panel.min + Vec2::new(0.0, 8.0),
+        panel.min + Vec2::new(0.0, 7.0),
         Vec2::new(panel.width(), 10.0),
     );
     painter.rect_filled(row, CornerRadius::ZERO, tp.selected);
@@ -620,7 +606,7 @@ fn theme_swatch(ui: &mut Ui, t: Theme, selected: bool, width: f32) -> egui::Resp
     let under = rect.with_min_y(rect.bottom() - 20.0);
     let color = if selected { p.text } else { p.text_dim };
     let name = under.shrink2(Vec2::new(2.0, 0.0));
-    if widgets::text_in(ui, name, t.name(), FontId::proportional(12.0), color) {
+    if widgets::text_in(ui, name, t.name(), FontId::proportional(11.0), color) {
         return resp.on_hover_text(t.name());
     }
     resp
@@ -844,7 +830,7 @@ pub fn welcome(ctx: &egui::Context, s: &mut Settings, logo: &egui::TextureHandle
             section(ui, tr("settings-language"));
             language_choice(ui, s, false, 220.0);
             section(ui, tr("settings-theme"));
-            theme_choice(ui, s, false);
+            theme_choice(ui, s, &Theme::OWN, false);
             section(ui, tr("settings-updates"));
             update_choice(ui, s);
             ui.add_space(8.0);

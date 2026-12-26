@@ -13,31 +13,28 @@ use crate::icons::{self, Icon};
 use crate::settings::{
     Letters, SCALE_MIN, Settings, Surround, TEXT_MAX, TEXT_MIN, TEXT_POINTS, Tips, VERSION_MINUTES,
 };
-use crate::theme::MEDIUM;
-use crate::updates::Mode;
-use crate::widgets::Marks as _;
+use crate::theme::{SEMIBOLD, Theme};
+use crate::updates::{self, Mode};
 use crate::{font_picker, scale, theme, widgets};
-use egui::{CornerRadius, FontFamily, FontId, RichText, Sense, Stroke, Ui, Vec2};
+use egui::{
+    CornerRadius, FontFamily, FontId, Layout, Margin, Rect, RichText, Sense, Shape, Stroke, Ui,
+    UiBuilder, Vec2,
+};
 use std::sync::mpsc;
 
-/// The list of pages, a page, and the least and the most it is high.
-const PAGES: f32 = 184.0;
-const PAGE: f32 = 640.0;
-const LEAST: f32 = 300.0;
-const HEIGHT: f32 = 600.0;
-/// Around the line between the two, and between the words of a setting and what sets it.
+/// The list of pages, a page, and the least and the most the window is high.
+const PAGES: f32 = 172.0;
+const PAGE: f32 = 540.0;
+const LEAST: f32 = 232.0;
+const HEIGHT: f32 = 648.0;
+/// Around what is on a page.
+const EDGE: f32 = 16.0;
+/// What a setting is set with is so wide, and so far from the words about it.
+const FIELD: f32 = 200.0;
 const GAP: f32 = 16.0;
-/// What a setting is set with is so wide.
-const FIELD: f32 = 250.0;
-/// The title, the button and the edges of the window, with some room around it.
-const REST: f32 = 150.0;
-
-/// The most there is room for.
-#[derive(Clone, Copy)]
-struct Sizes {
-    scale: f32,
-    height: f32,
-}
+/// At the sides of a group of settings, and over and under each of them.
+const SIDE: f32 = 12.0;
+const PAD: f32 = 9.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Page {
@@ -68,12 +65,23 @@ impl Page {
         }
     }
 
+    /// What there is on it, in a sentence under its name.
+    fn about_key(self) -> &'static str {
+        match self {
+            Page::General => "settings-about-general",
+            Page::Look => "settings-about-look",
+            Page::Size => "settings-about-size",
+            Page::Projects => "settings-about-projects",
+            Page::Cache => "cache-hint",
+        }
+    }
+
     fn icon(self) -> Icon {
         match self {
             Page::General => Icon::Sliders,
             Page::Look => Icon::Fill,
             Page::Size => Icon::Text,
-            Page::Projects => Icon::Folder,
+            Page::Projects => Icon::Project,
             Page::Cache => Icon::Layers,
         }
     }
@@ -119,6 +127,8 @@ impl Offer {
 #[derive(Debug, Default)]
 pub struct State {
     pub page: Page,
+    /// The group of themes that is looked at, if it is not that of the one in use.
+    themes: Option<usize>,
     /// The scale that is being dragged.
     scale: Option<f32>,
     /// For this language.
@@ -146,64 +156,72 @@ pub fn show(
 ) -> Outcome {
     let mut out = Outcome::Stay;
     let screen = ctx.content_rect().size();
-    let room = screen - Vec2::new(48.0, REST);
-    let page = PAGE.min(room.x - PAGES - 2.0 * GAP).max(200.0);
-    let most = Sizes {
-        scale: most,
-        height: HEIGHT.min(room.y).max(120.0),
-    };
+    let room = screen - Vec2::splat(48.0);
+    let page = PAGE.min(room.x - PAGES).max(200.0);
+    let height = HEIGHT.min(room.y).max(200.0);
     // As high as the page needs, but its top stays where it is: the list of pages must not move
     // away from under the pointer.
     let id = egui::Id::unique("settings");
-    let top = ((screen.y - most.height - REST) / 2.0).max(0.0) + 24.0;
+    let top = ((screen.y - height) / 2.0).max(0.0);
     let area = egui::Modal::default_area(id).anchor(egui::Align2::CENTER_TOP, Vec2::new(0.0, top));
     let resp = egui::Modal::new(id)
         .area(area)
-        .frame(frame(ctx))
+        .frame(frame(ctx).inner_margin(Margin::ZERO))
         .show(ctx, |ui| {
-            ui.set_width(PAGES + 2.0 * GAP + page);
-            title(ui, tr("settings-title"));
-            ui.add_space(12.0);
+            ui.set_width(PAGES + page);
+            ui.spacing_mut().item_spacing = Vec2::ZERO;
+            // The page lies lower than the list beside it; how high it is shows at the end.
+            let floor = ui.painter().add(Shape::Noop);
             let row = ui.horizontal_top(|ui| {
-                ui.spacing_mut().item_spacing.x = 0.0;
-                ui.allocate_ui(Vec2::new(PAGES, most.height), |ui| {
-                    ui.set_min_width(PAGES);
+                ui.allocate_ui(Vec2::new(PAGES, height), |ui| {
+                    ui.set_width(PAGES);
                     ui.vertical(|ui| pages(ui, st));
                 });
-                ui.add_space(2.0 * GAP);
-                ui.allocate_ui(Vec2::new(page, most.height), |ui| {
-                    ui.set_min_size(Vec2::new(page, LEAST.min(most.height)));
-                    scrolled(ui)
-                        .id_salt(st.page.name_key())
-                        .auto_shrink([false, true])
-                        .max_height(most.height)
-                        .show(ui, |ui| {
-                            ui.vertical(|ui| {
-                                // The bar lies over the right end.
-                                ui.set_max_width(page - 14.0);
-                                ui.spacing_mut().item_spacing.x = 8.0;
-                                match st.page {
-                                    Page::General => general(ui, s, &mut out),
-                                    Page::Look => look(ui, s),
-                                    Page::Size => sizes(ui, st, s, most.scale),
-                                    Page::Projects => projects(ui, s),
-                                    Page::Cache => *clear = cache(ui, &mut s.cache, now),
-                                }
-                            });
+                ui.allocate_ui(Vec2::new(page, height), |ui| {
+                    ui.set_min_size(Vec2::new(page, LEAST.min(height)));
+                    ui.vertical(|ui| {
+                        if heading(ui, st.page) {
+                            out = Outcome::Close;
+                        }
+                        let left = height - ui.min_rect().height() - EDGE;
+                        // With room for the bar at the right of the groups.
+                        let edges = Margin {
+                            left: EDGE as i8,
+                            right: 2,
+                            ..Margin::ZERO
+                        };
+                        egui::Frame::new().inner_margin(edges).show(ui, |ui| {
+                            scrolled(ui)
+                                .id_salt(st.page.name_key())
+                                .auto_shrink([false, true])
+                                .max_height(left)
+                                .show(ui, |ui| {
+                                    ui.set_max_width(page - 2.0 * EDGE);
+                                    match st.page {
+                                        Page::General => general(ui, s, &mut out),
+                                        Page::Look => look(ui, st, s),
+                                        Page::Size => sizes(ui, st, s, most),
+                                        Page::Projects => projects(ui, s),
+                                        Page::Cache => *clear = cache(ui, &mut s.cache, now),
+                                    }
+                                });
                         });
+                        ui.add_space(EDGE);
+                    });
                 });
             });
-            // Between the pages and what is on them.
+            let p = widgets::palette(ui);
             let r = row.response.rect;
-            let line = Stroke::new(1.0, widgets::palette(ui).line);
+            let r = r.with_min_x(r.left() + PAGES);
+            let CornerRadius { ne, se, .. } = widgets::corners(ui, 5);
+            let ends = CornerRadius {
+                ne,
+                se,
+                ..CornerRadius::ZERO
+            };
+            ui.painter().set(floor, Shape::rect_filled(r, ends, p.base));
             ui.painter()
-                .vline(r.left() + PAGES + GAP, r.y_range(), line);
-            ui.add_space(16.0);
-            crate::dialogs::last_row(ui, |ui| {
-                if ui.button(tr("button-close")).clicked() {
-                    out = Outcome::Close;
-                }
-            });
+                .vline(r.left(), r.y_range(), Stroke::new(1.0, p.line));
         });
     if matches!(out, Outcome::Stay) && resp.should_close() {
         out = Outcome::Close;
@@ -213,25 +231,31 @@ pub fn show(
 
 fn pages(ui: &mut Ui, st: &mut State) {
     let p = widgets::palette(ui);
+    ui.add_space(EDGE - 2.0);
+    ui.horizontal(|ui| {
+        ui.add_space(EDGE);
+        title(ui, tr("settings-title"));
+    });
+    ui.add_space(12.0);
     ui.spacing_mut().item_spacing.y = 2.0;
     for page in Page::ALL {
         let on = st.page == page;
         let name = tr(page.name_key());
         let (rect, r) = ui.allocate_exact_size(Vec2::new(PAGES, 28.0), Sense::click());
         r.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, on, name));
+        let rect = rect.shrink2(Vec2::new(8.0, 0.0));
         let fill = if on {
             Some(p.selected)
         } else {
             r.hovered().then_some(p.hover)
         };
         if let Some(fill) = fill {
-            ui.painter().rect_filled(rect, CornerRadius::same(4), fill);
+            ui.painter()
+                .rect_filled(rect, widgets::corners(ui, 4), fill);
         }
         let color = if on { p.text } else { p.text_dim };
-        let icon = egui::Rect::from_center_size(
-            rect.left_center() + Vec2::new(16.0, 0.0),
-            Vec2::splat(16.0),
-        );
+        let icon =
+            Rect::from_center_size(rect.left_center() + Vec2::new(16.0, 0.0), Vec2::splat(16.0));
         icons::paint(
             ui,
             page.icon(),
@@ -250,14 +274,66 @@ fn pages(ui: &mut Ui, st: &mut State) {
     }
 }
 
-fn hint(ui: &mut Ui, text: &str) {
-    let color = widgets::palette(ui).text_faint;
-    let font = FontId::proportional(11.0);
-    let job = widgets::lines(ui, text, font, color, ui.available_width(), usize::MAX);
-    ui.add(egui::Label::new(job));
+/// The name of a page, what there is on it, and the way out at its right. True if that was used.
+fn heading(ui: &mut Ui, page: Page) -> bool {
+    const OUT: f32 = 20.0;
+    let p = widgets::palette(ui);
+    let edges = Margin {
+        left: EDGE as i8,
+        right: EDGE as i8,
+        top: EDGE as i8 - 2,
+        bottom: 12,
+    };
+    let shown = egui::Frame::new().inner_margin(edges).show(ui, |ui| {
+        let width = ui.available_width() - OUT - 8.0;
+        let (all, r) = ui.allocate_exact_size(Vec2::new(width, 20.0), Sense::hover());
+        let name = tr(page.name_key());
+        r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Heading, true, name));
+        let font = FontId::new(15.0, FontFamily::Name(SEMIBOLD.into()));
+        widgets::text_in(ui, all, name, font, p.text);
+        ui.add_space(3.0);
+        let font = FontId::proportional(12.0);
+        let about = tr(page.about_key());
+        let job = widgets::lines(ui, about, font, p.text_dim, width, usize::MAX);
+        ui.add(egui::Label::new(job));
+        let at = all.right_top() + Vec2::new(8.0, 0.0);
+        let place = Rect::from_min_size(at, Vec2::splat(OUT));
+        let mut corner = ui.new_child(UiBuilder::new().max_rect(place));
+        widgets::icon_button_small(&mut corner, Icon::Close, tr("button-close")).clicked()
+    });
+    shown.inner
 }
 
-/// The settings of a page, one in a row and a line between them. All that they are set with is
+/// Settings that go together, on a ground of their own.
+fn group(ui: &mut Ui, add: impl FnOnce(&mut Ui, &mut Rows)) {
+    let p = widgets::palette(ui);
+    if ui.min_rect().height() > 1.0 {
+        ui.add_space(10.0);
+    }
+    egui::Frame::new()
+        .fill(p.panel)
+        .stroke(Stroke::new(1.0, p.line))
+        .corner_radius(widgets::corners(ui, 6))
+        .inner_margin(Margin::symmetric(SIDE as i8, 0))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui, &mut Rows::default());
+        });
+}
+
+/// What there is to know about a setting.
+#[derive(Clone, Copy, Default)]
+struct About<'a> {
+    name: &'a str,
+    /// What it does.
+    does: &'a str,
+    /// How things are now, in a line of its own.
+    now: &'a str,
+    /// How much of it is taken, from 0 to 1.
+    taken: Option<f32>,
+}
+
+/// The settings of a group, one in a row and a line between them. All that they are set with is
 /// under each other.
 #[derive(Default)]
 struct Rows {
@@ -265,52 +341,124 @@ struct Rows {
 }
 
 impl Rows {
-    /// The name of a setting with what there is to know `about` it, and beside that what it is
-    /// set with, which gets its width. In a narrow window that is below.
-    fn row(&mut self, ui: &mut Ui, name: &str, about: &str, add: impl FnOnce(&mut Ui, f32)) {
-        let p = widgets::palette(ui);
-        let room = ui.available_width();
-        ui.add_space(if self.begun { 10.0 } else { 2.0 });
+    fn line(&mut self, ui: &mut Ui) {
         if self.begun {
-            let (r, _) = ui.allocate_exact_size(Vec2::new(room, 1.0), Sense::hover());
-            ui.painter()
-                .hline(r.x_range(), r.center().y, Stroke::new(1.0, p.line));
-            ui.add_space(10.0);
+            let size = Vec2::new(ui.available_width(), 1.0);
+            let (r, _) = ui.allocate_exact_size(size, Sense::hover());
+            let line = Stroke::new(1.0, widgets::palette(ui).line);
+            ui.painter().hline(r.x_range(), r.center().y, line);
         }
         self.begun = true;
-        let beside = room >= 2.0 * FIELD - 40.0;
-        let words = if beside { room - FIELD - GAP } else { room };
-        let words = |ui: &mut Ui| {
-            ui.set_width(words);
-            // In the middle of its line, level with what is beside it.
-            let line = |ui: &mut Ui, text: &str, size: f32, color| {
-                let font = FontId::proportional(size);
-                let job = widgets::lines(ui, text, font, color, words, usize::MAX);
-                ui.add(egui::Label::new(job));
-            };
-            ui.horizontal(|ui| {
-                ui.set_min_height(24.0);
-                line(ui, name, 13.0, p.text);
-            });
-            if !about.is_empty() {
-                line(ui, about, 11.0, p.text_faint);
-            }
+    }
+
+    /// The name of a setting with what it does under it, and level with their middle what it is
+    /// set with, which gets its width. In a narrow window that is below.
+    fn row(&mut self, ui: &mut Ui, name: &str, does: &str, add: impl FnOnce(&mut Ui, f32)) {
+        let about = About {
+            name,
+            does,
+            ..About::default()
         };
-        if beside {
-            ui.horizontal_top(|ui| {
-                ui.spacing_mut().item_spacing.x = GAP;
-                ui.vertical(words);
-                ui.vertical(|ui| {
-                    ui.set_width(FIELD);
-                    ui.spacing_mut().item_spacing.x = 8.0;
-                    add(ui, FIELD);
-                });
-            });
-        } else {
-            ui.vertical(words);
-            ui.add_space(2.0);
-            add(ui, room.min(FIELD));
+        self.place(ui, about, FIELD, Sense::hover(), add);
+    }
+
+    /// One that is on or off. All of its row turns it.
+    fn switch(&mut self, ui: &mut Ui, name: &str, does: &str, on: &mut bool) {
+        let about = About {
+            name,
+            does,
+            ..About::default()
+        };
+        let width = widgets::SWITCH.x;
+        let r = self.place(ui, about, width, Sense::CLICK, |ui, _| {
+            widgets::switch(ui, on, name);
+        });
+        if r.clicked() {
+            *on = !*on;
         }
+    }
+
+    fn place(
+        &mut self,
+        ui: &mut Ui,
+        about: About<'_>,
+        field: f32,
+        sense: Sense,
+        add: impl FnOnce(&mut Ui, f32),
+    ) -> egui::Response {
+        self.line(ui);
+        let p = widgets::palette(ui);
+        let room = ui.available_width();
+        let beside = room >= 2.0 * FIELD;
+        let width = if beside { room - field - GAP } else { room };
+        let lay = |text: &str, size: f32, color| {
+            let font = FontId::proportional(size);
+            widgets::lines(ui, text, font, color, width, usize::MAX)
+        };
+        let mut words = vec![lay(about.name, 13.0, p.text)];
+        for text in [about.does, about.now] {
+            if !text.is_empty() {
+                words.push(lay(text, 11.0, p.text_dim));
+            }
+        }
+        let high = |job: &egui::text::LayoutJob| ui.painter().layout_job(job.clone()).size().y;
+        let between = 2.0;
+        let meter = if about.taken.is_some() { 9.0 } else { 0.0 };
+        let text = words.iter().map(|j| high(j) + between).sum::<f32>() - between + meter;
+        // A list or a button with the letters as large as they are now.
+        let space = ui.spacing();
+        let letters = ui.text_style_height(&egui::TextStyle::Button);
+        let least = (letters + 2.0 * space.button_padding.y).max(space.interact_size.y);
+        let inside = if beside {
+            text.max(least)
+        } else {
+            text + 6.0 + least
+        };
+        let size = Vec2::new(room, inside + 2.0 * PAD);
+        let (all, _) = ui.allocate_exact_size(size, Sense::hover());
+        // Under what is in it, which gets the clicks first.
+        let whole = ui.interact(all, ui.scope_id().with(about.name), sense);
+        let inner = all.shrink2(Vec2::new(0.0, PAD));
+
+        let mut at = inner.min;
+        if beside {
+            at.y += (inside - text) / 2.0;
+        }
+        let place = Rect::from_min_size(at, Vec2::new(width, text));
+        let down = Layout::top_down(egui::Align::Min);
+        let mut child = ui.new_child(UiBuilder::new().max_rect(place).layout(down));
+        child.spacing_mut().item_spacing.y = between;
+        for job in words {
+            child.add(egui::Label::new(job).selectable(false));
+        }
+        if let Some(part) = about.taken {
+            let line = Rect::from_min_size(
+                place.left_bottom() - Vec2::new(0.0, 4.0),
+                Vec2::new(width.min(220.0), 4.0),
+            );
+            let round = widgets::corners(ui, 2);
+            ui.painter().rect_filled(line, round, p.raised);
+            // What is there at all can be seen.
+            let part = if part > 0.0 {
+                part.clamp(0.02, 1.0)
+            } else {
+                0.0
+            };
+            let full = line.with_max_x(line.left() + line.width() * part);
+            ui.painter().rect_filled(full, round, p.accent);
+        }
+
+        let field = field.min(room);
+        let at = if beside {
+            egui::pos2(inner.right() - field, inner.center().y - least / 2.0)
+        } else {
+            egui::pos2(inner.left(), inner.bottom() - least)
+        };
+        let place = Rect::from_min_size(at, Vec2::new(field, least));
+        let mut child = ui.new_child(UiBuilder::new().max_rect(place).layout(down));
+        child.spacing_mut().item_spacing = Vec2::new(8.0, 4.0);
+        add(&mut child, field);
+        whole
     }
 }
 
@@ -341,8 +489,9 @@ fn choice<T: Copy + PartialEq>(
     crate::focus::name(&list.response, label);
 }
 
-/// A button as wide as the lists, with an icon at its left if there is one for it.
-fn wide_button(ui: &mut Ui, icon: Option<Icon>, text: &str, width: f32) -> bool {
+/// A button as wide as the lists, with an icon at its left if there is one for it. `name` says
+/// what it is for, where `text` alone does not.
+fn wide_button(ui: &mut Ui, icon: Option<Icon>, text: &str, name: &str, width: f32) -> bool {
     let sides = if icon.is_some() { 30.0 } else { 8.0 };
     let font = FontId::proportional(13.0);
     let short = widgets::shortened(ui, text, &font, width - 2.0 * sides);
@@ -357,76 +506,135 @@ fn wide_button(ui: &mut Ui, icon: Option<Icon>, text: &str, width: f32) -> bool 
         let place = egui::Rect::from_center_size(at, Vec2::splat(16.0));
         icons::paint(ui, icon, place, widgets::palette(ui).text_dim);
     }
-    crate::focus::name(&r, text);
+    crate::focus::name(&r, name);
     r.clicked()
 }
 
 fn general(ui: &mut Ui, s: &mut Settings, out: &mut Outcome) {
-    let mut rows = Rows::default();
-    rows.row(ui, tr("settings-language"), "", |ui, width| {
-        language_choice(ui, s, true, width);
-    });
-    rows.row(ui, tr("settings-keyboard"), "", |ui, width| {
-        if wide_button(
-            ui,
-            Some(Icon::Keyboard),
-            tr("settings-edit-shortcuts"),
-            width,
-        ) {
-            *out = Outcome::Open(Dialog::Shortcuts(ShortcutsState::default()));
-        }
-    });
-    let name = tr("settings-tips");
-    rows.row(ui, name, "", |ui, width| {
-        choice(ui, name, width, &mut s.tips, Tips::ALL, |t| {
-            tr(t.name_key()).to_owned()
+    group(ui, |ui, rows| {
+        let name = tr("settings-language");
+        rows.row(ui, name, tr("settings-language-hint"), |ui, width| {
+            language_choice(ui, s, true, width);
+        });
+        let (name, does) = (tr("shortcuts-title"), tr("shortcuts-physical-note"));
+        rows.row(ui, name, does, |ui, width| {
+            let text = tr("settings-edit-shortcuts");
+            if wide_button(ui, Some(Icon::Keyboard), text, name, width) {
+                *out = Outcome::Open(Dialog::Shortcuts(ShortcutsState::default()));
+            }
+        });
+        let name = tr("settings-tips");
+        rows.row(ui, name, tr("settings-tips-hint"), |ui, width| {
+            choice(ui, name, width, &mut s.tips, Tips::ALL, |t| {
+                tr(t.name_key()).to_owned()
+            });
         });
     });
-    let name = tr("settings-updates");
-    rows.row(ui, name, tr("update-privacy"), |ui, width| {
-        let all = [Mode::AtStart, Mode::Manual].map(Some);
-        choice(ui, name, width, &mut s.updates, all, |m| match m {
-            Some(Mode::AtStart) => tr("update-at-start").to_owned(),
-            Some(Mode::Manual) => tr("update-manual").to_owned(),
-            None => "–".to_owned(),
+    group(ui, |ui, rows| {
+        let name = tr("settings-updates");
+        rows.row(ui, name, tr("update-privacy"), |ui, width| {
+            let all = [Mode::AtStart, Mode::Manual].map(Some);
+            choice(ui, name, width, &mut s.updates, all, |m| match m {
+                Some(Mode::AtStart) => tr("update-at-start").to_owned(),
+                Some(Mode::Manual) => tr("update-manual").to_owned(),
+                None => "–".to_owned(),
+            });
         });
-        ui.add_space(2.0);
-        if wide_button(ui, None, tr("update-check-now"), width) {
-            *out = Outcome::Run(Action::CheckUpdates);
-        }
+        let version = updates::current().to_string();
+        let have = trf("update-have", &[("version", version.into())]);
+        rows.row(ui, &have, tr("settings-version-hint"), |ui, width| {
+            let text = tr("update-check-now");
+            if wide_button(ui, None, text, text, width) {
+                *out = Outcome::Run(Action::CheckUpdates);
+            }
+        });
     });
 }
 
-fn look(ui: &mut Ui, s: &mut Settings) {
-    caption(ui, tr("settings-theme"));
-    theme_choice(ui, s, true);
-    ui.add_space(8.0);
-    let mut rows = Rows { begun: true };
-    let name = tr("settings-surround");
-    rows.row(ui, name, tr("settings-surround-hint"), |ui, width| {
-        choice(ui, name, width, &mut s.surround, Surround::ALL, |v| {
-            tr(v.name_key()).to_owned()
+fn look(ui: &mut Ui, st: &mut State, s: &mut Settings) {
+    group(ui, |ui, rows| {
+        let about = About {
+            name: tr("settings-theme"),
+            does: tr("settings-theme-hint"),
+            ..About::default()
+        };
+        rows.place(ui, about, 0.0, Sense::hover(), |_, _| ());
+        let groups = Theme::groups();
+        let used = groups.iter().position(|(_, all)| all.contains(&s.theme));
+        let shown = st.themes.or(used).unwrap_or(0).min(groups.len() - 1);
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = Vec2::splat(4.0);
+            for (n, (key, _)) in groups.iter().enumerate() {
+                if tab(ui, tr(key), n == shown) {
+                    st.themes = Some(n);
+                }
+            }
         });
+        ui.add_space(8.0);
+        ui.spacing_mut().item_spacing = Vec2::new(8.0, 6.0);
+        theme_choice(ui, s, &groups[shown].1, true);
+        ui.add_space(2.0);
     });
-    rows.row(ui, tr("settings-movement"), "", |ui, _| {
-        ui.check(&mut s.motion, tr("settings-motion"));
-        ui.check(&mut s.scroll_bars, tr("settings-scroll-bars"));
+    group(ui, |ui, rows| {
+        let name = tr("settings-surround");
+        rows.row(ui, name, tr("settings-surround-hint"), |ui, width| {
+            choice(ui, name, width, &mut s.surround, Surround::ALL, |v| {
+                tr(v.name_key()).to_owned()
+            });
+        });
+        let (name, does) = (tr("settings-motion"), tr("settings-motion-hint"));
+        rows.switch(ui, name, does, &mut s.motion);
+        let (name, does) = (tr("settings-scroll-bars"), tr("settings-scroll-bars-hint"));
+        rows.switch(ui, name, does, &mut s.scroll_bars);
     });
+}
+
+/// One of the groups of themes. True if it was chosen.
+fn tab(ui: &mut Ui, name: &str, on: bool) -> bool {
+    let p = widgets::palette(ui);
+    let color = if on { p.text } else { p.text_dim };
+    let font = FontId::proportional(12.0);
+    let text = ui.painter().layout_no_wrap(name.to_owned(), font, color);
+    let size = Vec2::new(text.size().x + 16.0, text.size().y.max(16.0) + 8.0);
+    let (rect, r) = ui.allocate_exact_size(size, Sense::click());
+    r.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, on, name));
+    let fill = match (on, r.hovered()) {
+        (true, _) => p.selected,
+        (false, true) => p.hover,
+        (false, false) => p.raised,
+    };
+    ui.painter()
+        .rect_filled(rect, widgets::corners(ui, 4), fill);
+    let at = rect.center() - text.size() / 2.0;
+    ui.painter().galley(at, text, color);
+    r.clicked()
 }
 
 /// How much finished frames may take, and what they take now. True if they are to go.
 fn cache(ui: &mut Ui, l: &mut Limits, now: &Now) -> bool {
     let mut clear = false;
-    let mut rows = Rows::default();
-    for (key, value, all, note) in crate::cache_settings::limits(l, now) {
-        let name = tr(key);
-        rows.row(ui, name, &note, |ui, width| {
-            let all = all.iter().copied();
-            choice(ui, name, width, value, all, crate::cache_settings::amount);
+    group(ui, |ui, rows| {
+        for limit in crate::cache_settings::limits(l, now) {
+            let name = tr(limit.name);
+            let about = About {
+                name,
+                does: tr(limit.does),
+                now: &limit.now,
+                taken: limit.taken,
+            };
+            rows.place(ui, about, FIELD, Sense::hover(), |ui, width| {
+                let all = limit.all.iter().copied();
+                let amount = crate::cache_settings::amount;
+                choice(ui, name, width, limit.value, all, amount);
+            });
+        }
+    });
+    group(ui, |ui, rows| {
+        let name = tr("settings-cache");
+        rows.row(ui, name, tr("settings-cache-hint"), |ui, width| {
+            let text = tr("action-clear-cache");
+            clear = wide_button(ui, None, text, text, width);
         });
-    }
-    rows.row(ui, tr("settings-cache"), tr("cache-hint"), |ui, width| {
-        clear = wide_button(ui, None, tr("action-clear-cache"), width);
     });
     clear
 }
@@ -464,18 +672,6 @@ fn text_size(ui: &mut Ui, name: &str, size: &mut f32) {
     crate::focus::name(&list.response, name);
 }
 
-/// The name of a setting over it, in one line however narrow its column is.
-fn caption(ui: &mut Ui, name: &str) {
-    ui.add_space(8.0);
-    let font = FontId::new(11.0, FontFamily::Name(MEDIUM.into()));
-    let whole = name.to_uppercase();
-    let short = widgets::shortened(ui, &whole, &font, ui.available_width());
-    let text = RichText::new(short).font(font);
-    let text = text.color(widgets::palette(ui).text_faint);
-    ui.add(egui::Label::new(text).truncate());
-    ui.add_space(2.0);
-}
-
 /// A slider in percent. What it is dragged to is in `held` until it is let go.
 fn percent(ui: &mut Ui, name: &str, held: &mut Option<f32>, value: &mut f32, range: [f32; 2]) {
     let mut n = (held.unwrap_or(*value) * 100.0).round();
@@ -490,7 +686,7 @@ fn percent(ui: &mut Ui, name: &str, held: &mut Option<f32>, value: &mut f32, ran
         .painter()
         .layout_no_wrap("400 %".into(), font, egui::Color32::WHITE);
     let space = ui.spacing();
-    let number = widest.size().x + 2.0 * space.button_padding.x + space.item_spacing.x + 4.0;
+    let number = widest.size().x + 2.0 * space.button_padding.x + space.item_spacing.x;
     ui.spacing_mut().slider_width = (ui.available_width() - number).max(80.0);
     let r = ui.add_enabled(range[1] > range[0], slider);
     crate::focus::name(&r, name);
@@ -515,52 +711,28 @@ fn sizes(ui: &mut Ui, st: &mut State, s: &mut Settings, most: f32) {
         *o = Offer::Here(found);
     }
 
-    // Both sizes side by side, as they go together, each with what there is to know about it; one
-    // under the other in a narrow window. The list is in line with those below.
     let drawn = s.scale.min(most);
     let mut scale = drawn;
     let n = |v: f32| scale::percent(v).into();
     let about = if s.scale > most {
         let names = [("n", n(s.scale)), ("most", n(most))];
         trf("settings-scale-waits", &names)
-    } else if most < crate::settings::SCALE_MAX {
+    } else if s.scale >= most && most < crate::settings::SCALE_MAX {
+        // Only for those who are at the end of it.
         trf("settings-scale-room", &[("most", n(most))])
     } else {
-        String::new()
+        tr("settings-scale-hint").to_owned()
     };
-    let room = ui.available_width();
-    let mut part = |ui: &mut Ui, first: bool, width: f32| {
-        ui.vertical(|ui| {
-            ui.set_width(width);
-            // Large letters are as high as a row; with room around them the two would differ.
-            ui.spacing_mut().button_padding.y = 0.0;
-            let name = tr(if first {
-                "settings-scale"
-            } else {
-                "settings-text-size"
-            });
-            caption(ui, name);
-            if first {
-                percent(ui, name, &mut st.scale, &mut scale, [SCALE_MIN, most]);
-                if !about.is_empty() {
-                    hint(ui, &about);
-                }
-            } else {
-                text_size(ui, name, &mut s.letters.size);
-                hint(ui, tr("settings-text-size-hint"));
-            }
+    group(ui, |ui, rows| {
+        let name = tr("settings-scale");
+        rows.row(ui, name, &about, |ui, _| {
+            percent(ui, name, &mut st.scale, &mut scale, [SCALE_MIN, most]);
         });
-    };
-    if room >= 2.0 * FIELD - 40.0 {
-        ui.horizontal_top(|ui| {
-            ui.spacing_mut().item_spacing.x = GAP;
-            part(ui, true, room - GAP - FIELD);
-            part(ui, false, FIELD);
+        let name = tr("settings-text-size");
+        rows.row(ui, name, tr("settings-text-size-hint"), |ui, _| {
+            text_size(ui, name, &mut s.letters.size);
         });
-    } else {
-        part(ui, true, room);
-        part(ui, false, room.min(FIELD));
-    }
+    });
     if scale != drawn {
         s.scale = scale;
     }
@@ -570,84 +742,90 @@ fn sizes(ui: &mut Ui, st: &mut State, s: &mut Settings, most: f32) {
         Some((_, Offer::Here(f))) => (f, true),
         _ => (&none, false),
     };
-    let mut rows = Rows { begun: true };
-    for (label, own, family, all) in [
-        (
-            tr("settings-font"),
-            "IBM Plex Sans",
-            &mut s.letters.font,
-            &fonts.interface,
-        ),
-        (
-            tr("settings-number-font"),
-            "IBM Plex Mono",
-            &mut s.letters.numbers,
-            &fonts.numbers,
-        ),
-    ] {
-        let gone = family
-            .as_ref()
-            .filter(|f| !mish_text::families().contains(f));
-        let about = gone.map(|f| {
-            let names = [("name", f.clone().into()), ("own", own.into())];
-            trf("settings-font-missing", &names)
-        });
-        rows.row(ui, label, &about.unwrap_or_default(), |ui, width| {
-            ui.add_enabled_ui(ready, |ui| {
-                let now = family.as_deref();
-                let chosen = widgets::as_wide(ui, width, |ui| {
-                    font_picker::interface(ui, label, now, own, all, width)
+    // What is being dragged is shown in the sample first.
+    let larger = st.scale.map_or(1.0, |v| v / drawn);
+    group(ui, |ui, rows| {
+        for (label, does, own, family, all) in [
+            (
+                tr("settings-font"),
+                tr("settings-font-hint"),
+                "IBM Plex Sans",
+                &mut s.letters.font,
+                &fonts.interface,
+            ),
+            (
+                tr("settings-number-font"),
+                tr("settings-number-font-hint"),
+                "IBM Plex Mono",
+                &mut s.letters.numbers,
+                &fonts.numbers,
+            ),
+        ] {
+            let gone = family
+                .as_ref()
+                .filter(|f| !mish_text::families().contains(f));
+            let gone = gone.map(|f| {
+                let names = [("name", f.clone().into()), ("own", own.into())];
+                trf("settings-font-missing", &names)
+            });
+            let does = gone.as_deref().unwrap_or(does);
+            rows.row(ui, label, does, |ui, width| {
+                ui.add_enabled_ui(ready, |ui| {
+                    let now = family.as_deref();
+                    let chosen = widgets::as_wide(ui, width, |ui| {
+                        font_picker::interface(ui, label, now, own, all, width)
+                    });
+                    if let Some(f) = chosen {
+                        *family = f;
+                    }
                 });
-                if let Some(f) = chosen {
-                    *family = f;
+            });
+        }
+        sample(ui, larger);
+    });
+    group(ui, |ui, rows| {
+        let changed = s.scale != 1.0 || s.letters != Letters::default();
+        let name = tr("settings-size-reset");
+        rows.row(ui, name, tr("settings-size-reset-hint"), |ui, width| {
+            ui.add_enabled_ui(changed, |ui| {
+                if wide_button(ui, None, tr("settings-reset"), name, width) {
+                    s.scale = 1.0;
+                    s.letters = Letters::default();
                 }
             });
         });
-    }
+    });
+}
 
-    // What is being dragged is shown here first.
-    ui.add_space(4.0);
-    caption(ui, tr("settings-sample"));
-    let larger = st.scale.map_or(1.0, |v| v / drawn);
+/// How the fonts look, everything `larger` than it is now.
+fn sample(ui: &mut Ui, larger: f32) {
     let p = widgets::palette(ui);
     egui::Frame::new()
         .fill(p.base)
-        .corner_radius(CornerRadius::same(4))
-        .inner_margin(egui::Margin::same(10))
+        .corner_radius(widgets::corners(ui, 4))
+        .inner_margin(Margin::symmetric(10, 8))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            let size = TEXT_POINTS * larger;
-            let text = RichText::new(tr("settings-sample-text")).size(size);
+            ui.spacing_mut().item_spacing.y = 4.0;
+            let text = RichText::new(tr("settings-sample-text")).size(TEXT_POINTS * larger);
             ui.add(egui::Label::new(text.color(p.text)).wrap());
             let numbers = FontId::monospace(12.0 * larger);
-            ui.label(
-                RichText::new("0:00:12:05   1920 × 1080   0123456789")
-                    .font(numbers)
-                    .color(p.text_dim),
-            );
+            let text = RichText::new("0:00:12:05   1920 × 1080   0123456789");
+            ui.label(text.font(numbers).color(p.text_dim));
         });
-
-    ui.add_space(8.0);
-    let changed = s.scale != 1.0 || s.letters != Letters::default();
-    if ui
-        .add_enabled(changed, egui::Button::new(tr("settings-size-reset")))
-        .clicked()
-    {
-        s.scale = 1.0;
-        s.letters = Letters::default();
-    }
+    ui.add_space(SIDE);
 }
 
 fn projects(ui: &mut Ui, s: &mut Settings) {
-    let mut rows = Rows::default();
-    rows.row(ui, tr("settings-start"), "", |ui, _| {
-        ui.check(&mut s.reopen, tr("settings-reopen"));
-    });
-    let name = tr("settings-versions");
-    rows.row(ui, name, tr("settings-versions-hint"), |ui, width| {
-        let every = &mut s.version_minutes;
-        choice(ui, name, width, every, VERSION_MINUTES, |m| {
-            trf("settings-versions-every", &[("n", i64::from(m).into())])
+    group(ui, |ui, rows| {
+        let (name, does) = (tr("settings-reopen"), tr("settings-reopen-hint"));
+        rows.switch(ui, name, does, &mut s.reopen);
+        let name = tr("settings-versions");
+        rows.row(ui, name, tr("settings-versions-hint"), |ui, width| {
+            let every = &mut s.version_minutes;
+            choice(ui, name, width, every, VERSION_MINUTES, |m| {
+                trf("settings-versions-every", &[("n", i64::from(m).into())])
+            });
         });
     });
 }

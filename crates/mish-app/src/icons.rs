@@ -114,6 +114,7 @@ icons! {
     Plus => "plus",
     Polygon => "polygon",
     Preset => "preset",
+    Project => "project",
     Rectangle => "rectangle",
     Redo => "redo",
     Region => "region",

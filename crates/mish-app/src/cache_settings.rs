@@ -70,21 +70,59 @@ pub fn amount(mb: u32) -> String {
     }
 }
 
-/// A limit: the key of its name, what it is, what it can be, and what is taken of it now.
-pub type Limit<'a> = (&'static str, &'a mut u32, &'static [u32], String);
+/// A limit in the settings.
+pub struct Limit<'a> {
+    /// The keys of its name and of what it does.
+    pub name: &'static str,
+    pub does: &'static str,
+    pub value: &'a mut u32,
+    pub all: &'static [u32],
+    /// What is taken of it now, or why nothing is, and the part of it from 0 to 1. Of the
+    /// graphics card nobody knows.
+    pub now: String,
+    pub taken: Option<f32>,
+}
 
 pub fn limits<'a>(l: &'a mut Limits, now: &Now) -> [Limit<'a>; 3] {
     let taken = |b: u64| trf("cache-taken", &[("size", crate::app::size(b).into())]);
-    let disk = match &now.disk {
-        Disk::Busy => tr("cache-disk-busy").to_owned(),
-        Disk::Failed(why) => trf("cache-disk-failed", &[("why", why.clone().into())]),
-        Disk::None | Disk::Ready => taken(now.usage.disk),
+    let part = |b: u64, most: u64| (most > 0).then(|| (b as f64 / most as f64) as f32);
+    let of_memory = part(now.usage.memory, l.memory_bytes());
+    let (disk, of_disk) = match &now.disk {
+        Disk::Busy => (tr("cache-disk-busy").to_owned(), None),
+        Disk::Failed(why) => {
+            let names = [("why", why.clone().into())];
+            (trf("cache-disk-failed", &names), None)
+        }
+        Disk::None | Disk::Ready => {
+            let part = part(now.usage.disk, l.disk_bytes());
+            (taken(now.usage.disk), part)
+        }
     };
-    let memory = taken(now.usage.memory);
     [
-        ("cache-video", &mut l.video, &VIDEO, String::new()),
-        ("cache-memory", &mut l.memory, &MEMORY, memory),
-        ("cache-disk", &mut l.disk, &DISK, disk),
+        Limit {
+            name: "cache-video",
+            does: "cache-video-hint",
+            value: &mut l.video,
+            all: &VIDEO,
+            now: String::new(),
+            taken: None,
+        },
+        Limit {
+            name: "cache-memory",
+            does: "cache-memory-hint",
+            value: &mut l.memory,
+            all: &MEMORY,
+            now: taken(now.usage.memory),
+            taken: of_memory,
+        },
+        Limit {
+            name: "cache-disk",
+            does: "cache-disk-hint",
+            value: &mut l.disk,
+            all: &DISK,
+            now: disk,
+            taken: of_disk,
+        },
     ]
 }
 

@@ -1996,6 +1996,49 @@ fn every_scale_goes_with_every_size_of_the_text() {
     }
 }
 
+/// What the settings are set with is in one column, as wide as each other, on every page, and
+/// the list of pages stays where it is when another one is opened.
+#[test]
+fn the_settings_are_in_one_column() {
+    for lang in [Lang::En, Lang::De, Lang::Ar] {
+        for letters in [1.0, crate::settings::TEXT_MAX] {
+            let mut h = window(LARGE, lang, "text", None, "");
+            h.state_mut().settings.letters.size = letters;
+            let mut tabs: Option<Vec<Rect>> = None;
+            let mut column: Option<egui::Rangef> = None;
+            for page in Page::ALL {
+                let what = format!("{lang:?} {letters} {page:?}");
+                h.state_mut().dialog = Dialog::Settings(State::at(page));
+                h.run_steps(12);
+                assert_eq!(faults_of(&h), [""; 0], "{what}");
+                let now: Vec<Rect> = Page::ALL
+                    .map(|p| crate::i18n::tr_in(lang, p.name_key()))
+                    .map(|name| h.get_by_role_and_label(Role::Tab, name).rect())
+                    .into();
+                assert_eq!(tabs.get_or_insert_with(|| now.clone()), &now, "{what}");
+                if page == Page::Look {
+                    // Its list is below the themes.
+                    let name = crate::i18n::tr_in(lang, "settings-surround");
+                    h.get_by_role_and_label(Role::ComboBox, name).scroll_to_me();
+                    h.run_steps(20);
+                }
+                let lists = h.query_all_by_role(Role::ComboBox).map(|n| n.rect());
+                // Not those of the panels behind the window.
+                let first = now[0].right();
+                let screen = h.ctx.content_rect();
+                let inside = |r: &Rect| r.left() > first && r.right() < screen.right() - 250.0;
+                let lists: Vec<Rect> = lists.filter(inside).collect();
+                assert!(!lists.is_empty(), "{what}");
+                for r in lists {
+                    let x = *column.get_or_insert(r.x_range());
+                    let same = (r.left() - x.min).abs() < 0.6 && (r.right() - x.max).abs() < 0.6;
+                    assert!(same, "{what}: {r} is not at {x:?}");
+                }
+            }
+        }
+    }
+}
+
 /// All the scales of the View menu can be got at in the smallest window.
 #[test]
 fn the_menu_of_scales_fits_into_the_smallest_window() {
@@ -2049,5 +2092,10 @@ fn pictures_of_lists_of_sizes() {
         h.get_by_role_and_label(Role::ComboBox, label).click();
         h.run_steps(8);
         camera.take(&mut h, &format!("{room}-settings-list"));
+        for page in Page::ALL {
+            h.state_mut().dialog = Dialog::Settings(State::at(page));
+            h.run_steps(20);
+            camera.take(&mut h, &format!("{room}-settings-{page:?}"));
+        }
     }
 }

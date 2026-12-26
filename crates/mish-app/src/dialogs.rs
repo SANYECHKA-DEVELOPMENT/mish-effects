@@ -501,7 +501,7 @@ pub(crate) fn update_choice(ui: &mut Ui, s: &mut Settings) {
     );
 }
 
-pub(crate) fn language_choice(ui: &mut Ui, s: &mut Settings, offer_system: bool) {
+pub(crate) fn language_choice(ui: &mut Ui, s: &mut Settings, offer_system: bool, width: f32) {
     let system = trf(
         "settings-language-system",
         &[("name", Lang::system().native_name().into())],
@@ -512,7 +512,7 @@ pub(crate) fn language_choice(ui: &mut Ui, s: &mut Settings, offer_system: bool)
     };
     let list = egui::ComboBox::from_id_salt("language")
         .selected_text(shown)
-        .width(220.0)
+        .width(width)
         .height(420.0)
         .show_ui(ui, |ui| {
             if offer_system {
@@ -530,41 +530,49 @@ pub(crate) fn language_choice(ui: &mut Ui, s: &mut Settings, offer_system: bool)
 }
 
 /// The program's own themes, and with `all` those from elsewhere, for holidays and loud ones
-/// below them.
+/// below them, as many side by side as there is room for.
 pub(crate) fn theme_choice(ui: &mut Ui, s: &mut Settings, all: bool) {
+    const LEAST: f32 = 132.0;
+    let (room, gap) = (ui.available_width(), ui.spacing().item_spacing.x);
+    let (columns, width) = if all {
+        let n = ((room + gap) / (LEAST + gap)).floor().max(1.0);
+        (n as usize, (room - (n - 1.0) * gap) / n)
+    } else {
+        (3, LEAST)
+    };
     let mut group = |ui: &mut Ui, themes: &[Theme]| {
-        for row in themes.chunks(3) {
+        for row in themes.chunks(columns) {
             ui.horizontal(|ui| {
                 for t in row {
-                    if theme_swatch(ui, *t, s.theme == *t).clicked() {
+                    if theme_swatch(ui, *t, s.theme == *t, width).clicked() {
                         s.theme = *t;
                     }
                 }
             });
         }
     };
-    group(ui, &Theme::OWN);
     if all {
-        group(ui, &Theme::KNOWN);
+        let first: Vec<Theme> = Theme::OWN.into_iter().chain(Theme::KNOWN).collect();
+        group(ui, &first);
         for (name, themes) in [
             ("theme-festive", &Theme::FESTIVE[..]),
             ("theme-proud", &Theme::PROUD[..]),
             ("theme-arena", &Theme::ARENA[..]),
             ("theme-loud", &Theme::LOUD[..]),
         ] {
-            ui.add_space(6.0);
-            let dim = widgets::palette(ui).text_dim;
-            widgets::label(ui, tr(name), 12.0, dim);
+            section(ui, tr(name));
             group(ui, themes);
         }
+    } else {
+        group(ui, &Theme::OWN);
     }
 }
 
 /// A small picture of a theme: its panel, a row and the accent.
-fn theme_swatch(ui: &mut Ui, t: Theme, selected: bool) -> egui::Response {
+fn theme_swatch(ui: &mut Ui, t: Theme, selected: bool, width: f32) -> egui::Response {
     let p = widgets::palette(ui);
     let tp = t.palette();
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(132.0, 76.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 76.0), Sense::click());
     resp.widget_info(|| {
         egui::WidgetInfo::selected(egui::Role::RadioButton, true, selected, t.name())
     });
@@ -834,7 +842,7 @@ pub fn welcome(ctx: &egui::Context, s: &mut Settings, logo: &egui::TextureHandle
             });
             ui.add_space(8.0);
             section(ui, tr("settings-language"));
-            language_choice(ui, s, false);
+            language_choice(ui, s, false, 220.0);
             section(ui, tr("settings-theme"));
             theme_choice(ui, s, false);
             section(ui, tr("settings-updates"));

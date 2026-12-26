@@ -4,8 +4,6 @@
 
 use crate::i18n::{tr, trf};
 use crate::keeper::Disk;
-use crate::widgets;
-use egui::Ui;
 use mish_render::frames::Usage;
 use serde::{Deserialize, Serialize};
 
@@ -64,7 +62,7 @@ pub struct Now {
     pub disk: Disk,
 }
 
-fn amount(mb: u32) -> String {
+pub fn amount(mb: u32) -> String {
     match mb {
         0 => tr("cache-off").to_owned(),
         m if m < 1024 => trf("size-mb", &[("n", i64::from(m).into())]),
@@ -72,54 +70,22 @@ fn amount(mb: u32) -> String {
     }
 }
 
-/// True if the cache is to be emptied.
-pub fn show(ui: &mut Ui, l: &mut Limits, now: &Now) -> bool {
-    let mut clear = false;
-    let p = widgets::palette(ui);
-    egui::Grid::new("cache_limits")
-        .num_columns(3)
-        .spacing([12.0, 4.0])
-        .show(ui, |ui| {
-            let taken = |b: u64| trf("cache-taken", &[("size", crate::app::size(b).into())]);
-            let disk = match &now.disk {
-                Disk::Busy => tr("cache-disk-busy").to_owned(),
-                Disk::Failed(why) => trf("cache-disk-failed", &[("why", why.clone().into())]),
-                Disk::None | Disk::Ready => taken(now.usage.disk),
-            };
-            for (name, value, all, note) in [
-                ("cache-video", &mut l.video, &VIDEO[..], String::new()),
-                (
-                    "cache-memory",
-                    &mut l.memory,
-                    &MEMORY[..],
-                    taken(now.usage.memory),
-                ),
-                ("cache-disk", &mut l.disk, &DISK[..], disk),
-            ] {
-                ui.label(tr(name));
-                let combo = egui::ComboBox::from_id_salt(name)
-                    .width(96.0)
-                    .selected_text(amount(*value))
-                    .show_ui(ui, |ui| {
-                        for v in all {
-                            ui.selectable_value(value, *v, amount(*v));
-                        }
-                    });
-                crate::focus::name(&combo.response, tr(name));
-                crate::widgets::label(ui, &note, 11.0, p.text_faint);
-                ui.end_row();
-            }
-        });
-    ui.add_space(4.0);
-    ui.horizontal(|ui| {
-        clear = ui.button(tr("action-clear-cache")).clicked();
-    });
-    ui.label(
-        egui::RichText::new(tr("cache-hint"))
-            .size(11.0)
-            .color(p.text_faint),
-    );
-    clear
+/// A limit: the key of its name, what it is, what it can be, and what is taken of it now.
+pub type Limit<'a> = (&'static str, &'a mut u32, &'static [u32], String);
+
+pub fn limits<'a>(l: &'a mut Limits, now: &Now) -> [Limit<'a>; 3] {
+    let taken = |b: u64| trf("cache-taken", &[("size", crate::app::size(b).into())]);
+    let disk = match &now.disk {
+        Disk::Busy => tr("cache-disk-busy").to_owned(),
+        Disk::Failed(why) => trf("cache-disk-failed", &[("why", why.clone().into())]),
+        Disk::None | Disk::Ready => taken(now.usage.disk),
+    };
+    let memory = taken(now.usage.memory);
+    [
+        ("cache-video", &mut l.video, &VIDEO, String::new()),
+        ("cache-memory", &mut l.memory, &MEMORY, memory),
+        ("cache-disk", &mut l.disk, &DISK, disk),
+    ]
 }
 
 #[cfg(test)]

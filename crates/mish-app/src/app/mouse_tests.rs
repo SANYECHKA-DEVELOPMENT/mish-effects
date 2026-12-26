@@ -15,7 +15,16 @@ use mish_core::{Comp, LayerKind, Project};
 
 /// The program as it starts for the first time, its questions answered.
 fn empty_window(size: Vec2, lang: Lang, letters: f32) -> Window {
-    let mut h = Harness::builder()
+    opened(Harness::builder(), size, lang, letters)
+}
+
+fn opened(
+    b: egui_kittest::HarnessBuilder<MishApp>,
+    size: Vec2,
+    lang: Lang,
+    letters: f32,
+) -> Window {
+    let mut h = b
         .with_size(size)
         .with_max_steps(20)
         .allow_missing_glyphs()
@@ -118,14 +127,116 @@ fn choose(h: &mut Window, name: &str) {
 /// A composition with a text in it, made with the pointer.
 fn with_a_text(size: Vec2, lang: Lang, letters: f32) -> Window {
     let mut h = empty_window(size, lang, letters);
-    let new = buttons(&h, tr_in(lang, "action-new-comp"));
-    click_at(&mut h, new.last().expect("a button").center());
-    h.run_steps(20);
-    click(&mut h, tr_in(lang, "button-ok"));
-    let text = buttons(&h, tr_in(lang, "action-new-text"));
-    let low = text.iter().max_by(|a, b| a.top().total_cmp(&b.top()));
-    click_at(&mut h, low.expect("the button in the timeline").center());
+    add_a_text(&mut h, lang);
     h
+}
+
+fn add_a_text(h: &mut Window, lang: Lang) {
+    let new = buttons(h, tr_in(lang, "action-new-comp"));
+    click_at(h, new.last().expect("a button").center());
+    h.run_steps(20);
+    click(h, tr_in(lang, "button-ok"));
+    let text = buttons(h, tr_in(lang, "action-new-text"));
+    let low = text.iter().max_by(|a, b| a.top().total_cmp(&b.top()));
+    click_at(h, low.expect("the button in the timeline").center());
+}
+
+fn right_click_at(h: &mut Window, at: Pos2) {
+    h.hover_at(at);
+    h.run_steps(2);
+    for pressed in [true, false] {
+        h.event(egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Secondary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.run_steps(2);
+    }
+    h.run_steps(6);
+}
+
+/// The menu of the picture: of a layer where there is one, which is selected by that, and of the
+/// composition elsewhere. Needs a GPU, as the picture does.
+#[test]
+fn a_right_click_on_the_picture_is_about_what_is_there() {
+    let Some(_turn) = super::viewer_tests::gpu() else {
+        return;
+    };
+    let mut h = opened(Harness::builder().wgpu(), LARGE, Lang::En, 1.0);
+    add_a_text(&mut h, Lang::En);
+    h.run_steps(4);
+    // Where a pixel of the composition is on the screen, from two that the pointer is over.
+    let mut under = |at: Pos2| {
+        h.hover_at(at);
+        h.run_steps(2);
+        let at = h.state().probe.at.expect("over the picture");
+        egui::vec2(at[0] as f32, at[1] as f32)
+    };
+    let (a, b) = (Pos2::new(560.0, 240.0), Pos2::new(860.0, 380.0));
+    let (pa, pb) = (under(a), under(b));
+    let scale = (b - a) / (pb - pa);
+    let place = |x: f32, y: f32| a + (egui::vec2(x, y) - pa) * scale;
+    let has = |h: &Window, name: &str| h.query_by_role_and_label(Role::MenuItem, name).is_some();
+
+    // Nothing is selected; the text is in the middle.
+    click_at(&mut h, place(60.0, 60.0));
+    let id = h.state().active_comp.expect("a composition");
+    assert!(h.state().timelines[&id].selected.is_empty());
+    right_click_at(&mut h, place(960.0, 520.0));
+    assert_eq!(h.state().timelines[&id].selected.len(), 1);
+    assert!(has(&h, "Duplicate") && !has(&h, "Composition Settings"));
+    choose(&mut h, "Duplicate");
+    assert_eq!(comp(&h).layers.len(), 2);
+    assert!(!has(&h, "Duplicate"), "the menu is closed");
+
+    // Beside it the menu is about the composition.
+    right_click_at(&mut h, place(60.0, 60.0));
+    assert!(!has(&h, "Duplicate") && has(&h, "Composition Settings"));
+    choose(&mut h, "New Solid Layer");
+    assert_eq!(comp(&h).layers.len(), 3);
+    let zoom = |h: &Window| h.state().views[&id].zoom;
+    let fitted = zoom(&h);
+    // Now a solid is everywhere, and the zoom is one level further.
+    right_click_at(&mut h, place(60.0, 60.0));
+    assert!(has(&h, "Duplicate"));
+    let views = buttons(&h, "View");
+    let own = views.iter().filter(|r| r.top() > 40.0);
+    assert_eq!(own.count(), 1, "beside the one of the title bar: {views:?}");
+    click_at(&mut h, Pos2::new(1300.0, 700.0));
+    assert!(!has(&h, "Duplicate"), "a click elsewhere closes it");
+    click(&mut h, "View");
+    choose(&mut h, "Actual Pixels");
+    assert_ne!(zoom(&h), fitted);
+    click(&mut h, "View");
+    choose(&mut h, "Fit in View");
+    assert_eq!(zoom(&h), fitted);
+}
+
+/// Commands can be looked for with a button. It gives way to the name of the project where the
+/// window is narrow.
+#[test]
+fn commands_are_looked_for_with_a_button() {
+    let mut h = empty_window(LARGE, Lang::En, 1.0);
+    click(&mut h, "Command Palette");
+    assert!(matches!(h.state().dialog, Dialog::Palette(_)));
+    for lang in [Lang::En, Lang::Ru, Lang::De, Lang::Ar] {
+        for (size, letters) in [
+            (SMALL, 1.0),
+            (SMALL, crate::settings::TEXT_MAX),
+            (Vec2::new(1000.0, 700.0), 1.0),
+            (LARGE, crate::settings::TEXT_MAX),
+        ] {
+            let what = format!("{lang:?} {size} {letters}");
+            let h = empty_window(size, lang, letters);
+            assert_eq!(faults_of(&h), [""; 0], "{what}");
+            let search = buttons(&h, tr_in(lang, "action-palette"));
+            let undo = tr_in(lang, "action-undo");
+            let undo = buttons(&h, undo).first().copied().expect("undo");
+            assert!(search.iter().all(|s| s.right() < undo.left()), "{what}");
+            assert!(size != LARGE || !search.is_empty(), "{what}: there is room");
+        }
+    }
 }
 
 /// The plus above the layers has every kind that the menu has, and a layer it makes is there.

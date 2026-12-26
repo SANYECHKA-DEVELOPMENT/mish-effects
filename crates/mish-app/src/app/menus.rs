@@ -18,6 +18,9 @@ const SIGN: f32 = 20.0;
 /// The room of the undo, redo and save buttons.
 const BUTTONS: f32 = 3.0 * 28.0 + 2.0 * 2.0 + 8.0;
 
+/// And of the one that looks for commands, with a gap before the others.
+const SEARCH: f32 = 28.0 + 2.0 + 8.0;
+
 /// And of the line before the name of the project.
 const LINE: f32 = 12.0 + 1.0 + 12.0 + 2.0 * 4.0;
 
@@ -243,6 +246,10 @@ impl MishApp {
                     ui.separator();
                     clicked = clicked.or(self.menu_item(ui, Action::FullScreen));
                     ui.separator();
+                    for a in crate::viewport::ZOOMS {
+                        clicked = clicked.or(self.menu_item(ui, a));
+                    }
+                    ui.separator();
                     clicked = clicked.or(self.menu_item(ui, Action::Transparency));
                     clicked = clicked.or(self.menu_item(ui, Action::Grid));
                     clicked = clicked.or(self.menu_item(ui, Action::SafeZones));
@@ -321,6 +328,10 @@ impl MishApp {
                     ui.data_mut(|d| d.insert_temp(menus_slot(), wide));
                     ui.request_repaint();
                 }
+                // Whoever does not know where a command is looks for it by its name. Where the
+                // window is narrow the name of the project comes first.
+                let left = row.right() - menus - BUTTONS;
+                let search = self.session.is_some() && left >= SEARCH + LINE + 120.0;
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
                     if self.session.is_none() {
@@ -341,9 +352,21 @@ impl MishApp {
                             clicked = Some(a);
                         }
                     }
+                    if search {
+                        ui.add_space(8.0);
+                        let a = Action::Palette;
+                        let (tip, keys) = (tr(a.label_key()), self.keymap.first(a));
+                        let r = widgets::icon_button_with(ui, Icon::Search, tip, true, |ui| {
+                            widgets::command_tip(ui, tip, keys);
+                        });
+                        if r.clicked() {
+                            clicked = Some(a);
+                        }
+                    }
                 });
                 // In what is left between the menus and the buttons.
                 let end = row.right() - if self.session.is_some() { BUTTONS } else { 0.0 };
+                let end = end - if search { SEARCH } else { 0.0 };
                 let room = egui::Rect::from_x_y_ranges(menus..=end.max(menus), row.y_range());
                 let line = egui::Layout::left_to_right(egui::Align::Center);
                 let mut rest = ui.new_child(egui::UiBuilder::new().max_rect(room).layout(line));

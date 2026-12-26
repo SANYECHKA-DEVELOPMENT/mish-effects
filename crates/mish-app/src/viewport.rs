@@ -6,7 +6,7 @@
 //! Everything here is about looking. The only change to the project is guides, which are
 //! saved with the composition and undone like anything else.
 
-use crate::actions::Action;
+use crate::actions::{Action, Keymap};
 use crate::fields::{self, Format};
 use crate::i18n::tr;
 use crate::icons::Icon;
@@ -35,6 +35,90 @@ pub struct GuideDrag {
     pub index: Option<usize>,
     pub vertical: bool,
     pub gesture: Gesture,
+}
+
+/// How large the picture is shown, in the menus.
+pub const ZOOMS: [Action; 4] = [
+    Action::ZoomFit,
+    Action::Zoom100,
+    Action::ZoomIn,
+    Action::ZoomOut,
+];
+
+/// The menu of the picture: about `layer`, which is under the pointer and selected, or about the
+/// composition. Gives the command that was asked for.
+pub fn menu(
+    ui: &mut Ui,
+    keymap: &Keymap,
+    layer: Option<&mish_core::Layer>,
+    can_paste: bool,
+) -> Option<Action> {
+    let mut asked = None;
+    let mut item = |ui: &mut Ui, icon: Option<Icon>, a: Action, ready: bool| {
+        let (name, keys) = (tr(a.label_key()), keymap.first(a));
+        if widgets::menu_item_with(ui, icon, name, keys, ready).clicked() {
+            asked = Some(a);
+            ui.close();
+        }
+    };
+    widgets::menu_frame(ui, 280.0);
+    if let Some(l) = layer {
+        let nested = matches!(l.kind, mish_core::LayerKind::Comp { .. });
+        for (n, group) in [
+            &[
+                Action::Duplicate,
+                Action::SplitLayer,
+                Action::Precompose,
+                Action::OpenLayer,
+            ][..],
+            &[Action::Cut, Action::Copy, Action::Paste, Action::Delete],
+            &[
+                Action::LayerUp,
+                Action::LayerDown,
+                Action::LayerTop,
+                Action::LayerBottom,
+            ],
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if n > 0 {
+                ui.separator();
+            }
+            for a in group {
+                let ready = match a {
+                    Action::Paste => can_paste,
+                    Action::OpenLayer => nested,
+                    _ => true,
+                };
+                item(ui, None, *a, ready);
+            }
+        }
+        ui.separator();
+        ui.menu_button(tr("cmd-new-layer"), |ui| {
+            for (a, icon) in Action::NEW_LAYERS {
+                item(ui, Some(icon), a, true);
+            }
+        });
+        ui.menu_button(tr("menu-view"), |ui| {
+            for a in ZOOMS {
+                item(ui, None, a, true);
+            }
+        });
+        return asked;
+    }
+    for (a, icon) in Action::NEW_LAYERS {
+        item(ui, Some(icon), a, true);
+    }
+    ui.separator();
+    item(ui, None, Action::Paste, can_paste);
+    ui.separator();
+    for a in ZOOMS {
+        item(ui, None, a, true);
+    }
+    ui.separator();
+    item(ui, None, Action::CompSettings, true);
+    asked
 }
 
 /// Switch a viewer setting. Snapshots are taken by the application, which owns the

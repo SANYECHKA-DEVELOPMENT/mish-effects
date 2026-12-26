@@ -106,8 +106,8 @@ jobs:
         shell: bash
         run: cargo xtask ci 2>&1 | tee "$RUNNER_TEMP/ci.log"
 
-      - name: Name what failed
-        if: failure()
+      - name: Name what failed, and what was slow
+        if: always()
         shell: bash
         run: scripts/ci-name-failures.sh "$RUNNER_TEMP/ci.log"
 

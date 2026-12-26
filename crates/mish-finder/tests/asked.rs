@@ -2,15 +2,36 @@
 //! A program that is launched by winit, as ours is, and is then asked to open files the way
 //! Finder does it: with an Apple event, which it sends to itself.
 
-#[cfg(not(target_os = "macos"))]
+/// The name of the one test in here.
+const NAME: &str = "a_program_that_launches_hears_what_it_is_asked_to_open";
+
+/// A test without the usual harness has to say itself what there is: cargo-nextest, which CI
+/// runs, asks for a list first, and then for each test by its name.
 fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let has = |name: &str| args.iter().any(|a| a == name);
+    if has("--list") {
+        if !has("--ignored") {
+            println!("{NAME}: test");
+        }
+        return;
+    }
+    let other = |a: &String| !a.starts_with('-') && !NAME.contains(a.as_str());
+    if has("--ignored") || args.iter().any(other) {
+        return;
+    }
+    run();
+    println!("test {NAME} ... ok");
+}
+
+#[cfg(not(target_os = "macos"))]
+fn run() {
     assert!(!mish_finder::listen(|_| ()), "there is nothing to hear");
 }
 
 #[cfg(target_os = "macos")]
-fn main() {
+fn run() {
     mac::a_program_that_launches_hears_what_it_is_asked_to_open();
-    println!("test a_program_that_launches_hears_what_it_is_asked_to_open ... ok");
 }
 
 #[cfg(target_os = "macos")]

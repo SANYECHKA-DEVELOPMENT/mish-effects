@@ -422,8 +422,9 @@ fn slot(comp: Id) -> egui::Id {
 }
 
 /// Draw the handles of the selected layers and act on the pointer. `area` is the
-/// viewer's own response, for clicks and drags on the image itself.
-pub fn show(ui: &mut Ui, area: &Response, mut h: Handles<'_>) {
+/// viewer's own response, for clicks and drags on the image itself. Gives the layer that has a
+/// handle of its box under the pointer: those take the pointer from the image.
+pub fn show(ui: &mut Ui, area: &Response, mut h: Handles<'_>) -> Option<Id> {
     let key = slot(h.comp_id);
     let mut grab: Option<Grab> = ui.data(|d| d.get_temp(key));
     let m = ui.input(|i| i.modifiers);
@@ -493,6 +494,7 @@ pub fn show(ui: &mut Ui, area: &Response, mut h: Handles<'_>) {
         }
     }
 
+    let mut held = None;
     for id in &selected {
         let Some(l) = h.comp.layers.get(id) else {
             continue;
@@ -503,7 +505,9 @@ pub fn show(ui: &mut Ui, area: &Response, mut h: Handles<'_>) {
         }
         // Selected vertices have a box of their own.
         let handles = selected.len() == 1 && selecting && !drawing::frame::is_shown(&h);
-        layer_box(ui, &mut h, *id, l, handles, &mut grab);
+        if layer_box(ui, &mut h, *id, l, handles, &mut grab) {
+            held = Some(*id);
+        }
     }
     drawing::show(ui, area, &mut h);
 
@@ -535,9 +539,11 @@ pub fn show(ui: &mut Ui, area: &Response, mut h: Handles<'_>) {
         }
         None => d.remove::<Grab>(key),
     });
+    held
 }
 
-/// The box, its eight handles, the turning areas outside its corners and the anchor.
+/// The box, its eight handles, the turning areas outside its corners and the anchor. True if the
+/// pointer is over one of the handles.
 fn layer_box(
     ui: &mut Ui,
     h: &mut Handles<'_>,
@@ -545,14 +551,14 @@ fn layer_box(
     l: &Layer,
     alone: bool,
     grab: &mut Option<Grab>,
-) {
+) -> bool {
     let p = ON_IMAGE;
     let Some(drawn) = h.drawn.layers.get(&id) else {
-        return;
+        return false;
     };
     let tau = layer_time(drawn, h.t);
     let Some(r) = source_rect(h.project, h.drawn, drawn, tau) else {
-        return;
+        return false;
     };
     let world = h.world(id);
     let q = corners(&world, r).map(|c| h.screen(c));
@@ -576,8 +582,9 @@ fn layer_box(
         Stroke::new(1.0, color),
     );
     if l.switches.lock || !alone {
-        return;
+        return false;
     }
+    let mut held = false;
     let (cx, cy) = ((r[0] + r[2]) * 0.5, (r[1] + r[3]) * 0.5);
     // Clockwise from the top left: corners scale both ways, edges one way.
     let handles: [([f64; 2], (bool, bool), &str); 8] = [
@@ -603,6 +610,7 @@ fn layer_box(
                     Sense::DRAG,
                 )
                 .on_hover_cursor(egui::CursorIcon::Alias);
+            held |= resp.contains_pointer();
             resp.widget_info(|| {
                 egui::WidgetInfo::labeled(
                     egui::Role::Button,
@@ -650,6 +658,7 @@ fn layer_box(
                 Sense::DRAG,
             )
             .on_hover_cursor(resize_cursor(way));
+        held |= resp.contains_pointer();
         resp.widget_info(|| {
             egui::WidgetInfo::labeled(
                 egui::Role::Button,
@@ -684,6 +693,7 @@ fn layer_box(
             });
         }
     }
+    held
 }
 
 /// The pointer over a handle that is pulled this way on screen.

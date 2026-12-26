@@ -814,28 +814,41 @@ impl Panels<'_> {
                     self.requests.push(Request::Effect(what, Some(to)));
                 }
             }
+            let (right, q) =
+                ui.input(|i| (i.pointer.secondary_clicked(), i.pointer.interact_pos()));
+            let under = q.filter(|_| right).and_then(|q| handles.under_pointer(q));
+            let held = crate::handles::show(ui, &resp, handles);
             // A right click is about the layer under the pointer, which it selects, or about the
-            // picture. A tool has uses of its own for it.
-            let slot = egui::Id::unique("picture-menu");
-            if selecting && resp.secondary_clicked() {
-                let q = resp.interact_pointer_pos();
-                let under = q.and_then(|q| handles.under_pointer(q)).map(|(l, _)| l);
-                if let Some(l) = under
-                    && !handles.st.selected.contains(&l)
-                {
-                    handles.st.selected.clear();
-                    handles.st.selected.insert(l);
-                    handles.st.clear_parts();
-                }
-                ui.data_mut(|d| d.insert_temp(slot, under));
-            }
-            crate::handles::show(ui, &resp, handles);
+            // picture. The handles around a small layer may be all there is of it. A tool has uses
+            // of its own for such a click.
             if selecting {
-                let under: Option<Id> = ui.data(|d| d.get_temp(slot)).flatten();
-                let layer = under.and_then(|l| c.layers.get(&l));
+                let slot = egui::Id::unique("picture-menu");
+                let asks = resp.secondary_clicked() || right && held.is_some();
+                if asks {
+                    let layer = held.or(under.map(|(l, _)| l));
+                    let st = self.timelines.entry(id).or_default();
+                    if let Some(l) = layer
+                        && !st.selected.contains(&l)
+                    {
+                        st.selected.clear();
+                        st.selected.insert(l);
+                        st.clear_parts();
+                    }
+                    ui.data_mut(|d| d.insert_temp(slot, layer));
+                }
+                let about: Option<Id> = ui.data(|d| d.get_temp(slot)).flatten();
+                let layer = about.and_then(|l| c.layers.get(&l));
                 let (keymap, can_paste) = (self.keymap, self.can_paste);
+                let set = if asks {
+                    Some(true)
+                } else {
+                    resp.clicked().then_some(false)
+                };
                 let mut asked = None;
-                resp.context_menu(|ui| asked = viewport::menu(ui, keymap, layer, can_paste));
+                egui::Popup::menu(&resp)
+                    .open_memory(set.map(egui::SetOpenCommand::Bool))
+                    .at_pointer_fixed()
+                    .show(|ui| asked = viewport::menu(ui, keymap, layer, can_paste));
                 self.requests.extend(asked.map(Request::Run));
             }
         }

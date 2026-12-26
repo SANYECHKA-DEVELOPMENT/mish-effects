@@ -190,6 +190,21 @@ fn a_right_click_on_the_picture_is_about_what_is_there() {
     assert_eq!(comp(&h).layers.len(), 2);
     assert!(!has(&h, "Duplicate"), "the menu is closed");
 
+    // It is about the layer on the handles of its box as well, which lie over the picture.
+    let handles: Vec<Rect> = h
+        .query_all_by_role(Role::Button)
+        .map(|n| n.rect())
+        .filter(|r| r.width() < 24.0 && (r.center() - place(960.0, 520.0)).length() < 160.0)
+        .collect();
+    assert!(handles.len() >= 8, "{handles:?}");
+    for r in handles {
+        right_click_at(&mut h, r.center());
+        assert!(has(&h, "Duplicate"), "at {r}");
+        // On the title bar, where a click changes nothing else.
+        click_at(&mut h, Pos2::new(1200.0, 20.0));
+        assert!(!has(&h, "Duplicate"), "closed again");
+    }
+
     // Beside it the menu is about the composition.
     right_click_at(&mut h, place(60.0, 60.0));
     assert!(!has(&h, "Duplicate") && has(&h, "Composition Settings"));
@@ -211,6 +226,68 @@ fn a_right_click_on_the_picture_is_about_what_is_there() {
     click(&mut h, "View");
     choose(&mut h, "Fit in View");
     assert_eq!(zoom(&h), fitted);
+}
+
+/// All of it with the pointer: from an empty window to a finished picture of what was made. Only
+/// the window that asks where to write is the system's, and answered here. Needs a GPU and the
+/// media helper, see `scenario`.
+#[test]
+fn from_nothing_to_a_render_without_a_key() {
+    let _turn = super::viewer_tests::gpu_turn();
+    if !super::scenario::ready() {
+        return;
+    }
+    let dir = super::scenario::Folder::new("mish-pointer");
+    let mut h = opened(Harness::builder().wgpu(), LARGE, Lang::En, 1.0);
+    add_a_text(&mut h, Lang::En);
+    click(&mut h, "New Layer");
+    choose(&mut h, "New Solid Layer");
+    assert_eq!(comp(&h).layers.len(), 2);
+
+    // The solid is on top of the text: under it with the menu of the picture.
+    let middle = Pos2::new(735.0, 276.0);
+    let top = |h: &Window| comp(h).layers_in_order().next().map(|(id, _)| id);
+    let solid = top(&h);
+    right_click_at(&mut h, middle);
+    choose(&mut h, "Move Layer to Bottom");
+    assert_ne!(top(&h), solid);
+
+    // The text, which is on top now, is picked with a click and moved by dragging it.
+    click_at(&mut h, middle);
+    let place = |h: &Window| {
+        let path = mish_core::property::path(&["transform", "position"]);
+        let text = &comp(h).layers[&top(h).expect("a layer")];
+        let at = text.props.get(&path).expect("a position");
+        at.value.components()[0]
+    };
+    let before = place(&h);
+    h.hover_at(middle);
+    h.run_steps(2);
+    h.drag_at(middle);
+    h.run_steps(2);
+    for x in [20.0, 60.0, 90.0] {
+        h.hover_at(middle + egui::vec2(x, 0.0));
+        h.run_steps(2);
+    }
+    h.drop_at(middle + egui::vec2(90.0, 0.0));
+    h.run_steps(4);
+    assert!(place(&h) > before + 50.0, "{} {before}", place(&h));
+
+    // The queue offers the export; what it asks the system is answered here.
+    let tab = h.get_by_label("Render Queue").rect();
+    click_at(&mut h, tab.center());
+    assert_eq!(buttons(&h, "Export").len(), 1);
+    let id = h.state().active_comp.expect("a composition");
+    let out = dir.join("made.png");
+    let q = &mut h.state_mut().queue;
+    q.add(id, "made".into(), out, [0, 2]);
+    h.run_steps(4);
+    click(&mut h, "Render");
+    let limit = std::time::Duration::from_secs(120);
+    super::scenario::wait(&mut h, limit, |a| !a.queue.rendering());
+    let state = &h.state().queue.items[0].state;
+    assert!(matches!(state, crate::queue::State::Done(_)), "{state:?}");
+    assert!(dir.join("made_00001.png").is_file());
 }
 
 /// Commands can be looked for with a button. It gives way to the name of the project where the
@@ -389,5 +466,19 @@ fn pictures_of_empty_panels() {
         h.get_by_label(tr_in(lang, "panel-render-queue")).click();
         h.run_steps(4);
         save(&mut h, "queue");
+
+        let mut h = opened(Harness::builder().wgpu(), size, lang, letters);
+        add_a_text(&mut h, lang);
+        // The frame is drawn on another thread.
+        for _ in 0..40 {
+            std::thread::sleep(std::time::Duration::from_millis(25));
+            h.run_steps(1);
+        }
+        let middle = Pos2::new(size.x / 2.0, size.y / 3.0);
+        right_click_at(&mut h, middle);
+        save(&mut h, "layer_menu");
+        click_at(&mut h, Pos2::new(size.x - 8.0, size.y - 8.0));
+        right_click_at(&mut h, Pos2::new(size.x * 0.3, size.y * 0.18));
+        save(&mut h, "picture_menu");
     }
 }

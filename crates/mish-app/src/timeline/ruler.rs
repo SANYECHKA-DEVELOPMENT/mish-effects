@@ -28,9 +28,15 @@ pub(super) fn header_list(ui: &mut Ui, st: &mut TimelineState, cx: &mut Ctx<'_>,
         }
     });
     child.spacing_mut().item_spacing.x = 8.0;
-    let (r, _) = child.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
-    icons::paint(&child, Icon::Search, r, p.text_faint);
-    let width = (rect.width() - 318.0).max(40.0);
+    let mut width = rect.width() - 318.0;
+    if width < 90.0 {
+        // Its words say the same as the sign, and need the room more.
+        width += 24.0;
+    } else {
+        let (r, _) = child.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
+        icons::paint(&child, Icon::Search, r, p.text_faint);
+    }
+    let width = width.max(40.0);
     let hint = widgets::hint(&child, tr("timeline-search"), width);
     let field = egui::TextEdit::singleline(&mut st.search).hint_text(hint);
     let search = child.add(field.desired_width(width));

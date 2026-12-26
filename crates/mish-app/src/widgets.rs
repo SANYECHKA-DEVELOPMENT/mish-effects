@@ -791,11 +791,23 @@ pub fn menu_frame(ui: &mut Ui, width: f32) {
 
 /// A menu entry: text on the left, its shortcut on the right.
 pub fn menu_item(ui: &mut Ui, text: &str, keys: Option<Chord>, enabled: bool) -> Response {
+    menu_item_with(ui, None, text, keys, enabled)
+}
+
+/// The same with an icon before the text.
+pub fn menu_item_with(
+    ui: &mut Ui,
+    icon: Option<Icon>,
+    text: &str,
+    keys: Option<Chord>,
+    enabled: bool,
+) -> Response {
     let p = palette(ui);
+    let before = if icon.is_some() { ICON + 8.0 } else { 0.0 };
     let font = FontId::proportional(13.0);
     let galley = ui.painter().layout_no_wrap(text.to_owned(), font, p.text);
     let keys_w = keys.map_or(0.0, |c| shortcut_width(ui, c) + 32.0);
-    let width = (galley.size().x + keys_w + 16.0)
+    let width = (before + galley.size().x + keys_w + 16.0)
         .max(ui.available_width())
         .max(200.0);
     let sense = if enabled {
@@ -815,11 +827,18 @@ pub fn menu_item(ui: &mut Ui, text: &str, keys: Option<Chord>, enabled: bool) ->
         } else {
             (p.text_faint, p.text_faint)
         };
-        ui.painter().galley(
-            egui::pos2(rect.left() + 8.0, rect.center().y - galley.size().y / 2.0),
-            galley,
-            text_c,
-        );
+        let left = rect.left() + 8.0;
+        if let Some(icon) = icon {
+            let at = pos2(left + ICON / 2.0, rect.center().y);
+            icons::paint(
+                ui,
+                icon,
+                Rect::from_center_size(at, Vec2::splat(ICON)),
+                keys_c,
+            );
+        }
+        let at = pos2(left + before, rect.center().y - galley.size().y / 2.0);
+        ui.painter().galley(at, galley, text_c);
         if let Some(c) = keys {
             let w = shortcut_width(ui, c);
             paint_shortcut(

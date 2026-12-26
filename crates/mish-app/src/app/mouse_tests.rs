@@ -109,6 +109,81 @@ fn an_empty_window_is_begun_with_the_pointer() {
     }
 }
 
+/// Click the entry of an open menu.
+fn choose(h: &mut Window, name: &str) {
+    let at = h.get_by_role_and_label(Role::MenuItem, name).rect();
+    click_at(h, at.center());
+}
+
+/// A composition with a text in it, made with the pointer.
+fn with_a_text(size: Vec2, lang: Lang, letters: f32) -> Window {
+    let mut h = empty_window(size, lang, letters);
+    let new = buttons(&h, tr_in(lang, "action-new-comp"));
+    click_at(&mut h, new.last().expect("a button").center());
+    h.run_steps(20);
+    click(&mut h, tr_in(lang, "button-ok"));
+    let text = buttons(&h, tr_in(lang, "action-new-text"));
+    let low = text.iter().max_by(|a, b| a.top().total_cmp(&b.top()));
+    click_at(&mut h, low.expect("the button in the timeline").center());
+    h
+}
+
+/// The plus above the layers has every kind that the menu has, and a layer it makes is there.
+#[test]
+fn layers_are_added_with_the_plus_above_them() {
+    let mut h = with_a_text(LARGE, Lang::En, 1.0);
+    for (n, (a, _)) in crate::actions::Action::NEW_LAYERS.into_iter().enumerate() {
+        click(&mut h, "New Layer");
+        choose(&mut h, tr_in(Lang::En, a.label_key()));
+        assert_eq!(comp(&h).layers.len(), n + 2, "{a:?}");
+        let open = h.query_by_role_and_label(Role::MenuItem, "New Null Layer");
+        assert!(open.is_none(), "the menu is closed");
+    }
+}
+
+/// The plus and the buttons beside it stay over the list, however narrow that is.
+#[test]
+fn the_bar_above_the_layers_stays_over_them() {
+    for lang in [Lang::En, Lang::Ru, Lang::Ar] {
+        for (size, letters) in [
+            (SMALL, 1.0),
+            (SMALL, crate::settings::TEXT_MAX),
+            (LARGE, crate::settings::TEXT_MAX),
+        ] {
+            let what = format!("{lang:?} {size} {letters}");
+            let mut h = with_a_text(size, lang, letters);
+            assert_eq!(faults_of(&h), [""; 0], "{what}");
+            let plus = buttons(&h, tr_in(lang, "cmd-new-layer"));
+            assert_eq!(plus.len(), 1, "{what}");
+            let search = tr_in(lang, "timeline-search");
+            let search = h.get_by_role_and_label(Role::TextInput, search).rect();
+            assert!(plus[0].right() < search.left(), "{what}");
+            let last = tr_in(lang, "timeline-show-times");
+            let last = h.get_by_role_and_label(Role::CheckBox, last).rect();
+            assert!(search.right() < last.left(), "{what}: {search} {last}");
+            // The ruler begins at the line right of the list, and nothing of the bar is on it.
+            let lines = h.output().shapes.iter().filter_map(|s| match s.shape {
+                egui::Shape::LineSegment { points: [a, b], .. } => Some((a, b)),
+                _ => None,
+            });
+            let list = lines
+                .filter(|(a, b)| a.x == b.x && b.y - a.y > 60.0 && a.y < last.top())
+                .map(|(a, _)| a.x)
+                .find(|x| *x > search.left());
+            let list = list.expect("the line");
+            assert!(last.right() <= list, "{what}: {last} over {list}");
+            // Its menu lies over what is there, and all of it is on the screen.
+            click_at(&mut h, plus[0].center());
+            let screen = h.ctx.content_rect();
+            for (a, _) in crate::actions::Action::NEW_LAYERS {
+                let name = tr_in(lang, a.label_key());
+                let entry = h.get_by_role_and_label(Role::MenuItem, name).rect();
+                assert!(screen.contains_rect(entry), "{what}: {a:?} {entry}");
+            }
+        }
+    }
+}
+
 /// The buttons show the keys that do the same under the pointer.
 #[test]
 fn a_button_of_an_empty_panel_teaches_its_keys() {
@@ -194,6 +269,12 @@ fn pictures_of_empty_panels() {
         click_at(&mut h, at);
         click(&mut h, tr_in(lang, "button-ok"));
         save(&mut h, "comp");
+        let text = buttons(&h, tr_in(lang, "action-new-text"));
+        let low = text.iter().max_by(|a, b| a.top().total_cmp(&b.top()));
+        click_at(&mut h, low.expect("the button").center());
+        click(&mut h, tr_in(lang, "cmd-new-layer"));
+        save(&mut h, "plus");
+        click_at(&mut h, Pos2::new(size.x / 2.0, 20.0));
         h.get_by_label(tr_in(lang, "panel-render-queue")).click();
         h.run_steps(4);
         save(&mut h, "queue");

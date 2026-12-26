@@ -11,9 +11,26 @@ pub(super) fn header_list(ui: &mut Ui, st: &mut TimelineState, cx: &mut Ctx<'_>,
             .max_rect(rect.shrink2(Vec2::new(8.0, 4.0)))
             .layout(egui::Layout::left_to_right(egui::Align::Center)),
     );
+    child.spacing_mut().item_spacing.x = 4.0;
+    // First, as a layer is what one comes here for.
+    let new = tr("cmd-new-layer");
+    let add = widgets::icon_button_with(&mut child, Icon::Plus, new, true, |ui| {
+        ui.label(new);
+    });
+    egui::Popup::menu(&add).show(|ui| {
+        widgets::menu_frame(ui, 280.0);
+        for (a, icon) in Action::NEW_LAYERS {
+            let (name, keys) = (tr(a.label_key()), cx.keymap.first(a));
+            if widgets::menu_item_with(ui, Some(icon), name, keys, true).clicked() {
+                *cx.run = Some(a);
+                ui.close();
+            }
+        }
+    });
+    child.spacing_mut().item_spacing.x = 8.0;
     let (r, _) = child.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
     icons::paint(&child, Icon::Search, r, p.text_faint);
-    let width = (rect.width() - 274.0).max(40.0);
+    let width = (rect.width() - 318.0).max(40.0);
     let hint = widgets::hint(&child, tr("timeline-search"), width);
     let field = egui::TextEdit::singleline(&mut st.search).hint_text(hint);
     let search = child.add(field.desired_width(width));

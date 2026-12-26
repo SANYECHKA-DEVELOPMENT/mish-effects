@@ -9,6 +9,7 @@
 //! on them: Ctrl+Z is the key right of Left Shift whether the layout types "z", "я" or "y".
 //! So every shortcut works the same on Russian and other non-Latin layouts.
 
+use crate::icons::Icon;
 use egui::{Key, Modifiers};
 use std::collections::{BTreeMap, HashMap};
 
@@ -217,6 +218,15 @@ macro_rules! actions {
         pub enum Action { $($name,)* }
 
         impl Action {
+    /// The layers that can be made from nothing, wherever there is a list of them.
+    pub const NEW_LAYERS: [(Action, Icon); 5] = [
+        (Action::NewText, Icon::Text),
+        (Action::NewSolid, Icon::Fill),
+        (Action::NewAdjustment, Icon::Adjustment),
+        (Action::NewNull, Icon::Null),
+        (Action::NewShape, Icon::Shape),
+    ];
+
             pub const ALL: &[Action] = &[$(Action::$name,)*];
 
             /// Stable id for the settings file.

@@ -160,11 +160,9 @@ impl MishApp {
                 });
                 ui.menu_button(tr("menu-layer"), |ui| {
                     widgets::menu_frame(ui, 360.0);
-                    clicked = clicked.or(self.menu_item(ui, Action::NewText));
-                    clicked = clicked.or(self.menu_item(ui, Action::NewSolid));
-                    clicked = clicked.or(self.menu_item(ui, Action::NewAdjustment));
-                    clicked = clicked.or(self.menu_item(ui, Action::NewNull));
-                    clicked = clicked.or(self.menu_item(ui, Action::NewShape));
+                    for (a, _) in Action::NEW_LAYERS {
+                        clicked = clicked.or(self.menu_item(ui, a));
+                    }
                     ui.separator();
                     clicked = clicked.or(self.menu_item(ui, Action::NewMask));
                     ui.menu_button(tr("prop-effects"), |ui| {

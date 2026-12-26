@@ -104,7 +104,12 @@ jobs:
 
       - name: cargo xtask ci
         shell: bash
-        run: cargo xtask ci
+        run: cargo xtask ci 2>&1 | tee "$RUNNER_TEMP/ci.log"
+
+      - name: Name what failed
+        if: failure()
+        shell: bash
+        run: scripts/ci-name-failures.sh "$RUNNER_TEMP/ci.log"
 
       - name: CLI render smoke test
         shell: bash

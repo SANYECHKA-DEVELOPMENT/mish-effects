@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Eighteen scenes, the same pixels on every backend.
+//! Nineteen scenes, the same pixels on every backend.
 //!
 //! `examples/compositing.mish` uses every feature of the compositor: blending modes, a
 //! track matte from a lower layer, a collapsed and a minified nested composition, an
@@ -19,7 +19,8 @@
 //! composition that moves. `examples/blurs.mish` has every blur and the sharpening on the same
 //! card. `examples/motion.mish` has the wipes on their way, and what shows a picture elsewhere:
 //! mirror, offset, tiles and transform; and fractal noise. `examples/distort.mish` has a card for
-//! each effect that bends the picture. `examples/letters.mish` has capitals, letters off the line
+//! each effect that bends the picture, `examples/drawn.mish` one for each that draws.
+//! `examples/letters.mish` has capitals, letters off the line
 //! and features of the shipped font. `examples/animators.mish` has texts whose letters are on
 //! their way, `examples/paths.mish` texts along curves. The last one is made here: the same
 //! sentence in twelve writing systems and in columns, with small fonts of its own
@@ -230,6 +231,11 @@ fn moves_example_matches_the_reference_on_this_backend() {
 #[test]
 fn distort_example_matches_the_reference_on_this_backend() {
     matches("distort", "Distort", "distort");
+}
+
+#[test]
+fn drawn_example_matches_the_reference_on_this_backend() {
+    matches("drawn", "Drawn", "drawn");
 }
 
 fn matches(example: &str, comp: &str, name: &str) {

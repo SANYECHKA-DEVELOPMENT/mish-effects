@@ -216,6 +216,8 @@ mod items_tests;
 #[cfg(test)]
 mod layout_tests;
 mod menus;
+#[cfg(test)]
+mod mouse_tests;
 mod navigate;
 mod nesting;
 #[cfg(test)]

@@ -37,13 +37,14 @@ spread-middle = केंद्र लंबवत बराबर बाँट�
 spread-bottom = निचले किनारे बराबर बाँटें
 
 empty-no-project = कोई प्रोजेक्ट खुला नहीं है
-empty-open-hint = इस कमांड से खोलें  mish --open project.mish
 empty-project = प्रोजेक्ट खाली है
 empty-project-hint = फ़ाइलें आयात करें या विंडो पर छोड़ें
 empty-no-comp = कोई कंपोज़िशन नहीं चुनी गई
 empty-pick-comp = प्रोजेक्ट पैनल में एक चुनें
+empty-first-comp = शुरू करने के लिए पहली बनाएँ
 empty-no-layers = कोई लेयर नहीं
 empty-no-layer-selected = कोई लेयर नहीं चुनी गई
+empty-pick-layer = टाइमलाइन में किसी एक पर क्लिक करें
 
 info-pointer = पॉइंटर के नीचे
 info-position = स्थिति

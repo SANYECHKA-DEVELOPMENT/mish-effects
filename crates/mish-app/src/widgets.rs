@@ -2,7 +2,8 @@
 //! Small controls built on the theme palette and the icon set, so every panel shares the
 //! same row height, hover, selection and disabled looks.
 
-use crate::actions::Chord;
+use crate::actions::{Action, Chord, Keymap};
+use crate::i18n::tr;
 use crate::icons::{self, Icon};
 use crate::theme::{Palette, SEMIBOLD};
 use egui::text::LayoutJob;
@@ -580,6 +581,97 @@ fn centred(ui: &Ui, text: &str, size: f32, color: Color32, width: f32) -> std::s
 
 /// A centred placeholder for a panel with nothing to show: what is missing and what to do.
 pub fn empty(ui: &mut Ui, icon: Icon, title: &str, hint: &str) {
+    placeholder(ui, icon, title, hint, 0.0);
+}
+
+/// The same with buttons to go on with. `main` is the one that is the next step for somebody who
+/// begins: there is one in the window, or it would not show the way. Gives the command that was
+/// asked for.
+pub fn empty_with(
+    ui: &mut Ui,
+    icon: Icon,
+    title: &str,
+    hint: &str,
+    keymap: &Keymap,
+    offers: &[Action],
+    main: Option<Action>,
+) -> Option<Action> {
+    const GAP: f32 = 8.0;
+    const ABOVE: f32 = 12.0;
+    let room = ui.available_rect_before_wrap();
+    let most = (room.width() - 24.0).max(40.0);
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let sides = 2.0 * ui.spacing().button_padding.x + 8.0;
+    let wide = |a: &Action| {
+        let text = tr(a.label_key()).to_owned();
+        let text = ui
+            .painter()
+            .layout_no_wrap(text, font.clone(), Color32::WHITE);
+        (text.size().x + sides).ceil()
+    };
+    let widths: Vec<f32> = offers.iter().map(wide).collect();
+    let high = (ui.text_style_height(&egui::TextStyle::Button) + 8.0).max(26.0);
+    // In a row if they fit into one, otherwise one under the other and as wide as each other. In
+    // a low panel only as many as there is room for, but the first one always.
+    let row = widths.iter().sum::<f32>() + GAP * (offers.len() as f32 - 1.0);
+    let in_row = row <= most;
+    let words = ui.text_style_height(&egui::TextStyle::Body);
+    let lines = ((room.height() - words - ABOVE + GAP / 2.0) / (high + GAP / 2.0)).max(1.0);
+    let shown = if in_row {
+        offers.len()
+    } else {
+        offers.len().min(lines as usize)
+    };
+    let rows = if in_row { 1 } else { shown };
+    let all = ABOVE + rows as f32 * (high + GAP / 2.0) - GAP / 2.0;
+    let top = placeholder(ui, icon, title, hint, all) + ABOVE;
+
+    let same = widths.iter().copied().fold(0.0, f32::max).min(most);
+    let mut at = pos2(room.center().x - if in_row { row } else { same } / 2.0, top);
+    let p = palette(ui);
+    let mut asked = None;
+    for (a, width) in offers.iter().zip(widths).take(shown) {
+        let width = if in_row { width } else { same };
+        let name = tr(a.label_key());
+        let short = shortened(ui, name, &font, width - sides);
+        let mut text = egui::RichText::new(short);
+        if main == Some(*a) {
+            text = text.color(Color32::BLACK);
+        }
+        let mut button = egui::Button::new(text).truncate();
+        if main == Some(*a) {
+            button = button.fill(p.main);
+        }
+        let place = Rect::from_min_size(at, Vec2::new(width, high));
+        let r = ui.put(place, button);
+        crate::focus::name(&r, name);
+        let r = r.on_hover_ui(|ui| command_tip(ui, name, keymap.first(*a)));
+        if r.clicked() {
+            asked = Some(*a);
+        }
+        if in_row {
+            at.x += width + GAP;
+        } else {
+            at.y += high + GAP / 2.0;
+        }
+    }
+    asked
+}
+
+/// What a button does and the keys that do the same, for those who want to learn them.
+pub fn command_tip(ui: &mut Ui, name: &str, keys: Option<Chord>) {
+    ui.horizontal(|ui| {
+        ui.label(name);
+        if let Some(c) = keys {
+            ui.add_space(8.0);
+            shortcut(ui, c, palette(ui).text_dim);
+        }
+    });
+}
+
+/// The words of an empty panel, with room for `below` points of something under them. Where
+/// that begins.
+fn placeholder(ui: &mut Ui, icon: Icon, title: &str, hint: &str, below: f32) -> f32 {
     const PICTURE: f32 = 28.0;
     let p = palette(ui);
     let rect = ui.available_rect_before_wrap();
@@ -587,23 +679,29 @@ pub fn empty(ui: &mut Ui, icon: Icon, title: &str, hint: &str) {
     let width = (rect.width() - 24.0).max(40.0);
     let title = centred(ui, title, 13.0, p.text_dim, width);
     let hint = (!hint.is_empty()).then(|| centred(ui, hint, 11.0, p.text_faint, width));
+    // Something to press says what to do by itself.
+    let hinted = |h: &std::sync::Arc<Galley>| {
+        below == 0.0 || title.size().y + h.size().y + 4.0 + below <= rect.height()
+    };
+    let hint = hint.filter(hinted);
     let text = title.size().y + hint.as_ref().map_or(0.0, |h| h.size().y + 4.0);
     // In a low panel the words matter more than the picture.
     let picture = PICTURE + 8.0;
-    let all = text + picture;
+    let all = text + picture + below;
     let shown = all <= rect.height();
-    let mut at = rect.center() - Vec2::new(0.0, if shown { all } else { text } / 2.0);
+    let mut at = rect.center() - Vec2::new(0.0, if shown { all } else { text + below } / 2.0);
     if shown {
         let place = pos2(at.x, at.y + PICTURE / 2.0);
         let place = Rect::from_center_size(place, Vec2::splat(PICTURE));
         icons::paint(ui, icon, place, p.text_faint);
         at.y += picture;
     }
-    let below = at + Vec2::new(0.0, title.size().y + 4.0);
+    let under = at + Vec2::new(0.0, title.size().y + 4.0);
     ui.painter().galley(at, title, p.text_dim);
     if let Some(hint) = hint {
-        ui.painter().galley(below, hint, p.text_faint);
+        ui.painter().galley(under, hint, p.text_faint);
     }
+    at.y + text
 }
 
 /// How a shortcut is drawn: macOS key symbols as icons, words elsewhere.

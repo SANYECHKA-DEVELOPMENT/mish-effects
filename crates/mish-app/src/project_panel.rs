@@ -310,12 +310,16 @@ pub fn show(ui: &mut Ui, st: &mut ProjectState, cx: &mut Ctx<'_>) {
     st.selected.retain(|i| cx.project.items.contains_key(i));
     toolbar(ui, st, cx);
     if cx.project.items.is_empty() {
-        widgets::empty(
+        let asked = widgets::empty_with(
             ui,
             Icon::Folder,
             tr("empty-project"),
             tr("empty-project-hint"),
+            cx.keymap,
+            &[Action::Import, Action::NewComp],
+            None,
         );
+        cx.requests.extend(asked.map(Request::Run));
         return;
     }
     // After the list: something new before it would give the rows other ids, and an open

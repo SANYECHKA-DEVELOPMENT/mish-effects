@@ -37,13 +37,14 @@ spread-middle = توزيع المراكز رأسيًا
 spread-bottom = توزيع الحواف السفلية
 
 empty-no-project = لا يوجد مشروع مفتوح
-empty-open-hint = افتح مشروعًا بالأمر  mish --open project.mish
 empty-project = المشروع فارغ
 empty-project-hint = استورد ملفات أو أفلتها على النافذة
 empty-no-comp = لم يُحدد أي تركيب
 empty-pick-comp = اختر واحدًا في لوحة المشروع
+empty-first-comp = أنشئ أول تركيب للبدء
 empty-no-layers = لا توجد طبقات
 empty-no-layer-selected = لم تُحدد أي طبقة
+empty-pick-layer = انقر طبقة في الخط الزمني
 
 info-pointer = تحت المؤشر
 info-position = الموضع

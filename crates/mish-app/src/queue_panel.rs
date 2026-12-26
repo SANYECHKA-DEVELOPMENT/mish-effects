@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The Render Queue panel: what will be written, where, how, and how far it is.
 
+use crate::actions::{Action, Keymap};
 use crate::i18n::{tr, trf};
 use crate::icons::{self, Icon};
 use crate::queue::{self, Preset, Queue, State};
@@ -9,7 +10,13 @@ use egui::{CornerRadius, FontId, Rect, Sense, Ui, Vec2, pos2};
 use mish_core::Project;
 use mish_export::Unfit;
 
-pub fn show(ui: &mut Ui, q: &mut Queue, project: Option<&Project>) {
+/// With `keymap` a composition is open that can be added. Gives the command that was asked for.
+pub fn show(
+    ui: &mut Ui,
+    q: &mut Queue,
+    project: Option<&Project>,
+    keymap: Option<&Keymap>,
+) -> Option<Action> {
     let p = widgets::palette(ui);
     ui.horizontal(|ui| {
         let ready = project.filter(|p| q.can_start(p));
@@ -35,8 +42,20 @@ pub fn show(ui: &mut Ui, q: &mut Queue, project: Option<&Project>) {
     });
     ui.add_space(6.0);
     if q.items.is_empty() {
-        widgets::empty(ui, Icon::Layers, tr("rq-empty"), tr("rq-empty-hint"));
-        return;
+        let (title, hint) = (tr("rq-empty"), tr("rq-empty-hint"));
+        if let Some(keymap) = keymap {
+            return widgets::empty_with(
+                ui,
+                Icon::Layers,
+                title,
+                hint,
+                keymap,
+                &[Action::Export],
+                Some(Action::Export),
+            );
+        }
+        widgets::empty(ui, Icon::Layers, title, hint);
+        return None;
     }
     let mut remove = None;
     egui::ScrollArea::vertical()
@@ -204,4 +223,5 @@ pub fn show(ui: &mut Ui, q: &mut Queue, project: Option<&Project>) {
     if let Some(id) = remove {
         q.remove(id);
     }
+    None
 }

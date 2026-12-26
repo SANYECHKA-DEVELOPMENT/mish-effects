@@ -17,11 +17,11 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use mish_core::{Command, Expression, LayerRef};
 
-type Window = Harness<'static, MishApp>;
+pub(super) type Window = Harness<'static, MishApp>;
 
-const LARGE: Vec2 = vec2(1440.0, 900.0);
+pub(super) const LARGE: Vec2 = vec2(1440.0, 900.0);
 /// The least the program can be made.
-const SMALL: Vec2 = crate::scale::ROOM;
+pub(super) const SMALL: Vec2 = crate::scale::ROOM;
 /// Short words, long ones, and another alphabet.
 const LANGS: [Lang; 3] = [Lang::En, Lang::De, Lang::Ru];
 
@@ -82,7 +82,7 @@ fn in_front(h: &Window) -> &[ClippedShape] {
     &all[from..]
 }
 
-fn faults_of(h: &Window) -> Vec<String> {
+pub(super) fn faults_of(h: &Window) -> Vec<String> {
     faults(in_front(h), h.ctx.content_rect())
 }
 
@@ -380,7 +380,9 @@ fn the_render_queue_keeps_its_columns_apart() {
         let mut h = Harness::builder()
             .with_size(vec2(width, 260.0))
             .build_ui_state(
-                |ui, q: &mut Queue| crate::queue_panel::show(ui, q, None),
+                |ui, q: &mut Queue| {
+                    crate::queue_panel::show(ui, q, None, None);
+                },
                 queue(mish_core::Id(1)),
             );
         h.run_steps(3);

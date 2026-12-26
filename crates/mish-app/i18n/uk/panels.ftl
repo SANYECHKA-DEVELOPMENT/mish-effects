@@ -37,13 +37,14 @@ spread-middle = Розподілити центри по вертикалі
 spread-bottom = Розподілити нижні краї
 
 empty-no-project = Проєкт не відкрито
-empty-open-hint = Відкрийте його командою  mish --open project.mish
 empty-project = Проєкт порожній
 empty-project-hint = Імпортуйте файли або перетягніть їх у вікно
 empty-no-comp = Композицію не вибрано
 empty-pick-comp = Виберіть її на панелі «Проєкт»
+empty-first-comp = Створіть першу, щоб почати
 empty-no-layers = Немає шарів
 empty-no-layer-selected = Шар не вибрано
+empty-pick-layer = Клацніть його в таймлайні
 
 info-pointer = Під вказівником
 info-position = Позиція

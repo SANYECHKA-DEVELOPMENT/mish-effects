@@ -37,13 +37,14 @@ spread-middle = Орталарды тігінен үлестіру
 spread-bottom = Төменгі жиектерді үлестіру
 
 empty-no-project = Ашық жоба жоқ
-empty-open-hint = Мына командамен ашыңыз  mish --open project.mish
 empty-project = Жоба бос
 empty-project-hint = Файлдарды импорттаңыз немесе терезеге тастаңыз
 empty-no-comp = Композиция таңдалмаған
 empty-pick-comp = «Жоба» панелінен біреуін таңдаңыз
+empty-first-comp = Бастау үшін біріншісін жасаңыз
 empty-no-layers = Қабаттар жоқ
 empty-no-layer-selected = Қабат таңдалмаған
+empty-pick-layer = Таймлайнда біреуін басыңыз
 
 info-pointer = Көрсеткіш астында
 info-position = Орны

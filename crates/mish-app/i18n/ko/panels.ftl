@@ -116,6 +116,7 @@ prop-box-width = 상자 너비
 prop-box-height = 상자 높이
 text-in-box = 상자에 넣기
 text-in-box-tip = 줄이 상자의 양옆에서 바뀝니다. 텍스트 도구로 핸들을 끌면 크기가 바뀝니다.
+text-size-list = 준비된 크기
 text-left-out = { $n }줄이 상자에 들어가지 않습니다
 prop-fill = 칠
 prop-stroke-color = 선 색상

@@ -116,6 +116,7 @@ prop-box-width = Box width
 prop-box-height = Box height
 text-in-box = In a box
 text-in-box-tip = Lines break at the sides of the box. With the text tool its handles change its size.
+text-size-list = Ready sizes
 text-left-out = { $n ->
         [one] { $n } line does not fit into the box
        *[other] { $n } lines do not fit into the box

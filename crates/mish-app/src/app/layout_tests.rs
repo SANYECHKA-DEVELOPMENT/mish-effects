@@ -1947,3 +1947,35 @@ fn times_in_the_info_panel_stay_in_one_line() {
         }
     }
 }
+
+#[test]
+#[ignore = "writes pictures to look at, into the folder MISH_LOOK"]
+fn pictures_of_lists_of_sizes() {
+    let camera = Camera::new();
+    for (size, room) in ROOMS {
+        let size = size + vec2(0.0, 300.0);
+        let mut h = window(
+            size,
+            camera.lang,
+            "text",
+            Some(Theme::Graphite),
+            "character",
+        );
+        camera.take(&mut h, &format!("{room}-size"));
+        let label = crate::i18n::tr_in(camera.lang, "text-size-list");
+        let arrows = h.get_all_by_label(label).map(|n| n.rect().center());
+        let left = arrows.min_by(|a, b| a.x.total_cmp(&b.x));
+        let at = left.expect("an arrow in the panel");
+        h.hover_at(at);
+        h.drag_at(at);
+        h.drop_at(at);
+        h.run_steps(8);
+        camera.take(&mut h, &format!("{room}-size-list"));
+        h.state_mut().dialog = Dialog::Settings(State::at(Page::Size));
+        h.run_steps(8);
+        let label = crate::i18n::tr_in(camera.lang, "settings-text-size");
+        h.get_by_role_and_label(Role::ComboBox, label).click();
+        h.run_steps(8);
+        camera.take(&mut h, &format!("{room}-settings-list"));
+    }
+}

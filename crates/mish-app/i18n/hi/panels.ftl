@@ -116,6 +116,7 @@ prop-box-width = बॉक्स की चौड़ाई
 prop-box-height = बॉक्स की ऊँचाई
 text-in-box = बॉक्स में
 text-in-box-tip = पंक्तियाँ बॉक्स के किनारों पर टूटती हैं। टेक्स्ट टूल से इसके हैंडल आकार बदलते हैं।
+text-size-list = तैयार आकार
 text-left-out = { $n } पंक्तियाँ बॉक्स में नहीं समातीं
 prop-fill = भराव
 prop-stroke-color = रेखा का रंग

@@ -116,6 +116,7 @@ prop-box-width = Larghezza riquadro
 prop-box-height = Altezza riquadro
 text-in-box = In un riquadro
 text-in-box-tip = Le righe vanno a capo ai lati del riquadro. Con lo strumento Testo le maniglie ne cambiano le dimensioni.
+text-size-list = Dimensioni pronte
 text-left-out = { $n ->
         [one] { $n } riga non entra nel riquadro
        *[other] { $n } righe non entrano nel riquadro

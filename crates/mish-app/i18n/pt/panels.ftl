@@ -116,6 +116,7 @@ prop-box-width = Largura da caixa
 prop-box-height = Altura da caixa
 text-in-box = Em uma caixa
 text-in-box-tip = As linhas quebram nos lados da caixa. Com a ferramenta Texto, as alças mudam o tamanho dela.
+text-size-list = Tamanhos prontos
 text-left-out = { $n ->
         [one] { $n } linha não cabe na caixa
        *[other] { $n } linhas não cabem na caixa

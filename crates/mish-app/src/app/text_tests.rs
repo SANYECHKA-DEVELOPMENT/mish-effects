@@ -107,6 +107,50 @@ fn a_change_goes_to_every_selected_text_in_one_undo_step() {
 }
 
 /// Width, corners and order of the stroke, for all texts that are selected.
+/// Behind the number there is a list of ready sizes; one that is chosen is for all selected
+/// texts and one step to undo.
+#[test]
+fn a_size_is_chosen_from_the_list() {
+    let Some(_turn) = gpu() else {
+        return;
+    };
+    let mut b = bench(Panel::Character);
+    let sizes = |b: &Bench| [OTHER, THIRD, LOCKED].map(|id| value(b, id, props::FONT_SIZE));
+    let before = sizes(&b);
+    press(&mut b, "Ready sizes");
+    b.h.run_steps(8);
+    b.h.get_by_label("72 pt").click();
+    b.h.run_steps(3);
+    let new = Some(Value::Scalar(72.0));
+    assert_eq!(sizes(&b), [new.clone(), new, before[2].clone()]);
+    assert!(b.h.query_by_label("12 pt").is_none(), "it is closed");
+    b.undo();
+    assert_eq!(sizes(&b), before);
+    // Any other size can still be typed.
+    enter(&mut b, "Size", "450");
+    assert_eq!(sizes(&b)[0], Some(Value::Scalar(450.0)));
+    // The list opens at the one that comes nearest, and goes back to the small ones.
+    press(&mut b, "Ready sizes");
+    b.h.run_steps(20);
+    let place = |b: &Bench, label: &str| b.h.get_by_label(label).rect();
+    let (first, last) = (place(&b, "12 pt"), place(&b, "480 pt"));
+    assert!(
+        first.bottom() < last.top() - 300.0,
+        "scrolled: {first} {last}"
+    );
+    let screen = b.h.ctx.content_rect();
+    assert!(screen.contains_rect(last), "{last}");
+    b.h.get_by_label("12 pt").scroll_to_me();
+    b.h.run_steps(20);
+    assert!(
+        place(&b, "12 pt").top() > first.top() + 50.0,
+        "it stays there"
+    );
+    b.h.get_by_label("12 pt").click();
+    b.h.run_steps(3);
+    assert_eq!(sizes(&b)[0], Some(Value::Scalar(12.0)));
+}
+
 #[test]
 fn letters_get_a_stroke() {
     let Some(_turn) = gpu() else {

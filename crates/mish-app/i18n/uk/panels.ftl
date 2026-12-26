@@ -116,6 +116,7 @@ prop-box-width = Ширина рамки
 prop-box-height = Висота рамки
 text-in-box = У рамці
 text-in-box-tip = Рядки переносяться біля краю рамки. Інструментом «Текст» її розмір змінюють за маніпулятори.
+text-size-list = Готові розміри
 text-left-out = Рядків не вміщується в рамку: { $n }
 prop-fill = Заливка
 prop-stroke-color = Колір обведення

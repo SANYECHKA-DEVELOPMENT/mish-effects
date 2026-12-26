@@ -35,6 +35,36 @@ fn a_theme_is_chosen_in_the_settings_and_kept() {
     assert_eq!(Settings::load(&store).theme, Theme::Dracula);
 }
 
+#[test]
+fn the_size_of_the_text_is_chosen_from_a_list_and_kept() {
+    let mut h = window();
+    let state = crate::settings_window::State::at(crate::settings_window::Page::Size);
+    h.state_mut().dialog = crate::dialogs::Dialog::Settings(state);
+    h.run_steps(10);
+    let list = |h: &egui_kittest::Harness<'_, _>| {
+        let node = h.get_by_role_and_label(Role::ComboBox, "Text size");
+        node.rect()
+    };
+    assert!(list(&h).is_positive());
+    h.get_by_role_and_label(Role::ComboBox, "Text size").click();
+    h.run_steps(4);
+    // From the smallest to the largest there is room for.
+    for size in ["10 pt", "17 pt"] {
+        assert!(h.query_by_label(size).is_some(), "{size}");
+    }
+    h.get_by_label("16 pt").click();
+    h.run_steps(4);
+    let points = h.state().settings.letters.size * crate::settings::TEXT_POINTS;
+    assert!((points - 16.0).abs() < 1e-3, "{points}");
+
+    let mut store = Store::default();
+    eframe::App::save(h.state_mut(), &mut store);
+    assert_eq!(
+        Settings::load(&store).letters.size,
+        h.state().settings.letters.size
+    );
+}
+
 /// The other tests read the window in English, so nothing is chosen here.
 #[test]
 fn every_language_is_in_the_list_under_its_own_name() {

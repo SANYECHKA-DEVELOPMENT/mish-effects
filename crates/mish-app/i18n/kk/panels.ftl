@@ -116,6 +116,7 @@ prop-box-width = Жақтау ені
 prop-box-height = Жақтау биіктігі
 text-in-box = Жақтауда
 text-in-box-tip = Жолдар жақтау шетінде тасымалданады. «Мәтін» құралымен оның өлшемін тұтқаларынан өзгертуге болады.
+text-size-list = Дайын өлшемдер
 text-left-out = Жақтауға { $n } жол сыймайды
 prop-fill = Бояу
 prop-stroke-color = Жиек түсі

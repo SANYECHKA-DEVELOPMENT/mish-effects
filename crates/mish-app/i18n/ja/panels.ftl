@@ -116,6 +116,7 @@ prop-box-width = ボックスの幅
 prop-box-height = ボックスの高さ
 text-in-box = ボックスに入れる
 text-in-box-tip = 行はボックスの端で折り返します。テキストツールでハンドルを動かすとサイズが変わります。
+text-size-list = サイズ一覧
 text-left-out = { $n } 行がボックスに収まりません
 prop-fill = 塗り
 prop-stroke-color = 線のカラー

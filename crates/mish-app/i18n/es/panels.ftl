@@ -116,6 +116,7 @@ prop-box-width = Anchura del cuadro
 prop-box-height = Altura del cuadro
 text-in-box = En un cuadro
 text-in-box-tip = Las líneas se parten en los lados del cuadro. Con la herramienta Texto, sus tiradores cambian el tamaño.
+text-size-list = Tamaños listos
 text-left-out = { $n ->
         [one] { $n } línea no cabe en el cuadro
        *[other] { $n } líneas no caben en el cuadro

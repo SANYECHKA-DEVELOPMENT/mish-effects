@@ -647,6 +647,10 @@ fn numbers(
                         if let Some((v, g)) = c {
                             texts.set(props::LEADING, Value::Scalar(v), g, edits);
                         }
+                    } else if *name == props::FONT_SIZE {
+                        if let Some((v, g)) = number_or_ready(ui, id, v, animated, fmt, width) {
+                            texts.set(name, Value::Scalar(v), g, edits);
+                        }
                     } else if let Some(c) = fields::number(ui, id, v, fmt, width, animated, tr(key))
                     {
                         texts.set(name, Value::Scalar(c.value), c.gesture, edits);
@@ -655,6 +659,83 @@ fn numbers(
             }
         });
     }
+}
+
+/// The sizes that are offered, in points: small ones for lines to read, large ones for titles.
+const READY: [f64; 17] = [
+    12.0, 16.0, 20.0, 24.0, 28.0, 32.0, 40.0, 48.0, 60.0, 72.0, 96.0, 120.0, 144.0, 180.0, 240.0,
+    320.0, 480.0,
+];
+
+/// The size of letters: a number to type or to pull, and behind it an arrow that opens a list of
+/// ready ones.
+fn number_or_ready(
+    ui: &mut Ui,
+    id: egui::Id,
+    now: f64,
+    animated: bool,
+    fmt: Format,
+    width: f32,
+) -> Option<(f64, Option<Gesture>)> {
+    const ARROW: f32 = 18.0;
+    let mut out = None;
+    let row = egui::Layout::left_to_right(egui::Align::Center);
+    ui.allocate_ui_with_layout(Vec2::new(width, 20.0), row, |ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        let name = tr("prop-font-size");
+        if let Some(c) = fields::number(ui, id, now, fmt, width - ARROW, animated, name) {
+            out = Some((c.value, c.gesture));
+        }
+        let p = widgets::palette(ui);
+        let (r, arrow) = ui.allocate_exact_size(Vec2::new(ARROW, 20.0), egui::Sense::click());
+        let name = tr("text-size-list");
+        arrow.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), name));
+        let open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&arrow));
+        if open || arrow.hovered() {
+            let round = ui.visuals().widgets.hovered.corner_radius;
+            ui.painter().rect_filled(r, round, p.hover);
+        }
+        let tint = if open { p.accent } else { p.text_dim };
+        let place = egui::Rect::from_center_size(r.center(), Vec2::splat(12.0));
+        crate::icons::paint(ui, Icon::ChevronDown, place, tint);
+        let arrow = arrow.on_hover_text(name);
+        // The list opens where the size is or would be, and can be scrolled from there.
+        let opened = id.with("opened");
+        if arrow.clicked() {
+            ui.data_mut(|d| d.insert_temp(opened, true));
+        }
+        let off = |v: f64| (v / now).ln().abs();
+        let nearest = READY.into_iter().min_by(|a, b| off(*a).total_cmp(&off(*b)));
+        let chosen = egui::Popup::menu(&arrow).show(|ui| {
+            ui.set_min_width(88.0);
+            let list = egui::ScrollArea::vertical().max_height(300.0);
+            list.show(ui, |ui| {
+                let mut chosen = None;
+                for v in READY {
+                    let on = v == now && !fmt.mixed;
+                    let text = egui::RichText::new(fmt.text(v)).monospace();
+                    let entry = egui::Button::selectable(on, text);
+                    let entry = ui.add_sized([ui.available_width(), 24.0], entry);
+                    if nearest == Some(v) && ui.data(|d| d.get_temp(opened) == Some(true)) {
+                        entry.scroll_to_me(Some(egui::Align::Center));
+                        if ui.clip_rect().contains_rect(entry.rect) {
+                            ui.data_mut(|d| d.remove::<bool>(opened));
+                        }
+                    }
+                    if entry.clicked() {
+                        chosen = Some(v);
+                        ui.close();
+                    }
+                }
+                chosen
+            })
+            .inner
+        });
+        if let Some(v) = chosen.and_then(|c| c.inner) {
+            out = Some((v, None));
+        }
+    });
+    out
 }
 
 /// A number that can also be left to the program, as it is now if `auto`; 0 stands for that.

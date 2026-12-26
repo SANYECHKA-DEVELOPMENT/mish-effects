@@ -116,6 +116,7 @@ prop-box-width = عرض المربع
 prop-box-height = ارتفاع المربع
 text-in-box = داخل مربع
 text-in-box-tip = تنكسر الأسطر عند جانبي المربع. وبأداة النص تغيّر المقابض حجمه.
+text-size-list = أحجام جاهزة
 text-left-out = الأسطر التي لا يتسع لها المربع: { $n }
 prop-fill = التعبئة
 prop-stroke-color = لون الحد

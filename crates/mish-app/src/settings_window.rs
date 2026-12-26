@@ -93,9 +93,8 @@ impl Offer {
 #[derive(Debug, Default)]
 pub struct State {
     pub page: Page,
-    /// A size that is being dragged.
+    /// The scale that is being dragged.
     scale: Option<f32>,
-    text: Option<f32>,
     /// For this language.
     fonts: Option<(Lang, Offer)>,
 }
@@ -259,53 +258,45 @@ fn look(ui: &mut Ui, s: &mut Settings) {
     ui.check(&mut s.scroll_bars, tr("settings-scroll-bars"));
 }
 
-/// How a size is shown on its slider.
-struct Unit {
-    /// What a size of 1 is called.
-    one: f32,
-    step: f32,
-    suffix: &'static str,
+/// A list with the size of the text, in whole points, each written as large as it is.
+fn text_size(ui: &mut Ui, name: &str, size: &mut f32) {
+    let points = |v: f32| (v * TEXT_POINTS * 10.0).round() / 10.0;
+    let now = points(*size);
+    let [least, most] = [TEXT_MIN, TEXT_MAX].map(|v| points(v) as u8);
+    let list = egui::ComboBox::from_id_salt("text_size")
+        .selected_text(format!("{now} pt"))
+        .width(120.0)
+        .height(320.0)
+        .show_ui(ui, |ui| {
+            for n in least..=most {
+                let n = f32::from(n);
+                // All that is written is as large as the size says already.
+                let text = RichText::new(format!("{n} pt")).size(n / *size);
+                if ui.selectable_label(n == now, text).clicked() {
+                    *size = n / TEXT_POINTS;
+                }
+            }
+        });
+    crate::focus::name(&list.response, name);
 }
 
-const PERCENT: Unit = Unit {
-    one: 100.0,
-    step: 5.0,
-    suffix: " %",
-};
-
-const POINTS: Unit = Unit {
-    one: TEXT_POINTS,
-    step: 0.5,
-    suffix: " pt",
-};
-
-/// A slider for a size. What it is dragged to is in `held` until it is let go.
-fn size(
-    ui: &mut Ui,
-    name: &str,
-    held: &mut Option<f32>,
-    value: &mut f32,
-    range: [f32; 2],
-    unit: &Unit,
-) {
-    // Whole percents, and tenths of a point.
-    let fine = if unit.step < 1.0 { 10.0 } else { 1.0 };
-    let shown = |v: f32| (v * unit.one * fine).round() / fine;
-    let mut n = shown(held.unwrap_or(*value));
-    let slider = egui::Slider::new(&mut n, shown(range[0])..=shown(range[1]))
-        .step_by(f64::from(unit.step))
-        .max_decimals(usize::from(unit.step < 1.0))
+/// A slider in percent. What it is dragged to is in `held` until it is let go.
+fn percent(ui: &mut Ui, name: &str, held: &mut Option<f32>, value: &mut f32, range: [f32; 2]) {
+    let mut n = (held.unwrap_or(*value) * 100.0).round();
+    let slider = egui::Slider::new(&mut n, range[0] * 100.0..=range[1] * 100.0)
+        .step_by(5.0)
+        .max_decimals(0)
         .update_while_editing(false)
-        .suffix(unit.suffix);
+        .suffix(" %");
     ui.spacing_mut().slider_width = 240.0;
     let r = ui.add_enabled(range[1] > range[0], slider);
     crate::focus::name(&r, name);
     if r.dragged() {
-        *held = Some(n / unit.one);
+        *held = Some(n / 100.0);
     } else if let Some(v) = held.take() {
         *value = v;
     } else if r.changed() {
-        *value = n / unit.one;
+        *value = n / 100.0;
     }
 }
 
@@ -324,13 +315,12 @@ fn sizes(ui: &mut Ui, st: &mut State, s: &mut Settings, most: f32) {
     section(ui, tr("settings-scale"));
     let drawn = s.scale.min(most);
     let mut scale = drawn;
-    size(
+    percent(
         ui,
         tr("settings-scale"),
         &mut st.scale,
         &mut scale,
         [SCALE_MIN, most],
-        &PERCENT,
     );
     if scale != drawn {
         s.scale = scale;
@@ -347,14 +337,7 @@ fn sizes(ui: &mut Ui, st: &mut State, s: &mut Settings, most: f32) {
     }
 
     section(ui, tr("settings-text-size"));
-    size(
-        ui,
-        tr("settings-text-size"),
-        &mut st.text,
-        &mut s.letters.size,
-        [TEXT_MIN, TEXT_MAX],
-        &POINTS,
-    );
+    text_size(ui, tr("settings-text-size"), &mut s.letters.size);
     hint(ui, tr("settings-text-size-hint"));
 
     let none = Fonts::default();
@@ -397,7 +380,7 @@ fn sizes(ui: &mut Ui, st: &mut State, s: &mut Settings, most: f32) {
 
     // What is being dragged is shown here first.
     section(ui, tr("settings-sample"));
-    let larger = st.scale.map_or(1.0, |v| v / drawn) * st.text.map_or(1.0, |v| v / s.letters.size);
+    let larger = st.scale.map_or(1.0, |v| v / drawn);
     let p = widgets::palette(ui);
     egui::Frame::new()
         .fill(p.base)

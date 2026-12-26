@@ -116,6 +116,7 @@ prop-box-width = Rahmenbreite
 prop-box-height = Rahmenhöhe
 text-in-box = In einem Rahmen
 text-in-box-tip = Zeilen brechen an den Seiten des Rahmens um. Mit dem Textwerkzeug ändern seine Griffe die Größe.
+text-size-list = Fertige Größen
 text-left-out = { $n ->
         [one] { $n } Zeile passt
        *[other] { $n } Zeilen passen

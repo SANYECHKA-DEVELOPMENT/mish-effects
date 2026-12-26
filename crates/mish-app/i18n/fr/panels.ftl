@@ -116,6 +116,7 @@ prop-box-width = Largeur du cadre
 prop-box-height = Hauteur du cadre
 text-in-box = Dans un cadre
 text-in-box-tip = Les lignes se coupent au bord du cadre. Avec l’outil Texte, ses poignées changent sa taille.
+text-size-list = Tailles prêtes
 text-left-out = { $n ->
         [one] { $n } ligne ne tient pas dans le cadre
        *[other] { $n } lignes ne tiennent pas dans le cadre

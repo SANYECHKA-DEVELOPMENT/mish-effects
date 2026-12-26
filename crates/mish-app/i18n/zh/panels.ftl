@@ -116,6 +116,7 @@ prop-box-width = 文本框宽度
 prop-box-height = 文本框高度
 text-in-box = 在文本框中
 text-in-box-tip = 文字在文本框两侧换行。使用文本工具时，可拖动手柄更改其大小。
+text-size-list = 预设大小
 text-left-out = 有 { $n } 行放不进文本框
 prop-fill = 填充
 prop-stroke-color = 描边颜色

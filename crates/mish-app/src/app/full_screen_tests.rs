@@ -44,7 +44,10 @@ fn the_composition_fills_the_screen_and_plays_there() {
         shown_key(a).is_some_and(|k| k.region.is_none() && !k.transparent)
     }));
 
-    // Along the line of the time, and by frames.
+    // The bar went if the first frame took long. Along the line of the time, and by frames.
+    let middle = b.h.ctx.content_rect().center();
+    b.h.hover_at(middle + vec2(0.0, 30.0));
+    b.h.run_steps(2);
     let line = b.h.get_by_role_and_label(Role::Slider, "Time").rect();
     let last = {
         let s = b.h.state().session.as_ref().expect("a project");
@@ -70,7 +73,6 @@ fn the_composition_fills_the_screen_and_plays_there() {
     assert_eq!(layers(&b), 1);
 
     // A click on the picture plays and stops. Held on the line it waits and then goes on.
-    let middle = b.h.ctx.content_rect().center();
     b.click(middle, Modifiers::NONE);
     assert!(b.h.state().playback.is_some());
     b.h.hover_at(line.left_center() + vec2(20.0, 0.0));

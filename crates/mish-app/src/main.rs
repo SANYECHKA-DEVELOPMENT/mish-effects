@@ -229,6 +229,14 @@ fn main() -> ExitCode {
         wgpu_options: wgpu_options(),
         ..Default::default()
     };
+    let (hears, asked) = std::sync::mpsc::channel();
+    if screenshot.is_none() {
+        let ctx = ctx.clone();
+        mish_finder::listen(move |file| {
+            let _ = hears.send(file);
+            ctx.request_repaint();
+        });
+    }
     let (theme, lang, show) = (args.theme, args.lang, args.show);
     let workspace = args.workspace;
     let (comp, frame, layer, overlays) = (args.comp, args.frame, args.layer, args.overlays);
@@ -257,6 +265,7 @@ fn main() -> ExitCode {
                 cache,
                 ahead: screenshot.is_none(),
                 in_use,
+                asked: Some(asked),
                 adapter,
                 screenshot,
                 theme,

@@ -95,6 +95,8 @@ const ALLOWED: &[(&str, &[&str])] = &[
             "mish-interop",
         ],
     ),
+    // What Finder asks the program to open: a few calls of the system, nothing of ours.
+    ("mish-finder", &[]),
     // The app may use everything except the CLI.
     ("mish-app", &["*", "!mish-cli"]),
 ];

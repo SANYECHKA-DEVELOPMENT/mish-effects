@@ -29,6 +29,7 @@ mish-track = { path = "crates/mish-track" }
 mish-plugin = { path = "crates/mish-plugin" }
 mish-interop = { path = "crates/mish-interop" }
 mish-export = { path = "crates/mish-export" }
+mish-finder = { path = "crates/mish-finder" }
 
 # External. wgpu, egui and vello move together only (docs/ARCHITECTURE.md).
 wgpu = "30"
@@ -57,6 +58,12 @@ unicode-bidi = "0.3"
 unicode-segmentation = "1.14"
 egui_kittest = "0.38"
 rfd = "0.18"
+# For a test only: eframe brings its own.
+winit = { version = "0.30", default-features = false, features = ["rwh_06"] }
+# What Finder asks the program to open, on macOS. The versions that eframe has.
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSAppleEventDescriptor", "NSAppleEventManager", "NSDate", "NSError", "NSNotification", "NSObject", "NSString", "NSURL"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSRunningApplication"] }
 winresource = "0.1"
 # The update check. The system decides which certificates to trust; no OpenSSL.
 ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "platform-verifier", "gzip", "win-system-proxy"] }

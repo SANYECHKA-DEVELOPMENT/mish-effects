@@ -156,6 +156,66 @@ fn a_project_open_in_another_window_opens_as_a_copy() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// A double click in Finder: the running program is asked to open the project.
+#[test]
+fn a_project_that_the_system_asks_for_opens_in_the_window() {
+    let dir = scratch("asked");
+    let made = |name: &str| {
+        let file = dir.join(format!("{name}.mish"));
+        let mut s = Session::untitled_in(access(&dir).store);
+        add(&mut s, name);
+        assert!(s.save_as_now(&file));
+        file
+    };
+    let [first, second, third] = ["First", "Second", "Third"].map(made);
+    let (system, asked) = std::sync::mpsc::channel();
+    // The program was started for it: it is there before the window is.
+    system.send(first.clone()).expect("a window");
+    let store = access(&dir).store;
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1440.0, 900.0))
+        .build_eframe(|cc| {
+            let launch = Launch {
+                store,
+                asked: Some(asked),
+                lang: Some(Lang::En),
+                ..Launch::default()
+            };
+            MishApp::new(cc, launch)
+        });
+    if h.state().dialog == Dialog::Welcome {
+        h.state_mut().dialog = Dialog::None;
+    }
+    wait(&mut h, |a| !a.jobs.busy());
+    assert_eq!(comps(&h), ["First"]);
+
+    // While it runs; of two it is the last.
+    for file in [&third, &second] {
+        system.send(file.clone()).expect("a window");
+    }
+    h.run_steps(2);
+    wait(&mut h, |a| !a.jobs.busy());
+    assert_eq!(comps(&h), ["Second"]);
+
+    // The one that is open already stays as it is, with its changes.
+    add(h.state_mut().session.as_mut().expect("session"), "Change");
+    system.send(second).expect("a window");
+    h.run_steps(2);
+    wait(&mut h, |a| !a.jobs.busy());
+    assert_eq!(h.state().dialog, Dialog::None);
+    assert!(h.state().is_dirty());
+    assert_eq!(comps(&h), ["Second", "Change"]);
+
+    // Another one does not take them away without a word.
+    system.send(third.clone()).expect("a window");
+    h.run_steps(2);
+    assert_eq!(h.state().dialog, Dialog::Unsaved(After::Open(third)));
+    click(&mut h, "Don't Save");
+    wait(&mut h, |a| !a.jobs.busy());
+    assert_eq!(comps(&h), ["Third"]);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 #[test]
 fn an_earlier_version_comes_back_as_a_copy() {
     let dir = scratch("earlier");

@@ -33,9 +33,7 @@ impl MishApp {
             After::New => self.replace_session(Session::untitled_in(self.store.clone())),
             After::Open(path) => {
                 // Opening the same file again without saving goes back to the saved one.
-                let open = self.session.as_ref().and_then(|s| s.path.as_deref());
-                let same = |a: &Path| a.canonicalize().ok() == path.canonicalize().ok();
-                let saved = self.abandon && open.is_some_and(same);
+                let saved = self.abandon && self.has_open(&path);
                 self.notice = Some(trf(
                     "status-opening",
                     &[("path", path.display().to_string().into())],
@@ -509,6 +507,33 @@ impl MishApp {
         if s.doc.project().comp(comp).is_some() {
             self.active_comp = Some(comp);
         }
+    }
+
+    /// The open project is this file, however its path is written.
+    fn has_open(&self, path: &Path) -> bool {
+        let open = self.session.as_ref().and_then(|s| s.path.as_deref());
+        let real = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
+        open.is_some_and(|open| real(open) == real(path))
+    }
+
+    /// What the system asks for: the window comes to the front with that project. Of several
+    /// it shows the last. True if there was one.
+    pub(super) fn open_asked(&mut self) -> bool {
+        let asked = self.asked.as_ref().and_then(|a| a.try_iter().last());
+        let Some(path) = asked else {
+            return false;
+        };
+        for c in [
+            egui::ViewportCommand::Minimized(false),
+            egui::ViewportCommand::Focus,
+        ] {
+            self.ctx.send_viewport_cmd(c);
+        }
+        // Whoever double-clicks the project they work on wants to see it, not to lose changes.
+        if !self.has_open(&path) {
+            self.leave(After::Open(path));
+        }
+        true
     }
 
     /// Files dropped on the window: a project opens, anything else is imported.

@@ -71,9 +71,18 @@ pub enum Theme {
     Nonbinary,
     Asexual,
     Feminism,
-    LightSide,
-    DarkSide,
+    // Under these names for a day, in builds from before 0.1.
+    #[serde(alias = "light-side")]
+    Radiant,
+    #[serde(alias = "dark-side")]
+    Dire,
     Runes,
+    VoidSpirit,
+    EmberSpirit,
+    ShadowFiend,
+    Pudge,
+    Invoker,
+    CrystalMaiden,
     Zine,
     SafetyPin,
     Acid,
@@ -127,8 +136,19 @@ impl Theme {
         Theme::Feminism,
     ];
 
-    /// Two sides and the river between them, for those who play in the evening.
-    pub const ARENA: [Theme; 3] = [Theme::LightSide, Theme::DarkSide, Theme::Runes];
+    /// Dota 2: its two sides, the runes and some of the heroes. The names are those of their
+    /// owner, the drawings are ours.
+    pub const DOTA: [Theme; 9] = [
+        Theme::Radiant,
+        Theme::Dire,
+        Theme::Runes,
+        Theme::VoidSpirit,
+        Theme::EmberSpirit,
+        Theme::ShadowFiend,
+        Theme::Pudge,
+        Theme::Invoker,
+        Theme::CrystalMaiden,
+    ];
 
     /// Punk, with hard corners and thick lines.
     pub const LOUD: [Theme; 3] = [Theme::Zine, Theme::SafetyPin, Theme::Acid];
@@ -136,7 +156,7 @@ impl Theme {
     pub fn all() -> impl Iterator<Item = Theme> {
         let known = Theme::OWN.into_iter().chain(Theme::KNOWN);
         let ours = Theme::FESTIVE.into_iter().chain(Theme::PROUD);
-        known.chain(ours).chain(Theme::ARENA).chain(Theme::LOUD)
+        known.chain(ours).chain(Theme::DOTA).chain(Theme::LOUD)
     }
 
     /// The theme's name; those of the known ones are the same in every language.
@@ -175,9 +195,15 @@ impl Theme {
             Theme::Nonbinary => crate::i18n::tr("theme-nonbinary"),
             Theme::Asexual => crate::i18n::tr("theme-asexual"),
             Theme::Feminism => crate::i18n::tr("theme-feminism"),
-            Theme::LightSide => crate::i18n::tr("theme-light-side"),
-            Theme::DarkSide => crate::i18n::tr("theme-dark-side"),
+            Theme::Radiant => crate::i18n::tr("theme-radiant"),
+            Theme::Dire => crate::i18n::tr("theme-dire"),
             Theme::Runes => crate::i18n::tr("theme-runes"),
+            Theme::VoidSpirit => "Void Spirit",
+            Theme::EmberSpirit => "Ember Spirit",
+            Theme::ShadowFiend => "Shadow Fiend",
+            Theme::Pudge => "Pudge",
+            Theme::Invoker => "Invoker",
+            Theme::CrystalMaiden => "Crystal Maiden",
             Theme::Zine => crate::i18n::tr("theme-zine"),
             Theme::SafetyPin => crate::i18n::tr("theme-safety-pin"),
             Theme::Acid => crate::i18n::tr("theme-acid"),
@@ -220,9 +246,15 @@ impl Theme {
             Theme::Nonbinary => "nonbinary",
             Theme::Asexual => "asexual",
             Theme::Feminism => "feminism",
-            Theme::LightSide => "light-side",
-            Theme::DarkSide => "dark-side",
+            Theme::Radiant => "radiant",
+            Theme::Dire => "dire",
             Theme::Runes => "runes",
+            Theme::VoidSpirit => "void-spirit",
+            Theme::EmberSpirit => "ember-spirit",
+            Theme::ShadowFiend => "shadow-fiend",
+            Theme::Pudge => "pudge",
+            Theme::Invoker => "invoker",
+            Theme::CrystalMaiden => "crystal-maiden",
             Theme::Zine => "zine",
             Theme::SafetyPin => "safety-pin",
             Theme::Acid => "acid",
@@ -298,9 +330,15 @@ impl Theme {
             Theme::Nonbinary => occasions::NONBINARY,
             Theme::Asexual => occasions::ASEXUAL,
             Theme::Feminism => occasions::FEMINISM,
-            Theme::LightSide => occasions::LIGHT_SIDE,
-            Theme::DarkSide => occasions::DARK_SIDE,
+            Theme::Radiant => occasions::RADIANT,
+            Theme::Dire => occasions::DIRE,
             Theme::Runes => occasions::RUNES,
+            Theme::VoidSpirit => occasions::VOID_SPIRIT,
+            Theme::EmberSpirit => occasions::EMBER_SPIRIT,
+            Theme::ShadowFiend => occasions::SHADOW_FIEND,
+            Theme::Pudge => occasions::PUDGE,
+            Theme::Invoker => occasions::INVOKER,
+            Theme::CrystalMaiden => occasions::CRYSTAL_MAIDEN,
             Theme::Zine => occasions::ZINE,
             Theme::SafetyPin => occasions::SAFETY_PIN,
             Theme::Acid => occasions::ACID,
@@ -847,7 +885,13 @@ mod tests {
             assert_eq!(Theme::from_key(t.key()), Some(t));
         }
         assert_eq!(Theme::from_key("petrol"), None);
-        assert_eq!(Theme::all().count(), 39);
+        // Settings with the names that two of them had before.
+        for (old, new) in [("light-side", Theme::Radiant), ("dark-side", Theme::Dire)] {
+            let json = format!("{{\"theme\":\"{old}\",\"scale\":1.5}}");
+            let s = Settings::from_json(&json);
+            assert_eq!((s.theme, s.scale), (new, 1.5), "{old}");
+        }
+        assert_eq!(Theme::all().count(), 45);
     }
 
     /// Text must stay readable on every surface it is drawn on (WCAG AA: 4.5 for text,

@@ -53,9 +53,15 @@ impl Theme {
             Theme::Nonbinary => decor!("nonbinary"),
             Theme::Asexual => decor!("asexual"),
             Theme::Feminism => decor!("feminism"),
-            Theme::LightSide => decor!("light-side"),
-            Theme::DarkSide => decor!("dark-side"),
+            Theme::Radiant => decor!("radiant"),
+            Theme::Dire => decor!("dire"),
             Theme::Runes => decor!("runes"),
+            Theme::VoidSpirit => decor!("void-spirit"),
+            Theme::EmberSpirit => decor!("ember-spirit"),
+            Theme::ShadowFiend => decor!("shadow-fiend"),
+            Theme::Pudge => decor!("pudge"),
+            Theme::Invoker => decor!("invoker"),
+            Theme::CrystalMaiden => decor!("crystal-maiden"),
             Theme::LunarNewYear => decor!("lunar-new-year"),
             Theme::Zine => decor!("zine"),
             Theme::SafetyPin => decor!("safety-pin"),
@@ -191,7 +197,7 @@ mod tests {
         let ours = [
             Theme::FESTIVE.len(),
             Theme::PROUD.len(),
-            Theme::ARENA.len(),
+            Theme::DOTA.len(),
             Theme::LOUD.len(),
         ];
         assert_eq!(count, ours.iter().sum::<usize>());

@@ -368,7 +368,7 @@ pub(super) const FEMINISM: Palette = Palette {
 };
 
 /// White stone in an old forest, and gold.
-pub(super) const LIGHT_SIDE: Palette = Palette {
+pub(super) const RADIANT: Palette = Palette {
     light: true,
     base: rgb(0xE3DDCB),
     panel: rgb(0xFAF7EC),
@@ -388,7 +388,7 @@ pub(super) const LIGHT_SIDE: Palette = Palette {
 };
 
 /// Dead wood, black stone and embers.
-pub(super) const DARK_SIDE: Palette = Palette {
+pub(super) const DIRE: Palette = Palette {
     base: rgb(0x150D0D),
     panel: rgb(0x201515),
     raised: rgb(0x2D1E1D),
@@ -425,6 +425,126 @@ pub(super) const RUNES: Palette = Palette {
     error: rgb(0xFF9A8C),
     main: rgb(0xF5C042),
     ..DARK
+};
+
+/// Violet rifts and white eyes.
+pub(super) const VOID_SPIRIT: Palette = Palette {
+    base: rgb(0x130B22),
+    panel: rgb(0x1D1232),
+    raised: rgb(0x291A45),
+    hover: rgb(0x342256),
+    pressed: rgb(0x463071),
+    line: rgb(0x2E1E4D),
+    text: rgb(0xF4ECFF),
+    text_dim: rgb(0xBFAEE0),
+    text_faint: rgb(0x8A78B0),
+    row_alt: rgb(0x22163A),
+    accent: rgb(0xC79BFF),
+    selected: faint(0xC79BFF),
+    warn: rgb(0xF5C65A),
+    error: rgb(0xFF8FA6),
+    main: rgb(0xC79BFF),
+    ..DARK
+};
+
+/// Flames, and gold in them.
+pub(super) const EMBER_SPIRIT: Palette = Palette {
+    base: rgb(0x1A0C06),
+    panel: rgb(0x28130A),
+    raised: rgb(0x371C0F),
+    hover: rgb(0x452415),
+    pressed: rgb(0x5C321E),
+    line: rgb(0x3F2012),
+    text: rgb(0xFFF0E0),
+    text_dim: rgb(0xD9B49A),
+    text_faint: rgb(0xA37A60),
+    row_alt: rgb(0x30180D),
+    accent: rgb(0xFF9A2E),
+    selected: faint(0xFF9A2E),
+    warn: rgb(0xFFD35A),
+    error: rgb(0xFF8D80),
+    main: rgb(0xFF9A2E),
+    ..DARK
+};
+
+/// Souls in the dark.
+pub(super) const SHADOW_FIEND: Palette = Palette {
+    base: rgb(0x0A0708),
+    panel: rgb(0x150E10),
+    raised: rgb(0x221619),
+    hover: rgb(0x2D1D21),
+    pressed: rgb(0x402A30),
+    line: rgb(0x35181E),
+    text: rgb(0xF7E9EA),
+    text_dim: rgb(0xC2A6AA),
+    text_faint: rgb(0x8D7075),
+    row_alt: rgb(0x1B1215),
+    accent: rgb(0xFF6B63),
+    selected: faint(0xFF6B63),
+    warn: rgb(0xFFC857),
+    error: rgb(0xFF93B0),
+    main: rgb(0xFF7A70),
+    ..DARK
+};
+
+/// Rot, chains and fresh meat.
+pub(super) const PUDGE: Palette = Palette {
+    base: rgb(0x191C11),
+    panel: rgb(0x24291A),
+    raised: rgb(0x313724),
+    hover: rgb(0x3C442D),
+    pressed: rgb(0x505B3D),
+    line: rgb(0x38402A),
+    text: rgb(0xF3F3DF),
+    text_dim: rgb(0xC0C4A0),
+    text_faint: rgb(0x8B9170),
+    row_alt: rgb(0x2B301F),
+    accent: rgb(0xF5A394),
+    selected: faint(0xF5A394),
+    warn: rgb(0xE8D060),
+    error: rgb(0xFF9A7A),
+    main: rgb(0xF5A394),
+    ..DARK
+};
+
+/// Three spheres on dark silk, and gold.
+pub(super) const INVOKER: Palette = Palette {
+    base: rgb(0x191722),
+    panel: rgb(0x24212F),
+    raised: rgb(0x312D3F),
+    hover: rgb(0x3B374C),
+    pressed: rgb(0x4F4A64),
+    line: rgb(0x36324A),
+    text: rgb(0xF8F3E6),
+    text_dim: rgb(0xC3BCCB),
+    text_faint: rgb(0x8C859A),
+    row_alt: rgb(0x2A2737),
+    accent: rgb(0xF5C65A),
+    selected: faint(0xF5C65A),
+    warn: rgb(0xFFA95E),
+    error: rgb(0xFF9298),
+    main: rgb(0xF5C65A),
+    ..DARK
+};
+
+/// Ice in the sun.
+pub(super) const CRYSTAL_MAIDEN: Palette = Palette {
+    light: true,
+    base: rgb(0xCFE3F2),
+    panel: rgb(0xF3F9FE),
+    raised: rgb(0xE1EEF8),
+    hover: rgb(0xD0E3F1),
+    pressed: rgb(0xB4D0E5),
+    line: rgb(0xC2D9EA),
+    text: rgb(0x0C2740),
+    text_dim: rgb(0x34536E),
+    text_faint: rgb(0x63839D),
+    row_alt: rgb(0xEAF4FB),
+    accent: rgb(0x1B5590),
+    selected: faint(0x1B5590),
+    warn: rgb(0x704300),
+    error: rgb(0xA3221A),
+    main: rgb(0x7CC4F5),
 };
 
 /// A photocopied fanzine: newsprint, black toner and one pink ink.

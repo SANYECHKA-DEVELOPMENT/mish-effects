@@ -557,7 +557,7 @@ pub(crate) fn theme_choice(ui: &mut Ui, s: &mut Settings, all: bool) {
         for (name, themes) in [
             ("theme-festive", &Theme::FESTIVE[..]),
             ("theme-proud", &Theme::PROUD[..]),
-            ("theme-arena", &Theme::ARENA[..]),
+            ("theme-dota", &Theme::DOTA[..]),
             ("theme-loud", &Theme::LOUD[..]),
         ] {
             section(ui, tr(name));

@@ -72,3 +72,4 @@
 - Text is made larger by its corner in points and keeps its form; the handle across stays where it is. The size of the text of the interface is in points too.
 - Themes for holidays (New Year, Lunar New Year, Valentine's Day, 8 March, Halloween), for the national days of Serbia, Pakistan, India and Ukraine, nine for pride and feminism, and three punk ones (Zine, Safety Pin, Acid), with drawings of their own.
 - Large compositions in each other no longer take many gigabytes of memory while they are drawn.
+- Long words keep to narrow panels: the lists of masks and animators stand under their names there, lists of effects are all as wide, and times in the Info panel are no longer broken in two.

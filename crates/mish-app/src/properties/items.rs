@@ -75,28 +75,43 @@ pub(super) fn head(
             content(ui);
         });
     };
+    // In a narrow panel a list stands under its name, as the values of properties do.
+    let room = (ui.available_width() - inset - 38.0).max(48.0);
+    let below = ui.available_width() < super::NARROW;
+    let name = if below { room } else { 98.0 };
+    let width = if below { room } else { room - name }.min(150.0);
     for c in items::choices(l, item) {
+        let mut list = |ui: &mut Ui| {
+            ui.add_enabled_ui(free, |ui| {
+                let shown = widgets::as_wide(ui, width, |ui| {
+                    let text = widgets::chosen(ui, c.text(), width);
+                    egui::ComboBox::from_id_salt(("props-choice", at.layer, item, c.name))
+                        .selected_text(text)
+                        .width(width)
+                        .truncate()
+                        .show_ui(ui, |ui| {
+                            for (key, s) in &c.options {
+                                if ui.selectable_label(c.now == *s, tr(key)).clicked() {
+                                    set(*s);
+                                }
+                            }
+                        })
+                });
+                crate::focus::name(&shown.response, tr(c.name));
+            });
+        };
         line(ui, &mut |ui| {
-            let (r, resp) = ui.allocate_exact_size(Vec2::new(98.0, ROW), Sense::hover());
+            let (r, resp) = ui.allocate_exact_size(Vec2::new(name, ROW), Sense::hover());
             if widgets::text_in(ui, r, tr(c.name), FontId::proportional(12.0), p.text_dim) {
                 resp.on_hover_text(tr(c.name));
             }
-            ui.add_enabled_ui(free, |ui| {
-                let list = egui::ComboBox::from_id_salt(("props-choice", at.layer, item, c.name));
-                let shown = list
-                    .selected_text(c.text())
-                    .width(150.0)
-                    .truncate()
-                    .show_ui(ui, |ui| {
-                        for (key, s) in &c.options {
-                            if ui.selectable_label(c.now == *s, tr(key)).clicked() {
-                                set(*s);
-                            }
-                        }
-                    });
-                crate::focus::name(&shown.response, tr(c.name));
-            });
+            if !below {
+                list(ui);
+            }
         });
+        if below {
+            line(ui, &mut |ui| list(ui));
+        }
     }
     let switch = |ui: &mut Ui, key: &str, on: bool, free: bool| {
         let mut on = on;
@@ -108,15 +123,35 @@ pub(super) fn head(
             let Some(m) = drawing::mask(l, id) else {
                 return;
             };
-            line(ui, &mut |ui| {
-                if switch(ui, "mask-inverted", m.inverted, free) {
-                    set(Set::Inverted(!m.inverted));
+            let mut set = |i: usize| {
+                set(match i {
+                    0 => Set::Inverted(!m.inverted),
+                    _ => Set::Locked(!m.locked),
+                });
+            };
+            let both = [
+                ("mask-inverted", m.inverted, free),
+                ("switch-lock", m.locked, true),
+            ];
+            // Side by side, or one under the other where there is no room.
+            if below {
+                for (i, (key, on, may)) in both.into_iter().enumerate() {
+                    line(ui, &mut |ui| {
+                        if switch(ui, key, on, may) {
+                            set(i);
+                        }
+                    });
                 }
-                ui.add_space(12.0);
-                if switch(ui, "switch-lock", m.locked, true) {
-                    set(Set::Locked(!m.locked));
-                }
-            });
+            } else {
+                line(ui, &mut |ui| {
+                    for (i, (key, on, may)) in both.into_iter().enumerate() {
+                        if switch(ui, key, on, may) {
+                            set(i);
+                        }
+                        ui.add_space(12.0);
+                    }
+                });
+            }
         }
         Item::Shape(_) | Item::Effect(_) | Item::Animator(_) => {
             let on = items::is_on(l, item);

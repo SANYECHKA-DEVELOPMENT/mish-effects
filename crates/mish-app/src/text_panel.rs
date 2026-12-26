@@ -713,12 +713,8 @@ pub fn character(ui: &mut Ui, salt: &str, texts: &Texts<'_>, edits: &mut Vec<Edi
     let width = (ui.available_width() - 56.0).clamp(80.0, 220.0);
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = GAP;
-        // A list is as wide as its text asks for, unless there is no more room than this.
-        let list = ui.scope(|ui| {
-            ui.set_max_width(width);
-            font_picker::family(ui, salt, &fonts, width)
-        });
-        if let Some((font, g)) = list.inner {
+        let list = widgets::as_wide(ui, width, |ui| font_picker::family(ui, salt, &fonts, width));
+        if let Some((font, g)) = list {
             texts.set(props::FONT, Value::Text(font), Some(g), edits);
         }
         colour(
@@ -757,7 +753,11 @@ const CORNERS: [&str; 3] = ["shape-join-miter", "shape-join-round", "shape-join-
 /// above the fill.
 fn stroke(ui: &mut Ui, salt: &str, texts: &Texts<'_>, edits: &mut Vec<Edit>) {
     let id = |name: &str| egui::Id::unique((salt, texts.comp_id, texts.layers[0].0, name));
-    let width = ((ui.available_width() - 2.0 * GAP) / 3.0).clamp(48.0, 110.0);
+    // Of a list in a third of a narrow panel only the dots would be left.
+    let room = ui.available_width();
+    let beside = columns(room).0 == 3;
+    let n = if beside { 3.0 } else { 2.0 };
+    let width = ((room - (n - 1.0) * GAP) / n).clamp(48.0, 110.0);
     ui.add_space(4.0);
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = GAP;
@@ -787,14 +787,33 @@ fn stroke(ui: &mut Ui, salt: &str, texts: &Texts<'_>, edits: &mut Vec<Edit>) {
                 );
             }
         });
-        captioned(ui, "shape-join", width, |ui| {
-            let (now, mixed) = texts.choice(props::STROKE_JOIN).unwrap_or_default();
-            let shown = CORNERS.get(now as usize).unwrap_or(&CORNERS[0]);
-            let shown = if mixed { &"values-mixed" } else { shown };
-            let shown = widgets::chosen(ui, tr(shown), width - 8.0);
-            let list = egui::ComboBox::from_id_salt(id(props::STROKE_JOIN))
+        if beside {
+            corners(ui, id(props::STROKE_JOIN), texts, width, edits);
+        }
+    });
+    if !beside {
+        let width = ui.available_width().min(140.0);
+        corners(ui, id(props::STROKE_JOIN), texts, width, edits);
+    }
+    let (above, mixed) = texts.choice(props::STROKE_ORDER).unwrap_or_default();
+    let mut above = above != 0 && !mixed;
+    let text = tr("text-stroke-above");
+    if ui.check_all(&mut above, mixed, text).changed() {
+        texts.set(props::STROKE_ORDER, Value::Enum(above.into()), None, edits);
+    }
+}
+
+/// How the line goes around the corners of the letters.
+fn corners(ui: &mut Ui, id: egui::Id, texts: &Texts<'_>, width: f32, edits: &mut Vec<Edit>) {
+    captioned(ui, "shape-join", width, |ui| {
+        let (now, mixed) = texts.choice(props::STROKE_JOIN).unwrap_or_default();
+        let shown = CORNERS.get(now as usize).unwrap_or(&CORNERS[0]);
+        let shown = if mixed { &"values-mixed" } else { shown };
+        let shown = widgets::chosen(ui, tr(shown), width);
+        let list = widgets::as_wide(ui, width, |ui| {
+            egui::ComboBox::from_id_salt(id)
                 .selected_text(shown)
-                .width(width - 8.0)
+                .width(width)
                 .truncate()
                 .show_ui(ui, |ui| {
                     for (i, key) in (0..).zip(CORNERS) {
@@ -803,16 +822,10 @@ fn stroke(ui: &mut Ui, salt: &str, texts: &Texts<'_>, edits: &mut Vec<Edit>) {
                             texts.set(props::STROKE_JOIN, Value::Enum(i), None, edits);
                         }
                     }
-                });
-            crate::focus::name(&list.response, tr("shape-join"));
+                })
         });
+        crate::focus::name(&list.response, tr("shape-join"));
     });
-    let (above, mixed) = texts.choice(props::STROKE_ORDER).unwrap_or_default();
-    let mut above = above != 0 && !mixed;
-    let text = tr("text-stroke-above");
-    if ui.check_all(&mut above, mixed, text).changed() {
-        texts.set(props::STROKE_ORDER, Value::Enum(above.into()), None, edits);
-    }
 }
 
 fn warning(ui: &mut Ui, text: String) {

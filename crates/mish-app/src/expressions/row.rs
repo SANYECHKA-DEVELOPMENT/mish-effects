@@ -270,9 +270,10 @@ impl Row<'_> {
         let text = all.iter().find(|a| a.0 == now).map_or("", |a| &a.1);
         let mut chosen = None;
         let list = crate::properties::level(ui, width, |ui| {
+            let text = crate::widgets::chosen(ui, text, width);
             egui::ComboBox::from_id_salt(id)
                 .selected_text(text)
-                .width(width - 8.0)
+                .width(width)
                 .truncate()
                 .show_ui(ui, |ui| {
                     for (one, name) in &all {

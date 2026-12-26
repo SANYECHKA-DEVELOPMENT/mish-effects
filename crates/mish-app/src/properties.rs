@@ -388,9 +388,13 @@ pub fn panel(
     for g in here {
         section(ui, g.name);
         if g.name == "prop-animators" {
-            let text = egui::RichText::new(tr("animator-add")).size(12.0);
-            let button = egui::Button::new(text);
+            // A button wider than the panel would widen all that is in it.
+            let name = tr("animator-add");
+            let room = ui.available_width() - 2.0 * ui.spacing().button_padding.x;
+            let text = widgets::shortened(ui, name, &FontId::proportional(12.0), room);
+            let button = egui::Button::new(egui::RichText::new(text).size(12.0)).truncate();
             let r = ui.add_enabled(!l.switches.lock, button);
+            crate::focus::name(&r, name);
             let new = egui::Popup::menu(&r).show(|ui| crate::animators::menu(ui, l, None));
             let new = new.and_then(|shown| shown.inner);
             let made = new.and_then(|n| crate::animators::add(next, at, l, None, n, tau));

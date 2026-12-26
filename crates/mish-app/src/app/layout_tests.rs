@@ -1777,3 +1777,173 @@ fn pictures_of_themes() {
     h.run_steps(20);
     camera.take(&mut h, "themes");
 }
+
+/// The title of the text example with everything that a text can have: a mask that it goes
+/// along, an animator with both kinds of selectors, and the effects that read another layer.
+/// The other layers are there to choose from.
+fn dressed(h: &mut Window) {
+    use crate::animators::{New, Preset, add};
+    use mish_core::animator::SelectorKind;
+    use mish_core::drawing::Mask;
+    use mish_core::layer::TextPath;
+    use mish_core::value::BezierPath;
+    let comp = h.state().active_comp.expect("a composition");
+    let chosen = &h.state().timelines[&comp].selected;
+    let layer = *chosen.first().expect("the title");
+    let at = LayerRef { comp, layer };
+    let id = project(h).peek_id();
+    let way = BezierPath {
+        vertices: vec![[0.0, 0.0], [900.0, 60.0]],
+        in_tangents: vec![[0.0; 2]; 2],
+        out_tangents: vec![[0.0; 2]; 2],
+        ..BezierPath::default()
+    };
+    let mask = Command::AddMask {
+        at,
+        index: 0,
+        mask: Mask::new(id, LONG),
+        props: Mask::props(way),
+    };
+    run(h, mask);
+    let path = Some(TextPath::new(id));
+    run(h, Command::SetTextPath { at, path });
+    let st = h.state_mut().timelines.entry(comp).or_default();
+    let own = mish_anim::drawing::Item::Mask(id);
+    st.open.insert((layer, own));
+    let news = [
+        (false, New::Preset(Preset::RiseLetters)),
+        (true, New::Selector(SelectorKind::WIGGLE)),
+    ];
+    for (near, new) in news {
+        let p = project(h);
+        let l = p.comp(comp).expect("comp").layers[&layer].clone();
+        let near = near.then(|| l.animators[0].id);
+        let made = add(p.peek_id(), at, &l, near, new, mish_core::Time::ZERO);
+        let (command, item) = made.expect("something to add");
+        run(h, command);
+        let st = h.state_mut().timelines.entry(comp).or_default();
+        st.open.insert((layer, item));
+    }
+    for kind in ["map_blur", "gradient_wipe"] {
+        h.state_mut()
+            .apply_effect(crate::effects::What::Effect(kind), None);
+    }
+    h.run_steps(3);
+}
+
+/// The parts of the window that have most to say about a text and its effects, in every
+/// language, with the largest letters where the panels are narrowest. Each is shown from its
+/// top and from its end, and nothing in it is cut by the edge of its panel. With `MISH_LOOK`
+/// it leaves pictures there.
+#[test]
+fn a_text_with_all_it_can_have_fits_in_every_language() {
+    let dir = std::env::var_os("MISH_LOOK").map(std::path::PathBuf::from);
+    for lang in Lang::ALL {
+        let at = |key: &str| crate::i18n::tr_in(lang, key);
+        // The other narrow windows for long words and for what is read from the right.
+        let more = [Lang::De, Lang::Ar].contains(&lang);
+        let rooms = NARROW.into_iter().enumerate();
+        for (_, (size, [scale, letters])) in rooms.filter(|(i, _)| more || *i == 1) {
+            let look = dir.is_some().then_some(Theme::Graphite);
+            let mut h = window(size + vec2(0.0, 700.0), lang, "text", look, "paragraph");
+            enlarge(&mut h, scale, letters);
+            dressed(&mut h);
+            unfold(&mut h);
+            let see = |h: &mut Window, what: &str| {
+                let name = format!("{}-{}-{scale}-{letters}-{what}", lang.key(), size.x);
+                let cut = |f: &String| f.starts_with("cut");
+                let found: Vec<String> = faults_of(h).into_iter().filter(cut).collect();
+                assert_eq!(found, [""; 0], "{name}");
+                // Dots alone do not say what there is.
+                let mut all = Vec::new();
+                for s in in_front(h) {
+                    texts(&s.shape, s.clip_rect, &mut all);
+                }
+                let short = |t: &TextShape| {
+                    let left = t.galley.rows.iter().map(|r| r.glyphs.len()).sum::<usize>();
+                    t.galley.elided && left < 2
+                };
+                let dots = all.iter().filter(|(_, t)| short(t));
+                let dots: Vec<&str> = dots.map(|(_, t)| t.galley.text()).collect();
+                assert_eq!(dots, [""; 0], "{name}");
+                if let Some(dir) = &dir {
+                    let img = h.render().expect("a picture");
+                    img.save(dir.join(format!("{name}.png"))).expect("written");
+                }
+            };
+            let scroll = |h: &mut Window, to: &str| {
+                let all = h.get_all_by_label(at(to));
+                all.last().expect("on the panel").scroll_to_me();
+                h.run_steps(12);
+            };
+            let open = |h: &mut Window, panel: Panel| {
+                let a = h.state_mut();
+                let tab = a.dock.find_tab(&panel).expect("the panel");
+                a.dock.set_active_tab(tab).expect("the tab opens");
+                h.run_steps(4);
+            };
+            see(&mut h, "top");
+            scroll(&mut h, "prop-last-margin");
+            see(&mut h, "paragraph-end");
+            open(&mut h, Panel::Character);
+            see(&mut h, "character");
+            open(&mut h, Panel::Properties);
+            see(&mut h, "properties");
+            scroll(&mut h, "animator-directions");
+            see(&mut h, "properties-end");
+        }
+    }
+}
+
+/// Lists under each other are as wide as each other, whatever is chosen in them.
+#[test]
+fn lists_of_effects_are_all_as_wide() {
+    for lang in LANGS {
+        for (size, [scale, letters]) in NARROW {
+            let size = size + vec2(0.0, 700.0);
+            let mut h = window(size, lang, "text", None, "effect-controls");
+            enlarge(&mut h, scale, letters);
+            dressed(&mut h);
+            let lists = h.query_all_by_role(Role::ComboBox).map(|n| n.rect());
+            let right = h.ctx.content_rect().right();
+            let own: Vec<Rect> = lists.filter(|r| r.right() > right - 30.0).collect();
+            assert_eq!(own.len(), 4, "{lang:?} {size} {scale}: {own:?}");
+            for r in &own {
+                assert!(
+                    (r.width() - own[0].width()).abs() < 0.6,
+                    "{lang:?}: {own:?}"
+                );
+                assert!(r.right() <= right, "{lang:?}: {r}");
+            }
+        }
+    }
+}
+
+/// A time that is broken into two lines reads as two times.
+#[test]
+fn times_in_the_info_panel_stay_in_one_line() {
+    for (size, [scale, letters]) in NARROW {
+        let mut h = window(size + vec2(0.0, 700.0), Lang::De, "text", None, "info");
+        enlarge(&mut h, scale, letters);
+        let mut all = Vec::new();
+        for s in &h.output().shapes {
+            texts(&s.shape, s.clip_rect, &mut all);
+        }
+        // At the left, where the panel is.
+        let time = |t: &&TextShape| {
+            let text = t.galley.text();
+            t.pos.x < 180.0 && text.len() == 10 && text.matches(':').count() == 3
+        };
+        let times: Vec<&TextShape> = all.into_iter().map(|(_, t)| t).filter(time).collect();
+        // The first frame, the last one and how long that is.
+        assert_eq!(times.len(), 3, "{size} {scale}");
+        for t in times {
+            assert_eq!(
+                t.galley.rows.len(),
+                1,
+                "{size} {scale}: {:?}",
+                t.galley.text()
+            );
+        }
+    }
+}

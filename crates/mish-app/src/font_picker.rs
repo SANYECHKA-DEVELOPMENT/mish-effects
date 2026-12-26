@@ -230,18 +230,20 @@ pub fn style(ui: &mut Ui, salt: &str, now: &[String], width: f32) -> Option<Stri
         .unwrap_or_default();
     let mut chosen = None;
     ui.add_enabled_ui(!all.is_empty(), |ui| {
-        let shown = ComboBox::from_id_salt((salt, "font-style"))
-            .selected_text(style.as_deref().unwrap_or(tr("values-mixed")))
-            .width(width)
-            .truncate()
-            .show_ui(ui, |ui| {
-                for s in &all {
-                    let on = style.as_ref() == Some(s);
-                    if ui.selectable_label(on, s.as_str()).clicked() {
-                        chosen = Some(s.clone());
+        let shown = widgets::as_wide(ui, width, |ui| {
+            ComboBox::from_id_salt((salt, "font-style"))
+                .selected_text(style.as_deref().unwrap_or(tr("values-mixed")))
+                .width(width)
+                .truncate()
+                .show_ui(ui, |ui| {
+                    for s in &all {
+                        let on = style.as_ref() == Some(s);
+                        if ui.selectable_label(on, s.as_str()).clicked() {
+                            chosen = Some(s.clone());
+                        }
                     }
-                }
-            });
+                })
+        });
         crate::focus::name(&shown.response, tr("prop-font-style"));
     });
     chosen

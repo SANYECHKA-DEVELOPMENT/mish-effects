@@ -433,6 +433,16 @@ pub fn chosen<'a>(ui: &Ui, text: &'a str, width: f32) -> Cow<'a, str> {
     shortened(ui, text, &FontId::proportional(13.0), width - rest)
 }
 
+/// Something `width` points wide, also if its text asks for more. A list is told only how wide
+/// it is at least: it grows with its text into all the room there is.
+pub fn as_wide<R>(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let shown = ui.scope(|ui| {
+        ui.set_max_width(width);
+        add(ui)
+    });
+    shown.inner
+}
+
 /// One line as a label that ends with "…" if there is no room for all of it; then the pointer
 /// over it shows it whole.
 pub fn label(ui: &mut Ui, text: &str, size: f32, color: Color32) -> Response {

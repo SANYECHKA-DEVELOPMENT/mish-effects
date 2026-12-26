@@ -41,6 +41,24 @@ fn value(ui: &mut Ui, text: String) {
     ui.add(egui::Label::new(text).wrap());
 }
 
+/// A time in one line, with smaller figures if there is no room for it: broken in two it would
+/// read as two times.
+fn time(ui: &mut Ui, text: String) {
+    let color = widgets::palette(ui).text;
+    let line = |size: f32| {
+        let font = FontId::monospace(size);
+        ui.painter().layout_no_wrap(text.clone(), font, color)
+    };
+    let (whole, room) = (line(12.0), ui.available_width());
+    let wide = whole.size().x;
+    let shown = if wide > room {
+        line((12.0 * room / wide).max(6.0))
+    } else {
+        whole
+    };
+    ui.add(egui::Label::new(shown));
+}
+
 pub fn panel(ui: &mut Ui, probe: &mut Probe, comp: &Comp, layer: Option<&Layer>) {
     probe.drawn = true;
     let none = "–".to_owned();
@@ -92,7 +110,7 @@ pub fn panel(ui: &mut Ui, probe: &mut Probe, comp: &Comp, layer: Option<&Layer>)
         ("info-out", first + (b - 1).max(a)),
         ("info-duration", b - a),
     ] {
-        row(ui, key, |ui| value(ui, signed_timecode(frames, rate)));
+        row(ui, key, |ui| time(ui, signed_timecode(frames, rate)));
     }
 }
 

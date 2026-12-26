@@ -131,18 +131,20 @@ pub fn choice(ui: &mut Ui, id: egui::Id, p: &NamedParam, now: u32, width: f32) -
     }
     let mut chosen = None;
     let text = p.items.get(now as usize).map_or("", |key| tr(key));
-    let text = crate::widgets::chosen(ui, text, width - 8.0);
-    let list = egui::ComboBox::from_id_salt(id)
-        .selected_text(text)
-        .width(width - 8.0)
-        .truncate()
-        .show_ui(ui, |ui| {
-            for (i, key) in (0..).zip(&p.items) {
-                if ui.selectable_label(i == now, tr(key)).clicked() && i != now {
-                    chosen = Some(Value::Enum(i));
+    let text = crate::widgets::chosen(ui, text, width);
+    let list = crate::widgets::as_wide(ui, width, |ui| {
+        egui::ComboBox::from_id_salt(id)
+            .selected_text(text)
+            .width(width)
+            .truncate()
+            .show_ui(ui, |ui| {
+                for (i, key) in (0..).zip(&p.items) {
+                    if ui.selectable_label(i == now, tr(key)).clicked() && i != now {
+                        chosen = Some(Value::Enum(i));
+                    }
                 }
-            }
-        });
+            })
+    });
     crate::focus::name(&list.response, name);
     chosen
 }

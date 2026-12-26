@@ -63,6 +63,7 @@ pub(super) fn show(ui: &mut Ui, salt: &str, texts: &Texts<'_>, edits: &mut Vec<E
     let shown = now.and_then(|p| drawing::mask(l, p.mask));
     let shown = shown.map_or(tr("text-path-none"), |m| m.name.as_str());
     let width = ui.available_width().min(220.0);
+    let shown = widgets::chosen(ui, shown, width);
     let mut chosen = None;
     ui.add_enabled_ui(!l.masks.is_empty(), |ui| {
         let list = egui::ComboBox::from_id_salt((salt, "text-path", id))

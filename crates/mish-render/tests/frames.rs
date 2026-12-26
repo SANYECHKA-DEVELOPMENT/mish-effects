@@ -302,7 +302,13 @@ fn edit_at_random(
     let mut rng = Rng::new(seed);
     let mut p = Project::new();
     let (mut drawn, mut full) = (0, false);
+    let start = std::time::Instant::now();
     for step in (0..).take_while(|s| go_on(*s)) {
+        if step % 500 == 0 {
+            // For one that is cut off: slow, or stuck?
+            let s = start.elapsed().as_secs();
+            println!("reached: step {step}, {drawn} frames, {s} s");
+        }
         let _ = command(&p, &mut rng).apply(&mut p);
         if step % 8 != 0 {
             continue;

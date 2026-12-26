@@ -13,18 +13,20 @@ if [ ! -f "$log" ]; then
 fi
 
 # Without colours and the line ends of Windows. The results of cargo-nextest, what a panic
-# says (it stands below the place), how a process ended, and errors of the compiler with
-# their place. The summary at the end repeats results, so every line is taken once.
+# says (it stands below the place, and may have empty lines in it), how far a long test came,
+# how a process ended, and errors of the compiler with their place. The summary at the end
+# repeats results, so every line is taken once.
 found=$(sed -E $'s/\x1b\\[[0-9;]*m//g; s/\r$//' "$log" | awk '
-  function take(line) { if (!seen[line]++ && ++count <= 60) print line }
+  function take(line) { if (!seen[line]++ && ++count <= 120) print substr(line, 1, 400) }
   /^ *(TRY [0-9]+ )?(FAIL|ABORT|TIMEOUT|LEAK-FAIL|SIG[A-Z0-9]+) +\[/ { take($0); next }
-  / panicked at / { take($0); below = 3; next }
+  / panicked at / { take($0); below = 16; next }
   below > 0 {
     below--
-    if ($0 ~ /^ *(note:|stack backtrace:|$)/) below = 0
-    else take($0)
+    if ($0 ~ /^ *(note:|stack backtrace:)/) below = 0
+    else if ($0 !~ /^ *$/) take($0)
     next
   }
+  /^ *reached: / { take($0); next }
   /with code 0x[0-9a-fA-F]+/ { take($0); next }
   /^error(\[|:)/ { take($0); place = 1; next }
   place && /^ *--> / { take($0); place = 0 }

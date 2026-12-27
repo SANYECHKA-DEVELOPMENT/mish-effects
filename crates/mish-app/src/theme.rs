@@ -93,6 +93,7 @@ pub enum Theme {
     China,
     Japan,
     Korea,
+    Russia,
     Usa,
     AfricanDiaspora,
     LatinAmerica,
@@ -186,7 +187,7 @@ impl Theme {
     ];
 
     /// Countries, each with a view of its own: those of the languages the program speaks.
-    pub const NATIONS: [Theme; 10] = [
+    pub const NATIONS: [Theme; 11] = [
         Theme::Kazakhstan,
         Theme::Germany,
         Theme::Spain,
@@ -196,6 +197,7 @@ impl Theme {
         Theme::China,
         Theme::Japan,
         Theme::Korea,
+        Theme::Russia,
         Theme::Usa,
     ];
 
@@ -312,6 +314,7 @@ impl Theme {
             Theme::China => crate::i18n::tr("theme-china"),
             Theme::Japan => crate::i18n::tr("theme-japan"),
             Theme::Korea => crate::i18n::tr("theme-korea"),
+            Theme::Russia => crate::i18n::tr("theme-russia"),
             Theme::Usa => crate::i18n::tr("theme-usa"),
             Theme::AfricanDiaspora => crate::i18n::tr("theme-african-diaspora"),
             Theme::LatinAmerica => crate::i18n::tr("theme-latin-america"),
@@ -397,6 +400,7 @@ impl Theme {
             Theme::China => "china",
             Theme::Japan => "japan",
             Theme::Korea => "korea",
+            Theme::Russia => "russia",
             Theme::Usa => "usa",
             Theme::AfricanDiaspora => "african-diaspora",
             Theme::LatinAmerica => "latin-america",
@@ -515,6 +519,7 @@ impl Theme {
             Theme::China => people::CHINA,
             Theme::Japan => people::JAPAN,
             Theme::Korea => people::KOREA,
+            Theme::Russia => people::RUSSIA,
             Theme::Usa => people::USA,
             Theme::AfricanDiaspora => people::AFRICAN_DIASPORA,
             Theme::LatinAmerica => people::LATIN_AMERICA,
@@ -1095,7 +1100,7 @@ mod tests {
             let s = Settings::from_json(&json);
             assert_eq!((s.theme, s.scale), (new, 1.5), "{old}");
         }
-        assert_eq!(Theme::all().count(), 79);
+        assert_eq!(Theme::all().count(), 80);
     }
 
     /// Text must stay readable on every surface it is drawn on (WCAG AA: 4.5 for text,

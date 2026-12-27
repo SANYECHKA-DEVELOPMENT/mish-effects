@@ -87,6 +87,7 @@ impl Theme {
             Theme::China => decor!("china"),
             Theme::Japan => decor!("japan"),
             Theme::Korea => decor!("korea"),
+            Theme::Russia => decor!("russia"),
             Theme::Usa => decor!("usa"),
             Theme::AfricanDiaspora => decor!("african-diaspora"),
             Theme::LatinAmerica => decor!("latin-america"),

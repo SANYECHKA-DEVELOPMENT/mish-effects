@@ -129,6 +129,7 @@ theme-brazil = ブラジル
 theme-china = 中国
 theme-japan = 日本
 theme-korea = 韓国
+theme-russia = ロシア
 theme-usa = アメリカ
 theme-african-diaspora = アフリカ系
 theme-latin-america = 中南米

@@ -81,3 +81,6 @@
 - On macOS a double click on a project in Finder opens it, also in a window that is there already, after the question about unsaved changes (ADR 035).
 - Effects that draw: Checkerboard, Grid, Ellipse, Beam, Cells, Lightning and Lens Flare, over the layer, only where it is, or without it. `examples/drawn.mish` has a card for each (ADR 036).
 - Empty panels have buttons to go on with: import, a new composition, new layers, export.
+- Exports are two to five times faster: the next frame is drawn while the last one is encoded, the graphics card makes what the encoder takes, ProRes uses all cores, footage is decoded ahead, and sequences of pictures are written by several threads (ADR 037).
+- A plus above the layers adds one, a right click on the picture has a menu, and commands can be looked for with a button.
+- Fixed: in a window as large as the screen the playhead stuck at the right edge of the timeline.

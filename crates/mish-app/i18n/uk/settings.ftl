@@ -130,6 +130,7 @@ theme-china = Китай
 theme-japan = Японія
 theme-korea = Корея
 theme-russia = Росія
+theme-ukraine-steppe = Україна
 theme-usa = США
 theme-african-diaspora = Африканська діаспора
 theme-latin-america = Латинська Америка

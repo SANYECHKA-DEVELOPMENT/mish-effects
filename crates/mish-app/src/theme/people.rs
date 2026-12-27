@@ -206,6 +206,26 @@ pub(super) const RUSSIA: Palette = Palette {
     main: rgb(0x9CC0F2),
 };
 
+/// Ripe wheat under the sky.
+pub(super) const UKRAINE_STEPPE: Palette = Palette {
+    light: true,
+    base: rgb(0xF2D98C),
+    panel: rgb(0xFAF1D3),
+    raised: rgb(0xF6E6B3),
+    hover: rgb(0xF4DE9A),
+    pressed: rgb(0xDAC37E),
+    line: rgb(0xE8D086),
+    text: rgb(0x020B15),
+    text_dim: rgb(0x5B5E59),
+    text_faint: rgb(0x88877C),
+    row_alt: rgb(0xF8EBC3),
+    accent: rgb(0x0F4C94),
+    selected: faint(0x0F4C94),
+    warn: rgb(0x895100),
+    error: rgb(0xB3261E),
+    main: rgb(0x7DB8FF),
+};
+
 /// A flag at night.
 pub(super) const USA: Palette = Palette {
     base: rgb(0x0E1730),

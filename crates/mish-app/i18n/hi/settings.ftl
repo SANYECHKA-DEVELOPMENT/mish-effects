@@ -130,6 +130,7 @@ theme-china = चीन
 theme-japan = जापान
 theme-korea = कोरिया
 theme-russia = रूस
+theme-ukraine-steppe = यूक्रेन
 theme-usa = अमेरिका
 theme-african-diaspora = अफ़्रीकी प्रवासी
 theme-latin-america = लैटिन अमेरिका

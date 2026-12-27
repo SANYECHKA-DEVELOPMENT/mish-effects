@@ -94,6 +94,8 @@ pub enum Theme {
     Japan,
     Korea,
     Russia,
+    /// The country; `Ukraine` is its national day.
+    UkraineSteppe,
     Usa,
     AfricanDiaspora,
     LatinAmerica,
@@ -187,7 +189,7 @@ impl Theme {
     ];
 
     /// Countries, each with a view of its own: those of the languages the program speaks.
-    pub const NATIONS: [Theme; 11] = [
+    pub const NATIONS: [Theme; 12] = [
         Theme::Kazakhstan,
         Theme::Germany,
         Theme::Spain,
@@ -198,6 +200,7 @@ impl Theme {
         Theme::Japan,
         Theme::Korea,
         Theme::Russia,
+        Theme::UkraineSteppe,
         Theme::Usa,
     ];
 
@@ -315,6 +318,7 @@ impl Theme {
             Theme::Japan => crate::i18n::tr("theme-japan"),
             Theme::Korea => crate::i18n::tr("theme-korea"),
             Theme::Russia => crate::i18n::tr("theme-russia"),
+            Theme::UkraineSteppe => crate::i18n::tr("theme-ukraine-steppe"),
             Theme::Usa => crate::i18n::tr("theme-usa"),
             Theme::AfricanDiaspora => crate::i18n::tr("theme-african-diaspora"),
             Theme::LatinAmerica => crate::i18n::tr("theme-latin-america"),
@@ -401,6 +405,7 @@ impl Theme {
             Theme::Japan => "japan",
             Theme::Korea => "korea",
             Theme::Russia => "russia",
+            Theme::UkraineSteppe => "ukraine-steppe",
             Theme::Usa => "usa",
             Theme::AfricanDiaspora => "african-diaspora",
             Theme::LatinAmerica => "latin-america",
@@ -520,6 +525,7 @@ impl Theme {
             Theme::Japan => people::JAPAN,
             Theme::Korea => people::KOREA,
             Theme::Russia => people::RUSSIA,
+            Theme::UkraineSteppe => people::UKRAINE_STEPPE,
             Theme::Usa => people::USA,
             Theme::AfricanDiaspora => people::AFRICAN_DIASPORA,
             Theme::LatinAmerica => people::LATIN_AMERICA,
@@ -1100,7 +1106,7 @@ mod tests {
             let s = Settings::from_json(&json);
             assert_eq!((s.theme, s.scale), (new, 1.5), "{old}");
         }
-        assert_eq!(Theme::all().count(), 80);
+        assert_eq!(Theme::all().count(), 81);
     }
 
     /// Text must stay readable on every surface it is drawn on (WCAG AA: 4.5 for text,

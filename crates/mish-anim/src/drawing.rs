@@ -9,8 +9,8 @@ use mish_core::effect::Effect;
 use mish_core::layer::props;
 use mish_core::property::{PropGroup, PropNode};
 use mish_core::value::ValueKind;
-use mish_core::{Command, Id, Layer, LayerKind, LayerRef, Project};
-use std::collections::BTreeSet;
+use mish_core::{Command, Id, Layer, LayerKind, LayerRef, Project, Property, Value};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A mask, a shape or an effect of a layer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -464,20 +464,19 @@ impl DrawClip {
         &self.effects
     }
 
-    /// The same without the layers its effects name, but for those that are `there`: an id
-    /// means nothing in another composition or project.
+    /// The same without the layers and masks its effects name, but for those that are there: an
+    /// id means nothing in another composition or layer. Masks that were copied too stay named.
     #[must_use]
-    pub fn naming(mut self, there: impl Fn(Id) -> bool) -> DrawClip {
+    pub fn naming(mut self, layers: impl Fn(Id) -> bool, masks: impl Fn(Id) -> bool) -> DrawClip {
+        let copied: BTreeSet<Id> = self.masks.iter().map(|(m, _)| m.id).collect();
+        let layer = |id: &Id| layers(*id);
+        let mask = |id: &Id| copied.contains(id) || masks(*id);
         for (_, own) in &mut self.effects {
-            let all = own.walk().into_iter();
-            let named = all.filter(|(_, prop)| prop.kind == ValueKind::Layer);
-            let known = named.map(|(path, prop)| {
-                let to = |id| there(id).then_some(id);
-                (path, crate::arrange::pointing(prop, to))
+            renamed(own, |v| match v {
+                Value::Layer(id) => Value::Layer(id.filter(layer)),
+                Value::Mask(id) => Value::Mask(id.filter(mask)),
+                other => other.clone(),
             });
-            for (path, prop) in known.collect::<Vec<_>>() {
-                own.insert(&path, prop);
-            }
         }
         self
     }
@@ -543,7 +542,10 @@ impl DrawClip {
             };
             (mask, own.clone())
         });
-        let masks = masks.collect();
+        let masks: Vec<(Mask, PropGroup)> = masks.collect();
+        // Effects copied together with the masks they name go by the copies.
+        let old = self.masks.iter().map(|(m, _)| m.id);
+        let copies: BTreeMap<Id, Id> = old.zip(masks.iter().map(|(m, _)| m.id)).collect();
         let shapes = self.shapes.iter().map(|(s, own)| {
             let mut new = PropGroup::default();
             let s = renumber(s, own, &mut id, &mut new);
@@ -555,7 +557,12 @@ impl DrawClip {
                 id: id(),
                 ..e.clone()
             };
-            (e, own.clone())
+            let mut own = own.clone();
+            renamed(&mut own, |v| match v {
+                Value::Mask(Some(m)) => Value::Mask(Some(*copies.get(m).unwrap_or(m))),
+                other => other.clone(),
+            });
+            (e, own)
         });
         let effects = effects.collect();
         let animators = self.animators.iter().map(|(a, own)| {
@@ -576,6 +583,16 @@ impl DrawClip {
             shapes,
             masks,
         }
+    }
+}
+
+/// Replaces what the properties of an effect name.
+fn renamed(own: &mut PropGroup, to: impl Fn(&Value) -> Value) {
+    let names = |p: &Property| matches!(p.kind, ValueKind::Layer | ValueKind::Mask);
+    let all = own.walk().into_iter().filter(|(_, p)| names(p));
+    let all = all.map(|(path, p)| (path, crate::arrange::with_values(p, &to)));
+    for (path, prop) in all.collect::<Vec<_>>() {
+        own.insert(&path, prop);
     }
 }
 
@@ -744,7 +761,8 @@ pub fn paste(
 ) -> Added {
     let c = p.comp(at.comp);
     let there = |id| c.is_some_and(|c| c.layers.contains_key(&id));
-    let clip = &clip.clone().naming(there);
+    let own = |id| l.masks.iter().any(|m| m.id == id);
+    let clip = &clip.clone().naming(there, own);
     let chosen = tops(l, chosen);
     let after = l
         .masks
@@ -1177,6 +1195,49 @@ mod tests {
         };
         assert_eq!(named(AT.layer.0), Value::Layer(Some(AT.layer)));
         assert_eq!(named(77), Value::Layer(None));
+    }
+
+    /// The mask an effect names is the copy of it that was pasted along, or one of the layer, or none.
+    #[test]
+    fn a_pasted_effect_goes_by_a_mask_that_is_there() {
+        let p = project();
+        let named = |to: u64, chosen: &[Item], into: &Layer| {
+            let mut l = layer(&p).clone();
+            l.effects.push_back(Effect::new(Id(50), "mask_stroke"));
+            let mut prop = Property::new(Value::Mask(Some(Id(to))));
+            prop.set_key(Keyframe::linear(Time(5), Value::Mask(Some(Id(to))), 1));
+            l.props.insert(&Effect::prop(Id(50), "mask"), prop);
+            let clip = copy(&l, &chosen.iter().copied().collect());
+            let p = doc_with(into.clone()).project().clone();
+            let (commands, new) = paste(&p, AT, into, &clip, &BTreeSet::new());
+            let q = after(&p, commands);
+            let id = new.iter().find_map(|i| match i {
+                Item::Effect(id) => Some(*id),
+                _ => None,
+            });
+            let prop = layer(&q)
+                .props
+                .get(&Effect::prop(id.expect("an effect"), "mask"));
+            let prop = prop.expect("its mask").clone();
+            assert_eq!(prop.keys[0].value, prop.value);
+            let mask = new.iter().find_map(|i| match i {
+                Item::Mask(id) => Some(*id),
+                _ => None,
+            });
+            (prop.value, mask)
+        };
+        let (effect, mask) = (Item::Effect(Id(50)), Item::Mask(Id(11)));
+        let own = layer(&p).clone();
+        let mut empty = own.clone();
+        empty.masks.clear();
+        empty.props.0.remove(props::MASKS);
+        assert_eq!(named(11, &[effect], &own).0, Value::Mask(Some(Id(11))));
+        assert_eq!(named(11, &[effect], &empty).0, Value::Mask(None));
+        for into in [&own, &empty] {
+            let (v, copy) = named(11, &[effect, mask], into);
+            assert!(copy.is_some_and(|c| c != Id(11)));
+            assert_eq!(v, Value::Mask(copy));
+        }
     }
 
     /// A text with two animators, 10 with a range 11 and a wiggle 12, and 20 with a range 21.

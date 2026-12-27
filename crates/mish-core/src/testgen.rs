@@ -189,6 +189,8 @@ fn value(rng: &mut Rng, kind: ValueKind, layers: &[Id]) -> Value {
         } else {
             rng.pick(layers)
         }),
+        // Of a mask that is there or not.
+        ValueKind::Mask => Value::Mask(rng.chance(70).then(|| Id(1 + rng.below(40) as u64))),
     }
 }
 
@@ -890,6 +892,7 @@ pub fn command(p: &Project, rng: &mut Rng) -> Command {
                 ValueKind::Path,
                 ValueKind::Enum,
                 ValueKind::Layer,
+                ValueKind::Mask,
                 ValueKind::Text,
             ];
             let kind = rng.pick(&kinds).unwrap_or(ValueKind::Scalar);

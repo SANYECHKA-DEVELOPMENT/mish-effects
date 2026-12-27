@@ -1014,6 +1014,7 @@ impl<'p> Run<'_, 'p> {
                 let from = if self.st.is_switch(h) { 0.0 } else { 1.0 };
                 Some(V::Num(f64::from(*v) + from))
             }
+            Value::Mask(_) => self.st.mask_place(h, v).map(V::Num),
             _ => None,
         }
     }

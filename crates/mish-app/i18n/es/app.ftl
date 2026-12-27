@@ -175,3 +175,16 @@ why-no-comp = la composición ya no está en el proyecto
 why-kept = { $why }; el resultado está en { $file }
 status-no-letters = No hay letras con las que hacer formas
 text-shapes-name = { $name }, contornos
+
+hint-select = Clic: elegir una capa. Arrastrar: moverla. Clic derecho: qué se puede hacer
+hint-pen = Clic: esquina. Arrastrar: punto suave. Clic en el primer punto: cerrar el trazado
+hint-figure = Arrastre para dibujar. En una capa elegida con imagen será una máscara
+hint-text = Clic: línea de texto, o dentro de una que ya hay. Arrastrar: cuadro de texto
+hint-ruler = Clic o arrastrar: ir a otro momento
+hint-bar = Arrastrar: mover la capa en el tiempo. Arrastrar un extremo: recortarla
+hint-key = Clic: ir al fotograma clave. Arrastrar: moverlo. Clic derecho: suavizado
+hint-row = Clic: elegir. Arrastrar: cambiar el orden. Doble clic: nombre. Clic derecho: más
+hint-navigator = Arrastrar: mover la parte visible
+hint-number = Arrastrar de lado: cambiar el número. Clic: escribirlo
+hint-comp = Clic: abrir. Clic derecho: más
+hint-footage = Doble clic: añadir a la composición. Clic derecho: más

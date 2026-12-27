@@ -175,3 +175,16 @@ why-no-comp = la composition n’est plus dans le projet
 why-kept = { $why } ; le résultat est dans { $file }
 status-no-letters = Il n’y a pas de lettres dont faire des formes
 text-shapes-name = { $name }, contours
+
+hint-select = Clic : choisir un calque. Glisser : le déplacer. Clic droit : ce qu’on peut en faire
+hint-pen = Clic : angle. Glisser : point lisse. Clic sur le premier point : fermer le tracé
+hint-figure = Glissez pour dessiner. Sur un calque choisi avec image, cela fait un masque
+hint-text = Clic : ligne de texte, ou dans un texte existant. Glisser : cadre de texte
+hint-ruler = Cliquer ou glisser : aller à un autre moment
+hint-bar = Glisser : déplacer le calque dans le temps. Glisser un bout : le raccourcir
+hint-key = Clic : aller à l’image clé. Glisser : la déplacer. Clic droit : lissage
+hint-row = Clic : choisir. Glisser : changer l’ordre. Double clic : nom. Clic droit : plus
+hint-navigator = Glisser : déplacer la partie visible
+hint-number = Glisser de côté : changer le nombre. Clic : le saisir
+hint-comp = Clic : ouvrir. Clic droit : plus
+hint-footage = Double clic : ajouter à la composition. Clic droit : plus

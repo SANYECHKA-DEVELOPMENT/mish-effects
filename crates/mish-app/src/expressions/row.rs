@@ -24,6 +24,22 @@ pub struct Row<'a> {
     pub prop: &'a Property,
 }
 
+/// What an effect can choose of the masks of a layer: all of them, or one by its place and name. The
+/// one it has now is there too if it was deleted.
+fn masks(l: &mish_core::Layer, now: Option<mish_core::Id>) -> Vec<(Option<mish_core::Id>, String)> {
+    let none = match l.masks.is_empty() {
+        true => "effects-no-masks",
+        false => "effects-all-masks",
+    };
+    let mut all = vec![(None, tr(none).to_owned())];
+    let own = l.masks.iter().enumerate();
+    all.extend(own.map(|(i, m)| (Some(m.id), format!("{}. {}", i + 1, m.name))));
+    if !all.iter().any(|a| a.0 == now) {
+        all.push((now, tr("effects-mask-gone").to_owned()));
+    }
+    all
+}
+
 impl Row<'_> {
     fn shown(&self, now: &Now) -> Option<Shown> {
         self.prop.live_expression()?;
@@ -186,6 +202,16 @@ impl Row<'_> {
                 write(area, &text);
                 said(text);
             }
+            Value::Mask(m) => {
+                let now = now(ui.ctx());
+                let all = now.as_ref().and_then(|n| self.layer(n));
+                let all = all.map(|l| masks(l, *m)).unwrap_or_default();
+                let text = all.into_iter().find(|a| a.0 == *m);
+                let text = text.map_or_else(String::new, |a| a.1);
+                field(area);
+                write(area, &text);
+                said(text);
+            }
             // Paths and texts have no controls that show them.
             _ => {}
         }
@@ -249,6 +275,11 @@ impl Row<'_> {
                 let layers = c.layers_in_order().enumerate();
                 all.extend(layers.map(|(i, (id, l))| (Some(id), format!("{}. {}", i + 1, l.name))));
                 Some((Value::Layer(self.pick(ui, id, all, *own, width)?), None))
+            }
+            (Some(ParamKind::Mask), Value::Mask(own)) => {
+                let seen = now(ui.ctx())?;
+                let all = masks(self.layer(&seen)?, *own);
+                Some((Value::Mask(self.pick(ui, id, all, *own, width)?), None))
             }
             (Some(ParamKind::Names { .. }), Value::Text(now)) => self.names(ui, id, now, width),
             _ => {

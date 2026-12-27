@@ -147,10 +147,14 @@ fn insert(
 
 /// A layer property with every layer it names replaced.
 pub(crate) fn pointing(prop: &Property, to: impl Fn(Id) -> Option<Id>) -> Property {
-    let map = |v: &Value| match v {
+    with_values(prop, |v| match v {
         Value::Layer(id) => Value::Layer(id.and_then(&to)),
         other => other.clone(),
-    };
+    })
+}
+
+/// A property with every value it has replaced, that of each keyframe too.
+pub(crate) fn with_values(prop: &Property, map: impl Fn(&Value) -> Value) -> Property {
     let mut out = prop.clone();
     out.value = map(&prop.value);
     for k in out.keys.iter_mut() {

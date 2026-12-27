@@ -175,3 +175,16 @@ why-no-comp = die Komposition ist nicht mehr im Projekt
 why-kept = { $why }; das Ergebnis liegt in { $file }
 status-no-letters = Hier gibt es keine Buchstaben, aus denen Formen werden können
 text-shapes-name = { $name }, Umrisse
+
+hint-select = Klick: Ebene auswählen. Ziehen: verschieben. Rechtsklick: was damit möglich ist
+hint-pen = Klick: Ecke. Ziehen: glatter Punkt. Klick auf den ersten Punkt schließt den Pfad
+hint-figure = Zum Zeichnen ziehen. Auf einer ausgewählten Ebene mit Bild wird es eine Maske
+hint-text = Klick: Textzeile oder in eine vorhandene. Ziehen: Rahmen für Text
+hint-ruler = Klicken oder ziehen: zu einer anderen Zeit gehen
+hint-bar = Ziehen: Ebene in der Zeit verschieben. Am Ende ziehen: kürzen
+hint-key = Klick: zum Keyframe gehen. Ziehen: verschieben. Rechtsklick: Verlauf
+hint-row = Klick: auswählen. Ziehen: Reihenfolge. Doppelklick: umbenennen. Rechtsklick: mehr
+hint-navigator = Ziehen: sichtbaren Teil verschieben
+hint-number = Seitlich ziehen: Zahl ändern. Klick: eingeben
+hint-comp = Klick: öffnen. Rechtsklick: mehr
+hint-footage = Doppelklick: zur Komposition hinzufügen. Rechtsklick: mehr

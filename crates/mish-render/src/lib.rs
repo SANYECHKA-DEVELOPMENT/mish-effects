@@ -9,6 +9,7 @@
 #![forbid(unsafe_code)]
 
 pub mod blend;
+pub mod brush;
 pub mod budget;
 pub mod effects;
 pub mod engine;

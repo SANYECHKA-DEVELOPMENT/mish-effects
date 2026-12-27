@@ -236,9 +236,11 @@ pub fn wgsl_with(d: &Description, text: &str) -> String {
             }
             | ParamKind::Point { .. } => "vec2<f32>",
             ParamKind::Number { .. } | ParamKind::Angle { .. } => "f32",
-            ParamKind::Curve | ParamKind::File | ParamKind::Names { .. } | ParamKind::Layer => {
-                "f32"
-            }
+            ParamKind::Curve
+            | ParamKind::File
+            | ParamKind::Names { .. }
+            | ParamKind::Layer
+            | ParamKind::Mask => "f32",
             ParamKind::Color { .. } => "vec4<f32>",
             ParamKind::Switch { .. } | ParamKind::Menu { .. } | ParamKind::Choice { .. } => "u32",
         };
@@ -365,14 +367,22 @@ mod tests {
                 "{}",
                 d.id
             );
-            let known = p.table || module.entry_points.iter().any(|e| e.name == p.entry);
+            assert!(p.brush.is_none() || p.inputs.is_empty(), "{}", d.id);
+            let known = p.table
+                || p.brush.is_some()
+                || module.entry_points.iter().any(|e| e.name == p.entry);
             assert!(known, "{}: no {}", d.id, p.entry);
             assert!(p.inputs.len() <= INPUTS, "{}", d.id);
             assert!([1, 2, 4, 8, 16].contains(&p.shrink), "{}", d.id);
             let earlier = |n: &Input| !matches!(n, Input::Pass(n) if *n >= i);
             assert!(p.inputs.iter().all(earlier), "{}: {p:?}", d.id);
         }
-        assert!(passes.last().is_none_or(|p| p.shrink == 1), "{}", d.id);
+        let brushes = passes.iter().filter(|p| p.brush.is_some()).count();
+        assert!(brushes <= 1, "{}", d.id);
+        let last = passes
+            .last()
+            .is_none_or(|p| p.shrink == 1 && p.brush.is_none());
+        assert!(last, "{}", d.id);
     }
 
     #[test]

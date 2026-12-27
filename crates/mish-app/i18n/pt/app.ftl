@@ -175,3 +175,16 @@ why-no-comp = a composição não está mais no projeto
 why-kept = { $why }; o resultado está em { $file }
 status-no-letters = Não há letras para transformar em formas
 text-shapes-name = { $name }, contornos
+
+hint-select = Clique: escolher uma camada. Arrastar: mover. Clique direito: o que dá para fazer
+hint-pen = Clique: canto. Arrastar: ponto suave. Clique no primeiro ponto: fechar o traçado
+hint-figure = Arraste para desenhar. Em uma camada escolhida com imagem, vira máscara
+hint-text = Clique: linha de texto, ou dentro de uma que já existe. Arrastar: caixa de texto
+hint-ruler = Clique ou arraste: ir para outro momento
+hint-bar = Arrastar: mover a camada no tempo. Arrastar uma ponta: aparar
+hint-key = Clique: ir ao quadro-chave. Arrastar: mover. Clique direito: suavização
+hint-row = Clique: escolher. Arrastar: mudar a ordem. Clique duplo: nome. Clique direito: mais
+hint-navigator = Arrastar: mover a parte visível
+hint-number = Arrastar para o lado: mudar o número. Clique: digitar
+hint-comp = Clique: abrir. Clique direito: mais
+hint-footage = Clique duplo: adicionar à composição. Clique direito: mais

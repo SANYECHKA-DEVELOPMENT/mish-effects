@@ -352,6 +352,54 @@ fn a_name_is_dragged_into_the_text() {
 }
 
 /// A layer without a picture takes the effects that only hold values, and no other.
+/// The masks of the layer are in a list, by their places and names. One that is deleted while the
+/// effect names it is still there.
+#[test]
+fn the_mask_of_a_stroke_is_chosen_from_a_list() {
+    use mish_core::drawing::Mask;
+    let mut b = Bench::new();
+    let effect = b.control(CLIP, "mask_stroke");
+    b.show(crate::panels::Panel::EffectControls);
+    let list = |b: &Bench| {
+        let nodes = b.h.query_all_by_role_and_label(Role::ComboBox, "Mask");
+        let mut all = nodes.map(|n| (n.rect().center(), n.value()));
+        all.find(|q| q.0.x > 1100.0).expect("in the panel")
+    };
+    assert_eq!(list(&b).1.as_deref(), Some("No Masks Yet"));
+    let ids = ["Outline", "Hole"].map(|name| {
+        let id = b.project().peek_id();
+        let index = b.project().comp(COMP).expect("comp").layers[&CLIP]
+            .masks
+            .len();
+        b.apply(Command::AddMask {
+            at: at(CLIP),
+            index,
+            mask: Mask::new(id, name),
+            props: Mask::props(mish_core::value::BezierPath::default()),
+        });
+        id
+    });
+    let (q, text) = list(&b);
+    assert_eq!(text.as_deref(), Some("All Masks"));
+    b.click(q);
+    b.h.get_by_label("2. Hole").click();
+    b.wait();
+    let path = Effect::prop(effect, "mask");
+    let chosen = |b: &Bench| b.property(CLIP, &path).value.clone();
+    assert_eq!(chosen(&b), Value::Mask(Some(ids[1])));
+    let remove = Command::RemoveMask {
+        at: at(CLIP),
+        mask: ids[1],
+    };
+    b.apply(remove);
+    let (q, text) = list(&b);
+    assert_eq!(text.as_deref(), Some("Deleted Mask"));
+    b.click(q);
+    b.h.get_by_label("All Masks").click();
+    b.wait();
+    assert_eq!(chosen(&b), Value::Mask(None));
+}
+
 #[test]
 fn control_effects_are_chosen_from_and_read() {
     let mut b = Bench::new();

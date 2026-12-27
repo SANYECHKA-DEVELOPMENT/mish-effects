@@ -252,6 +252,9 @@ pub(super) fn ruler_ui(ui: &mut Ui, st: &mut TimelineState, geo: &Geo, cx: &mut 
         egui::Id::unique(("tl-ruler", cx.comp_id)),
         Sense::CLICK | Sense::DRAG,
     );
+    if resp.hovered() || resp.dragged() {
+        widgets::explain(ui.ctx(), "hint-ruler");
+    }
     if resp.drag_started() && st.drag.is_none() && !on_handle {
         st.drag = Some(Drag::Scrub);
     }
@@ -303,6 +306,9 @@ pub(super) fn navigator(ui: &mut Ui, st: &mut TimelineState, geo: &Geo, comp: &C
         egui::Id::unique(("tl-nav", comp.settings.width, len)),
         Sense::CLICK | Sense::DRAG,
     );
+    if resp.hovered() || resp.dragged() {
+        widgets::explain(ui.ctx(), "hint-navigator");
+    }
     if resp.drag_started()
         && let Some(q) = ui.input(|i| i.pointer.press_origin())
     {

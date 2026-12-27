@@ -1790,7 +1790,9 @@ fn plan_with_effects(
         key: 0,
         layer: id,
         row: id,
-        source: SourcePlan::Effects(Box::new(chain.plan(Some(input), from, maps))),
+        source: SourcePlan::Effects(Box::new(chain.plan(Some(input), from, maps, |b| {
+            vector::mask_paths(layer, tau, b.mask)
+        }))),
         samples,
         masks: None,
         adjustment: false,
@@ -1833,7 +1835,8 @@ fn plan_adjustment(
     depth: usize,
 ) -> Result<Option<Box<EffectsPlan>>, PlanError> {
     let (m, _, center) = &per.now;
-    let values = effects_of(ctx, layer, layer_time(layer, *center), area);
+    let tau = layer_time(layer, *center);
+    let values = effects_of(ctx, layer, tau, area);
     if values.is_empty() {
         return Ok(None);
     }
@@ -1847,7 +1850,8 @@ fn plan_adjustment(
     };
     ctx.reach.set(ctx.reach.get() + chain.reach);
     let maps = maps_of(ctx, id, per, &chain, area, depth)?;
-    Ok(Some(Box::new(chain.plan(None, frame, maps))))
+    let masks = |b: &mish_effects::Brush| vector::mask_paths(layer, tau, b.mask);
+    Ok(Some(Box::new(chain.plan(None, frame, maps, masks))))
 }
 
 /// A nested composition that moves while things move in it, drawn at several times while the

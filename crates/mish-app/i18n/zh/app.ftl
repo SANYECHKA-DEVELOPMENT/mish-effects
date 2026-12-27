@@ -151,3 +151,16 @@ why-no-comp = 项目中已没有此合成
 why-kept = { $why }；渲染结果在 { $file }
 status-no-letters = 这里没有可以转换为形状的文字
 text-shapes-name = { $name }轮廓
+
+hint-select = 点击：选择图层。拖动：移动。右键：可用的操作
+hint-pen = 点击：角点。拖动：平滑点。点击第一个点可闭合路径
+hint-figure = 拖动即可绘制。在选中的有画面的图层上会成为蒙版
+hint-text = 点击：输入一行文字，或编辑已有文字。拖动：文本框
+hint-ruler = 点击或拖动：转到其他时间
+hint-bar = 拖动：在时间上移动图层。拖动两端：修剪
+hint-key = 点击：转到关键帧。拖动：移动。右键：缓动
+hint-row = 点击：选择。拖动：更改顺序。双击：重命名。右键：更多
+hint-navigator = 拖动：移动可见部分
+hint-number = 左右拖动：更改数字。点击：输入
+hint-comp = 点击：打开。右键：更多
+hint-footage = 双击：添加到合成。右键：更多

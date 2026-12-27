@@ -164,6 +164,10 @@ impl Engine {
             }
             let shrink = p.shrink.max(1);
             let [w, h] = size.map(|n| n.div_ceil(shrink));
+            if let (Some(_), Some(s)) = (&p.brush, &step.stroke) {
+                made.push(Some((self.brushed(s, [w, h], shrink, run), shrink)));
+                continue;
+            }
             let [corner, across, down] = step.values.layer().map(|p| p.map(|v| v as f32));
             let mut u = FxU {
                 size: size.map(|n| n as f32),

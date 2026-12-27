@@ -182,3 +182,16 @@ why-no-comp = the composition is no longer in the project
 why-kept = { $why }; what was rendered is in { $file }
 status-no-letters = There are no letters to make shapes of
 text-shapes-name = { $name } outlines
+
+hint-select = Click: select a layer. Drag: move it. Right click: what can be done with it
+hint-pen = Click: a corner. Drag: a smooth point. Click the first point to close the path
+hint-figure = Drag to draw. On a selected layer with a picture it becomes a mask
+hint-text = Click: a line of text, or into one that is there. Drag: a box for text
+hint-ruler = Click or drag: go to another time
+hint-bar = Drag: move the layer in time. Drag an end: trim it
+hint-key = Click: go to the keyframe. Drag: move it. Right click: easing
+hint-row = Click: select. Drag: change the order. Double click: rename. Right click: more
+hint-navigator = Drag: move the part that is seen
+hint-number = Drag sideways: change the number. Click: type it
+hint-comp = Click: open. Right click: more
+hint-footage = Double click: add to the composition. Right click: more

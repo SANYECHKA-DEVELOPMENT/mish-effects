@@ -330,6 +330,37 @@ fn a_check_mark_is_one_or_nothing() {
     }
 }
 
+/// A mask is chosen by its place in the layer, from 1, and 0 is none.
+#[test]
+fn a_mask_is_chosen_by_its_number() {
+    use mish_core::drawing::Mask;
+    let mut w = World::new();
+    let a = w.solid("A", [0.0, 0.0]);
+    let mut l = w.doc.project().comp(w.comp).expect("comp").layers[&a.layer].clone();
+    for id in [800, 801] {
+        l.masks.push_back(Mask::new(Id(id), "m"));
+    }
+    l.effects.push_back(Effect::new(Id(900), "mask_stroke"));
+    let own = Property::new(Value::Mask(Some(Id(801))));
+    l.props.insert(&Effect::prop(Id(900), "mask"), own);
+    let main = w.comp;
+    let b = put(&mut w, main, l);
+    // Without the engine and with it.
+    for text in ["effect(1)('mask') * 10", "(() => effect(1)('mask') * 10)()"] {
+        w.write(b, &OPACITY, text);
+        assert_eq!(w.problems(), [], "{text}");
+        assert_eq!(round(w.at(b, &OPACITY, 0.0)), [20.0], "{text}");
+    }
+    let place = [props::EFFECTS, "900", "mask"];
+    for (text, wanted) in [("1", Some(800)), ("time + 1", Some(801)), ("0", None)] {
+        w.write(b, &place, text);
+        assert_eq!(w.at(b, &place, 1.0), Value::Mask(wanted.map(Id)), "{text}");
+    }
+    // There is no third one: it stays what it was.
+    w.write(b, &place, "3");
+    assert_eq!(w.at(b, &place, 1.0), Value::Mask(Some(Id(801))));
+}
+
 /// A property that names a layer is that layer for an expression.
 #[test]
 fn the_layer_chosen_in_an_effect_is_a_layer() {

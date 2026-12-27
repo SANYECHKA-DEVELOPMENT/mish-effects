@@ -186,6 +186,46 @@ pub(super) const KOREA: Palette = Palette {
     main: rgb(0xFFA0A6),
 };
 
+/// Birches in the snow.
+pub(super) const RUSSIA: Palette = Palette {
+    light: true,
+    base: rgb(0xDDE6EF),
+    panel: rgb(0xF2F6F9),
+    raised: rgb(0xE9EEF4),
+    hover: rgb(0xE1E9F1),
+    pressed: rgb(0xC7CFD7),
+    line: rgb(0xD4DDE5),
+    text: rgb(0x170306),
+    text_dim: rgb(0x665A5D),
+    text_faint: rgb(0x8F888B),
+    row_alt: rgb(0xEDF2F7),
+    accent: rgb(0xA3182A),
+    selected: faint(0xA3182A),
+    warn: rgb(0x8A5200),
+    error: rgb(0xB3261E),
+    main: rgb(0x9CC0F2),
+};
+
+/// Ripe wheat under the sky.
+pub(super) const UKRAINE_STEPPE: Palette = Palette {
+    light: true,
+    base: rgb(0xF2D98C),
+    panel: rgb(0xFAF1D3),
+    raised: rgb(0xF6E6B3),
+    hover: rgb(0xF4DE9A),
+    pressed: rgb(0xDAC37E),
+    line: rgb(0xE8D086),
+    text: rgb(0x020B15),
+    text_dim: rgb(0x5B5E59),
+    text_faint: rgb(0x88877C),
+    row_alt: rgb(0xF8EBC3),
+    accent: rgb(0x0F4C94),
+    selected: faint(0x0F4C94),
+    warn: rgb(0x895100),
+    error: rgb(0xB3261E),
+    main: rgb(0x7DB8FF),
+};
+
 /// A flag at night.
 pub(super) const USA: Palette = Palette {
     base: rgb(0x0E1730),

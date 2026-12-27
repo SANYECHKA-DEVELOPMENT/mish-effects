@@ -108,6 +108,9 @@ pub(super) fn bar_ui(
         } else {
             resp.on_hover_cursor(egui::CursorIcon::ResizeHorizontal)
         };
+        if resp.hovered() || resp.dragged() {
+            widgets::explain(ui.ctx(), "hint-bar");
+        }
         if resp.clicked() {
             select(st, id, rows, ui.input(|i| i.modifiers));
         }
@@ -202,6 +205,9 @@ pub(super) fn keys_ui(
             egui::Id::unique(("tl-key", cx.comp_id, id, ppath.join("/"), k.time.0)),
             Sense::click_and_drag(),
         );
+        if resp.hovered() || resp.dragged() {
+            widgets::explain(ui.ctx(), "hint-key");
+        }
         let frame_no = fr.time_to_frame(comp_time(l, k.time));
         resp.widget_info(|| {
             egui::WidgetInfo::selected(

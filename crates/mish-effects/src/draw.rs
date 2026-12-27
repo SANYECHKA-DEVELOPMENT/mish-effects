@@ -3,7 +3,9 @@
 //! the layer, and nothing of the picture moves.
 
 use crate::motion::{around, whole};
-use crate::{Area, Category, Description, Param, ParamKind, Pass, Picture, Unit, Values, same};
+use crate::{
+    Area, Brush, Category, Description, Input, Param, ParamKind, Pass, Picture, Unit, Values, same,
+};
 
 const TURNS: [f64; 2] = [-360_000.0, 360_000.0];
 
@@ -222,6 +224,60 @@ pub static LIGHTNING: Description = Description {
     covers: all_of_it,
     reads: same,
     passes: |v, _: &Picture| once(v, "fs_lightning", 60.0),
+};
+
+/// A line or a row of dabs along the masks. It draws itself as `end` goes from 0 to 100 %, and
+/// [`reveal`](MASK_STROKE) shows the layer only where it has been.
+pub static MASK_STROKE: Description = Description {
+    id: "mask_stroke",
+    category: Category::Generate,
+    params: &[
+        Param::new("mask", ParamKind::Mask),
+        Param::new("in_turn", ParamKind::Switch { default: true }),
+        color("color", [1.0; 3]),
+        length("width", 8.0, 0.0, [0.0, 200.0]),
+        Param::percent("softness", 0.0),
+        Param::of("spacing", Unit::Percent, 0.0, [0.0, 10_000.0], [0.0, 400.0]),
+        Param::percent("start", 0.0),
+        Param::percent("end", 100.0),
+        Param::new(
+            "blend",
+            ParamKind::Menu {
+                default: 0,
+                items: &["over", "inside", "alone", "reveal"],
+            },
+        ),
+        AMOUNT,
+    ],
+    shader: concat!(
+        include_str!("shaders/draw.wgsl"),
+        include_str!("shaders/drawn.wgsl"),
+        include_str!("shaders/mask_stroke.wgsl")
+    ),
+    covers: all_of_it,
+    reads: same,
+    passes: |v, _: &Picture| {
+        // Over the layer nothing changes nothing.
+        if v.number("amount") <= 0.0 && v.choice("blend") < 2 {
+            return Vec::new();
+        }
+        let brush = Brush {
+            mask: v.mask(),
+            in_turn: v.is_on("in_turn"),
+            width: v.number("width"),
+            softness: v.number("softness"),
+            spacing: v.number("spacing"),
+            part: [v.number("start"), v.number("end")],
+        };
+        vec![
+            Pass::along(brush),
+            Pass {
+                inputs: vec![Input::Source, Input::Pass(0)],
+                work: 2.0,
+                ..Pass::new("fs_mask_stroke")
+            },
+        ]
+    },
 };
 
 /// A lamp in the picture, and what a lens makes of it: a halo, rays, and spots on the line through

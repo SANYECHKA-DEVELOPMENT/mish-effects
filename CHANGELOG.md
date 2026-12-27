@@ -71,7 +71,7 @@
 - The composition fills the whole screen with F or the button in the corner of the viewer, with nothing over it. A bar with the line of the time, the transport, the loop and the sound comes with the pointer and goes when it rests.
 - The timeline goes along with the playhead, by the page, and with the keys that move the time; dragged past its edge, the playhead, keyframes and layers take the view along. Keyframes stop at the ends of the composition. Those of a locked layer stay where they are and no longer hold back the others that are selected with them.
 - Text is made larger by its corner in points and keeps its form; the handle across stays where it is. The size of the text of the interface is in points too.
-- Themes for holidays (New Year, Lunar New Year, Valentine's Day, 8 March, Halloween), for the national days of Serbia, Pakistan, India and Ukraine, nine for pride and feminism, nine about Dota 2, its sides, runes and six heroes, and three punk ones (Zine, Safety Pin, Acid), with drawings of their own.
+- Themes for holidays (New Year, Lunar New Year, Valentine's Day, 8 March, Halloween), for the national days of Serbia, Pakistan, India and Ukraine, nine for pride and feminism, and three punk ones (Zine, Safety Pin, Acid), with drawings of their own.
 - Large compositions in each other no longer take many gigabytes of memory while they are drawn.
 - Long words keep to narrow panels: the lists of masks and animators stand under their names there, lists of effects are all as wide, and times in the Info panel are no longer broken in two.
 - Sizes from a list: for the text of the interface, from 8 to 18 points, and ready ones behind the size of letters. The scale of the interface goes from 75 to 400 % by single percents.
@@ -80,14 +80,17 @@
 - Effects that bend the picture: Bulge, Twirl, Spherize, Ripple, Wave, Polar Coordinates, Magnify, Corner Pin, Displacement Map, Turbulent Displace and Lens Distortion, which also straightens. They stay smooth where the picture gets smaller, edges can be held, and `examples/distort.mish` has a card for each (ADR 034).
 - The render queue says how a render went in the language of the interface, and names the expressions that did not work.
 - On macOS a double click on a project in Finder opens it, also in a window that is there already, after the question about unsaved changes (ADR 035).
+- The eighteen new effects have names in all fourteen languages.
 - Effects that draw: Checkerboard, Grid, Ellipse, Beam, Cells, Lightning and Lens Flare, over the layer, only where it is, or without it. `examples/drawn.mish` has a card for each (ADR 036).
 - Empty panels have buttons to go on with: import, a new composition, new layers, export.
 - Exports are two to five times faster: the next frame is drawn while the last one is encoded, the graphics card makes what the encoder takes, ProRes uses all cores, footage is decoded ahead, and sequences of pictures are written by several threads (ADR 037).
 - A plus above the layers adds one, a right click on the picture has a menu, and commands can be looked for with a button.
 - Fixed: in a window as large as the screen the playhead stuck at the right edge of the timeline.
-- 34 more themes: countries, peoples, faiths, views and furry, all with drawings of their own. The Dota 2 themes have scenes in the title bar and a hero in the corner of an empty panel.
+- 36 more themes: countries, peoples, faiths, views and furry, all with drawings of their own.
 - A picture of your own can be behind the panels, with any theme (Settings, Appearance). Only its path is kept; it is neither in projects nor in what is rendered.
 - Tracker: one or two points of a film or of a composition are followed through its frames, forward, backward or frame by frame, and a layer or a new null goes along: its position, and with two points its rotation and scale. The points and their boxes are moved in the picture, also in the middle of a track that went wrong; where a point is lost, it stops and says why. Window → Tracker; `.mish` schema 16 (ADR 039).
+- Mask Stroke: a brush goes along the masks of a layer, all or one, whole or from start to end, as a line or in dabs, hard or soft. It is drawn over the layer, or shows the layer only where it has been. `examples/strokes.mish` has a card for each (ADR 038).
+- The status bar says what the mouse does where the pointer is: over the picture, the timeline, a layer, a keyframe, a number or an item of the project.
 - Hold a picture by a tracked point: a face stays in the middle, or where it is, from left to right, from top to bottom or both, and with two points it is neither turned nor grown. The film is made larger by just as much as hides its edges (Tracker, Hold the picture).
 - A mask goes along with what is inside it: a face, a sign, a wall. It follows the position, also the rotation and scale, the skew, or the perspective, forward, backward or frame by frame, and its path gets keyframes that can be corrected by hand. Something that passes in front does not pull it away (Tracker, Mask).
 - Stabilize a film without any points: the movement of the camera is found from the whole picture, and the shaking is taken out while pans stay, or the camera stands still. The film is made larger to hide its edges, by no more than is set; each side of a cut is stabilized by itself (Tracker, Whole picture).

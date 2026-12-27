@@ -86,6 +86,7 @@ pub const SHOWABLE: &[&str] = &[
     "effects",
     "effect-controls",
     "expression",
+    "tracker",
     "footage",
     "project_settings",
 ];
@@ -151,6 +152,7 @@ pub struct MishApp {
     waves: crate::waveforms::Waveforms,
     /// The tool in the viewer.
     drawing: crate::drawing::Drawing,
+    trackers: crate::tracker::Trackers,
     /// The composition on the whole screen, instead of the window.
     full: Option<crate::full_view::FullView>,
     /// The Effects & Presets panel.
@@ -253,6 +255,9 @@ mod split_tests;
 mod status;
 #[cfg(test)]
 mod text_tests;
+mod tracker;
+#[cfg(test)]
+mod tracker_tests;
 #[cfg(test)]
 mod tracking_tests;
 mod transport;
@@ -449,6 +454,7 @@ impl MishApp {
             clipboard_keys: ClipboardKeys::default(),
             waves: crate::waveforms::Waveforms::new(cc.egui_ctx.clone()),
             drawing: Default::default(),
+            trackers: Default::default(),
             full: None,
             abandon: false,
             browser: crate::effects::browser::State::new(launch.store.as_ref().map(Store::presets)),
@@ -579,6 +585,7 @@ impl eframe::App for MishApp {
             .follow(&ctx, &self.settings.backdrop, &palette);
         self.updates.poll();
         self.queue.poll();
+        self.poll_trackers();
         self.follow_playback(&ctx);
         self.handle_drops(&ctx);
         self.open_asked();
@@ -668,6 +675,7 @@ impl eframe::App for MishApp {
             columns: &mut self.settings.columns,
             waves: &mut self.waves,
             drawing: &mut self.drawing,
+            trackers: &mut self.trackers,
             tabs: &mut self.tabs,
             fitted: &fitted,
             browser: &mut self.browser,

@@ -151,6 +151,8 @@ icons! {
     Text => "text",
     ToEnd => "to-end",
     ToStart => "to-start",
+    TrackBack => "track-back",
+    Tracker => "tracker",
     Undo => "undo",
     Unlock => "unlock",
     Warning => "warning",

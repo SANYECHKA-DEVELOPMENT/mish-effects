@@ -8,6 +8,7 @@ use crate::effect::Effect;
 use crate::letters::Letters;
 use crate::property::{PropGroup, Property, path};
 use crate::time::Time;
+use crate::track::Tracker;
 use crate::value::Value;
 use imbl::Vector;
 use serde::{Deserialize, Serialize};
@@ -568,6 +569,10 @@ pub struct Layer {
     // Added in schema 15.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_path: Option<TextPath>,
+    // Added in schema 16.
+    /// Points of its picture that are followed.
+    #[serde(default, skip_serializing_if = "Vector::is_empty")]
+    pub trackers: Vector<Tracker>,
     pub props: PropGroup,
 }
 
@@ -641,6 +646,7 @@ impl Layer {
             effects: Vector::new(),
             animators: Vector::new(),
             text_path: None,
+            trackers: Vector::new(),
             props,
         }
     }

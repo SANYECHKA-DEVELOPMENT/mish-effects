@@ -51,6 +51,7 @@ pub fn to_shapes(
         name: trf("text-shapes-name", &[("name", l.name.as_str().into())]),
         kind: LayerKind::Shape,
         text_path: None,
+        trackers: Default::default(),
         ..l.clone()
     };
     new.animators.clear();

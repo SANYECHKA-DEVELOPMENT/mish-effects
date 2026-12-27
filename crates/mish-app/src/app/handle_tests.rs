@@ -133,16 +133,21 @@ impl Bench {
             origin: Pos2::ZERO,
             scale: Vec2::splat(1.0),
         };
-        b.go_to(20);
-        b.select(&[BOX]);
-        let left = b.at("Resize Box (left)");
-        let right = b.at("Resize Box (right)");
-        b.scale = Vec2::splat((right.x - left.x) / 200.0);
-        b.origin = left - Vec2::new(220.0, 180.0) * b.scale;
-        assert!(b.scale.x > 0.2, "the view is too small: {}", b.scale);
-        b.select(&[]);
-        b.go_to(0);
+        b.measure();
         b
+    }
+
+    /// Where the picture is on screen, also after the panels have changed.
+    pub(super) fn measure(&mut self) {
+        self.go_to(20);
+        self.select(&[BOX]);
+        let left = self.at("Resize Box (left)");
+        let right = self.at("Resize Box (right)");
+        self.scale = Vec2::splat((right.x - left.x) / 200.0);
+        self.origin = left - Vec2::new(220.0, 180.0) * self.scale;
+        assert!(self.scale.x > 0.2, "the view is too small: {}", self.scale);
+        self.select(&[]);
+        self.go_to(0);
     }
 
     pub(super) fn go_to(&mut self, f: i64) {

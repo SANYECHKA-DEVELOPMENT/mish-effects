@@ -345,7 +345,7 @@ fn schema_1_is_read_with_defaults() {
     assert!(!c.settings.motion_blur.enabled);
     assert!(c.layers.values().all(|l| l.blend_mode == mish_core::layer::BlendMode::Normal && l.track_matte.is_none()));
     let again = to_bytes(&p, Path::new("/")).expect("encode");
-    assert!(String::from_utf8_lossy(&again).starts_with("{\n  \"schema\": 15,"));
+    assert!(String::from_utf8_lossy(&again).starts_with("{\n  \"schema\": 16,"));
 }
 
 #[test]
@@ -369,7 +369,7 @@ fn schema_2_footage_gets_the_new_fields() {
     assert!(f.meta.is_none());
     let again = to_bytes(&p, base).expect("encode");
     let text = String::from_utf8_lossy(&again);
-    assert!(text.starts_with("{\n  \"schema\": 15,"));
+    assert!(text.starts_with("{\n  \"schema\": 16,"));
     assert!(text.contains("\"path\": \"media/plate.mov\""), "{text}");
 }
 
@@ -423,15 +423,15 @@ fn older_schemas_are_read_and_newer_ones_refused() {
     let text = std::fs::read_to_string(&path).expect("read");
     let base = mish_project::base_dir(&path);
     for schema in [5, 6, 7, 8, 9, 10, 11, 12, 13, 14] {
-        let old = text.replacen("\"schema\": 15", &format!("\"schema\": {schema}"), 1);
+        let old = text.replacen("\"schema\": 16", &format!("\"schema\": {schema}"), 1);
         assert_ne!(old, text);
         let p = from_bytes(old.as_bytes(), &base).expect("an older one loads");
         assert_eq!(p, load(&path).expect("today's loads"));
     }
-    let newer = text.replacen("\"schema\": 15", "\"schema\": 16", 1);
+    let newer = text.replacen("\"schema\": 16", "\"schema\": 17", 1);
     assert!(matches!(
         from_bytes(newer.as_bytes(), &base),
-        Err(LoadError::NewerSchema { found: 16 })
+        Err(LoadError::NewerSchema { found: 17 })
     ));
 }
 
@@ -775,7 +775,7 @@ fn schema_13_keeps_how_letters_are_set() {
     use mish_core::property::path;
     use mish_core::{Command, Keyframe, Property, Time};
     let now = include_str!("../../../examples/text.mish");
-    let older = now.replacen("\"schema\": 15", "\"schema\": 12", 1);
+    let older = now.replacen("\"schema\": 16", "\"schema\": 12", 1);
     let load = |text: &str| from_bytes(text.as_bytes(), Path::new("/"));
     let p = load(now).expect("loads");
     assert_eq!(load(&older).expect("schema 12"), p);
@@ -939,4 +939,45 @@ fn schema_15_keeps_the_path_of_a_text() {
     // Only texts have one.
     let kind = LayerKind::Null;
     assert!(doc.apply(Command::SetLayerKind { at, kind }).is_err());
+}
+
+#[test]
+fn schema_16_keeps_the_trackers_of_a_layer() {
+    use mish_core::track::{TrackPoint, TrackSample, Tracker};
+    use mish_core::{Command, LayerRef, Time};
+    let now = include_str!("../../../examples/text.mish");
+    assert!(!now.contains("trackers"));
+    let p = from_bytes(now.as_bytes(), Path::new("/")).expect("loads");
+    let (comp, layer) = p
+        .comps()
+        .find_map(|(id, _, c)| Some((id, *c.order.front()?)))
+        .expect("a layer");
+    let at = LayerRef { comp, layer };
+    let mut point = TrackPoint::new(Time(-7), [1.0 / 3.0, 20.5]);
+    let sample = TrackSample {
+        time: Time(23_520_000),
+        at: [1.0 / 7.0, -2.0],
+        confidence: 0.93,
+    };
+    point.put(sample, Time(1));
+    let trackers = vec![Tracker {
+        name: "Track".into(),
+        points: [point.clone(), point].into_iter().collect(),
+    }];
+    let mut doc = Doc::new(p);
+    let set = |trackers| Command::SetTrackers { at, trackers };
+    doc.apply(set(trackers.clone())).expect("applies");
+    let bytes = to_bytes(doc.project(), Path::new("/")).expect("encode");
+    let back = from_bytes(&bytes, Path::new("/")).expect("loads");
+    assert_eq!(back, *doc.project());
+    let kept = &back.comp(comp).expect("comp").layers[&layer].trackers;
+    assert!(kept.iter().eq(&trackers));
+    // One that is wrong does not come in, neither by a command nor from a file.
+    let mut wrong = trackers;
+    wrong[0].points.clear();
+    assert!(doc.apply(set(wrong)).is_err());
+    let text = String::from_utf8(bytes).expect("text");
+    let broken = text.replacen("\"confidence\": 0.93", "\"confidence\": 93", 1);
+    assert_ne!(broken, text);
+    assert!(from_bytes(broken.as_bytes(), Path::new("/")).is_err());
 }

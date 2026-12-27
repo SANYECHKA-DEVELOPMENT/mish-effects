@@ -176,6 +176,7 @@ impl MishApp {
         self.project = Default::default();
         self.drawing.take(Default::default());
         self.playback = None;
+        self.trackers.reset();
         self.generation += 1;
     }
 
@@ -412,6 +413,7 @@ impl MishApp {
             Request::ShowMissingFonts => self.show_missing_fonts(),
             Request::Effect(what, to) => self.apply_effect(what, to),
             Request::DeletePreset(i) => self.delete_preset(i),
+            Request::Track(ask) => self.track(ask),
         }
     }
 

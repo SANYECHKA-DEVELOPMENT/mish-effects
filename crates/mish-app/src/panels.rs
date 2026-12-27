@@ -37,11 +37,13 @@ pub enum Panel {
     Info,
     Audio,
     Preview,
+    /// Following points of a picture.
+    Tracker,
 }
 
 impl Panel {
     /// In the order of the Window menu.
-    pub const ALL: [Panel; 14] = [
+    pub const ALL: [Panel; 15] = [
         Panel::Project,
         Panel::Composition,
         Panel::Timeline,
@@ -55,6 +57,7 @@ impl Panel {
         Panel::Info,
         Panel::Audio,
         Panel::Preview,
+        Panel::Tracker,
         Panel::RenderQueue,
     ];
 
@@ -75,6 +78,7 @@ impl Panel {
             Panel::Info => "info",
             Panel::Audio => "audio",
             Panel::Preview => "preview",
+            Panel::Tracker => "tracker",
         }
     }
 
@@ -98,6 +102,7 @@ impl Panel {
             Panel::Info => "panel-info",
             Panel::Audio => "panel-audio",
             Panel::Preview => "panel-preview",
+            Panel::Tracker => "panel-tracker",
         }
     }
 }
@@ -130,6 +135,8 @@ pub struct Panels<'a> {
     pub waves: &'a mut crate::waveforms::Waveforms,
     /// The tool in the viewer.
     pub drawing: &'a mut crate::drawing::Drawing,
+    /// The Tracker panel.
+    pub trackers: &'a mut crate::tracker::Trackers,
     /// The Effects & Presets panel.
     pub browser: &'a mut effects::browser::State,
     /// Effects whose parameters are hidden in their panel.
@@ -158,6 +165,8 @@ pub enum Request {
     Effect(effects::What, Option<effects::Target>),
     /// By its place in the list.
     DeletePreset(usize),
+    /// Of the Tracker panel.
+    Track(crate::tracker::Ask),
 }
 
 pub fn kind_key(kind: &mish_core::LayerKind) -> &'static str {
@@ -504,6 +513,32 @@ impl TabViewer for Panels<'_> {
                     None => widgets::empty(ui, Icon::Text, tr("empty-no-text-layer"), ""),
                 }
             }
+            (Panel::Tracker, s) => {
+                let open = s.and_then(|s| {
+                    let p = s.doc.project();
+                    let id = (*self.active_comp)?;
+                    Some((p, id, p.comp(id)?))
+                });
+                let layer = open.and_then(|(p, id, _)| {
+                    let selected = &self.timelines.get(&id)?.selected;
+                    self.trackers.layer(p, id, selected.first().copied())
+                });
+                let Some(((project, comp_id, comp), layer)) = open.zip(layer) else {
+                    let title = tr("tracker-no-layer");
+                    widgets::empty(ui, Icon::Tracker, title, tr("tracker-no-layer-hint"));
+                    return;
+                };
+                let mut cx = crate::tracker::panel::Ctx {
+                    project,
+                    comp_id,
+                    comp,
+                    layer,
+                    frame: self.times.entry(comp_id).or_insert(0),
+                    edits: &mut self.pending,
+                    requests: &mut self.requests,
+                };
+                crate::tracker::panel::show(ui, self.trackers, &mut cx);
+            }
             (Panel::Preview, _) => {
                 let a = padded(ui, |ui| {
                     crate::preview_panel::panel(ui, self.preview, self.playing)
@@ -821,6 +856,24 @@ impl Panels<'_> {
                 ui.input(|i| (i.pointer.secondary_clicked(), i.pointer.interact_pos()));
             let under = q.filter(|_| right).and_then(|q| handles.under_pointer(q));
             let held = crate::handles::show(ui, &resp, handles);
+            // Over the handles, and so before them.
+            if self.trackers.is_shown(ui.ctx()) {
+                let selected = self.timelines.get(&id);
+                let selected = selected.and_then(|t| t.selected.first().copied());
+                if let Some(l) = self.trackers.layer(s.doc.project(), id, selected) {
+                    let picture = crate::tracker::view::Picture {
+                        comp_id: id,
+                        comp: c,
+                        drawn: &drawn,
+                        t,
+                        area,
+                        img,
+                        scale,
+                        edits: &mut self.pending,
+                    };
+                    crate::tracker::view::show(ui, self.trackers, l, picture);
+                }
+            }
             // A right click is about the layer under the pointer, which it selects, or about the
             // picture. The handles around a small layer may be all there is of it. A tool has uses
             // of its own for such a click.

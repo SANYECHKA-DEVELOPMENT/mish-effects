@@ -266,7 +266,14 @@ fn the_part_around_the_point_is_enough() {
 #[ignore = "a measurement"]
 fn how_long_a_step_takes() {
     let p = film(moved([160.0, 90.0]), plain);
-    for (f, r) in [(8.0, 16.0), (15.0, 24.0), (32.0, 64.0), (64.0, 80.0)] {
+    for (f, r) in [
+        (8.0, 16.0),
+        (8.0, 32.0),
+        (18.0, 36.0),
+        (18.0, 72.0),
+        (36.0, 72.0),
+        (36.0, 144.0),
+    ] {
         let area = Area {
             feature: [f; 2],
             reach: [r; 2],

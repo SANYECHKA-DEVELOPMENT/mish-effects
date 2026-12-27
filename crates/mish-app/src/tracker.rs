@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Following points of a layer's picture: which tracker is worked with, and the thread that
-//! follows its points through the frames.
+//! Following points of a layer's picture, or what is inside a mask of it: which tracker is
+//! worked with, and the thread that goes through the frames.
 //!
 //! The thread has a graphics device and a media helper of its own, as the time column has, so
 //! the window does not wait. What it finds is shown as it comes and becomes one change of the
 //! project at the end.
 
+pub mod mask;
 pub mod panel;
 pub mod view;
 
@@ -14,14 +15,16 @@ use crate::profiler::{Bench, bench};
 use crate::why::why;
 use crate::worker::Worker;
 use mish_anim::time::{is_active, layer_time};
-use mish_anim::track::Follow;
+use mish_anim::track::{Follow, Seen, Smooth, Steady};
+use mish_core::drawing::Mask;
 use mish_core::layer::{AutoOrient, BlendMode, LayerKind, props};
 use mish_core::project::{Comp, ItemKind};
 use mish_core::property::{PropNode, path};
 use mish_core::track::{TrackPoint, TrackSample, Tracker};
+use mish_core::value::BezierPath;
 use mish_core::{Command, Id, Layer, LayerRef, Project, Property, Time, Value};
 use mish_render::{CancelToken, Media, NoMedia, Output, RenderSettings, region_pixels};
-use mish_track::{Area, Lost, Picture, PointTracker};
+use mish_track::{Area, CameraTracker, Lost, Motion, Picture, PointTracker, RegionTracker, Stand};
 use std::collections::HashMap;
 use std::sync::mpsc::{self, Receiver, Sender};
 
@@ -38,10 +41,39 @@ pub enum Ask {
     Apply,
 }
 
+/// What the track is for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Use {
+    /// Another layer goes along.
+    #[default]
+    Follow,
+    /// The film itself is held.
+    Steady,
+}
+
+/// What is followed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Subject {
+    #[default]
+    Points,
+    /// What is inside a mask, which goes along.
+    Mask,
+    /// All of the picture, for the movement of the camera.
+    Film,
+}
+
+/// The same with the one that is meant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum One {
+    Tracker(usize),
+    Mask(Id),
+    Film,
+}
+
 /// How a run ended before the last frame.
 #[derive(Clone, Debug, PartialEq)]
 pub enum End {
-    /// Of the point by its number.
+    /// Of the point by its number; a mask is one thing.
     Lost {
         frame: i64,
         point: usize,
@@ -51,15 +83,28 @@ pub enum End {
 }
 
 enum News {
-    Step {
-        run: u64,
-        frame: i64,
-        found: Vec<TrackSample>,
+    Step { run: u64, frame: i64, found: Found },
+    End { run: u64, end: Option<End> },
+}
+
+enum Found {
+    Points(Vec<TrackSample>),
+    Path(BezierPath),
+    Seen(Seen),
+}
+
+enum Job {
+    Points {
+        areas: Vec<Area>,
+        /// Where the points are in the first frame.
+        places: Vec<[f64; 2]>,
     },
-    End {
-        run: u64,
-        end: Option<End>,
+    Mask {
+        path: BezierPath,
+        motion: Motion,
+        reach: f64,
     },
+    Film,
 }
 
 struct Question {
@@ -67,9 +112,7 @@ struct Question {
     project: Project,
     comp: Id,
     size: [u32; 2],
-    tracker: Tracker,
-    /// Where the points are in the first frame.
-    places: Vec<[f64; 2]>,
+    job: Job,
     frames: Vec<i64>,
     /// Layer times of these.
     times: Vec<Time>,
@@ -89,21 +132,58 @@ impl Drop for Thread {
     }
 }
 
-/// Points on their way.
+enum Moving {
+    Points {
+        index: usize,
+        /// The tracker as it was, to put the result in the place of.
+        before: Tracker,
+        now: Tracker,
+    },
+    Mask(Box<mask::Moving>),
+    Film(Film),
+}
+
+/// How the camera moved in the film of a layer.
+struct Film {
+    /// What was looked at.
+    project: Project,
+    seen: Vec<Seen>,
+}
+
+/// Properties by their paths.
+pub type Made = Vec<(Vec<String>, Property)>;
+
+/// What a film was given to be smooth, and what it had before.
+pub struct Smoothed {
+    pub before: Made,
+    pub made: Made,
+}
+
+/// Points or a mask on their way.
 struct Run {
     number: u64,
     at: LayerRef,
-    index: usize,
-    /// The tracker as it was, to put the result in the place of.
-    before: Tracker,
-    now: Tracker,
+    what: Moving,
     apart: Time,
+    /// Layer times of the frames, in the order they are gone through.
+    times: Vec<Time>,
     /// Frames done and all of them.
     done: [usize; 2],
     cancel: CancelToken,
 }
 
 pub struct Trackers {
+    pub subject: Subject,
+    pub way: mask::Way,
+    pub smooth: Smooth,
+    /// So that the numbers can be changed without looking at the film again.
+    films: HashMap<LayerRef, Film>,
+    /// So that this is not smoothed once more, but anew.
+    pub smoothed: HashMap<LayerRef, Smoothed>,
+    /// Which mask is worked with, for each layer.
+    masks: HashMap<LayerRef, Id>,
+    pub what_for: Use,
+    pub steady: Steady,
     pub follow: Follow,
     /// The layer that is to follow; a new null without one.
     pub onto: Option<Id>,
@@ -114,7 +194,7 @@ pub struct Trackers {
     last: HashMap<Id, Id>,
     selected: Option<Id>,
     /// Where and why the last run ended early.
-    ended: Option<(LayerRef, usize, End)>,
+    ended: Option<(LayerRef, One, End)>,
     run: Option<Run>,
     runs: u64,
     thread: Option<Thread>,
@@ -125,6 +205,28 @@ pub struct Trackers {
 impl Default for Trackers {
     fn default() -> Trackers {
         Trackers {
+            subject: Subject::Points,
+            way: mask::Way::default(),
+            smooth: Smooth {
+                still: false,
+                seconds: 1.0,
+                rotation: true,
+                scale: true,
+                fill: true,
+                most: 1.3,
+            },
+            films: HashMap::new(),
+            smoothed: HashMap::new(),
+            masks: HashMap::new(),
+            what_for: Use::Follow,
+            steady: Steady {
+                across: true,
+                down: true,
+                rotation: false,
+                scale: false,
+                middle: true,
+                fill: true,
+            },
             follow: Follow {
                 position: true,
                 rotation: true,
@@ -149,6 +251,8 @@ pub struct Came {
     /// The frame to show.
     pub frame: Option<(Id, i64)>,
     pub change: Option<Command>,
+    /// How the camera moved in this film is known now.
+    pub film: Option<LayerRef>,
     /// The tracker was changed meanwhile, so that what was found has no place.
     pub void: bool,
 }
@@ -176,16 +280,20 @@ pub fn size(p: &Project, l: &Layer) -> Option<[f64; 2]> {
     (own[0] > 0 && own[1] > 0).then(|| own.map(f64::from))
 }
 
+/// The size of a layer's picture as it lies in a composition.
+pub fn size_in(p: &Project, comp: &Comp, l: &Layer) -> Option<[f64; 2]> {
+    let wide = mish_anim::nesting::stretch_in(p, l, &comp.settings);
+    size(p, l).map(|s| [s[0] * wide, s[1]])
+}
+
 /// A project in which the composition is nothing but the picture of one layer, untouched, and as
 /// large as that; with its size.
 fn alone(p: &Project, comp_id: Id, layer: Id) -> Option<(Project, [u32; 2])> {
     let mut p = p.clone();
     let c = p.comp(comp_id)?;
     let l = c.layers.get(&layer)?;
-    let wide = mish_anim::nesting::stretch_in(&p, l, &c.settings);
-    let own = size(&p, l)?;
     let most = f64::from(mish_core::project::MAX_COMP_SIDE);
-    let size = [own[0] * wide, own[1]].map(|v| v.ceil().clamp(1.0, most) as u32);
+    let size = size_in(&p, c, l)?.map(|v| v.ceil().clamp(1.0, most) as u32);
     let mut l = l.clone();
     // Without all that is done to it. Its time stays: time remapping is not among the transform.
     let plain = Layer::new("", l.kind.clone(), l.in_point, l.out_point);
@@ -259,12 +367,23 @@ impl Trackers {
 
     /// The tracker of a layer that is worked with, as it is now.
     pub fn current(&self, at: LayerRef, l: &Layer) -> Option<(usize, Tracker)> {
-        if let Some(r) = self.run.as_ref().filter(|r| r.at == at) {
-            return Some((r.index, r.now.clone()));
+        if let Some(r) = self.run.as_ref().filter(|r| r.at == at)
+            && let Moving::Points { index, now, .. } = &r.what
+        {
+            return Some((*index, now.clone()));
         }
         let last = l.trackers.len().checked_sub(1)?;
         let i = self.chosen.get(&at).copied().unwrap_or(last).min(last);
         Some((i, l.trackers.get(i)?.clone()))
+    }
+
+    /// The mask that is on its way.
+    fn moving(&self, at: LayerRef) -> Option<&mask::Moving> {
+        let r = self.run.as_ref().filter(|r| r.at == at)?;
+        match &r.what {
+            Moving::Mask(m) => Some(m),
+            _ => None,
+        }
     }
 
     pub fn choose(&mut self, at: LayerRef, index: usize) {
@@ -281,13 +400,13 @@ impl Trackers {
         self.run.as_ref().map(|r| r.done)
     }
 
-    /// Why it ended early, if that was this tracker.
-    pub fn ended(&self, at: LayerRef, index: usize) -> Option<&End> {
+    /// Why it ended early, if that was this one.
+    pub fn ended(&self, at: LayerRef, one: One) -> Option<&End> {
         let e = self.ended.as_ref();
-        e.filter(|(a, i, _)| (*a, *i) == (at, index)).map(|e| &e.2)
+        e.filter(|(a, o, _)| (*a, *o) == (at, one)).map(|e| &e.2)
     }
 
-    /// Follow the points of the tracker that is worked with, from `frame` on.
+    /// Follow the points or the mask that is worked with, from `frame` on.
     pub fn start(
         &mut self,
         ctx: &egui::Context,
@@ -305,9 +424,6 @@ impl Trackers {
         let Some(l) = comp.layers.get(&at.layer).filter(|l| !l.switches.lock) else {
             return;
         };
-        let Some((index, before)) = self.current(at, l) else {
-            return;
-        };
         let Some((project, size)) = alone(p, at.comp, at.layer) else {
             return;
         };
@@ -320,7 +436,11 @@ impl Trackers {
                 .take_while(shown)
                 .collect()
         };
-        if one {
+        if self.subject == Subject::Film {
+            // The whole film, wherever one is.
+            let all = 0..comp.settings.duration_frames();
+            frames = all.filter(shown).collect();
+        } else if one {
             frames.truncate(2);
         }
         if frames.len() < 2 {
@@ -331,17 +451,19 @@ impl Trackers {
             .map(|f| layer_time(l, rate.frame_to_time(*f)))
             .collect();
         let apart = Time(((times[1].0 - times[0].0).abs() / 2).max(1));
-        // What the points are followed from has to be among the samples.
-        let mut now = before.clone();
-        let mut places = Vec::new();
-        for p in now.points.iter_mut() {
-            let here = p.at(times[0]).unwrap_or(size.map(|v| f64::from(v) / 2.0));
-            let near = |s: &TrackSample| (s.time.0 - times[0].0).abs() < apart.0;
-            if !p.samples.iter().any(near) {
-                p.put(sure(times[0], here), apart);
+        let Some((one, what, job)) = (match self.subject {
+            Subject::Points => self.points_from(at, l, size, times[0], apart),
+            Subject::Mask => self.mask_from(at, l, size, times[0]),
+            Subject::Film => {
+                let film = Film {
+                    project: project.clone(),
+                    seen: Vec::with_capacity(frames.len()),
+                };
+                Some((One::Film, Moving::Film(film), Job::Film))
             }
-            places.push(here);
-        }
+        }) else {
+            return;
+        };
         let thread = self.thread.get_or_insert_with(|| {
             let (questions, rx) = mpsc::channel();
             let (tx, news) = mpsc::channel();
@@ -355,35 +477,87 @@ impl Trackers {
         });
         self.runs += 1;
         let cancel = CancelToken::new();
-        let done = [0, frames.len() - 1];
+        let first = usize::from(self.subject != Subject::Film);
+        let done = [0, frames.len() - first];
         let question = Question {
             run: self.runs,
             project,
             comp: at.comp,
             size,
-            tracker: now.clone(),
-            places,
+            job,
             frames,
-            times,
+            times: times.clone(),
             cancel: cancel.clone(),
         };
         let sent = thread.questions.as_ref();
         if !sent.is_some_and(|q| q.send(Box::new(question)).is_ok()) {
             self.thread = None;
             let end = End::Failed(tr("viewer-stopped").to_owned());
-            self.ended = Some((at, index, end));
+            self.ended = Some((at, one, end));
             return;
         }
         self.run = Some(Run {
             number: self.runs,
             at,
-            index,
-            before,
-            now,
+            what,
             apart,
+            times,
             done,
             cancel,
         });
+    }
+
+    /// The tracker that is worked with, with its points among the samples at `t`.
+    fn points_from(
+        &self,
+        at: LayerRef,
+        l: &Layer,
+        size: [u32; 2],
+        t: Time,
+        apart: Time,
+    ) -> Option<(One, Moving, Job)> {
+        let (index, before) = self.current(at, l)?;
+        let mut now = before.clone();
+        let (mut places, mut areas) = (Vec::new(), Vec::new());
+        for p in now.points.iter_mut() {
+            let here = p.at(t).unwrap_or(size.map(|v| f64::from(v) / 2.0));
+            let near = |s: &TrackSample| (s.time.0 - t.0).abs() < apart.0;
+            if !p.samples.iter().any(near) {
+                p.put(sure(t, here), apart);
+            }
+            places.push(here);
+            areas.push(Area {
+                feature: p.feature,
+                reach: p.reach,
+            });
+        }
+        let what = Moving::Points { index, before, now };
+        Some((One::Tracker(index), what, Job::Points { areas, places }))
+    }
+
+    fn mask_from(
+        &self,
+        at: LayerRef,
+        l: &Layer,
+        size: [u32; 2],
+        t: Time,
+    ) -> Option<(One, Moving, Job)> {
+        let m = self.mask(at, l).filter(|m| mask::refused(l, m).is_none())?;
+        let (moving, path) = mask::Moving::new(l, m.id, t)?;
+        let job = Job::Mask {
+            path,
+            motion: self.way.motion,
+            reach: self.way.reach_in(size.map(f64::from)),
+        };
+        Some((One::Mask(m.id), Moving::Mask(Box::new(moving)), job))
+    }
+
+    /// How the camera moved, if that is known of the film as it is now.
+    pub fn film(&self, p: &Project, at: LayerRef) -> Option<&[Seen]> {
+        let film = self.films.get(&at)?;
+        let (now, _) = alone(p, at.comp, at.layer)?;
+        (now.items == film.project.items && now.settings == film.project.settings)
+            .then_some(&film.seen)
     }
 
     /// What was found until now is kept.
@@ -397,7 +571,12 @@ impl Trackers {
     pub fn reset(&mut self) {
         self.stop();
         *self = Trackers {
+            subject: self.subject,
+            way: self.way,
+            smooth: self.smooth,
             follow: self.follow,
+            what_for: self.what_for,
+            steady: self.steady,
             ..Trackers::default()
         };
     }
@@ -412,32 +591,80 @@ impl Trackers {
             let Some(r) = &mut self.run else { break };
             match n {
                 News::Step { run, frame, found } if run == r.number => {
-                    for (p, s) in r.now.points.iter_mut().zip(found) {
-                        p.put(s, r.apart);
-                    }
                     r.done[0] += 1;
+                    let time = r.times.get(r.done[0]).copied();
+                    match (&mut r.what, found) {
+                        (Moving::Points { now, .. }, Found::Points(found)) => {
+                            for (p, s) in now.points.iter_mut().zip(found) {
+                                p.put(s, r.apart);
+                            }
+                        }
+                        (Moving::Mask(m), Found::Path(path)) => {
+                            m.put(time.unwrap_or(m.last), path, r.apart);
+                        }
+                        (Moving::Film(f), Found::Seen(s)) => {
+                            // The film is not gone through before one's eyes.
+                            f.seen.push(s);
+                            continue;
+                        }
+                        _ => {}
+                    }
                     came.frame = Some((r.at.comp, frame));
                 }
                 News::End { run, end } if run == r.number => {
                     let Some(r) = self.run.take() else { break };
-                    self.ended = end.map(|e| (r.at, r.index, e));
+                    // There the point is to be put back in its place.
+                    if let Some(End::Lost { frame, .. }) = &end {
+                        came.frame = Some((r.at.comp, *frame));
+                    }
+                    let one = match &r.what {
+                        Moving::Points { index, .. } => One::Tracker(*index),
+                        Moving::Mask(m) => One::Mask(m.mask),
+                        Moving::Film(_) => One::Film,
+                    };
+                    self.ended = end.map(|e| (r.at, one, e));
                     if r.done[0] == 0 {
+                        continue;
+                    }
+                    if let Moving::Film(f) = r.what {
+                        // A part of it is of no use.
+                        if self.ended.is_none() && f.seen.len() == r.times.len() {
+                            self.films.insert(r.at, f);
+                            came.film = Some(r.at);
+                        }
                         continue;
                     }
                     let l = p
                         .and_then(|p| p.comp(r.at.comp))
                         .and_then(|c| c.layers.get(&r.at.layer));
-                    match l {
-                        Some(l) if l.trackers.get(r.index) == Some(&r.before) => {
-                            came.change = Some(replaced(r.at, l, r.index, r.now));
-                        }
-                        _ => came.void = true,
-                    }
+                    came.change = l.and_then(|l| in_place(r.at, l, r.what));
+                    came.void = came.change.is_none();
                 }
                 _ => {}
             }
         }
         came
+    }
+}
+
+/// What was found as a change of the layer, if what it is for is still as it was.
+fn in_place(at: LayerRef, l: &Layer, what: Moving) -> Option<Command> {
+    match what {
+        Moving::Points { index, before, now } => {
+            (l.trackers.get(index) == Some(&before)).then(|| replaced(at, l, index, now))
+        }
+        Moving::Mask(m) => {
+            let path = Mask::prop(m.mask, props::PATH);
+            (l.props.get(&path) == Some(&m.before)).then(|| Command::Batch {
+                label: "cmd-track-mask".into(),
+                commands: vec![Command::SetProperty {
+                    at,
+                    path,
+                    prop: m.now,
+                }],
+            })
+        }
+        Moving::Film(_) => None,
     }
 }
 
@@ -471,7 +698,8 @@ pub fn fresh(l: &Layer, size: [f64; 2], points: usize, tau: Time) -> Tracker {
         let x = (i + 1) as f64 / (points + 1) as f64;
         let mut p = TrackPoint::new(tau, [size[0] * x, size[1] / 2.0]);
         p.feature = [feature; 2];
-        p.reach = [feature * 2.0; 2];
+        // A camera that is turned quickly moves the picture that far from frame to frame.
+        p.reach = [feature * 4.0; 2];
         p
     };
     Tracker {
@@ -517,37 +745,50 @@ fn work(rx: &Receiver<Box<Question>>, tx: &Sender<News>, ctx: &egui::Context) {
     }
 }
 
-fn track(
-    b: &mut Bench,
-    q: &Question,
-    mut found: impl FnMut(i64, Vec<TrackSample>),
-) -> Result<(), End> {
-    let areas: Vec<Area> = q
-        .tracker
-        .points
-        .iter()
-        .map(|p| Area {
-            feature: p.feature,
-            reach: p.reach,
-        })
-        .collect();
+/// Goes through the frames.
+fn track(b: &mut Bench, q: &Question, found: impl FnMut(i64, Found)) -> Result<(), End> {
     if let Some(m) = &b.media {
         m.sync(&q.project);
     }
-    let mut places = q.places.clone();
+    match &q.job {
+        Job::Points { areas, places } => track_points(b, q, areas, places.clone(), found),
+        Job::Mask {
+            path,
+            motion,
+            reach,
+        } => track_mask(b, q, path, *motion, *reach, found),
+        Job::Film => track_film(b, q, found),
+    }
+}
+
+fn track_points(
+    b: &mut Bench,
+    q: &Question,
+    areas: &[Area],
+    mut places: Vec<[f64; 2]>,
+    mut found: impl FnMut(i64, Found),
+) -> Result<(), End> {
     let mut points: Vec<PointTracker> = Vec::new();
     for (i, (frame, time)) in q.frames.iter().zip(&q.times).enumerate() {
         if q.cancel.is_cancelled() {
             return Ok(());
         }
-        let picture = picture(b, q, *frame, &places, &areas)?;
+        let mut all = [[f64::INFINITY; 2], [f64::NEG_INFINITY; 2]];
+        for (p, a) in places.iter().zip(areas) {
+            let far = a.window();
+            for i in 0..2 {
+                all[0][i] = all[0][i].min(p[i] - far[i]);
+                all[1][i] = all[1][i].max(p[i] + far[i]);
+            }
+        }
+        let picture = picture(b, q, *frame, all, 1)?;
         let lost = |point, why| End::Lost {
             frame: *frame,
             point,
             why,
         };
         if i == 0 {
-            for (n, (at, area)) in places.iter().zip(&areas).enumerate() {
+            for (n, (at, area)) in places.iter().zip(areas).enumerate() {
                 points.push(PointTracker::new(&picture, *at, *area).map_err(|e| lost(n, e))?);
             }
             continue;
@@ -562,33 +803,85 @@ fn track(
                 confidence: f.confidence.clamp(0.0, 1.0),
             });
         }
-        found(*frame, samples);
+        found(*frame, Found::Points(samples));
     }
     Ok(())
 }
 
-/// The part of a frame that the points can be in.
+fn track_mask(
+    b: &mut Bench,
+    q: &Question,
+    path: &BezierPath,
+    motion: Motion,
+    reach: f64,
+    mut found: impl FnMut(i64, Found),
+) -> Result<(), End> {
+    let outline = mask::outline(path);
+    let mut region: Option<RegionTracker> = None;
+    for frame in &q.frames {
+        if q.cancel.is_cancelled() {
+            return Ok(());
+        }
+        let lost = |why| End::Lost {
+            frame: *frame,
+            point: 0,
+            why,
+        };
+        match &mut region {
+            None => {
+                let p = picture(b, q, *frame, RegionTracker::window(&outline, reach), 1)?;
+                let new = RegionTracker::new(&p, &outline, motion, reach);
+                region = Some(new.map_err(lost)?);
+            }
+            Some(r) => {
+                let p = picture(b, q, *frame, r.next_window(), 1)?;
+                let (warp, _) = r.next(&p).map_err(lost)?;
+                found(*frame, Found::Path(mask::carried(path, &warp)));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The longer side of the pictures in which the camera is followed. All of them is looked at,
+/// which is exact enough at this size.
+const ENOUGH: u32 = 700;
+
+fn track_film(b: &mut Bench, q: &Question, mut found: impl FnMut(i64, Found)) -> Result<(), End> {
+    let mut camera = CameraTracker::new();
+    let smaller = q.size[0].max(q.size[1]).div_ceil(ENOUGH).max(1);
+    let all = [[0.0; 2], q.size.map(f64::from)];
+    for (frame, time) in q.frames.iter().zip(&q.times) {
+        if q.cancel.is_cancelled() {
+            return Ok(());
+        }
+        let stand = camera.next(picture(b, q, *frame, all, smaller)?);
+        let s = stand.unwrap_or(Stand::STILL);
+        let seen = Seen {
+            time: *time,
+            turn: s.turn,
+            shift: s.shift.map(|v| v * f64::from(smaller)),
+            cut: stand.is_none(),
+        };
+        found(*frame, Found::Seen(seen));
+    }
+    Ok(())
+}
+
+/// The part of a frame between two corners, so many times smaller.
 fn picture(
     b: &mut Bench,
     q: &Question,
     frame: i64,
-    places: &[[f64; 2]],
-    areas: &[Area],
+    [from, to]: [[f64; 2]; 2],
+    smaller: u32,
 ) -> Result<Picture, End> {
-    let mut from = [f64::INFINITY; 2];
-    let mut to = [f64::NEG_INFINITY; 2];
-    for (p, a) in places.iter().zip(areas) {
-        let far = a.window();
-        for i in 0..2 {
-            from[i] = from[i].min(p[i] - far[i]);
-            to[i] = to[i].max(p[i] + far[i]);
-        }
-    }
     let edge = |v: f64, i: usize| v.clamp(0.0, f64::from(q.size[i])) as u32;
     let (x, y) = (edge(from[0].floor(), 0), edge(from[1].floor(), 1));
     let (right, low) = (edge(to[0].ceil(), 0), edge(to[1].ceil(), 1));
     let settings = RenderSettings {
         motion_blur: false,
+        downsample: smaller,
         region: Some([x, y, right.saturating_sub(x), low.saturating_sub(y)]),
         ..RenderSettings::default()
     };
@@ -613,8 +906,8 @@ fn picture(
         .gpu()
         .read_texture_rgba8(&texture)
         .map_err(|e| failed(&e))?;
-    let [x, y, w, h] = region_pixels(q.size, settings.region, 1).map(|v| v as usize);
+    let [x, y, w, h] = region_pixels(q.size, settings.region, smaller).map(|v| v as usize);
     Picture::from_rgba8(w, h, &bytes)
-        .and_then(|p| p.part_of([x, y], q.size.map(|v| v as usize)))
+        .and_then(|p| p.part_of([x, y], q.size.map(|v| v.div_ceil(smaller) as usize)))
         .ok_or_else(|| End::Failed(tr("tracker-no-frame").to_owned()))
 }

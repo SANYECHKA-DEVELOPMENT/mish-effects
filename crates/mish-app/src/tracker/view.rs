@@ -2,7 +2,7 @@
 //! Tracked points over the picture: the box of what is looked for, the one it is looked for in,
 //! and the way the point goes. Both boxes and the point are moved here with the pointer.
 
-use super::{Trackers, replaced, sure};
+use super::{Subject, Trackers, mask, replaced, sure};
 use crate::handles::Affine2;
 use crate::i18n::trf;
 use crate::theme::LEMON;
@@ -56,9 +56,6 @@ pub fn show(ui: &mut Ui, st: &Trackers, layer: Id, v: Picture<'_>) {
     let Some(l) = v.comp.layers.get(&layer) else {
         return;
     };
-    let Some((index, tracker)) = st.current(at, l) else {
-        return;
-    };
     let world = Affine2::of(&world_matrix(v.drawn, layer, v.t));
     let Some(back) = world.inverse() else { return };
     let (min, scale) = (v.img.min, v.scale);
@@ -69,6 +66,22 @@ pub fn show(ui: &mut Ui, st: &Trackers, layer: Id, v: Picture<'_>) {
     // A step on the screen, in the layer.
     let step = |d: Vec2| back.linear([f64::from(d.x / scale.x), f64::from(d.y / scale.y)]);
     let tau = layer_time(l, v.t);
+    if st.subject == Subject::Mask {
+        if let Some(p) = st.mask_path(at, l, tau).filter(|p| p.closed) {
+            let line: Vec<Pos2> = mask::outline(&p).into_iter().map(screen).collect();
+            let painter = ui.painter().with_clip_rect(v.area);
+            let dark = Stroke::new(3.0, Color32::BLACK.gamma_multiply(0.5));
+            painter.add(Shape::closed_line(line.clone(), dark));
+            painter.add(Shape::closed_line(line, Stroke::new(1.5, LEMON)));
+        }
+        return;
+    }
+    if st.subject == Subject::Film {
+        return;
+    }
+    let Some((index, tracker)) = st.current(at, l) else {
+        return;
+    };
     let free = !l.switches.lock && !st.is_running() && is_active(l, v.t);
     let painter = ui.painter().with_clip_rect(v.area);
     let rate = v.comp.settings.frame_rate;

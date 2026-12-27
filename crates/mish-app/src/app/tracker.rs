@@ -3,9 +3,10 @@
 
 use super::MishApp;
 use crate::i18n::{tr, trf};
-use crate::tracker::{Ask, Use, null, size_in};
-use mish_anim::track::{LARGEST, Refused, first_place, follow, steady};
-use mish_core::{Command, Comp, LayerRef, Property};
+use crate::tracker::{Ask, Made, Smoothed, Subject, Use, null, size_in};
+use mish_anim::track::{LARGEST, Refused, first_place, follow, smooth, steady};
+use mish_core::{Command, Comp, LayerRef};
+use std::collections::BTreeMap;
 
 impl MishApp {
     /// The layer whose points are followed, in the open composition.
@@ -30,6 +31,16 @@ impl MishApp {
                     self.trackers.start(&self.ctx, p, at, frame, back, one);
                 }
             }
+            Ask::Apply if self.trackers.subject == Subject::Film => {
+                self.playback = None;
+                let Some(s) = &self.session else { return };
+                let p = s.doc.project();
+                if self.trackers.film(p, at).is_some() {
+                    self.smooth_film(at);
+                } else {
+                    self.trackers.start(&self.ctx, p, at, frame, false, false);
+                }
+            }
             Ask::Apply => match self.trackers.what_for {
                 Use::Follow => self.follow_track(at, frame),
                 Use::Steady => self.hold_film(at, frame),
@@ -47,8 +58,69 @@ impl MishApp {
         if let (Some(c), Some(s)) = (came.change, &mut self.session) {
             s.apply_in(c, None);
         }
+        if let Some(at) = came.film {
+            self.smooth_film(at);
+        }
         if came.void {
             self.notice = Some(tr("tracker-changed").to_owned());
+        }
+    }
+
+    /// Take the shaking out of a film of which it is known how the camera moved.
+    fn smooth_film(&mut self, at: LayerRef) {
+        let frame = self.times.get(&at.comp).copied().unwrap_or(0);
+        let Some(s) = &mut self.session else { return };
+        let p = s.doc.project();
+        let Some(comp) = p.comp(at.comp) else { return };
+        let Some(l) = comp.layers.get(&at.layer).filter(|l| !l.switches.lock) else {
+            return;
+        };
+        let (Some(seen), Some(size)) = (self.trackers.film(p, at), size_in(p, comp, l)) else {
+            return;
+        };
+        // If this was done before, and nothing since, it is done anew and not once more.
+        let done = self.trackers.smoothed.get(&at).filter(|d| {
+            let mut made = d.made.iter();
+            made.all(|(path, prop)| l.props.get(path) == Some(prop))
+        });
+        let mut set: BTreeMap<Vec<String>, _> = BTreeMap::new();
+        let mut comp = comp.clone();
+        if let (Some(d), Some(l)) = (done, comp.layers.get_mut(&at.layer)) {
+            for (path, prop) in &d.before {
+                l.props.insert(path, prop.clone());
+                set.insert(path.clone(), prop.clone());
+            }
+        }
+        let now = comp.settings.frame_rate.frame_to_time(frame);
+        let held = match smooth(&comp, at.layer, seen, size, self.trackers.smooth, now) {
+            Ok(h) => h,
+            Err(e) => {
+                self.notice = Some(refusal(&comp, &l.name, e));
+                return;
+            }
+        };
+        let percent = (held.larger * 100.0).round() as i64;
+        let mut notice = if held.open {
+            trf("tracker-smooth-open", &[("percent", percent.into())])
+        } else if percent > 100 {
+            trf("tracker-smooth-larger", &[("percent", percent.into())])
+        } else {
+            tr("tracker-smooth-done").to_owned()
+        };
+        let cuts = seen.iter().skip(1).filter(|s| s.cut).count() as i64;
+        if cuts > 0 {
+            notice.push(' ');
+            notice.push_str(&trf("tracker-smooth-cuts", &[("count", cuts.into())]));
+        }
+        set.extend(held.props);
+        let made: Made = set.into_iter().collect();
+        let own = &comp.layers[&at.layer];
+        let had = |(path, _): &(Vec<String>, _)| Some((path.clone(), own.props.get(path)?.clone()));
+        let before: Made = made.iter().filter_map(had).collect();
+        if s.apply_in(all_of(at, made.clone(), "cmd-smooth"), None) {
+            let done = Smoothed { before, made };
+            self.trackers.smoothed.insert(at, done);
+            self.notice = Some(notice);
         }
     }
 
@@ -128,8 +200,6 @@ impl MishApp {
         }
     }
 }
-
-type Made = Vec<(Vec<String>, Property)>;
 
 /// One step for all the properties of a layer.
 fn all_of(at: LayerRef, made: Made, label: &str) -> Command {

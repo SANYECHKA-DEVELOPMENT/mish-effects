@@ -347,6 +347,22 @@ tracker-expression = “{ $name }” is moved by an expression. Convert it to ke
 tracker-flat = The parent of the layer has no size, so the layer cannot follow
 tracker-of-points = Points
 tracker-of-mask = Mask
+tracker-of-film = Whole picture
+tracker-smooth = Smooth movement
+tracker-still = Camera stands
+tracker-still-tip = Everything stays where it is in the current frame. For film from a hand that was to hold still.
+tracker-seconds = Smoothness, s
+tracker-most = No larger than, %
+tracker-smooth-apply = Stabilize
+tracker-film-hint = The movement of the camera is found in the whole film and the shaking is taken out of it. Position, rotation and scale of the layer get keyframes.
+tracker-looking = Looking at the film: frame { $done } of { $all }
+tracker-smooth-done = The film is stabilized.
+tracker-smooth-larger = The film is stabilized and enlarged to { $percent } %, so that its edges are not seen.
+tracker-smooth-open = The film is stabilized and enlarged to { $percent } %, but its edges are still seen in some frames.
+tracker-smooth-cuts = { $count ->
+    [one] At { $count } place the picture does not go on, as at a cut
+   *[other] At { $count } places the picture does not go on, as at a cut
+}: each part is stabilized by itself.
 tracker-mask = Mask
 tracker-motion = What changes
 tracker-motion-place = Position

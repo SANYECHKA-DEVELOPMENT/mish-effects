@@ -485,21 +485,9 @@ fn a_film_from_a_file_is_followed_at_its_own_speed() {
         .status();
     assert!(made.is_ok_and(|s| s.success()));
 
-    let mut b = Bench::new(vec![(BOX, the_box())]);
-    let dropped = std::sync::Arc::new(super::scenario::Dropped(clip));
-    b.h.input_mut().dropped_files.push(dropped);
-    b.h.step();
-    super::scenario::wait(&mut b.h, Duration::from_secs(30), |a| {
-        let s = a.session.as_ref();
-        !a.jobs.busy() && s.is_some_and(|s| s.doc.project().items.len() == 2)
-    });
-    b.h.get_by_label("moving.mp4").click_secondary();
-    b.h.run_steps(3);
-    click(&mut b, "New Composition from Footage");
-    let comp = b.h.state().active_comp.expect("open");
+    let (mut b, comp, film) = opened(clip, "moving.mp4");
     let s = b.h.state_mut().session.as_mut().expect("session");
     let c = s.doc.project().comp(comp).expect("comp");
-    let film = c.order[0];
     let whole = c.layers[&film].clone();
     // Twice as slow, and what is done to the layer is not in what is looked at.
     let mut l = whole.clone();
@@ -728,4 +716,121 @@ fn a_mask_that_cannot_go_along_says_why() {
     assert!(matches!(end, Some(End::Lost { frame: 8, .. })), "{end:?}");
     assert_eq!(mask_path(&b).keys.len(), 8);
     assert_eq!(b.h.state().times.get(&COMP), Some(&8));
+}
+
+/// A window with a composition of a film from a file, and the only layer in it.
+fn opened(clip: std::path::PathBuf, name: &str) -> (Bench, Id, Id) {
+    let mut b = Bench::new(vec![(BOX, the_box())]);
+    let dropped = std::sync::Arc::new(super::scenario::Dropped(clip));
+    b.h.input_mut().dropped_files.push(dropped);
+    b.h.step();
+    super::scenario::wait(&mut b.h, Duration::from_secs(30), |a| {
+        let s = a.session.as_ref();
+        !a.jobs.busy() && s.is_some_and(|s| s.doc.project().items.len() == 2)
+    });
+    b.h.get_by_label(name).click_secondary();
+    b.h.run_steps(3);
+    click(&mut b, "New Composition from Footage");
+    let comp = b.h.state().active_comp.expect("open");
+    let s = b.h.state().session.as_ref().expect("session");
+    let film = s.doc.project().comp(comp).expect("comp").order[0];
+    (b, comp, film)
+}
+
+/// A still picture seen by a hand that shakes by whole pixels, so that all of it is known.
+#[test]
+fn a_shaking_film_is_stabilized() {
+    let _turn = super::viewer_tests::gpu_turn();
+    if !super::scenario::ready() {
+        return;
+    }
+    let dir = super::scenario::Folder::new("mish-shaken-film");
+    let clip = dir.join("shaken.mp4");
+    let made = std::process::Command::new("ffmpeg")
+        .args(["-y", "-v", "error", "-f", "lavfi", "-i"])
+        .arg("testsrc2=s=1000x600:r=25:d=0.04,loop=loop=39:size=1:start=0,setpts=N/25/TB,format=gbrp,crop=640:360:x='180+round(8*sin(n*2.1))':y='120+round(6*cos(n*1.7))'")
+        .args(["-r", "25", "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p"])
+        .arg(&clip)
+        .status();
+    assert!(made.is_ok_and(|s| s.success()));
+    let (mut b, comp, film) = opened(clip, "shaken.mp4");
+    let place = LayerRef { comp, layer: film };
+    let tl = b.h.state_mut().timelines.entry(comp).or_default();
+    tl.selected = [film].into();
+    b.h.state_mut().show_panel(Panel::Tracker, true);
+    b.h.run_steps(4);
+    let shake = |f: i64| {
+        let n = f as f64;
+        [
+            (8.0 * (n * 2.1).sin()).round(),
+            (6.0 * (n * 1.7).cos()).round(),
+        ]
+    };
+    // A thing of the picture in the composition: the camera goes right, and it goes left.
+    let thing = |b: &Bench, f: i64| {
+        let [x, y] = shake(f);
+        world(b, comp, film, [320.0 - x, 180.0 - y], f)
+    };
+    let layer = |b: &Bench| {
+        let s = b.h.state().session.as_ref().expect("session");
+        s.doc.project().comp(comp).expect("comp").layers[&film].clone()
+    };
+    let before = layer(&b);
+
+    click(&mut b, "Whole picture");
+    click(&mut b, "Camera stands");
+    click(&mut b, "Stabilize");
+    assert!(b.h.state().trackers.is_running());
+    settle(&mut b);
+    assert_eq!(b.h.state().trackers.ended(place, One::Film), None);
+    let notice = b.h.state().notice.clone().expect("said");
+    assert!(notice.contains("enlarged to 10"), "{notice}");
+    let to = thing(&b, 0);
+    let worst = |b: &Bench| (0..40).map(|f| far(thing(b, f), to)).fold(0.0, f64::max);
+    let e = worst(&b);
+    println!("what is left of the shaking: {e:.3} px");
+    assert!(e < 0.3, "{e}");
+
+    // With other numbers the film is not looked at again, and it begins from how it was.
+    let once = layer(&b);
+    click(&mut b, "Smooth movement");
+    click(&mut b, "Stabilize");
+    assert!(!b.h.state().trackers.is_running());
+    assert_ne!(layer(&b), once);
+    let quick = |f: i64| {
+        let [a, c, d] = [0, 1, 2].map(|i| thing(&b, f + i));
+        far([a[0] + d[0], a[1] + d[1]], c.map(|v| 2.0 * v))
+    };
+    let e = (0..38).map(quick).fold(0.0, f64::max);
+    println!("jumps: {e:.3} px");
+    assert!(e < 0.6, "{e}");
+    click(&mut b, "Camera stands");
+    click(&mut b, "Stabilize");
+    assert_eq!(layer(&b), once);
+    b.undo();
+    b.undo();
+    assert_eq!(layer(&b), once);
+    b.undo();
+    assert_eq!(layer(&b), before);
+
+    // Stopped, it leaves everything as it is.
+    let mut other = before.clone();
+    other.stretch = mish_core::layer::Stretch { num: 2, den: 1 };
+    let s = b.h.state_mut().session.as_mut().expect("session");
+    assert!(s.apply_in(Command::RemoveLayer { at: place }, None));
+    let add = Command::AddLayer {
+        comp,
+        id: film,
+        index: 0,
+        layer: Box::new(other.clone()),
+    };
+    assert!(s.apply_in(add, None));
+    let tl = b.h.state_mut().timelines.entry(comp).or_default();
+    tl.selected = [film].into();
+    b.h.run_steps(3);
+    click(&mut b, "Stabilize");
+    assert!(b.h.state().trackers.is_running());
+    click(&mut b, "Stop tracking");
+    settle(&mut b);
+    assert_eq!(layer(&b), other);
 }

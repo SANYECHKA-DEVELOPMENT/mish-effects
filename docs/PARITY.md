@@ -377,7 +377,7 @@
 | Трекинг | Двухточечный трекер | готово | положение, поворот и масштаб слоя, в том числе с движущимся родителем | `mish-anim` track.rs; `mish-app` app/tracker_tests.rs a_layer_is_made_to_follow_two_points_of_a_film |
 | Трекинг | Плоскостной трекер | нет | — | — |
 | Трекинг | Трекер лица | нет | — | — |
-| Трекинг | Стабилизация (Warp Stabilizer аналог) | частично | по одной или двум точкам трекера: по горизонтали, вертикали, поворот и масштаб, точка в центре или на месте, увеличение, чтобы скрыть края; без точек, со сглаживанием и rolling shutter нет | `mish-anim` track.rs a_film_is_held_by_its_points, no_edge_is_seen_and_no_more_is_cut_off_than_needed; `mish-app` app/tracker_tests.rs |
+| Трекинг | Стабилизация (Warp Stabilizer аналог) | частично | без точек по всей картинке: плавно или как со штатива, положение, поворот и масштаб, увеличение в заданных пределах, склейки по отдельности; или по одной и двум точкам трекера с точкой в центре; перспективы, частей кадра и rolling shutter нет | `mish-track` tests/camera.rs; `mish-anim` track.rs, track/smooth.rs; `mish-app` app/tracker_tests.rs a_shaking_film_is_stabilized |
 | Трекинг | Компенсация rolling shutter | нет | — | — |
 | Трекинг | Решатель камеры (3D Camera Tracker аналог) | нет | — | — |
 | Трекинг | Создание null/текста/плоскостей по точкам решения | нет | — | — |

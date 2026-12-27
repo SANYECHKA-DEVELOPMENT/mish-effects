@@ -15,7 +15,7 @@ use crate::profiler::{Bench, bench};
 use crate::why::why;
 use crate::worker::Worker;
 use mish_anim::time::{is_active, layer_time};
-use mish_anim::track::{Follow, Steady};
+use mish_anim::track::{Follow, Seen, Smooth, Steady};
 use mish_core::drawing::Mask;
 use mish_core::layer::{AutoOrient, BlendMode, LayerKind, props};
 use mish_core::project::{Comp, ItemKind};
@@ -24,7 +24,7 @@ use mish_core::track::{TrackPoint, TrackSample, Tracker};
 use mish_core::value::BezierPath;
 use mish_core::{Command, Id, Layer, LayerRef, Project, Property, Time, Value};
 use mish_render::{CancelToken, Media, NoMedia, Output, RenderSettings, region_pixels};
-use mish_track::{Area, Lost, Motion, Picture, PointTracker, RegionTracker};
+use mish_track::{Area, CameraTracker, Lost, Motion, Picture, PointTracker, RegionTracker, Stand};
 use std::collections::HashMap;
 use std::sync::mpsc::{self, Receiver, Sender};
 
@@ -58,6 +58,8 @@ pub enum Subject {
     Points,
     /// What is inside a mask, which goes along.
     Mask,
+    /// All of the picture, for the movement of the camera.
+    Film,
 }
 
 /// The same with the one that is meant.
@@ -65,6 +67,7 @@ pub enum Subject {
 pub enum One {
     Tracker(usize),
     Mask(Id),
+    Film,
 }
 
 /// How a run ended before the last frame.
@@ -87,6 +90,7 @@ enum News {
 enum Found {
     Points(Vec<TrackSample>),
     Path(BezierPath),
+    Seen(Seen),
 }
 
 enum Job {
@@ -100,6 +104,7 @@ enum Job {
         motion: Motion,
         reach: f64,
     },
+    Film,
 }
 
 struct Question {
@@ -135,6 +140,23 @@ enum Moving {
         now: Tracker,
     },
     Mask(Box<mask::Moving>),
+    Film(Film),
+}
+
+/// How the camera moved in the film of a layer.
+struct Film {
+    /// What was looked at.
+    project: Project,
+    seen: Vec<Seen>,
+}
+
+/// Properties by their paths.
+pub type Made = Vec<(Vec<String>, Property)>;
+
+/// What a film was given to be smooth, and what it had before.
+pub struct Smoothed {
+    pub before: Made,
+    pub made: Made,
 }
 
 /// Points or a mask on their way.
@@ -153,6 +175,11 @@ struct Run {
 pub struct Trackers {
     pub subject: Subject,
     pub way: mask::Way,
+    pub smooth: Smooth,
+    /// So that the numbers can be changed without looking at the film again.
+    films: HashMap<LayerRef, Film>,
+    /// So that this is not smoothed once more, but anew.
+    pub smoothed: HashMap<LayerRef, Smoothed>,
     /// Which mask is worked with, for each layer.
     masks: HashMap<LayerRef, Id>,
     pub what_for: Use,
@@ -180,6 +207,16 @@ impl Default for Trackers {
         Trackers {
             subject: Subject::Points,
             way: mask::Way::default(),
+            smooth: Smooth {
+                still: false,
+                seconds: 1.0,
+                rotation: true,
+                scale: true,
+                fill: true,
+                most: 1.3,
+            },
+            films: HashMap::new(),
+            smoothed: HashMap::new(),
             masks: HashMap::new(),
             what_for: Use::Follow,
             steady: Steady {
@@ -214,6 +251,8 @@ pub struct Came {
     /// The frame to show.
     pub frame: Option<(Id, i64)>,
     pub change: Option<Command>,
+    /// How the camera moved in this film is known now.
+    pub film: Option<LayerRef>,
     /// The tracker was changed meanwhile, so that what was found has no place.
     pub void: bool,
 }
@@ -343,7 +382,7 @@ impl Trackers {
         let r = self.run.as_ref().filter(|r| r.at == at)?;
         match &r.what {
             Moving::Mask(m) => Some(m),
-            Moving::Points { .. } => None,
+            _ => None,
         }
     }
 
@@ -397,7 +436,11 @@ impl Trackers {
                 .take_while(shown)
                 .collect()
         };
-        if one {
+        if self.subject == Subject::Film {
+            // The whole film, wherever one is.
+            let all = 0..comp.settings.duration_frames();
+            frames = all.filter(shown).collect();
+        } else if one {
             frames.truncate(2);
         }
         if frames.len() < 2 {
@@ -411,6 +454,13 @@ impl Trackers {
         let Some((one, what, job)) = (match self.subject {
             Subject::Points => self.points_from(at, l, size, times[0], apart),
             Subject::Mask => self.mask_from(at, l, size, times[0]),
+            Subject::Film => {
+                let film = Film {
+                    project: project.clone(),
+                    seen: Vec::with_capacity(frames.len()),
+                };
+                Some((One::Film, Moving::Film(film), Job::Film))
+            }
         }) else {
             return;
         };
@@ -427,7 +477,8 @@ impl Trackers {
         });
         self.runs += 1;
         let cancel = CancelToken::new();
-        let done = [0, frames.len() - 1];
+        let first = usize::from(self.subject != Subject::Film);
+        let done = [0, frames.len() - first];
         let question = Question {
             run: self.runs,
             project,
@@ -501,6 +552,14 @@ impl Trackers {
         Some((One::Mask(m.id), Moving::Mask(Box::new(moving)), job))
     }
 
+    /// How the camera moved, if that is known of the film as it is now.
+    pub fn film(&self, p: &Project, at: LayerRef) -> Option<&[Seen]> {
+        let film = self.films.get(&at)?;
+        let (now, _) = alone(p, at.comp, at.layer)?;
+        (now.items == film.project.items && now.settings == film.project.settings)
+            .then_some(&film.seen)
+    }
+
     /// What was found until now is kept.
     pub fn stop(&self) {
         if let Some(r) = &self.run {
@@ -514,6 +573,7 @@ impl Trackers {
         *self = Trackers {
             subject: self.subject,
             way: self.way,
+            smooth: self.smooth,
             follow: self.follow,
             what_for: self.what_for,
             steady: self.steady,
@@ -542,6 +602,11 @@ impl Trackers {
                         (Moving::Mask(m), Found::Path(path)) => {
                             m.put(time.unwrap_or(m.last), path, r.apart);
                         }
+                        (Moving::Film(f), Found::Seen(s)) => {
+                            // The film is not gone through before one's eyes.
+                            f.seen.push(s);
+                            continue;
+                        }
                         _ => {}
                     }
                     came.frame = Some((r.at.comp, frame));
@@ -555,9 +620,18 @@ impl Trackers {
                     let one = match &r.what {
                         Moving::Points { index, .. } => One::Tracker(*index),
                         Moving::Mask(m) => One::Mask(m.mask),
+                        Moving::Film(_) => One::Film,
                     };
                     self.ended = end.map(|e| (r.at, one, e));
                     if r.done[0] == 0 {
+                        continue;
+                    }
+                    if let Moving::Film(f) = r.what {
+                        // A part of it is of no use.
+                        if self.ended.is_none() && f.seen.len() == r.times.len() {
+                            self.films.insert(r.at, f);
+                            came.film = Some(r.at);
+                        }
                         continue;
                     }
                     let l = p
@@ -590,6 +664,7 @@ fn in_place(at: LayerRef, l: &Layer, what: Moving) -> Option<Command> {
                 }],
             })
         }
+        Moving::Film(_) => None,
     }
 }
 
@@ -682,6 +757,7 @@ fn track(b: &mut Bench, q: &Question, found: impl FnMut(i64, Found)) -> Result<(
             motion,
             reach,
         } => track_mask(b, q, path, *motion, *reach, found),
+        Job::Film => track_film(b, q, found),
     }
 }
 
@@ -705,7 +781,7 @@ fn track_points(
                 all[1][i] = all[1][i].max(p[i] + far[i]);
             }
         }
-        let picture = picture(b, q, *frame, all)?;
+        let picture = picture(b, q, *frame, all, 1)?;
         let lost = |point, why| End::Lost {
             frame: *frame,
             point,
@@ -753,12 +829,12 @@ fn track_mask(
         };
         match &mut region {
             None => {
-                let p = picture(b, q, *frame, RegionTracker::window(&outline, reach))?;
+                let p = picture(b, q, *frame, RegionTracker::window(&outline, reach), 1)?;
                 let new = RegionTracker::new(&p, &outline, motion, reach);
                 region = Some(new.map_err(lost)?);
             }
             Some(r) => {
-                let p = picture(b, q, *frame, r.next_window())?;
+                let p = picture(b, q, *frame, r.next_window(), 1)?;
                 let (warp, _) = r.next(&p).map_err(lost)?;
                 found(*frame, Found::Path(mask::carried(path, &warp)));
             }
@@ -767,18 +843,45 @@ fn track_mask(
     Ok(())
 }
 
-/// The part of a frame between two corners.
+/// The longer side of the pictures in which the camera is followed. All of them is looked at,
+/// which is exact enough at this size.
+const ENOUGH: u32 = 700;
+
+fn track_film(b: &mut Bench, q: &Question, mut found: impl FnMut(i64, Found)) -> Result<(), End> {
+    let mut camera = CameraTracker::new();
+    let smaller = q.size[0].max(q.size[1]).div_ceil(ENOUGH).max(1);
+    let all = [[0.0; 2], q.size.map(f64::from)];
+    for (frame, time) in q.frames.iter().zip(&q.times) {
+        if q.cancel.is_cancelled() {
+            return Ok(());
+        }
+        let stand = camera.next(picture(b, q, *frame, all, smaller)?);
+        let s = stand.unwrap_or(Stand::STILL);
+        let seen = Seen {
+            time: *time,
+            turn: s.turn,
+            shift: s.shift.map(|v| v * f64::from(smaller)),
+            cut: stand.is_none(),
+        };
+        found(*frame, Found::Seen(seen));
+    }
+    Ok(())
+}
+
+/// The part of a frame between two corners, so many times smaller.
 fn picture(
     b: &mut Bench,
     q: &Question,
     frame: i64,
     [from, to]: [[f64; 2]; 2],
+    smaller: u32,
 ) -> Result<Picture, End> {
     let edge = |v: f64, i: usize| v.clamp(0.0, f64::from(q.size[i])) as u32;
     let (x, y) = (edge(from[0].floor(), 0), edge(from[1].floor(), 1));
     let (right, low) = (edge(to[0].ceil(), 0), edge(to[1].ceil(), 1));
     let settings = RenderSettings {
         motion_blur: false,
+        downsample: smaller,
         region: Some([x, y, right.saturating_sub(x), low.saturating_sub(y)]),
         ..RenderSettings::default()
     };
@@ -803,8 +906,8 @@ fn picture(
         .gpu()
         .read_texture_rgba8(&texture)
         .map_err(|e| failed(&e))?;
-    let [x, y, w, h] = region_pixels(q.size, settings.region, 1).map(|v| v as usize);
+    let [x, y, w, h] = region_pixels(q.size, settings.region, smaller).map(|v| v as usize);
     Picture::from_rgba8(w, h, &bytes)
-        .and_then(|p| p.part_of([x, y], q.size.map(|v| v as usize)))
+        .and_then(|p| p.part_of([x, y], q.size.map(|v| v.div_ceil(smaller) as usize)))
         .ok_or_else(|| End::Failed(tr("tracker-no-frame").to_owned()))
 }

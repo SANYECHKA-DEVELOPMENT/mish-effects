@@ -76,6 +76,9 @@ pub fn show(ui: &mut Ui, st: &Trackers, layer: Id, v: Picture<'_>) {
         }
         return;
     }
+    if st.subject == Subject::Film {
+        return;
+    }
     let Some((index, tracker)) = st.current(at, l) else {
         return;
     };

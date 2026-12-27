@@ -48,6 +48,7 @@ cmd-tracker = Track
 cmd-follow-track = Follow Track
 cmd-steady = Hold Picture
 cmd-track-mask = Track Mask
+cmd-smooth = Stabilize Footage
 cmd-transform-layer = Transform Layer
 cmd-align-layers = Align Layers
 cmd-text-style = Text Style

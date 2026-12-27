@@ -350,6 +350,22 @@ tracker-expression = «{ $name }» двигает выражение. Снача
 tracker-flat = У родителя слоя нулевой размер, слой не может следовать
 tracker-of-points = Точки
 tracker-of-mask = Маска
+tracker-of-film = Вся картинка
+tracker-smooth = Плавное движение
+tracker-still = Камера стоит
+tracker-still-tip = Всё остаётся там, где оно в текущем кадре. Для съёмки с рук, где камера должна была стоять.
+tracker-seconds = Плавность, с
+tracker-most = Не крупнее, %
+tracker-smooth-apply = Стабилизировать
+tracker-film-hint = Программа находит движение камеры во всём видео и убирает дрожание. Ключи получают положение, поворот и масштаб слоя.
+tracker-looking = Просмотр видео: кадр { $done } из { $all }
+tracker-smooth-done = Видео стабилизировано.
+tracker-smooth-larger = Видео стабилизировано и увеличено до { $percent } %, чтобы не было видно краёв.
+tracker-smooth-open = Видео стабилизировано и увеличено до { $percent } %, но в некоторых кадрах края всё равно видны.
+tracker-smooth-cuts = { $count ->
+    [one] В { $count } месте картинка обрывается, как на склейке
+   *[other] В { $count } местах картинка обрывается, как на склейке
+}: каждая часть стабилизирована отдельно.
 tracker-mask = Маска
 tracker-motion = Что меняется
 tracker-motion-place = Положение

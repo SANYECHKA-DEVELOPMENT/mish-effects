@@ -2,6 +2,9 @@
 //! From a track to keyframes: a layer goes where the tracked points go, or the film itself is
 //! moved against them, so that they stay in their place.
 
+mod smooth;
+pub use smooth::{Seen, Smooth, smooth};
+
 use crate::eval::vec3_at;
 use crate::time::{comp_time, layer_time};
 use crate::transform::{Mat4, apply, transform_at, world_matrix};
@@ -181,7 +184,7 @@ fn turned(p: [f64; 2], angle: f64, size: f64) -> [f64; 2] {
 /// The properties of a layer that get keyframes, without those they have during the track.
 fn cleared(
     layer: &Layer,
-    all: &[Place],
+    all: impl Iterator<Item = Time> + Clone,
     [position, rotation, scale]: [bool; 3],
 ) -> Option<Vec<(Vec<String>, Property)>> {
     let apart = layer.position_separated;
@@ -192,7 +195,7 @@ fn cleared(
         (props::ROTATION_Z, rotation),
         (props::SCALE, scale),
     ];
-    let times = all.iter().map(|p| layer_time(layer, p.t));
+    let times = all.map(|t| layer_time(layer, t));
     let (a, b) = (times.clone().min()?, times.max()?);
     let of = |name: &str| {
         let path = path(&[props::TRANSFORM, name]);
@@ -228,6 +231,52 @@ fn covering(world: &Flat, goal: [f64; 2], film: [f64; 2], comp: [f64; 2]) -> Opt
     Some(most)
 }
 
+/// The layer whose film is to be moved, if it can be.
+fn movable(comp: &Comp, source: Id) -> Result<&Layer, Refused> {
+    let layer = comp.layers.get(&source).ok_or(Refused::Nothing)?;
+    if moved_by_expression(layer) {
+        return Err(Refused::Own);
+    }
+    match by_expression(comp, layer.parent) {
+        Some(id) => Err(Refused::Expression(id)),
+        None => Ok(layer),
+    }
+}
+
+/// What is to be done to a film at one time, in the composition: turned and grown around the
+/// place `at`, which then goes to `to`.
+struct Moved {
+    t: Time,
+    at: [f64; 2],
+    to: [f64; 2],
+    angle: f64,
+    grown: f64,
+    /// Around this place it is made larger to hide its edges. That must not shake, or what is
+    /// seen there would.
+    middle: [f64; 2],
+}
+
+impl Moved {
+    /// How much larger it then has to be for its edges to stay out of the picture.
+    fn needs(
+        &self,
+        comp: &Comp,
+        source: Id,
+        film: [f64; 2],
+        size: [f64; 2],
+    ) -> Result<f64, Refused> {
+        let m = flat(&world_matrix(comp, source, self.t));
+        let from = [m[2][0] - self.at[0], m[2][1] - self.at[1]];
+        let corner = turned(from, self.angle, self.grown);
+        let world = [
+            turned(m[0], self.angle, self.grown),
+            turned(m[1], self.angle, self.grown),
+            [self.to[0] + corner[0], self.to[1] + corner[1]],
+        ];
+        covering(&world, self.middle, film, size).ok_or(Refused::Flat)
+    }
+}
+
 /// The properties of the layer `source` with which its tracked points stay where they are at
 /// `now`, or go to the middle; `film` is the size of its picture. What is not held goes on as
 /// it did, and the keyframes before and after the track stay.
@@ -239,13 +288,7 @@ pub fn steady(
     how: Steady,
     now: Time,
 ) -> Result<Held, Refused> {
-    let layer = comp.layers.get(&source).ok_or(Refused::Nothing)?;
-    if moved_by_expression(layer) {
-        return Err(Refused::Own);
-    }
-    if let Some(id) = by_expression(comp, layer.parent) {
-        return Err(Refused::Expression(id));
-    }
+    movable(comp, source)?;
     let two = tracker.points.len() > 1;
     let (rotation, scale) = (how.rotation && two, how.scale && two);
     let all = places(comp, source, tracker);
@@ -260,29 +303,36 @@ pub fn steady(
             (true, false) => start.at[i],
         })
     };
-    // Turned and grown back around the point, which then goes to its goal.
-    let against = |p: &Place| {
-        let angle = if rotation { start.angle - p.angle } else { 0.0 };
-        let grown = if scale && p.long > 1e-6 {
+    let moved = |p: &Place| Moved {
+        t: p.t,
+        at: p.at,
+        to: goal(p),
+        middle: goal(p),
+        angle: if rotation { start.angle - p.angle } else { 0.0 },
+        grown: if scale && p.long > 1e-6 {
             start.long / p.long
         } else {
             1.0
-        };
-        (angle, grown)
+        },
     };
+    let moves: Vec<Moved> = all.iter().map(moved).collect();
+    hold(comp, source, film, &moves, [rotation, scale], how.fill)
+}
+
+fn hold(
+    comp: &Comp,
+    source: Id,
+    film: [f64; 2],
+    all: &[Moved],
+    [rotation, scale]: [bool; 2],
+    fill: bool,
+) -> Result<Held, Refused> {
+    let layer = movable(comp, source)?;
+    let size = [comp.settings.width, comp.settings.height].map(f64::from);
     let mut needed: f64 = 1.0;
-    if how.fill {
-        for p in &all {
-            let (angle, grown) = against(p);
-            let (m, to) = (flat(&world_matrix(comp, source, p.t)), goal(p));
-            let from = [m[2][0] - p.at[0], m[2][1] - p.at[1]];
-            let corner = turned(from, angle, grown);
-            let world = [
-                turned(m[0], angle, grown),
-                turned(m[1], angle, grown),
-                [to[0] + corner[0], to[1] + corner[1]],
-            ];
-            needed = needed.max(covering(&world, to, film, size).ok_or(Refused::Flat)?);
+    if fill {
+        for p in all {
+            needed = needed.max(p.needs(comp, source, film, size)?);
         }
     }
     // A hair more, for what rounding takes away.
@@ -292,22 +342,22 @@ pub fn steady(
         1.0
     };
     let sized = scale || larger != 1.0;
-    let mut out = cleared(layer, &all, [true, rotation, sized]).ok_or(Refused::Nothing)?;
+    let times = all.iter().map(|p| p.t);
+    let mut out = cleared(layer, times, [true, rotation, sized]).ok_or(Refused::Nothing)?;
     let scale_path = path(&[props::TRANSFORM, props::SCALE]);
     let had_scale = layer.props.get(&scale_path);
     // One number is enough for a size that does not change.
     let fixed = !scale && had_scale.is_some_and(|p| !p.is_animated());
-    for p in &all {
+    for p in all {
         let space = layer.parent.map(|id| flat(&world_matrix(comp, id, p.t)));
         let (_, _, side) = of_parent(&space);
-        let (angle, grown) = against(p);
         let time = layer_time(layer, p.t);
         let had = transform_at(layer, time);
         let own = [had.position[0], had.position[1]];
         let anchor = space.as_ref().map_or(own, |m| to_comp(m, own));
         let d = [anchor[0] - p.at[0], anchor[1] - p.at[1]];
-        let (d, to) = (turned(d, angle, grown * larger), goal(p));
-        let to = [to[0] + d[0], to[1] + d[1]];
+        let d = turned(d, p.angle, p.grown);
+        let to = [0, 1].map(|i| p.middle[i] + larger * (p.to[i] + d[i] - p.middle[i]));
         let position = match &space {
             Some(m) => back(m, to).ok_or(Refused::Flat)?,
             None => to,
@@ -317,9 +367,9 @@ pub fn steady(
                 props::POSITION => with_xy(&prop.value, had.position, position),
                 props::POSITION_X => Value::Scalar(position[0]),
                 props::POSITION_Y => Value::Scalar(position[1]),
-                props::ROTATION_Z => Value::Scalar(had.rotation[2] + angle.to_degrees() * side),
+                props::ROTATION_Z => Value::Scalar(had.rotation[2] + p.angle.to_degrees() * side),
                 _ => {
-                    let s = [0, 1].map(|i| had.scale[i] * grown * larger);
+                    let s = [0, 1].map(|i| had.scale[i] * p.grown * larger);
                     with_xy(&prop.value, had.scale, s)
                 }
             };
@@ -375,7 +425,7 @@ pub fn follow(
 
     // The new values at each time, by property.
     let parts = [what.position, what.rotation, what.scale];
-    let mut out = cleared(layer, &all, parts).ok_or(Refused::Nothing)?;
+    let mut out = cleared(layer, all.iter().map(|p| p.t), parts).ok_or(Refused::Nothing)?;
     let mut last = parent_angle;
     let mut turns = Vec::with_capacity(all.len());
     for p in &all {

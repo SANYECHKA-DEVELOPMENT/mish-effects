@@ -51,6 +51,7 @@ pub fn show(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>) {
                         for (s, key) in [
                             (Subject::Points, "tracker-of-points"),
                             (Subject::Mask, "tracker-of-mask"),
+                            (Subject::Film, "tracker-of-film"),
                         ] {
                             ui.choice_of(&mut st.subject, s, tr(key));
                         }
@@ -59,6 +60,10 @@ pub fn show(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>) {
                 ui.add_space(4.0);
                 if st.subject == Subject::Mask {
                     with_mask(ui, st, cx, at, l, t);
+                    return;
+                }
+                if st.subject == Subject::Film {
+                    with_film(ui, st, cx, at, l);
                     return;
                 }
                 ui.add_enabled_ui(free, |ui| new(ui, st, cx, at, l, t));
@@ -172,6 +177,67 @@ fn transport(ui: &mut Ui, st: &Trackers, cx: &mut Ctx<'_>, can: bool) {
             }
         }
     });
+}
+
+/// Everything for a film without the shaking of the camera.
+fn with_film(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>, at: LayerRef, l: &Layer) {
+    let p = widgets::palette(ui);
+    let free = !l.switches.lock && !st.is_running();
+    let s = &mut st.smooth;
+    ui.add_enabled_ui(free, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.choice_of(&mut s.still, false, tr("tracker-smooth"));
+            ui.choice_of(&mut s.still, true, tr("tracker-still"))
+                .on_hover_text(tr("tracker-still-tip"));
+        });
+        let number = |ui: &mut Ui, key: &str, now: f64, fmt: Format| {
+            let id = egui::Id::unique(("tracker-film", key, at));
+            fields::number(ui, id, now, fmt, 64.0, false, tr(key)).map(|c| c.value)
+        };
+        if !s.still {
+            row(ui, "tracker-seconds", |ui| {
+                let fmt = Format::plain(0.05).range(0.1, 10.0);
+                if let Some(v) = number(ui, "tracker-seconds", s.seconds, fmt) {
+                    s.seconds = v.clamp(0.1, 10.0);
+                }
+            });
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.check(&mut s.rotation, tr("prop-rotation"));
+            ui.check(&mut s.scale, tr("prop-scale"));
+        });
+        ui.check(&mut s.fill, tr("tracker-fill"))
+            .on_hover_text(tr("tracker-fill-tip"));
+        if s.fill {
+            row(ui, "tracker-most", |ui| {
+                let fmt = Format::plain(1.0).range(100.0, 400.0);
+                if let Some(v) = number(ui, "tracker-most", s.most * 100.0, fmt) {
+                    s.most = (v / 100.0).clamp(1.0, 4.0);
+                }
+            });
+        }
+    });
+    ui.add_space(4.0);
+    if let Some([done, all]) = st.progress() {
+        let args = [("done", (done as i64).into()), ("all", (all as i64).into())];
+        ui.colored_label(p.text_dim, trf("tracker-looking", &args));
+        if ui.button(tr("tracker-stop")).clicked() {
+            cx.requests.push(Request::Track(Ask::Stop));
+        }
+        return;
+    }
+    let button = ui.add_enabled(free, egui::Button::new(tr("tracker-smooth-apply")));
+    if button.clicked() {
+        cx.requests.push(Request::Track(Ask::Apply));
+    }
+    if l.switches.lock {
+        ui.colored_label(p.text_dim, tr("effects-locked"));
+    } else if let Some(End::Failed(why)) = st.ended(at, One::Film) {
+        let text = trf("tracker-failed", &[("why", why.clone().into())]);
+        ui.colored_label(p.error, text);
+    } else {
+        ui.colored_label(p.text_dim, tr("tracker-film-hint"));
+    }
 }
 
 fn motion_key(m: Motion) -> &'static str {

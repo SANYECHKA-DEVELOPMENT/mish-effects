@@ -42,6 +42,7 @@ mod keeper;
 mod panels;
 #[cfg(test)]
 mod perf;
+mod pick;
 mod playback;
 mod precompose;
 mod preview_panel;

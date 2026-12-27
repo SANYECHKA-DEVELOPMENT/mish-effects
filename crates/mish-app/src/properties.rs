@@ -684,6 +684,16 @@ pub fn property_row(
     if let Some((v, gesture)) = row.value(&mut child, uid, &value, fields_w, encoded) {
         out = Some((set_command(at, path, prop, tau, v), gesture));
     }
+    if let Value::Color(old) = value {
+        let place = pos2(fr.left() + 42.0, fr.center().y - 10.0);
+        let place = egui::Rect::from_min_size(place, Vec2::splat(20.0));
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(place));
+        let uid = uid.with("pick");
+        if let Some([r, g, b]) = crate::pick::button(&mut child, uid, at, path) {
+            let c = crate::colour::from_display([r, g, b, old[3]], encoded);
+            out = Some((set_command(at, path, prop, tau, Value::Color(c)), None));
+        }
+    }
     out
 }
 

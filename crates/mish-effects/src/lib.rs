@@ -16,6 +16,7 @@ mod control;
 mod curve;
 mod draw;
 mod generate;
+mod key;
 mod light;
 mod live;
 mod motion;
@@ -90,6 +91,12 @@ pub static ALL: &[&Description] = &[
     &draw::LENS_FLARE,
     &draw::LIGHTNING,
     &draw::MASK_STROKE,
+    &key::COLOR_KEY,
+    &key::DIFFERENCE_KEY,
+    &key::LUMA_KEY,
+    &key::RANGE_KEY,
+    &key::SCREEN_KEY,
+    &key::SPILL,
     &noise::FRACTAL_NOISE,
     &light::DROP_SHADOW,
     &light::GLOW,
@@ -119,6 +126,8 @@ pub enum Category {
     Control,
     Distort,
     Generate,
+    /// They make parts of the layer transparent by its colours.
+    Key,
     Noise,
     Stylize,
     Transition,
@@ -134,6 +143,7 @@ impl Category {
             Category::Control => "control",
             Category::Distort => "distort",
             Category::Generate => "generate",
+            Category::Key => "key",
             Category::Noise => "noise",
             Category::Stylize => "stylize",
             Category::Transition => "transition",

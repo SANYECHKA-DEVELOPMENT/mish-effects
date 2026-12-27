@@ -157,6 +157,7 @@ impl FullView {
             look: Default::default(),
             region: None,
             shaders: v.shaders.edition,
+            raw: false,
         };
         v.base = base;
         v.request(cx.project, key);

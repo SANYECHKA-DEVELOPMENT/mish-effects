@@ -44,6 +44,8 @@ pub struct FrameKey {
     pub region: Option<Region>,
     /// The shaders of the effects, if they are being written.
     pub shaders: u32,
+    /// The numbers of the working space without the view of a screen, to take a colour from.
+    pub raw: bool,
 }
 
 struct Job {
@@ -130,9 +132,22 @@ struct Shown {
 /// A texel of the frame drawn for a key.
 type Texel = (FrameKey, [u32; 2]);
 
-/// One pixel on its way from the GPU.
+/// How far around a pixel others count for the colour that is taken there: a camera's picture
+/// has noise.
+const AROUND: u32 = 2;
+
+/// Bytes from one row to the next in what is fetched: the least there may be.
+const LINE: u32 = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
+
+/// A pixel, and the mean of those around it. Premultiplied.
+type Read = ([u8; 4], [f32; 4]);
+
+/// One pixel on its way from the GPU, with those around it.
 struct Fetch {
     of: Texel,
+    /// Columns and rows, and the place of the pixel among them.
+    size: [u32; 2],
+    own: [u32; 2],
     buffer: wgpu::Buffer,
     ready: Receiver<Result<(), wgpu::BufferAsyncError>>,
 }
@@ -154,7 +169,7 @@ pub struct Viewer {
     asked: Option<FrameKey>,
     fetch: Option<Fetch>,
     /// The last pixel fetched, and where it is from.
-    pixel: Option<(Texel, [u8; 4])>,
+    pixel: Option<(Texel, Read)>,
     pub error: Option<String>,
     bar: CacheBar,
     pub adaptive: Adaptive,
@@ -549,6 +564,26 @@ impl Viewer {
     /// frame or two to arrive; until then the last one is given. None outside the region
     /// that is rendered.
     pub fn pixel(&mut self, ctx: &egui::Context, comp: [u32; 2], at: [i64; 2]) -> Option<[u8; 4]> {
+        self.read(ctx, comp, at)?;
+        self.pixel.map(|(_, (own, _))| own)
+    }
+
+    /// The mean colour around a composition pixel, once it is known, of a frame made with this
+    /// revision of the project.
+    pub fn mean(
+        &mut self,
+        ctx: &egui::Context,
+        comp: [u32; 2],
+        at: [i64; 2],
+        revision: u64,
+    ) -> Option<[f32; 4]> {
+        let of = self.read(ctx, comp, at)?;
+        let (_, (_, mean)) = self.pixel.filter(|(have, _)| *have == of)?;
+        (of.0.revision == revision).then_some(mean)
+    }
+
+    /// Have a pixel fetched. Which one of the frame it is, if it has it.
+    fn read(&mut self, ctx: &egui::Context, comp: [u32; 2], at: [i64; 2]) -> Option<Texel> {
         let s = self.shown.as_ref()?;
         let px = match s.key.region {
             None => [0, 1].map(|i| {
@@ -576,17 +611,20 @@ impl Viewer {
         if self.pixel.is_none_or(|(have, _)| have != of) {
             ctx.request_repaint();
             if self.fetch.is_none() {
-                self.fetch = Some(self.start_fetch(&s.texture, of));
+                self.fetch = Some(self.start_fetch(&s.texture, s.size, of));
             }
         }
-        self.pixel.map(|(_, c)| c)
+        Some(of)
     }
 
-    fn start_fetch(&self, texture: &wgpu::Texture, of: Texel) -> Fetch {
+    fn start_fetch(&self, texture: &wgpu::Texture, whole: [u32; 2], of: Texel) -> Fetch {
+        let from = of.1.map(|v| v.saturating_sub(AROUND));
+        let size = [0, 1].map(|i| (of.1[i] + AROUND + 1).min(whole[i]) - from[i]);
+        let own = [0, 1].map(|i| of.1[i] - from[i]);
         let device = &self.render_state.device;
         let buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("pixel"),
-            size: 4,
+            size: u64::from(LINE * size[1]),
             usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
             mapped_at_creation: false,
         });
@@ -594,19 +632,23 @@ impl Viewer {
         enc.copy_texture_to_buffer(
             wgpu::TexelCopyTextureInfo {
                 origin: wgpu::Origin3d {
-                    x: of.1[0],
-                    y: of.1[1],
+                    x: from[0],
+                    y: from[1],
                     z: 0,
                 },
                 ..texture.as_image_copy()
             },
             wgpu::TexelCopyBufferInfo {
                 buffer: &buffer,
-                layout: wgpu::TexelCopyBufferLayout::default(),
+                layout: wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(LINE),
+                    rows_per_image: None,
+                },
             },
             wgpu::Extent3d {
-                width: 1,
-                height: 1,
+                width: size[0],
+                height: size[1],
                 depth_or_array_layers: 1,
             },
         );
@@ -615,7 +657,13 @@ impl Viewer {
         buffer.map_async(wgpu::MapMode::Read, .., move |r| {
             let _ = tx.send(r);
         });
-        Fetch { of, buffer, ready }
+        Fetch {
+            of,
+            size,
+            own,
+            buffer,
+            ready,
+        }
     }
 
     fn poll_fetch(&mut self) {
@@ -625,10 +673,21 @@ impl Viewer {
         let _ = self.render_state.device.poll(wgpu::PollType::Poll);
         match f.ready.try_recv() {
             Ok(Ok(())) => {
-                if let Ok(m) = f.buffer.get_mapped_range(..)
-                    && let Some(c) = m.first_chunk::<4>()
-                {
-                    self.pixel = Some((f.of, *c));
+                if let Ok(m) = f.buffer.get_mapped_range(..) {
+                    let texel = |x: u32, y: u32| {
+                        let at = (y * LINE + x * 4) as usize;
+                        [0, 1, 2, 3].map(|i| m[at + i])
+                    };
+                    let mut sum = [0.0; 4];
+                    for y in 0..f.size[1] {
+                        for x in 0..f.size[0] {
+                            let c = texel(x, y);
+                            sum = [0, 1, 2, 3].map(|i| sum[i] + f32::from(c[i]) / 255.0);
+                        }
+                    }
+                    let n = (f.size[0] * f.size[1]) as f32;
+                    let own = texel(f.own[0], f.own[1]);
+                    self.pixel = Some((f.of, (own, sum.map(|v| v / n))));
                 }
                 self.fetch = None;
             }
@@ -731,6 +790,9 @@ pub fn output_of(p: &Project, key: &FrameKey, color: &dyn ColorEngine) -> Result
     // Premultiplied, as egui blends.
     out.straight_alpha = false;
     out.look = key.look;
+    if key.raw && out.conversion.take().is_some() {
+        out.encode_srgb = true;
+    }
     Ok(out)
 }
 

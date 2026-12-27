@@ -316,12 +316,12 @@ impl State {
         let Some(shm) = self.shm.as_mut() else {
             return error(ErrorKind::BadRequest, "no shared memory");
         };
-        if c.data.len() > shm.bytes().len() {
+        if c.len() > shm.bytes().len() {
             return Response::NeedSpace {
-                len: c.data.len() as u64,
+                len: c.len() as u64,
             };
         }
-        shm.bytes_mut()[..c.data.len()].copy_from_slice(&c.data);
+        c.write_to(shm.bytes_mut());
         Response::Frame {
             desc: c.desc.clone(),
         }

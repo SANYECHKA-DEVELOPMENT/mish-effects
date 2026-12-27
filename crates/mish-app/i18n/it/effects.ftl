@@ -503,6 +503,22 @@ effect-lightning-blend-inside = Solo dove c’è il livello
 effect-lightning-blend-alone = Senza il livello
 effect-lightning-amount = Quantità
 
+effect-mask_stroke = Traccia maschera
+effect-mask_stroke-mask = Maschera
+effect-mask_stroke-in_turn = Una maschera dopo l’altra
+effect-mask_stroke-color = Colore
+effect-mask_stroke-width = Spessore
+effect-mask_stroke-softness = Morbidezza
+effect-mask_stroke-spacing = Distanza tra i tocchi
+effect-mask_stroke-start = Inizio
+effect-mask_stroke-end = Fine
+effect-mask_stroke-blend = Disegna
+effect-mask_stroke-blend-over = Sopra il livello
+effect-mask_stroke-blend-inside = Solo dove c’è il livello
+effect-mask_stroke-blend-alone = Senza il livello
+effect-mask_stroke-blend-reveal = Rivela il livello
+effect-mask_stroke-amount = Quantità
+
 effect-fractal_noise = Disturbo frattale
 effect-fractal_noise-kind = Tipo
 effect-fractal_noise-kind-basic = Base
@@ -525,6 +541,9 @@ effect-fractal_noise-amount = Quantità
 
 effects-no-layer = Nessuno
 effects-this-layer = Questo livello
+effects-all-masks = Tutte le maschere
+effects-no-masks = Ancora nessuna maschera
+effects-mask-gone = Maschera eliminata
 effects-is-on = Attivo
 effects-off = Non attivo
 effects-names-hint = Uno per riga

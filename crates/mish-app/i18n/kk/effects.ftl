@@ -503,6 +503,22 @@ effect-lightning-blend-inside = Тек қабатта
 effect-lightning-blend-alone = Қабатсыз
 effect-lightning-amount = Шамасы
 
+effect-mask_stroke = Маска сызығы
+effect-mask_stroke-mask = Маска
+effect-mask_stroke-in_turn = Маскалар кезекпен
+effect-mask_stroke-color = Түс
+effect-mask_stroke-width = Қалыңдығы
+effect-mask_stroke-softness = Жұмсақтық
+effect-mask_stroke-spacing = Жағындылар қадамы
+effect-mask_stroke-start = Басы
+effect-mask_stroke-end = Соңы
+effect-mask_stroke-blend = Салынуы
+effect-mask_stroke-blend-over = Қабаттың үстіне
+effect-mask_stroke-blend-inside = Тек қабатта
+effect-mask_stroke-blend-alone = Қабатсыз
+effect-mask_stroke-blend-reveal = Қабатты ашады
+effect-mask_stroke-amount = Шамасы
+
 effect-fractal_noise = Фракталды шу
 effect-fractal_noise-kind = Түрі
 effect-fractal_noise-kind-basic = Қарапайым
@@ -525,6 +541,9 @@ effect-fractal_noise-amount = Шамасы
 
 effects-no-layer = Жоқ
 effects-this-layer = Осы қабат
+effects-all-masks = Барлық маскалар
+effects-no-masks = Әзірге маска жоқ
+effects-mask-gone = Жойылған маска
 effects-is-on = Қосулы
 effects-off = Өшірулі
 effects-names-hint = Әр жолға біреуден

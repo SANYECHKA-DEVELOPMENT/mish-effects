@@ -102,6 +102,8 @@ Tell us in [Issues](https://github.com/j4sm1num/mish-effects/issues): [open a ne
 
 A screenshot or the project file makes it much quicker. Issues are public, so leave out what is private. Ideas and wrong translations are welcome there too.
 
+A security hole is the one thing not to put there: [report it privately](https://github.com/j4sm1num/mish-effects/security/advisories/new), on the Security tab under “Report a vulnerability”. What counts and what helps is in [SECURITY.md](SECURITY.md).
+
 ## Contributing
 
 Everyone is welcome. Most wanted: a Linux machine with an AMD or Intel graphics card, and somebody with After Effects to render the reference frames. Everybody works in a branch of their own, and what passes the checks on all systems goes to `main` by itself.
@@ -136,7 +138,7 @@ So they did. In MISH Effects the space bar does not stop a render, work comes ba
 
 ## License
 
-MISH Effects is free software under the [GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`). You may use, study, share and modify it; if you distribute it or a modified version, you must do so under the same license and with the source code. Third-party notices: [THIRD_PARTY.md](THIRD_PARTY.md). Dota 2 is a trademark of Valve Corporation, with which we are not affiliated.
+MISH Effects is free software under the [GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`). You may use, study, share and modify it; if you distribute it or a modified version, you must do so under the same license and with the source code. Third-party notices: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ---
 

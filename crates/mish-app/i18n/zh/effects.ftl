@@ -502,6 +502,22 @@ effect-lightning-blend-inside = 仅在图层范围内
 effect-lightning-blend-alone = 不含图层
 effect-lightning-amount = 数量
 
+effect-mask_stroke = 蒙版描边
+effect-mask_stroke-mask = 蒙版
+effect-mask_stroke-in_turn = 逐个蒙版
+effect-mask_stroke-color = 颜色
+effect-mask_stroke-width = 宽度
+effect-mask_stroke-softness = 柔和度
+effect-mask_stroke-spacing = 笔触间距
+effect-mask_stroke-start = 开始
+effect-mask_stroke-end = 结束
+effect-mask_stroke-blend = 绘制方式
+effect-mask_stroke-blend-over = 在图层上方
+effect-mask_stroke-blend-inside = 仅在图层范围内
+effect-mask_stroke-blend-alone = 不含图层
+effect-mask_stroke-blend-reveal = 显露图层
+effect-mask_stroke-amount = 数量
+
 effect-fractal_noise = 分形杂色
 effect-fractal_noise-kind = 类型
 effect-fractal_noise-kind-basic = 基本
@@ -524,6 +540,9 @@ effect-fractal_noise-amount = 数量
 
 effects-no-layer = 无
 effects-this-layer = 此图层
+effects-all-masks = 所有蒙版
+effects-no-masks = 还没有蒙版
+effects-mask-gone = 已删除的蒙版
 effects-is-on = 开
 effects-off = 关
 effects-names-hint = 每行一个

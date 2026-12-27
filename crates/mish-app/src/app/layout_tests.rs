@@ -1960,6 +1960,67 @@ fn a_text_with_all_it_can_have_fits_in_every_language() {
     }
 }
 
+/// The Tracker panel, with its points, a mask and the whole picture, has room for its words in
+/// every language, with the largest letters too. With `MISH_LOOK` it leaves pictures there.
+#[test]
+fn the_tracker_has_room_for_its_words_in_every_language() {
+    use crate::tracker::{Subject, Use};
+    let dir = std::env::var_os("MISH_LOOK").map(std::path::PathBuf::from);
+    for lang in Lang::ALL {
+        for (size, [scale, letters]) in NARROW {
+            let look = dir.is_some().then_some(Theme::Graphite);
+            let mut h = window(size + vec2(0.0, 500.0), lang, "effects", look, "");
+            enlarge(&mut h, scale, letters);
+            h.state_mut().show_panel(Panel::Tracker, true);
+            h.run_steps(6);
+            let new = crate::i18n::tr_in(lang, "tracker-new-two");
+            h.get_by_role_and_label(Role::Button, new).click();
+            h.run_steps(6);
+            for (subject, what_for) in [
+                (Subject::Points, Use::Follow),
+                (Subject::Points, Use::Steady),
+                (Subject::Mask, Use::Follow),
+                (Subject::Film, Use::Follow),
+            ] {
+                let st = &mut h.state_mut().trackers;
+                (st.subject, st.what_for) = (subject, what_for);
+                h.run_steps(6);
+                let name = format!(
+                    "{}-{}-{scale}-{letters}-{subject:?}-{what_for:?}",
+                    lang.key(),
+                    size.x
+                );
+                let cut = |f: &String| f.starts_with("cut");
+                let found: Vec<String> = faults_of(&h).into_iter().filter(cut).collect();
+                assert_eq!(found, [""; 0], "{name}");
+                // From the first line to the last: where egui breaks a line, it begins with the
+                // last words.
+                if lang == Lang::Ar && subject == Subject::Film {
+                    let hint = crate::i18n::tr_in(lang, "tracker-film-hint");
+                    let word = hint.split(' ').next().expect("the last word");
+                    let mut all = Vec::new();
+                    for s in in_front(&h) {
+                        texts(&s.shape, s.clip_rect, &mut all);
+                    }
+                    let mut all = all.iter().map(|(_, t)| &t.galley);
+                    let shown = all.find(|g| g.text().contains(word)).expect("the hint");
+                    let read = |text: &str| -> Vec<String> {
+                        let lines = text.lines().flat_map(|l| l.split(' ').rev());
+                        lines.map(str::to_owned).collect()
+                    };
+                    assert!(shown.rows.len() > 2, "{name}");
+                    assert_eq!(shown.rows.len(), shown.text().lines().count(), "{name}");
+                    assert_eq!(read(shown.text()), read(hint), "{name}");
+                }
+                if let Some(dir) = &dir {
+                    let img = h.render().expect("a picture");
+                    img.save(dir.join(format!("{name}.png"))).expect("written");
+                }
+            }
+        }
+    }
+}
+
 /// Lists under each other are as wide as each other, whatever is chosen in them.
 #[test]
 fn lists_of_effects_are_all_as_wide() {

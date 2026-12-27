@@ -503,6 +503,22 @@ effect-lightning-blend-inside = सिर्फ़ लेयर पर
 effect-lightning-blend-alone = लेयर के बिना
 effect-lightning-amount = मात्रा
 
+effect-mask_stroke = मास्क की रेखा
+effect-mask_stroke-mask = मास्क
+effect-mask_stroke-in_turn = मास्क बारी-बारी से
+effect-mask_stroke-color = रंग
+effect-mask_stroke-width = मोटाई
+effect-mask_stroke-softness = कोमलता
+effect-mask_stroke-spacing = छापों की दूरी
+effect-mask_stroke-start = शुरुआत
+effect-mask_stroke-end = अंत
+effect-mask_stroke-blend = कहाँ बने
+effect-mask_stroke-blend-over = लेयर के ऊपर
+effect-mask_stroke-blend-inside = सिर्फ़ लेयर पर
+effect-mask_stroke-blend-alone = लेयर के बिना
+effect-mask_stroke-blend-reveal = लेयर को उजागर करे
+effect-mask_stroke-amount = मात्रा
+
 effect-fractal_noise = फ़्रैक्टल नॉइज़
 effect-fractal_noise-kind = प्रकार
 effect-fractal_noise-kind-basic = सामान्य
@@ -525,6 +541,9 @@ effect-fractal_noise-amount = मात्रा
 
 effects-no-layer = कोई नहीं
 effects-this-layer = यही लेयर
+effects-all-masks = सभी मास्क
+effects-no-masks = अभी कोई मास्क नहीं
+effects-mask-gone = हटाया गया मास्क
 effects-is-on = चालू
 effects-off = बंद
 effects-names-hint = हर पंक्ति में एक

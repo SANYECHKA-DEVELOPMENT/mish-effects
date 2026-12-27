@@ -504,6 +504,22 @@ effect-lightning-blend-inside = Лише на шарі
 effect-lightning-blend-alone = Без шару
 effect-lightning-amount = Величина
 
+effect-mask_stroke = Обведення маски
+effect-mask_stroke-mask = Маска
+effect-mask_stroke-in_turn = Маски по черзі
+effect-mask_stroke-color = Колір
+effect-mask_stroke-width = Товщина
+effect-mask_stroke-softness = М’якість
+effect-mask_stroke-spacing = Крок мазків
+effect-mask_stroke-start = Початок
+effect-mask_stroke-end = Кінець
+effect-mask_stroke-blend = Малювати
+effect-mask_stroke-blend-over = Поверх шару
+effect-mask_stroke-blend-inside = Лише на шарі
+effect-mask_stroke-blend-alone = Без шару
+effect-mask_stroke-blend-reveal = Проявляє шар
+effect-mask_stroke-amount = Величина
+
 effect-fractal_noise = Фрактальний шум
 effect-fractal_noise-kind = Тип
 effect-fractal_noise-kind-basic = Звичайний
@@ -526,6 +542,9 @@ effect-fractal_noise-amount = Величина
 
 effects-no-layer = Немає
 effects-this-layer = Цей самий шар
+effects-all-masks = Усі маски
+effects-no-masks = Масок поки немає
+effects-mask-gone = Видалена маска
 effects-is-on = Увімкнено
 effects-off = Вимкнено
 effects-names-hint = По одному в рядку

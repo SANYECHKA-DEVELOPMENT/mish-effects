@@ -502,6 +502,22 @@ effect-lightning-blend-inside = 레이어가 있는 곳에만
 effect-lightning-blend-alone = 레이어 없이
 effect-lightning-amount = 양
 
+effect-mask_stroke = 마스크 선
+effect-mask_stroke-mask = 마스크
+effect-mask_stroke-in_turn = 마스크를 차례로
+effect-mask_stroke-color = 색상
+effect-mask_stroke-width = 두께
+effect-mask_stroke-softness = 부드러움
+effect-mask_stroke-spacing = 점 간격
+effect-mask_stroke-start = 시작
+effect-mask_stroke-end = 끝
+effect-mask_stroke-blend = 그리기
+effect-mask_stroke-blend-over = 레이어 위에
+effect-mask_stroke-blend-inside = 레이어가 있는 곳에만
+effect-mask_stroke-blend-alone = 레이어 없이
+effect-mask_stroke-blend-reveal = 레이어를 드러냄
+effect-mask_stroke-amount = 양
+
 effect-fractal_noise = 프랙탈 노이즈
 effect-fractal_noise-kind = 유형
 effect-fractal_noise-kind-basic = 기본
@@ -524,6 +540,9 @@ effect-fractal_noise-amount = 양
 
 effects-no-layer = 없음
 effects-this-layer = 이 레이어
+effects-all-masks = 모든 마스크
+effects-no-masks = 아직 마스크 없음
+effects-mask-gone = 삭제된 마스크
 effects-is-on = 켜짐
 effects-off = 꺼짐
 effects-names-hint = 한 줄에 하나씩

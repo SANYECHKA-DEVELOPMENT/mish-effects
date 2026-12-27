@@ -17,9 +17,11 @@ struct BrushU {
     r0: [f32; 4],
     r1: [f32; 4],
     pixel: [f32; 4],
+    corner: [f32; 2],
     size: [f32; 2],
     radius: f32,
     softness: f32,
+    pad: [f32; 2],
 }
 
 #[derive(Debug)]
@@ -106,7 +108,7 @@ impl Engine {
         run.waiting += 1;
         let to = s.to.map(|v| v / f64::from(shrink));
         let back = crate::plan::invert(&to).filter(|_| !s.pieces.is_empty());
-        let Some([a, b, _, d, e, _]) = back else {
+        let Some([a, b, x, d, e, y]) = back else {
             clear_only(&mut run.enc, &target, wgpu::Color::TRANSPARENT);
             return Held::Pooled(out);
         };
@@ -114,9 +116,11 @@ impl Engine {
             r0: [to[0], to[1], to[2], 0.0].map(|v| v as f32),
             r1: [to[3], to[4], to[5], 0.0].map(|v| v as f32),
             pixel: [a, d, b, e].map(|v| v as f32),
+            corner: [x, y].map(|v| v as f32),
             size: size.map(|n| n as f32),
             radius: s.radius as f32,
             softness: s.softness as f32,
+            pad: [0.0; 2],
         };
         let device = &self.gpu.device;
         let buffer = |label, contents, usage| {

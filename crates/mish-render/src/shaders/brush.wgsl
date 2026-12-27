@@ -6,19 +6,20 @@ struct Brush {
     // From the layer to the pixels of the picture.
     r0: vec4<f32>,
     r1: vec4<f32>,
-    // The way on the layer from one pixel to the next: across, and down.
+    // The way on the layer from one pixel to the next: across, and down. And where the first is.
     pixel: vec4<f32>,
+    corner: vec2<f32>,
     size: vec2<f32>,
     radius: f32,
     softness: f32,
+    pad: vec2<f32>,
 };
 @group(0) @binding(0) var<uniform> brush: Brush;
 
 struct Piece {
     @builtin(position) pos: vec4<f32>,
-    // All on the layer.
-    @location(0) at: vec2<f32>,
-    @location(1) @interpolate(flat) ends: vec4<f32>,
+    // On the layer.
+    @location(0) @interpolate(flat) ends: vec4<f32>,
 };
 
 @vertex
@@ -37,14 +38,17 @@ fn vs_brush(@builtin(vertex_index) i: u32, @location(0) ends: vec4<f32>) -> Piec
     let at = end + vec2<f32>(-along.y, along.x) * select(-out, out, below);
     let p = vec2<f32>(dot(brush.r0.xyz, vec3<f32>(at, 1.0)), dot(brush.r1.xyz, vec3<f32>(at, 1.0)));
     let q = p / brush.size * 2.0 - 1.0;
-    return Piece(vec4<f32>(q.x, -q.y, 0.0, 1.0), at, ends);
+    return Piece(vec4<f32>(q.x, -q.y, 0.0, 1.0), ends);
 }
 
 @fragment
 fn fs_brush(p: Piece) -> @location(0) vec4<f32> {
+    // Counted from the pixel itself. What comes from the corners of a piece is off by hundredths of
+    // a pixel, for graphics cards round those, each in its own way.
+    let at = brush.corner + brush.pixel.xy * p.pos.x + brush.pixel.zw * p.pos.y;
     let way = p.ends.zw - p.ends.xy;
-    let t = clamp(dot(p.at - p.ends.xy, way) / max(dot(way, way), 1e-12), 0.0, 1.0);
-    let d = p.at - (p.ends.xy + way * t);
+    let t = clamp(dot(at - p.ends.xy, way) / max(dot(way, way), 1e-12), 0.0, 1.0);
+    let d = at - (p.ends.xy + way * t);
     let far = length(d);
     // How large a pixel is on the way to the edge.
     var fine = max(length(brush.pixel.xy), length(brush.pixel.zw));

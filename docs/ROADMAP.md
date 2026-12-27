@@ -14,7 +14,9 @@ Rewritten on 22 December 2026. The first roadmap had 17 phases, one subsystem af
 
 ## Where we are
 
-Phases 0 to 3 are closed, on macOS (Apple silicon and Intel), Windows and Linux: the model with undo and a crash journal, rendering with 38 blend modes and ACES, decoding and encoding in a separate process, sound that leads the picture. Of phase 4 there are the panels, timeline, graph editor, viewer tools, themes, two languages, shortcuts, keyboard access, installers and the update check. Release 0.1 is what phase 4 still lacks.
+**0.1.0, December 2026, is the first release.** It has what 0.1 asks for below, and a good part of what comes after it is in there already: the cache and rendering ahead, shapes and masks (0.2), effects and operations on paths (0.3), text animators and expressions (0.4), and of 0.5 distortion, keying, the point tracker, stabilisation and masks that follow. Which of it is whole and which in part is in [PARITY.md](PARITY.md).
+
+Still open for it: nothing has been compared with After Effects, and nobody has installed it on a clean Windows 10.
 
 ## Releases
 

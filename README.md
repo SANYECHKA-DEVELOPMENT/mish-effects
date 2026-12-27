@@ -7,6 +7,8 @@
 
 <p align="center"><em>Motion graphics and compositing. GPU-first, written in Rust.</em><br>by <strong>SANYECHKA PRODUCTION</strong></p>
 
+<p align="center"><strong><a href="#download">Download 0.1.0</a></strong> · <a href="README.ru.md">По-русски</a></p>
+
 <p align="center">
   <a href="https://github.com/SANYECHKA-PRODUCTION/mish-effects/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/SANYECHKA-PRODUCTION/mish-effects/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-0E2A2B"></a>
@@ -14,7 +16,7 @@
   <img alt="Status" src="https://img.shields.io/badge/status-alpha-E6FF5C">
 </p>
 
-> **Status: alpha.** You can import footage, cut and stack it, draw shapes and masks and animate their paths, blend and matte layers, put effects on them, take a green screen away, make a layer follow a point in a film, animate all of it with keyframes, curves and expressions, letters one by one too, play the result with sound and export a movie. 3D and plugins are still to come. Version 0.1.0 is on its way. The [roadmap](docs/ROADMAP.md) says what comes when, the [parity table](docs/PARITY.md) what exists today.
+> **Status: alpha.** You can import footage, cut and stack it, draw shapes and masks and animate their paths, blend and matte layers, put effects on them, take a green screen away, make a layer follow a point in a film, animate all of it with keyframes, curves and expressions, letters one by one too, play the result with sound and export a movie. 3D and plugins are still to come. Version 0.1.0 is the first one to [download](#download). The [roadmap](docs/ROADMAP.md) says what comes when, the [parity table](docs/PARITY.md) what exists today.
 
 ![The MISH Effects window: a title with its motion path in the viewer, its keyframes in the timeline](docs/screenshots/window.png)
 
@@ -51,6 +53,7 @@ It aims to differ in five ways: the preview stays on the GPU end to end, video i
 - **Layers:** footage, solids, text, null and adjustment layers, compositions in compositions; 38 blending modes, track mattes, parents, motion blur that gets finer with speed; copying, reordering, splitting, trimming, snapping, aligning.
 - **Shapes and masks:** rectangles, ellipses, polygons, stars and a pen, with fills, strokes, dashes and gradients; masks in every mode with feather, also vertex by vertex, and expansion; paths change shape over time. Figures become paths, and several vertices are scaled and turned together. Edges are exact at any size.
 - **Effects:** curves, levels, hue and saturation, exposure, colour balance, photo filter, tint, tritone and LUT files; glow, drop shadow, fill and gradients of two and four colours; six blurs, one of them by the brightness of another layer, and sharpening; wipes, mirror, offset, tiles and fractal noise; bulge, twirl, waves, ripples, turbulence, a lens, corner pins, a displacement map and eleven ready bends; checkerboard, grid, ellipse, beam, cells, lightning and lens flare; a stroke that draws itself along masks. Every number, colour and curve has keyframes. Effects are found by name, dragged onto a layer or put on an adjustment layer, and kept as presets.
+- **Keying:** a green, blue or red screen is taken away as light, so hair, glass and shadows stay without its colour; keys by a colour, a range of hues, brightness or the difference to another layer, spill removal, a view of the matte, and a pipette beside every colour.
 - **Text:** the fonts of the system with a search and the shipped IBM Plex; lines of text and paragraphs in a box, aligned or justified, with indents and spacing; from right to left too, and letters a font lacks come from another; vertical text, emoji in colour, small capitals, OpenType features and the axes of variable fonts. Marked letters have a look of their own. A project says which of its fonts are missing.
 - **Text in motion:** letters, words or lines move, turn, fade and take colours one after another, by a range or at random, with eleven ready animations; text along a path, text that changes over time, and shapes made of text.
 - **Tracking:** one or two points of a film or a composition are followed through its frames, and a layer or a new null goes along: its position, and with two points its rotation and scale too. Where a point is lost, it stops and says why, and you put it right by hand. A picture is held in place by a point, a mask goes along with what is inside it, and a shaky film is stabilised without any points.
@@ -71,7 +74,22 @@ Planned: more effects, planar and camera tracking, 3D, After Effects migration, 
 
 ## Download
 
-No release yet. Installers for macOS, Windows and Linux are built and tested on every change to them ([docs/PACKAGING.md](docs/PACKAGING.md)); the first ones to download come with version 0.1. They will not be signed at first, so macOS and Windows will ask whether you trust them. The source of every library inside is published next to them.
+**[MISH Effects 0.1.0](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/tag/v0.1.0)**, the first release, an alpha:
+
+| System | File |
+|---|---|
+| macOS, Apple silicon (M1 and newer) | [.dmg for Apple silicon](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/MISH-Effects-0.1.0-macos-arm64.dmg) |
+| macOS, Intel | [.dmg for Intel](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/MISH-Effects-0.1.0-macos-x86_64.dmg) |
+| Windows 10 and 11, 64 bits | [installer](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/MISH-Effects-0.1.0-windows-x86_64-setup.exe) |
+| Ubuntu 22.04, Debian 12 and newer | [.deb](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.deb) |
+| Fedora | [.rpm](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.rpm) |
+| Other Linux, 64 bits | [.tar.gz](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.tar.gz) |
+
+**The system will ask first,** because the installers are not signed for money yet. macOS: open it once, let it refuse, then System Settings → Privacy & Security → Open Anyway. Windows: More info → Run anyway.
+
+Save often and keep a copy of what matters: this is an alpha. To try something at once, open a project from [examples](examples).
+
+All files, their checksums and the source of every library inside are on the [page of the release](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/tag/v0.1.0). How they are built and tested: [docs/PACKAGING.md](docs/PACKAGING.md).
 
 ## Build from source
 
@@ -107,6 +125,8 @@ A security hole is the one thing not to put there: [report it privately](https:/
 ## Contributing
 
 Everyone is welcome. Most wanted: a Linux machine with an AMD or Intel graphics card, and somebody with After Effects to render the reference frames. Everybody works in a branch of their own, and what passes the checks on all systems goes to `main` by itself.
+
+Want to be one of the group? [Write to us](https://github.com/SANYECHKA-PRODUCTION/.github/blob/main/JOIN.md).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), the architecture in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), the roadmap in [docs/ROADMAP.md](docs/ROADMAP.md) and the design decisions in [docs/adr](docs/adr).
 

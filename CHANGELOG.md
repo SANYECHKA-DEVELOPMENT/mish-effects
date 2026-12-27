@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.1.0
+## 0.1.0, December 2026
+
+The first release, an alpha for macOS, Windows and Linux: layers, keyframes, masks and shapes, text, effects, keying, expressions, tracking, sound and export. The list below is long because it is everything there is, in the order it was made.
+
 - License: GPL-3.0-only.
 - Phase 0: workspace, CI, headless render of a composition background to PNG, window with empty panels, brand assets, phase 0 experiments (ADR 001-005).
 - Phase 1: project model (items, folders, footage, compositions, ten layer kinds, switches, markers, parenting, stretch), property tree, keyframes (linear, Bezier, hold, auto, roving, speed and influence, spatial paths by arc length, auto-orient), time remap, freeze frame, reverse, separate dimensions, commands with undo/redo and drag grouping, `.mish` schema 1 with migration from schema 0, atomic save, crash journal and recovery, collect files, `mish-cli resave` (ADR 007).
@@ -99,3 +102,4 @@
 - The tracker and the stroke along masks speak all fourteen languages, and the tracker's messages in Arabic are read in their order.
 - Frames of 4K films that the graphics card decodes reach the program with two copies instead of four: a 10-bit HEVC frame in 5 ms instead of 16, and its export takes a quarter less time (docs/BENCH.md).
 - Keying: a green, blue or red screen is taken away as light, so that hair, glass and shadows stay without a trace of it (docs/adr/041-keying.md); keys by a colour, a range of hues, brightness and the difference to another layer, spill removal, and a view of the matte. A pipette beside every colour takes it from the picture, for an effect from what the effect gets.
+- Fixed: with the picture zoomed in, frames, handles, paths of motion and the grid were drawn over the tools and the bar under the viewer, and a handle under a tool took its click.

@@ -147,11 +147,17 @@ fn click(b: &mut Bench, label: &str) {
 }
 
 fn settle(b: &mut Bench) {
-    let start = Instant::now();
+    // Without a graphics card a frame can take seconds. It must only not stand still.
+    let mut last = (b.h.state().trackers.progress(), Instant::now());
     while b.h.state().trackers.is_running() {
+        let now = b.h.state().trackers.progress();
+        if now != last.0 {
+            last = (now, Instant::now());
+        }
+        let still = last.1.elapsed();
         assert!(
-            start.elapsed() < Duration::from_secs(60),
-            "it takes too long"
+            still < Duration::from_secs(60),
+            "it stands still at {now:?}"
         );
         std::thread::sleep(Duration::from_millis(5));
         b.h.run_steps(1);

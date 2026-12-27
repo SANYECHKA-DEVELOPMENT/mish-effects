@@ -29,6 +29,7 @@ They run on Metal, Vulkan and Direct3D, and each has its own idea of the rules.
 - **Count places from the pixel** (`@builtin(position)`), not from what comes out of the vertex shader: graphics cards round the corners of a triangle, each in its own way.
 - **Nothing long inside a loop.** A formula with many branches that was worked out in the loop over the places of a pixel lost all of them but one on Macs with Intel. Work it out before the loop.
 - **No two loops in each other whose ends the compiler can work out:** Direct3D unrolls them and gives up (X3511).
+- **Nothing usual lands on a half before `round`:** one card goes up and the other down. Move the step by 0.00001 and see whether the reference changes.
 - `sin`, `atan` and the like differ between cards in the fourth digit. `turns.wgsl` has our own.
 - A pass reads each pixel at most about a hundred times: a card that takes seconds is reset by the system.
 

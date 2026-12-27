@@ -60,7 +60,8 @@ fn fs_long(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     var most = 0.0;
     for (var i = -SIDE; i <= SIDE; i = i + 1) {
         for (var j = 0; j < 4; j = j + 1) {
-            let by = half_line() * (f32(i) / f32(SIDE));
+            // A little more, for half a pixel is rounded up by one graphics card and down by another.
+            let by = half_line() * (f32(i) / f32(SIDE)) * 1.001;
             most = max(most, texel0(k + vec2<i32>(round(way(j) * by)))[j]);
             most = max(most, texel1(k + vec2<i32>(round(way(j + 4) * by)))[j]);
         }

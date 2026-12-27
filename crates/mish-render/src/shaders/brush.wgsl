@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// One piece of a line, or a dab, that a round brush leaves. Where several meet the most counts: that
+// is right along a line, and a little too weak in the one pixel where two edges cross.
+
+struct Brush {
+    // From the layer to the pixels of the picture.
+    r0: vec4<f32>,
+    r1: vec4<f32>,
+    // The way on the layer from one pixel to the next: across, and down.
+    pixel: vec4<f32>,
+    size: vec2<f32>,
+    radius: f32,
+    softness: f32,
+};
+@group(0) @binding(0) var<uniform> brush: Brush;
+
+struct Piece {
+    @builtin(position) pos: vec4<f32>,
+    // All on the layer.
+    @location(0) at: vec2<f32>,
+    @location(1) @interpolate(flat) ends: vec4<f32>,
+};
+
+@vertex
+fn vs_brush(@builtin(vertex_index) i: u32, @location(0) ends: vec4<f32>) -> Piece {
+    let way = ends.zw - ends.xy;
+    let long = length(way);
+    var along = vec2<f32>(1.0, 0.0);
+    if (long > 0.0) {
+        along = way / long;
+    }
+    // And a pixel around it for the edge.
+    let out = brush.radius + length(brush.pixel.xy) + length(brush.pixel.zw);
+    let right = (i & 1u) == 1u;
+    let below = i >= 2u && i <= 4u;
+    let end = select(ends.xy - along * out, ends.zw + along * out, right);
+    let at = end + vec2<f32>(-along.y, along.x) * select(-out, out, below);
+    let p = vec2<f32>(dot(brush.r0.xyz, vec3<f32>(at, 1.0)), dot(brush.r1.xyz, vec3<f32>(at, 1.0)));
+    let q = p / brush.size * 2.0 - 1.0;
+    return Piece(vec4<f32>(q.x, -q.y, 0.0, 1.0), at, ends);
+}
+
+@fragment
+fn fs_brush(p: Piece) -> @location(0) vec4<f32> {
+    let way = p.ends.zw - p.ends.xy;
+    let t = clamp(dot(p.at - p.ends.xy, way) / max(dot(way, way), 1e-12), 0.0, 1.0);
+    let d = p.at - (p.ends.xy + way * t);
+    let far = length(d);
+    // How large a pixel is on the way to the edge.
+    var fine = max(length(brush.pixel.xy), length(brush.pixel.zw));
+    if (far > 1e-6) {
+        fine = length(vec2<f32>(dot(d, brush.pixel.xy), dot(d, brush.pixel.zw))) / far;
+    }
+    fine = max(fine, 1e-9);
+    let r = brush.radius;
+    let soft = r * brush.softness;
+    // Half a pixel around a hard edge, and hardly anything around a soft one.
+    let more = 0.5 * fine * fine / (soft + fine);
+    let s = clamp((r + more - far) / (soft + 2.0 * more), 0.0, 1.0);
+    // A soft edge goes over smoothly, one of a pixel is that part of it that is covered.
+    var part = mix(s, s * s * (3.0 - 2.0 * s), soft / (soft + fine));
+    // Thinner than a pixel it is as much weaker.
+    if (2.0 * r < fine) {
+        let wide = r + 0.5 * fine;
+        part = part * 2.0 * r * fine / (wide * wide);
+    }
+    return stored(vec4<f32>(part));
+}

@@ -345,7 +345,7 @@ fn schema_1_is_read_with_defaults() {
     assert!(!c.settings.motion_blur.enabled);
     assert!(c.layers.values().all(|l| l.blend_mode == mish_core::layer::BlendMode::Normal && l.track_matte.is_none()));
     let again = to_bytes(&p, Path::new("/")).expect("encode");
-    assert!(String::from_utf8_lossy(&again).starts_with("{\n  \"schema\": 16,"));
+    assert!(String::from_utf8_lossy(&again).starts_with("{\n  \"schema\": 17,"));
 }
 
 #[test]
@@ -369,17 +369,18 @@ fn schema_2_footage_gets_the_new_fields() {
     assert!(f.meta.is_none());
     let again = to_bytes(&p, base).expect("encode");
     let text = String::from_utf8_lossy(&again);
-    assert!(text.starts_with("{\n  \"schema\": 16,"));
+    assert!(text.starts_with("{\n  \"schema\": 17,"));
     assert!(text.contains("\"path\": \"media/plate.mov\""), "{text}");
 }
 
 #[test]
 fn schema_3_has_no_guides_and_schema_4_keeps_them() {
     let text = include_str!("../../../examples/hello.mish").replacen(
-        "\"schema\": 5,",
+        "\"schema\": 17,",
         "\"schema\": 3,",
         1,
     );
+    assert!(text.contains("\"schema\": 3,"));
     let p = from_bytes(text.as_bytes(), Path::new("/")).expect("schema 3 loads");
     let (id, _, c) = p.find_comp("Main").expect("Main exists");
     assert!(c.guides.is_empty());
@@ -422,16 +423,16 @@ fn older_schemas_are_read_and_newer_ones_refused() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/shapes.mish");
     let text = std::fs::read_to_string(&path).expect("read");
     let base = mish_project::base_dir(&path);
-    for schema in [5, 6, 7, 8, 9, 10, 11, 12, 13, 14] {
-        let old = text.replacen("\"schema\": 16", &format!("\"schema\": {schema}"), 1);
+    for schema in 5..=16 {
+        let old = text.replacen("\"schema\": 17", &format!("\"schema\": {schema}"), 1);
         assert_ne!(old, text);
         let p = from_bytes(old.as_bytes(), &base).expect("an older one loads");
         assert_eq!(p, load(&path).expect("today's loads"));
     }
-    let newer = text.replacen("\"schema\": 16", "\"schema\": 17", 1);
+    let newer = text.replacen("\"schema\": 17", "\"schema\": 18", 1);
     assert!(matches!(
         from_bytes(newer.as_bytes(), &base),
-        Err(LoadError::NewerSchema { found: 17 })
+        Err(LoadError::NewerSchema { found: 18 })
     ));
 }
 
@@ -775,7 +776,7 @@ fn schema_13_keeps_how_letters_are_set() {
     use mish_core::property::path;
     use mish_core::{Command, Keyframe, Property, Time};
     let now = include_str!("../../../examples/text.mish");
-    let older = now.replacen("\"schema\": 16", "\"schema\": 12", 1);
+    let older = now.replacen("\"schema\": 17", "\"schema\": 12", 1);
     let load = |text: &str| from_bytes(text.as_bytes(), Path::new("/"));
     let p = load(now).expect("loads");
     assert_eq!(load(&older).expect("schema 12"), p);
@@ -980,4 +981,41 @@ fn schema_16_keeps_the_trackers_of_a_layer() {
     let broken = text.replacen("\"confidence\": 0.93", "\"confidence\": 93", 1);
     assert_ne!(broken, text);
     assert!(from_bytes(broken.as_bytes(), Path::new("/")).is_err());
+}
+
+#[test]
+fn schema_17_keeps_the_mask_that_an_effect_names() {
+    use mish_core::effect::Effect;
+    use mish_core::property::PropGroup;
+    use mish_core::{Command, Id, Keyframe, LayerRef, Property, Time};
+    let p = from_bytes(
+        include_bytes!("../../../examples/masks.mish"),
+        Path::new("/"),
+    );
+    let p = p.expect("loads");
+    let (comp, _, c) = p.comps().next().expect("a composition");
+    let masked = c.layers.iter().find(|(_, l)| !l.masks.is_empty());
+    let (layer, own) = masked.map(|(id, l)| (*id, l.masks[0].id)).expect("a mask");
+    let at = LayerRef { comp, layer };
+    let effect = Effect::new(p.peek_id(), "mask_stroke");
+    let mut prop = Property::new(Value::Mask(Some(own)));
+    // One that is gone, and none: neither is an error.
+    prop.set_key(Keyframe::linear(Time(0), Value::Mask(Some(Id(9999))), 1));
+    prop.set_key(Keyframe::linear(Time(5), Value::Mask(None), 1));
+    let mut props = PropGroup::default();
+    props.insert(&["mask".to_owned()], prop.clone());
+    let mut doc = Doc::new(p);
+    doc.apply(Command::AddEffect {
+        at,
+        index: 0,
+        effect: effect.clone(),
+        props,
+    })
+    .expect("applies");
+    let bytes = to_bytes(doc.project(), Path::new("/")).expect("encode");
+    assert!(String::from_utf8_lossy(&bytes).contains("\"type\": \"mask\""));
+    let back = from_bytes(&bytes, Path::new("/")).expect("loads");
+    assert_eq!(back, *doc.project());
+    let l = &back.comp(comp).expect("comp").layers[&layer];
+    assert_eq!(l.props.get(&Effect::prop(effect.id, "mask")), Some(&prop));
 }

@@ -6,12 +6,14 @@
 //! the layer, masks included. The effects go over that picture, and it takes the place of
 //! the layer's source. The effects of an adjustment layer go over what is below it.
 
+use crate::brush::Stroke;
 use crate::plan::{CompPlan, Key, compose, invert};
 use crate::window::LARGEST;
 use mish_anim::eval::value_at;
 use mish_core::effect::Effect;
 use mish_core::{Layer, Time};
-use mish_effects::{Area, Input, Pass, Picture, Values};
+use mish_effects::{Area, Brush, Input, Pass, Picture, Values};
+use mish_vector::kurbo::BezPath;
 use std::sync::Arc;
 
 /// Pictures begin at multiples of this, counted from the corner of the layer, so that passes
@@ -62,6 +64,8 @@ pub struct Step {
     pub passes: Vec<Pass>,
     /// What [`Input::Layer`] is. None if there is nothing of it at this time.
     pub map: Option<MapPlan>,
+    /// What the pass with a [`Brush`] draws.
+    pub stroke: Option<Stroke>,
 }
 
 impl Step {
@@ -329,12 +333,14 @@ impl Chain {
     }
 
     /// `from` is where the input lies, if it is not where it was asked for. `maps` are the other
-    /// layers that the effects read, one for each effect.
+    /// layers that the effects read, one for each effect. `masks` are the paths that a brush goes
+    /// along.
     pub fn plan(
         self,
         input: Option<Arc<CompPlan>>,
         from: Pixels,
         maps: Vec<Option<MapPlan>>,
+        masks: impl Fn(&Brush) -> Vec<BezPath>,
     ) -> EffectsPlan {
         let mut k = Key::new();
         k.str("effects");
@@ -357,7 +363,15 @@ impl Chain {
                 scale: [map[0].hypot(map[1]), map[3].hypot(map[4])].map(|v| v.min(FAR)),
             };
             let origin = [map[2], map[5]].map(|v| v.clamp(-FAR, FAR));
-            let passes = (v.of().passes)(&values, &picture);
+            let mut passes = (v.of().passes)(&values, &picture);
+            let mut stroke = None;
+            for p in &mut passes {
+                if let Some(b) = &p.brush {
+                    let own = Stroke::new(b, &masks(b), map, picture.size);
+                    p.shrink = p.shrink.max(own.1);
+                    stroke = Some(own.0);
+                }
+            }
             k.str(v.of().id);
             k.u64(mish_effects::shader_version(v.of()));
             place(&mut k, *rect);
@@ -381,6 +395,9 @@ impl Chain {
                 k.u64(m.comp.key);
                 k.f64s(&m.to);
             }
+            if let Some(s) = &stroke {
+                s.key(&mut k);
+            }
             for p in &passes {
                 k.str(p.entry);
                 k.u64(p.table.into());
@@ -401,6 +418,7 @@ impl Chain {
                 origin,
                 passes,
                 map: other,
+                stroke,
             });
         }
         EffectsPlan {

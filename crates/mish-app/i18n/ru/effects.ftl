@@ -505,6 +505,22 @@ effect-lightning-blend-inside = Только на слое
 effect-lightning-blend-alone = Без слоя
 effect-lightning-amount = Сила
 
+effect-mask_stroke = Обводка маски
+effect-mask_stroke-mask = Маска
+effect-mask_stroke-in_turn = Маски по очереди
+effect-mask_stroke-color = Цвет
+effect-mask_stroke-width = Толщина
+effect-mask_stroke-softness = Мягкость
+effect-mask_stroke-spacing = Шаг мазков
+effect-mask_stroke-start = Начало
+effect-mask_stroke-end = Конец
+effect-mask_stroke-blend = Рисовать
+effect-mask_stroke-blend-over = Поверх слоя
+effect-mask_stroke-blend-inside = Только на слое
+effect-mask_stroke-blend-alone = Без слоя
+effect-mask_stroke-blend-reveal = Проявляет слой
+effect-mask_stroke-amount = Сила
+
 effect-fractal_noise = Фрактальный шум
 effect-fractal_noise-kind = Тип
 effect-fractal_noise-kind-basic = Обычный
@@ -527,6 +543,9 @@ effect-fractal_noise-amount = Сила
 
 effects-no-layer = Нет
 effects-this-layer = Этот же слой
+effects-all-masks = Все маски
+effects-no-masks = Масок пока нет
+effects-mask-gone = Удалённая маска
 effects-is-on = Включено
 effects-off = Выключено
 effects-names-hint = По одному в строке

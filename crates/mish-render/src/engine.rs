@@ -7,6 +7,7 @@
 //! from a pool; finished composites go into a cache keyed by the plan's hashes, so a later
 //! render that shares a prefix of layers starts from the cached composite.
 
+mod brush;
 mod cache;
 mod drawing;
 pub(crate) mod effects;
@@ -428,6 +429,7 @@ pub struct Engine {
     dummy: wgpu::Texture,
     vector: drawing::VectorPipes,
     effects: effects::EffectPipes,
+    brush: brush::BrushPipe,
     /// For frames on their way to a file.
     spare: Spare,
     /// For frames of footage on their way to the graphics card.
@@ -665,6 +667,7 @@ impl Engine {
         });
         let vector = drawing::VectorPipes::new(&gpu.device);
         let effects = effects::EffectPipes::new(&gpu.device);
+        let brush = brush::BrushPipe::new(&gpu.device);
         Engine {
             largest: crate::window::LARGEST,
             gpu,
@@ -673,6 +676,7 @@ impl Engine {
             layouts,
             vector,
             effects,
+            brush,
             spare: Spare::default(),
             uploads: Spare::default(),
             planes: None,

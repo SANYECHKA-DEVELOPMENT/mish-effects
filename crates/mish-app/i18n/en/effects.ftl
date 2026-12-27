@@ -504,6 +504,22 @@ effect-lightning-blend-inside = Where the Layer Is
 effect-lightning-blend-alone = Without the Layer
 effect-lightning-amount = Amount
 
+effect-mask_stroke = Mask Stroke
+effect-mask_stroke-mask = Mask
+effect-mask_stroke-in_turn = One Mask after Another
+effect-mask_stroke-color = Colour
+effect-mask_stroke-width = Width
+effect-mask_stroke-softness = Softness
+effect-mask_stroke-spacing = Spacing of Dabs
+effect-mask_stroke-start = Start
+effect-mask_stroke-end = End
+effect-mask_stroke-blend = Drawn
+effect-mask_stroke-blend-over = Over the Layer
+effect-mask_stroke-blend-inside = Where the Layer Is
+effect-mask_stroke-blend-alone = Without the Layer
+effect-mask_stroke-blend-reveal = Reveals the Layer
+effect-mask_stroke-amount = Amount
+
 effect-fractal_noise = Fractal Noise
 effect-fractal_noise-kind = Type
 effect-fractal_noise-kind-basic = Basic
@@ -526,6 +542,9 @@ effect-fractal_noise-amount = Amount
 
 effects-no-layer = None
 effects-this-layer = This Layer
+effects-all-masks = All Masks
+effects-no-masks = No Masks Yet
+effects-mask-gone = Deleted Mask
 effects-is-on = On
 effects-off = Off
 effects-names-hint = One in each line

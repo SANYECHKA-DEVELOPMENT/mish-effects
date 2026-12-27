@@ -157,8 +157,8 @@ impl MishApp {
             return;
         };
         let name = form.name.trim();
-        // A layer of this project is none of another.
-        let clip = form.clip.clone().naming(|_| false);
+        // A layer of this project is none of another, and neither is a mask.
+        let clip = form.clip.clone().naming(|_| false, |_| false);
         match folder.save(&Preset::new(name, clip.effects().to_vec())) {
             Ok(()) => {
                 self.notice = Some(trf("effects-preset-saved", &[("name", name.into())]));

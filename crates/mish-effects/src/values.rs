@@ -31,6 +31,7 @@ pub struct Values {
     all: Vec<[f64; 4]>,
     file: Option<PathBuf>,
     other: Option<Id>,
+    mask: Option<Id>,
     linear: bool,
     scale: [f64; 2],
     /// What the layer fills in its own pixels, and the way from there to the picture.
@@ -59,6 +60,7 @@ impl Values {
         let mut all = Vec::new();
         let mut file = None;
         let mut other = None;
+        let mut mask = None;
         for p in of.params {
             let own = get(p.id).filter(|v| v.kind() == p.value_kind() && v.is_valid());
             let value = own.unwrap_or_else(|| p.default_value(size));
@@ -110,6 +112,10 @@ impl Values {
                     other = id;
                     [0.0; 4]
                 }
+                (ParamKind::Mask, Value::Mask(id)) => {
+                    mask = id;
+                    [0.0; 4]
+                }
                 // The kinds agree: this is not reached.
                 _ => [0.0; 4],
             });
@@ -119,6 +125,7 @@ impl Values {
             all,
             file,
             other,
+            mask,
             linear: false,
             scale: [1.0; 2],
             area: [0.0, 0.0, size[0], size[1]],
@@ -178,6 +185,11 @@ impl Values {
     /// The other layer that the effect reads, if one was chosen. It may be gone.
     pub fn other(&self) -> Option<Id> {
         self.other
+    }
+
+    /// The mask of the layer that the effect goes by, if one was chosen. It may be gone.
+    pub fn mask(&self) -> Option<Id> {
+        self.mask
     }
 
     /// Every parameter with what it has.

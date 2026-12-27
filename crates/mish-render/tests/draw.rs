@@ -4,10 +4,13 @@
 mod common;
 
 use common::{B, at, render_with, scrambled};
+use mish_core::drawing::{Mask, MaskMode};
 use mish_core::effect::Effect;
+use mish_core::layer::Switch;
 use mish_core::project::BitDepth;
 use mish_core::property::{PropGroup, Property};
-use mish_core::{Command, Id, Value};
+use mish_core::value::BezierPath;
+use mish_core::{Command, Id, LayerRef, Value};
 use mish_render::{Engine, RenderSettings};
 use std::f64::consts::TAU;
 
@@ -28,16 +31,74 @@ fn xy(x: f64, y: f64) -> Value {
     Value::Vec2([x, y])
 }
 
+/// The masks that every layer with a stroke has, with their corners. They cut nothing.
+const TRIANGLE: [[f64; 2]; 3] = [[30.3, 20.2], [120.5, 35.7], [60.1, 100.4]];
+const BENT: [[f64; 2]; 3] = [[20.0, 110.0], [80.0, 92.0], [150.0, 105.0]];
+/// Around this place, so far away.
+const ROUND: ([f64; 2], f64) = ([95.0, 70.0], 30.0);
+
+fn masks() -> [BezierPath; 3] {
+    let straight = |all: &[[f64; 2]], closed| BezierPath {
+        vertices: all.to_vec(),
+        in_tangents: vec![[0.0; 2]; all.len()],
+        out_tangents: vec![[0.0; 2]; all.len()],
+        closed,
+        ..BezierPath::default()
+    };
+    let ([x, y], r) = ROUND;
+    let k = r * 0.552_284_75;
+    let circle = BezierPath {
+        vertices: vec![[x + r, y], [x, y + r], [x - r, y], [x, y - r]],
+        in_tangents: vec![[0.0, -k], [k, 0.0], [0.0, k], [-k, 0.0]],
+        out_tangents: vec![[0.0, k], [-k, 0.0], [0.0, -k], [k, 0.0]],
+        closed: true,
+        ..BezierPath::default()
+    };
+    [straight(&TRIANGLE, true), straight(&BENT, false), circle]
+}
+
+/// Gives a layer those masks.
+fn masked(b: &mut B, at: LayerRef) -> Vec<Id> {
+    let add = |(index, path)| {
+        let id = b.p().peek_id();
+        let mask = Mask {
+            mode: MaskMode::None,
+            ..Mask::new(id, "m")
+        };
+        let props = Mask::props(path);
+        b.ap(Command::AddMask {
+            at,
+            index,
+            mask,
+            props,
+        });
+        id
+    };
+    masks().into_iter().enumerate().map(add).collect()
+}
+
+/// `Value::Mask(Some(Id(1)))` is the first of [`masks`], and so on.
 fn scene(kind: &str, values: Own<'_>) -> (B, Id) {
     let mut b = B::new();
     b.depth(BitDepth::ThirtyTwo, false, None);
     let c = b.comp(W + 2 * EDGE, H + 2 * EDGE, [0.0; 3]);
     let l = b.solid(c, BELOW, W, H, [f64::from(EDGE); 2]);
     if !kind.is_empty() {
+        let masks = match kind {
+            "mask_stroke" => masked(&mut b, l),
+            _ => Vec::new(),
+        };
         let id = b.p().peek_id();
         let mut props = PropGroup::default();
         for (name, v) in values {
-            props.insert(&[(*name).to_owned()], Property::new(v.clone()));
+            let v = match v {
+                Value::Mask(Some(Id(n))) => {
+                    let own = masks.get(*n as usize - 1).copied();
+                    Value::Mask(own.or(Some(Id(9999))))
+                }
+                v => v.clone(),
+            };
+            props.insert(&[(*name).to_owned()], Property::new(v));
         }
         b.ap(Command::AddEffect {
             at: l,
@@ -521,5 +582,283 @@ fn drawings_are_the_same_at_half_the_size() {
         let off = sum / f64::from(sw * sh);
         println!("{kind}: {off:.4}");
         assert!(off < 0.012, "{kind}: {off}");
+    }
+}
+
+/// As [`covered`]. In a pixel where two edges meet a stroke may be weaker than it should be, but
+/// those are few.
+#[track_caller]
+fn stroked(e: &mut Engine, values: Own<'_>, is_in: impl Fn(f64, f64) -> bool) {
+    const N: u32 = 8;
+    let got = parts(e, "mask_stroke", values);
+    let (mut few, mut sum) = (0, 0.0);
+    for y in 0..H {
+        for x in 0..W {
+            let sub = |v: u32| (f64::from(v) + 0.5) / f64::from(N);
+            let all = (0..N * N).map(|i| (f64::from(x) + sub(i % N), f64::from(y) + sub(i / N)));
+            let count = all.filter(|(x, y)| is_in(*x, *y)).count();
+            let want = count as f64 / f64::from(N * N);
+            let own = got[(y * W + x) as usize];
+            let off = own - want;
+            assert!(off < 0.13 && off > -0.55, "{x} {y}: {own}, not {want}");
+            few += u32::from(off < -0.13);
+            sum += want;
+        }
+    }
+    assert!(few < 25, "{few} pixels are too weak");
+    assert!(sum > 100.0, "there is something to see");
+}
+
+/// How far a place is from the straight lines between these corners.
+fn away(x: f64, y: f64, corners: &[[f64; 2]]) -> f64 {
+    let far = |w: &[[f64; 2]]| {
+        let ([a, b], [c, d]) = (w[0], w[1]);
+        let long = (c - a).powi(2) + (d - b).powi(2);
+        let t = (((x - a) * (c - a) + (y - b) * (d - b)) / long.max(1e-12)).clamp(0.0, 1.0);
+        (x - a - (c - a) * t).hypot(y - b - (d - b) * t)
+    };
+    corners.windows(2).map(far).fold(f64::INFINITY, f64::min)
+}
+
+/// The corners of a line between two places on it, counted along it.
+fn cut(corners: &[[f64; 2]], a: f64, b: f64) -> Vec<[f64; 2]> {
+    let mut out = Vec::new();
+    let mut before = 0.0;
+    for w in corners.windows(2) {
+        let long = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+        let at = |v: f64| [0, 1].map(|i| w[0][i] + (w[1][i] - w[0][i]) * (v - before) / long);
+        let (from, to) = (a.max(before), b.min(before + long));
+        if from < to {
+            out.extend([at(from), at(to)]);
+        }
+        before += long;
+    }
+    out
+}
+
+fn around(corners: &[[f64; 2]]) -> f64 {
+    let long = |w: &[[f64; 2]]| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+    corners.windows(2).map(long).sum()
+}
+
+fn mask(n: u64) -> (&'static str, Value) {
+    ("mask", Value::Mask(Some(Id(n))))
+}
+
+#[test]
+fn a_stroke_covers_what_is_near_its_mask() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let closed = [TRIANGLE.as_slice(), &TRIANGLE[..1]].concat();
+    let round = |x: f64, y: f64| (x - ROUND.0[0]).hypot(y - ROUND.0[1]) - ROUND.1;
+    for wide in [2.4, 11.0] {
+        let half = wide / 2.0;
+        let own = |which| [mask(which), ("width", n(wide))];
+        stroked(&mut e, &own(1), |x, y| away(x, y, &closed) < half);
+        stroked(&mut e, &own(2), |x, y| away(x, y, &BENT) < half);
+        stroked(&mut e, &own(3), |x, y| round(x, y).abs() < half);
+        stroked(&mut e, &own(3)[1..], |x, y| {
+            away(x, y, &closed).min(away(x, y, &BENT)) < half || round(x, y).abs() < half
+        });
+    }
+    // Thinner than a pixel there is as much of it as there should be.
+    for wide in [0.1, 0.4, 0.8] {
+        let own = [mask(2), ("width", n(wide))];
+        let sum: f64 = parts(&mut e, "mask_stroke", &own).iter().sum();
+        let want = around(&BENT) * wide;
+        assert!((sum / want - 1.0).abs() < 0.05, "{wide}: {sum}, not {want}");
+    }
+    // A mask that was deleted.
+    let gone = parts(&mut e, "mask_stroke", &[mask(7)]);
+    assert!(gone.iter().all(|v| *v == 0.0));
+}
+
+#[test]
+fn a_part_of_a_stroke_goes_along_its_masks() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let closed = [TRIANGLE.as_slice(), &TRIANGLE[..1]].concat();
+    let long = around(&closed);
+    let of = |more: &[(&'static str, Value)], a: f64, b: f64| {
+        let mut own = vec![("width", n(6.0)), ("start", n(a)), ("end", n(b))];
+        own.extend_from_slice(more);
+        own
+    };
+    for (a, b) in [(0.0, 30.0), (20.0, 85.0), (85.0, 20.0)] {
+        let some = cut(
+            &closed,
+            f64::min(a, b) / 100.0 * long,
+            f64::max(a, b) / 100.0 * long,
+        );
+        let own = of(&[mask(1)], a, b);
+        stroked(&mut e, &own, |x, y| away(x, y, &some) < 3.0);
+    }
+    // All of them: one after the other, or each on its own.
+    let circle = TAU * ROUND.1;
+    let all = long + around(&BENT) + circle;
+    let end = (long + 50.0) / all;
+    let bent = cut(&BENT, 0.0, 50.0);
+    stroked(&mut e, &of(&[], 0.0, end * 100.0), |x, y| {
+        away(x, y, &closed).min(away(x, y, &bent)) < 3.0
+    });
+    let half = cut(&closed, 0.0, long / 2.0);
+    let bent = cut(&BENT, 0.0, around(&BENT) / 2.0);
+    let ([cx, cy], r) = ROUND;
+    let own = of(&[("in_turn", Value::Enum(0))], 0.0, 50.0);
+    stroked(&mut e, &own, |x, y| {
+        // The circle goes down from its right side.
+        let ends = (x - cx - r).hypot(y - cy).min((x - cx + r).hypot(y - cy));
+        let ring = y >= cy && ((x - cx).hypot(y - cy) - r).abs() < 3.0;
+        ring || ends < 3.0 || away(x, y, &half).min(away(x, y, &bent)) < 3.0
+    });
+    let none = parts(&mut e, "mask_stroke", &of(&[], 40.0, 40.0));
+    assert!(none.iter().all(|v| *v == 0.0));
+}
+
+#[test]
+fn dabs_and_soft_edges() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    // Every 12 along the line.
+    let own = [mask(2), ("width", n(8.0)), ("spacing", n(150.0))];
+    let line = around(&BENT);
+    let dabs: Vec<[f64; 2]> = (0..)
+        .map(|i| f64::from(i) * 12.0)
+        .take_while(|v| *v < line)
+        .map(|v| {
+            if v == 0.0 {
+                BENT[0]
+            } else {
+                cut(&BENT, 0.0, v)[..].last().copied().unwrap()
+            }
+        })
+        .collect();
+    stroked(&mut e, &own, |x, y| {
+        dabs.iter().any(|d| (x - d[0]).hypot(y - d[1]) < 4.0)
+    });
+    // From the middle out it only gets less: whole up to where the soft part begins, half of it in
+    // the middle of that, nothing from the edge on.
+    for soft in [40.0, 100.0] {
+        let own = [mask(3), ("width", n(40.0)), ("softness", n(soft))];
+        let got = parts(&mut e, "mask_stroke", &own);
+        let begins = 20.0 * (1.0 - soft / 100.0);
+        for y in 0..H {
+            for x in 0..W {
+                let p = [
+                    f64::from(x) + 0.5 - ROUND.0[0],
+                    f64::from(y) + 0.5 - ROUND.0[1],
+                ];
+                let far = (p[0].hypot(p[1]) - ROUND.1).abs();
+                let s = ((20.0 - far) / (20.0 - begins)).clamp(0.0, 1.0);
+                let want = s * s * (3.0 - 2.0 * s);
+                let own = got[(y * W + x) as usize];
+                assert!(
+                    (own - want).abs() < 0.03,
+                    "{soft}, {x} {y}: {own}, not {want}"
+                );
+            }
+        }
+    }
+}
+
+/// The layer where the brush has been, and nothing else.
+#[test]
+fn a_stroke_shows_the_layer_where_it_has_been() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let with = |blend, amount| {
+        [
+            mask(1),
+            ("width", n(14.0)),
+            ("softness", n(50.0)),
+            ("blend", Value::Enum(blend)),
+            ("amount", n(amount)),
+        ]
+    };
+    let (_, part) = see(&mut e, "mask_stroke", &with(2, 100.0), 1);
+    let (_, plain) = see(&mut e, "", &[], 1);
+    for amount in [100.0, 30.0] {
+        let (_, got) = see(&mut e, "mask_stroke", &with(3, amount), 1);
+        for (i, v) in got.iter().enumerate() {
+            let want = plain[i] * part[i / 4 * 4 + 3] * amount as f32 / 100.0;
+            assert!((v - want).abs() < 1e-3, "{i}: {v}, not {want}");
+        }
+    }
+    assert!(
+        see(&mut e, "mask_stroke", &with(3, 0.0), 1)
+            .1
+            .iter()
+            .all(|v| *v == 0.0)
+    );
+    assert_eq!(see(&mut e, "mask_stroke", &with(0, 0.0), 1).1, plain);
+}
+
+/// In half the resolution it is the same picture, only smaller.
+#[test]
+fn a_stroke_is_the_same_in_half_the_resolution() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let own = [("width", n(9.0)), ("blend", Value::Enum(2))];
+    let (w, whole) = see(&mut e, "mask_stroke", &own, 1);
+    let (half, small) = see(&mut e, "mask_stroke", &own, 2);
+    assert_eq!(half * 2, w);
+    let (mut worst, mut few) = (0.0f32, 0);
+    for y in 0..small.len() as u32 / 4 / half {
+        for x in 0..half {
+            let of = |i, j| at(&whole, w, 2 * x + i, 2 * y + j)[3];
+            let want = (of(0, 0) + of(1, 0) + of(0, 1) + of(1, 1)) / 4.0;
+            let off = (at(&small, half, x, y)[3] - want).abs();
+            worst = worst.max(off);
+            few += u32::from(off > 0.13);
+        }
+    }
+    // Where edges meet, as in `stroked`.
+    assert!(worst < 0.55 && few < 25, "{worst}, {few}");
+}
+
+/// On an adjustment layer it is drawn over what is below, where the masks are in the frame.
+#[test]
+fn an_adjustment_layer_has_a_stroke_too() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let mut b = B::new();
+    b.depth(BitDepth::ThirtyTwo, false, None);
+    let c = b.comp(W, H, [0.0; 3]);
+    let _ = b.solid(c, [0.0, 0.0, 1.0, 1.0], W, H, [0.0; 2]);
+    let l = b.solid(c, [1.0; 4], W, H, [0.0; 2]);
+    b.ap(Command::SetSwitch {
+        at: l,
+        switch: Switch::Adjustment,
+        on: true,
+    });
+    let own = masked(&mut b, l);
+    let mut props = PropGroup::default();
+    for (name, v) in [("mask", Value::Mask(Some(own[1]))), ("width", n(10.0))] {
+        props.insert(&[name.to_owned()], Property::new(v));
+    }
+    let id = b.p().peek_id();
+    b.ap(Command::AddEffect {
+        at: l,
+        index: 0,
+        effect: Effect::new(id, "mask_stroke"),
+        props,
+    });
+    let (w, px) = render_with(&mut e, b.p(), c, 0, &RenderSettings::default());
+    for y in 0..H {
+        for x in 0..W {
+            let far = away(f64::from(x) + 0.5, f64::from(y) + 0.5, &BENT);
+            let red = at(&px, w, x, y)[0];
+            if far < 4.0 {
+                assert!(red > 0.999, "{x} {y}: {red}");
+            } else if far > 6.0 {
+                assert!(red < 1e-3, "{x} {y}: {red}");
+            }
+        }
     }
 }

@@ -543,6 +543,31 @@ fn random_effects_break_nothing() {
                 let scale = [num(&mut rng), num(&mut rng), 100.0];
                 b.set(l, props::SCALE, Value::Vec3(scale));
             }
+            let mut masks = Vec::new();
+            for index in 0..pick(&mut rng, 6).saturating_sub(2) {
+                let n = pick(&mut rng, 7);
+                let mut all = || (0..n).map(|_| [num(&mut rng), num(&mut rng)]).collect();
+                let path = BezierPath {
+                    vertices: all(),
+                    in_tangents: all(),
+                    out_tangents: all(),
+                    closed: pick(&mut rng, 3) > 0,
+                    ..BezierPath::default()
+                };
+                let id = b.p().peek_id();
+                let modes = [MaskMode::None, MaskMode::Add, MaskMode::Subtract];
+                let mask = Mask {
+                    mode: modes[pick(&mut rng, 3)],
+                    ..Mask::new(id, "m")
+                };
+                b.ap(Command::AddMask {
+                    at: l,
+                    index,
+                    mask,
+                    props: Mask::props(path),
+                });
+                masks.push(id);
+            }
             for s in [Switch::Adjustment, Switch::Collapse, Switch::MotionBlur] {
                 if pick(&mut rng, 4) == 0 {
                     switch(&mut b, l, s);
@@ -576,6 +601,9 @@ fn random_effects_break_nothing() {
                         Value::Layer(_) => {
                             let all = &b.p().comp(c).expect("comp").order;
                             Value::Layer(all.iter().nth(pick(&mut rng, all.len() + 1)).copied())
+                        }
+                        Value::Mask(_) => {
+                            Value::Mask(masks.get(pick(&mut rng, masks.len() + 1)).copied())
                         }
                         other => other,
                     };
@@ -712,6 +740,31 @@ fn time_of_effects_in_4k() {
                 other => other,
             };
             values.push((p.id, v));
+        }
+        if d.params
+            .iter()
+            .any(|p| p.kind == mish_effects::ParamKind::Mask)
+        {
+            // A star of 60 points from edge to edge.
+            let at = |i: u32| {
+                let (sin, cos) = (f64::from(i) * std::f64::consts::PI / 60.0).sin_cos();
+                let r = if i.is_multiple_of(2) { 1000.0 } else { 600.0 };
+                [1920.0 + r * 1.8 * sin, 1080.0 + r * cos]
+            };
+            let path = BezierPath {
+                vertices: (0..120).map(at).collect(),
+                in_tangents: vec![[0.0; 2]; 120],
+                out_tangents: vec![[0.0; 2]; 120],
+                closed: true,
+                ..BezierPath::default()
+            };
+            let id = b.p().peek_id();
+            b.ap(Command::AddMask {
+                at: l,
+                index: 0,
+                mask: Mask::new(id, "m"),
+                props: Mask::props(path),
+            });
         }
         effect(&mut b, l, d.id, &values);
         for frame in 0..60 {

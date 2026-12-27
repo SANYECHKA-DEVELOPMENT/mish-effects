@@ -463,6 +463,16 @@ impl State {
         self.found(h).is_some_and(|f| f.switch)
     }
 
+    /// The place of a mask in its layer, from 1. No mask is 0, and so is one that is gone.
+    pub(crate) fn mask_place(&mut self, h: usize, v: &Value) -> Option<f64> {
+        let Value::Mask(to) = v else {
+            return None;
+        };
+        let f = self.found(h)?;
+        let place = to.and_then(|id| f.layer.masks.iter().position(|m| m.id == id));
+        Some(place.map_or(0.0, |i| i as f64 + 1.0))
+    }
+
     pub(crate) fn dims(&mut self, h: usize) -> Option<usize> {
         Some(dims(&*self.found(h)?))
     }
@@ -719,7 +729,7 @@ fn to_js<'js>(ctx: &Ctx<'js>, v: &Value, dims: usize) -> rquickjs::Result<Js<'js
             o.set("c", p.closed)?;
             o.into_js(ctx)
         }
-        Value::Gradient(_) | Value::Layer(_) => Ok(Js::new_null(ctx.clone())),
+        Value::Gradient(_) | Value::Layer(_) | Value::Mask(_) => Ok(Js::new_null(ctx.clone())),
     }
 }
 
@@ -739,6 +749,9 @@ fn show<'js>(s: &Shared, ctx: &Ctx<'js>, h: usize, v: &Value) -> rquickjs::Resul
         let o = Object::new(ctx.clone())?;
         o.set("layer", l as f64)?;
         return o.into_js(ctx);
+    }
+    if let Some(place) = st.mask_place(h, v) {
+        return place.into_js(ctx);
     }
     if let (Value::Enum(v), true) = (v, f.switch) {
         return f64::from(*v).into_js(ctx);
@@ -931,6 +944,14 @@ fn from_js(st: &mut State, h: usize, t: Time, v: &Js<'_>) -> Result<Value, Strin
             match l.and_then(|l| st.layers.get(l as usize)) {
                 Some((comp, id)) if *comp == st.slots[h].comp => Value::Layer(Some(*id)),
                 _ => return wrong("a layer of this composition"),
+            }
+        }
+        ValueKind::Mask => {
+            let place = v.as_number().filter(|n| *n >= 0.0);
+            match place.map(|n| (n as usize).checked_sub(1)) {
+                Some(None) => Value::Mask(None),
+                Some(Some(i)) if i < f.layer.masks.len() => Value::Mask(Some(f.layer.masks[i].id)),
+                _ => return wrong("the number of a mask, or 0"),
             }
         }
         ValueKind::Path => {

@@ -769,18 +769,30 @@ fn moved_by(
     mish_text::animated(text, &style, &lines, scale, animators, track)
 }
 
+/// The paths of the masks of a layer at layer time `tau`, open ones and those that cut nothing too:
+/// that of `one`, if it is there, or all.
+pub(crate) fn mask_paths(layer: &Layer, tau: Time, one: Option<Id>) -> Vec<BezPath> {
+    let all = layer
+        .masks
+        .iter()
+        .filter(|m| one.is_none_or(|id| m.id == id));
+    let path = |m: &Mask| {
+        let v = Values {
+            layer,
+            group: props::MASKS,
+            id: m.id,
+            defaults: Mask::defaults().into(),
+            tau,
+        };
+        geometry::bezier(&v.path())
+    };
+    all.map(path).collect()
+}
+
 /// The path that a text goes along at layer time `tau`, if it has one.
 fn track_of(layer: &Layer, tau: Time) -> Option<mish_text::Track> {
     let on = layer.text_path?;
-    let mask = layer.masks.iter().find(|m| m.id == on.mask)?;
-    let v = Values {
-        layer,
-        group: props::MASKS,
-        id: mask.id,
-        defaults: Mask::defaults().into(),
-        tau,
-    };
-    let path = geometry::bezier(&v.path());
+    let path = mask_paths(layer, tau, Some(on.mask)).pop()?;
     let margin = |name: &str| match text_value(layer, name, tau) {
         Some(Value::Scalar(v)) => v,
         _ => 0.0,

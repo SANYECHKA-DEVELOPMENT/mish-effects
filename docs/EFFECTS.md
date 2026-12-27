@@ -586,6 +586,23 @@ In projects: `lightning`.
 | Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
 | Amount | `amount` | 0 to 100 % | 100 % |
 
+### Mask Stroke (Обводка маски)
+
+In projects: `mask_stroke`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Mask | `mask` | a mask of the layer | all of them |
+| One Mask after Another | `in_turn` | on, off | on |
+| Colour | `color` | a colour | 1, 1, 1, alpha 1 |
+| Width | `width` | 0 to 10000 | 8 |
+| Softness | `softness` | 0 to 100 % | 0 % |
+| Spacing of Dabs | `spacing` | 0 to 10000 % | 0 % |
+| Start | `start` | 0 to 100 % | 0 % |
+| End | `end` | 0 to 100 % | 100 % |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer, Reveals the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
 ## Noise & Grain
 
 ### Fractal Noise (Фрактальный шум)

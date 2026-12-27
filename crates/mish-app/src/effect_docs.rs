@@ -52,6 +52,7 @@ fn values(d: &Description, p: &Param) -> [String; 2] {
             ["one of the names, from 1".into(), (default + 1).to_string()]
         }
         ParamKind::Layer => ["a layer of the composition".into(), "none".into()],
+        ParamKind::Mask => ["a mask of the layer".into(), "all of them".into()],
         ParamKind::Color { default } => ["a colour".into(), color(default)],
         ParamKind::Switch { default } => {
             ["on, off".into(), if default { "on" } else { "off" }.into()]

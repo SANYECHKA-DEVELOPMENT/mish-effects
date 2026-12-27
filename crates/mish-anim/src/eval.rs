@@ -76,7 +76,7 @@ pub fn value_at(prop: &Property, t: Time) -> Value {
             }
             _ => k0.value.clone(),
         },
-        ValueKind::Text | ValueKind::Enum | ValueKind::Layer => k0.value.clone(),
+        ValueKind::Text | ValueKind::Enum | ValueKind::Layer | ValueKind::Mask => k0.value.clone(),
     }
 }
 

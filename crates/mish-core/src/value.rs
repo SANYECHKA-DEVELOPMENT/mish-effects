@@ -111,6 +111,8 @@ pub enum Value {
     Enum(u32),
     /// A layer in the same composition, or none.
     Layer(Option<Id>),
+    /// A mask of the same layer, or none. It may be gone, as that of a text on a path may.
+    Mask(Option<Id>),
 }
 
 /// The kind of a value, fixed for each property.
@@ -126,6 +128,7 @@ pub enum ValueKind {
     Text,
     Enum,
     Layer,
+    Mask,
 }
 
 impl ValueKind {
@@ -153,6 +156,7 @@ impl Value {
             Value::Text(_) => ValueKind::Text,
             Value::Enum(_) => ValueKind::Enum,
             Value::Layer(_) => ValueKind::Layer,
+            Value::Mask(_) => ValueKind::Mask,
         }
     }
 

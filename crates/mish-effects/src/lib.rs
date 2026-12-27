@@ -35,6 +35,7 @@ pub use probe::PROBE;
 pub use shader::{FxU, INPUTS, InputU, param_block, wgsl, wgsl_with};
 pub use values::{Picture, Values};
 
+use mish_core::Id;
 use mish_core::property::{PropGroup, Property};
 use mish_core::value::{BezierPath, Value, ValueKind};
 
@@ -88,6 +89,7 @@ pub static ALL: &[&Description] = &[
     &draw::GRID,
     &draw::LENS_FLARE,
     &draw::LIGHTNING,
+    &draw::MASK_STROKE,
     &noise::FRACTAL_NOISE,
     &light::DROP_SHADOW,
     &light::GLOW,
@@ -199,6 +201,9 @@ pub enum ParamKind {
     /// Another layer of the composition, or none. The shader does not see which; a pass reads
     /// its picture as [`Input::Layer`], if the effect also has [`PLACE`].
     Layer,
+    /// A mask of the layer that has the effect, or none, which is all of them. The shader does not
+    /// see which: a pass goes along it with a [`Brush`].
+    Mask,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -289,6 +294,7 @@ impl Param {
             ParamKind::Curve => ValueKind::Path,
             ParamKind::File | ParamKind::Names { .. } => ValueKind::Text,
             ParamKind::Layer => ValueKind::Layer,
+            ParamKind::Mask => ValueKind::Mask,
         }
     }
 
@@ -315,6 +321,7 @@ impl Param {
             ParamKind::File => Value::Text(String::new()),
             ParamKind::Names { default } => Value::Text(default.into()),
             ParamKind::Layer => Value::Layer(None),
+            ParamKind::Mask => Value::Mask(None),
         }
     }
 }
@@ -341,6 +348,23 @@ pub enum Input {
     Pass(usize),
 }
 
+/// A round brush that goes along the masks of the layer, whether they cut it or not. Lengths are in
+/// pixels of the layer.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Brush {
+    /// The mask it goes along, all of them if there is none. With one that is gone nothing is drawn.
+    pub mask: Option<Id>,
+    /// All masks are one line, and not each a line of its own.
+    pub in_turn: bool,
+    pub width: f64,
+    /// The part of the brush, from its edge inwards, over which it goes to nothing.
+    pub softness: f64,
+    /// From one dab to the next, in widths. A whole line if it is 0.
+    pub spacing: f64,
+    /// The part of the line that is drawn, from 0 to 1, in either order.
+    pub part: [f64; 2],
+}
+
 /// One run of a fragment shader over a whole picture.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pass {
@@ -359,6 +383,9 @@ pub struct Pass {
     /// Not the shader is run but the colour table of the effect's file, on its first input:
     /// colours as a screen gets them, not premultiplied. It gives the same.
     pub table: bool,
+    /// Not the shader is run but this brush, and it reads nothing: the picture has how much of each
+    /// pixel is covered. An effect has one such pass at most.
+    pub brush: Option<Brush>,
 }
 
 impl Pass {
@@ -371,6 +398,16 @@ impl Pass {
             numbers: [0.0; 4],
             work: 1.0,
             table: false,
+            brush: None,
+        }
+    }
+
+    /// A pass that goes along the masks with this brush.
+    pub fn along(brush: Brush) -> Pass {
+        Pass {
+            inputs: Vec::new(),
+            brush: Some(brush),
+            ..Pass::new("brush")
         }
     }
 }
@@ -473,6 +510,10 @@ mod tests {
                     ParamKind::Layer if d.category != Category::Control => {
                         assert!(d.param(PLACE.id).is_some_and(|p| *p == PLACE), "{what}");
                         let all = d.params.iter().filter(|p| p.kind == ParamKind::Layer);
+                        assert_eq!(all.count(), 1, "{what}");
+                    }
+                    ParamKind::Mask => {
+                        let all = d.params.iter().filter(|p| p.kind == ParamKind::Mask);
                         assert_eq!(all.count(), 1, "{what}");
                     }
                     ParamKind::Menu { default, items } => {

@@ -2,7 +2,7 @@
 //! The Tracker panel: the trackers of a layer, following their points, how sure the track is,
 //! and which layer is to go along.
 
-use super::{Ask, End, Trackers, Use, fresh, replaced};
+use super::{Ask, End, One, Subject, Trackers, Use, fresh, mask, replaced};
 use crate::fields::{self, Format};
 use crate::i18n::{tr, trf};
 use crate::icons::Icon;
@@ -15,7 +15,7 @@ use mish_anim::time::{comp_time, is_active, layer_time};
 use mish_core::project::{Comp, Project};
 use mish_core::track::{FEATURE, REACH, Tracker};
 use mish_core::{Command, Id, Layer, LayerRef, Time};
-use mish_track::Lost;
+use mish_track::{Lost, Motion};
 
 pub struct Ctx<'a> {
     pub project: &'a Project,
@@ -46,6 +46,21 @@ pub fn show(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>) {
             egui::Frame::new().inner_margin(8).show(ui, |ui| {
                 widgets::label(ui, &l.name, 12.0, p.text_dim);
                 ui.add_space(4.0);
+                ui.add_enabled_ui(!st.is_running(), |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        for (s, key) in [
+                            (Subject::Points, "tracker-of-points"),
+                            (Subject::Mask, "tracker-of-mask"),
+                        ] {
+                            ui.choice_of(&mut st.subject, s, tr(key));
+                        }
+                    });
+                });
+                ui.add_space(4.0);
+                if st.subject == Subject::Mask {
+                    with_mask(ui, st, cx, at, l, t);
+                    return;
+                }
                 ui.add_enabled_ui(free, |ui| new(ui, st, cx, at, l, t));
                 let Some((index, tracker)) = st.current(at, l) else {
                     ui.add_space(8.0);
@@ -59,8 +74,8 @@ pub fn show(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>) {
                 };
                 ui.add_enabled_ui(free, |ui| choose(ui, st, cx, at, l, index));
                 section(ui, "tracker-section-track");
-                transport(ui, st, cx, l, t);
-                said(ui, st, cx, at, index, l, t);
+                transport(ui, st, cx, !l.switches.lock && is_active(l, t));
+                said(ui, st, cx, (at, One::Tracker(index)), l, t);
                 graph(ui, cx, l, &tracker);
                 section(ui, "tracker-section-points");
                 ui.add_enabled_ui(free, |ui| sizes(ui, cx, at, l, index, &tracker));
@@ -131,8 +146,8 @@ fn choose(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>, at: LayerRef, l: &La
     }
 }
 
-fn transport(ui: &mut Ui, st: &Trackers, cx: &mut Ctx<'_>, l: &Layer, t: Time) {
-    let ready = !l.switches.lock && !st.is_running() && is_active(l, t);
+fn transport(ui: &mut Ui, st: &Trackers, cx: &mut Ctx<'_>, can: bool) {
+    let ready = can && !st.is_running();
     let go = |back, one| Ask::Track { back, one };
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
@@ -159,8 +174,67 @@ fn transport(ui: &mut Ui, st: &Trackers, cx: &mut Ctx<'_>, l: &Layer, t: Time) {
     });
 }
 
+fn motion_key(m: Motion) -> &'static str {
+    match m {
+        Motion::Place => "tracker-motion-place",
+        Motion::Turn => "tracker-motion-turn",
+        Motion::Lean => "tracker-motion-lean",
+        Motion::Perspective => "tracker-motion-perspective",
+    }
+}
+
+/// Everything for a mask that goes along with what is inside it.
+fn with_mask(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>, at: LayerRef, l: &Layer, t: Time) {
+    let p = widgets::palette(ui);
+    let (Some(m), Some(size)) = (st.mask(at, l), super::size_in(cx.project, cx.comp, l)) else {
+        ui.colored_label(p.text_dim, tr("tracker-mask-none"));
+        return;
+    };
+    ui.add_enabled_ui(!l.switches.lock && !st.is_running(), |ui| {
+        crate::preview_panel::list(ui, "tracker-mask", &m.name, |ui| {
+            for other in &l.masks {
+                if ui.selectable_label(other.id == m.id, &other.name).clicked() {
+                    st.choose_mask(at, other.id);
+                }
+            }
+        });
+        let now = tr(motion_key(st.way.motion));
+        crate::preview_panel::list(ui, "tracker-motion", now, |ui| {
+            for m in [
+                Motion::Place,
+                Motion::Turn,
+                Motion::Lean,
+                Motion::Perspective,
+            ] {
+                ui.selectable_value(&mut st.way.motion, m, tr(motion_key(m)));
+            }
+        });
+        row(ui, "tracker-reach", |ui| {
+            let id = egui::Id::unique(("tracker-mask-reach", at));
+            let fmt = Format::plain(1.0).range(REACH[0], REACH[1]);
+            let reach = st.way.reach_in(size);
+            let c = fields::number(ui, id, reach, fmt, 64.0, false, tr("tracker-reach"));
+            if let Some(c) = c {
+                st.way.reach = Some(c.value.clamp(REACH[0], REACH[1]));
+            }
+        });
+    });
+    section(ui, "tracker-section-track");
+    let refused = mask::refused(l, m);
+    let can = !l.switches.lock && is_active(l, t) && refused.is_none();
+    transport(ui, st, cx, can);
+    if let Some(key) = refused.or(l.switches.lock.then_some("effects-locked")) {
+        ui.colored_label(p.text_dim, tr(key));
+        return;
+    }
+    said(ui, st, cx, (at, One::Mask(m.id)), l, t);
+    if st.ended(at, One::Mask(m.id)).is_none() && !st.is_running() && is_active(l, t) {
+        ui.colored_label(p.text_dim, tr("tracker-mask-hint"));
+    }
+}
+
 /// How far it is, or why it ended.
-fn said(ui: &mut Ui, st: &Trackers, cx: &Ctx<'_>, at: LayerRef, index: usize, l: &Layer, t: Time) {
+fn said(ui: &mut Ui, st: &Trackers, cx: &Ctx<'_>, (at, one): (LayerRef, One), l: &Layer, t: Time) {
     let p = widgets::palette(ui);
     if let Some([done, all]) = st.progress() {
         let args = [("done", (done as i64).into()), ("all", (all as i64).into())];
@@ -171,14 +245,18 @@ fn said(ui: &mut Ui, st: &Trackers, cx: &Ctx<'_>, at: LayerRef, index: usize, l:
         ui.colored_label(p.text_dim, tr("tracker-not-here"));
         return;
     }
-    let text = match st.ended(at, index) {
+    let text = match st.ended(at, one) {
         None => return,
         Some(End::Failed(why)) => trf("tracker-failed", &[("why", why.clone().into())]),
         Some(End::Lost { frame, point, why }) => {
-            let key = match why {
-                Lost::Plain => "tracker-lost-plain",
-                Lost::Outside => "tracker-lost-outside",
-                Lost::Gone => "tracker-lost-gone",
+            let of_mask = matches!(one, One::Mask(_));
+            let key = match (why, of_mask) {
+                (Lost::Plain, false) => "tracker-lost-plain",
+                (Lost::Outside, false) => "tracker-lost-outside",
+                (Lost::Gone, false) => "tracker-lost-gone",
+                (Lost::Plain, true) => "tracker-mask-lost-plain",
+                (Lost::Outside, true) => "tracker-mask-lost-outside",
+                (Lost::Gone, true) => "tracker-mask-lost-gone",
             };
             let shown = frame + cx.comp.settings.first_frame();
             let rate = cx.comp.settings.frame_rate.as_f64();

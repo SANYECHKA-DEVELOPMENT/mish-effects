@@ -46,7 +46,7 @@ pub fn resolution_name(downsample: u32) -> String {
 }
 
 /// A list to choose from beside its caption, or under it in a narrow panel.
-fn list(ui: &mut Ui, key: &str, now: &str, choices: impl FnOnce(&mut Ui)) -> Response {
+pub(crate) fn list(ui: &mut Ui, key: &str, now: &str, choices: impl FnOnce(&mut Ui)) -> Response {
     let combo = |ui: &mut Ui| {
         let width = ui.available_width().min(170.0);
         let now = widgets::chosen(ui, now, width);

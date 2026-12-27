@@ -47,6 +47,7 @@ cmd-guides = Направляющие
 cmd-tracker = Трек
 cmd-follow-track = Следование за треком
 cmd-steady = Удержание картинки
+cmd-track-mask = Слежение маски
 cmd-transform-layer = Трансформация слоя
 cmd-align-layers = Выравнивание слоёв
 cmd-text-style = Стиль текста

@@ -7,15 +7,17 @@
 use super::handle_tests::{BOX, Bench, COMP, solid, the_box, tr};
 use super::viewer_tests::gpu;
 use crate::panels::Panel;
-use crate::tracker::End;
+use crate::tracker::{End, One};
 use egui::Modifiers;
 use egui_kittest::kittest::Queryable;
 use mish_anim::transform::{apply, world_matrix};
+use mish_core::drawing::Mask;
 use mish_core::layer::props;
 use mish_core::project::CompSettings;
 use mish_core::property::Keyframe;
 use mish_core::time::{FLICKS_PER_SECOND, FrameRate};
 use mish_core::track::Tracker;
+use mish_core::value::BezierPath;
 use mish_core::{Command, Id, Layer, LayerKind, LayerRef, Property, Time, Value};
 use mish_track::Lost;
 use std::time::{Duration, Instant};
@@ -322,7 +324,11 @@ fn nothing_to_hold_on_to_is_said_and_boxes_are_pulled() {
         comp: COMP,
         layer: FILM,
     };
-    let end = b.h.state().trackers.ended(at_film, 0).cloned();
+    let end =
+        b.h.state()
+            .trackers
+            .ended(at_film, One::Tracker(0))
+            .cloned();
     let plain = End::Lost {
         frame: 0,
         point: 0,
@@ -401,7 +407,7 @@ fn a_track_can_be_stopped_and_does_not_undo_an_edit() {
     settle(&mut b);
     let samples = trackers(&b)[0].points[0].samples.len();
     assert!(samples > 1, "{samples}");
-    assert_eq!(b.h.state().trackers.ended(at_film, 0), None);
+    assert_eq!(b.h.state().trackers.ended(at_film, One::Tracker(0)), None);
 
     // Of a locked layer nothing is changed.
     let s = b.h.state_mut().session.as_mut().expect("session");
@@ -447,7 +453,7 @@ fn a_lost_point_is_shown_where_it_was_lost() {
         comp: COMP,
         layer: FILM,
     };
-    let end = b.h.state().trackers.ended(film, 0).cloned();
+    let end = b.h.state().trackers.ended(film, One::Tracker(0)).cloned();
     let gone = End::Lost {
         frame: 8,
         point: 0,
@@ -523,7 +529,7 @@ fn a_film_from_a_file_is_followed_at_its_own_speed() {
     let l = &s.doc.project().comp(comp).expect("comp").layers[&film];
     let point = &l.trackers[0].points[0];
     let first = point.samples[0].at;
-    assert_eq!(b.h.state().trackers.ended(place, 0), None);
+    assert_eq!(b.h.state().trackers.ended(place, One::Tracker(0)), None);
     // Every frame is shown twice, and 25 frames of the composition show the first 13.
     assert_eq!(point.samples.len(), 25);
     for (f, s) in point.samples.iter().enumerate() {
@@ -557,4 +563,169 @@ fn a_film_from_a_file_is_followed_at_its_own_speed() {
     let position = l.props.get(&tr(props::POSITION)).expect("position");
     assert!(!position.is_animated());
     assert_eq!(l.trackers[0].points[0].samples.len(), 25);
+}
+
+/// Around both groups of tiles, from the null they hang on.
+const AROUND: [[f64; 2]; 4] = [
+    [-130.0, -70.0],
+    [110.0, -40.0],
+    [125.0, 60.0],
+    [-120.0, 25.0],
+];
+const MASK: Id = Id(70);
+
+fn film() -> LayerRef {
+    LayerRef {
+        comp: COMP,
+        layer: FILM,
+    }
+}
+
+fn film_layer(b: &Bench) -> &Layer {
+    let s = b.h.state().session.as_ref().expect("session");
+    &s.doc.project().comp(COMP).expect("comp").layers[&FILM]
+}
+
+fn run(b: &mut Bench, c: Command) {
+    let s = b.h.state_mut().session.as_mut().expect("session");
+    assert!(s.apply_in(c, None), "refused");
+    b.h.run_steps(3);
+}
+
+/// A mask on the film around the tiles as they are in frame `f`, in the panel.
+fn masked(f: i64) -> Bench {
+    let mut b = bench();
+    let vertices: Vec<[f64; 2]> = AROUND
+        .iter()
+        .map(|p| world(&b, SCENE, MOVER, *p, f))
+        .collect();
+    let path = BezierPath {
+        in_tangents: vec![[0.0; 2]; vertices.len()],
+        out_tangents: vec![[0.0; 2]; vertices.len()],
+        feather: Vec::new(),
+        closed: true,
+        vertices,
+    };
+    run(
+        &mut b,
+        Command::AddMask {
+            at: film(),
+            index: 0,
+            mask: Mask::new(MASK, "Tiles"),
+            props: Mask::props(path),
+        },
+    );
+    b.go_to(f);
+    click(&mut b, "Mask");
+    b
+}
+
+fn mask_path(b: &Bench) -> Property {
+    let path = Mask::prop(MASK, props::PATH);
+    film_layer(b).props.get(&path).expect("a path").clone()
+}
+
+/// The largest distance of a corner from where the tiles took it.
+fn behind(b: &Bench) -> f64 {
+    let mut worst: f64 = 0.0;
+    for k in &mask_path(b).keys {
+        let Value::Path(p) = &k.value else {
+            panic!("not a path")
+        };
+        let f = FrameRate::FPS_25.time_to_frame(k.time);
+        for (v, own) in p.vertices.iter().zip(AROUND) {
+            worst = worst.max(far(*v, world(b, SCENE, MOVER, own, f)));
+        }
+    }
+    worst
+}
+
+#[test]
+fn a_mask_goes_with_what_is_inside_it() {
+    let Some(_turn) = gpu() else {
+        return;
+    };
+    let mut b = masked(20);
+    let before = mask_path(&b);
+    click(&mut b, "Track forward");
+    settle(&mut b);
+    let one = One::Mask(MASK);
+    assert_eq!(b.h.state().trackers.ended(film(), one), None);
+    assert_eq!(mask_path(&b).keys.len(), 30);
+    let e = behind(&b);
+    println!("forward: {e:.3} px");
+    assert!(e < 0.5, "{e}");
+
+    // The other way from the same frame; what was found stays.
+    b.go_to(20);
+    click(&mut b, "Track backward");
+    settle(&mut b);
+    assert_eq!(mask_path(&b).keys.len(), 50);
+    let e = behind(&b);
+    println!("both ways: {e:.3} px");
+    assert!(e < 0.5, "{e}");
+
+    // Each way is one step to undo.
+    b.undo();
+    assert_eq!(mask_path(&b).keys.len(), 30);
+    b.undo();
+    assert_eq!(mask_path(&b), before);
+}
+
+#[test]
+fn a_mask_that_cannot_go_along_says_why() {
+    let Some(_turn) = gpu() else {
+        return;
+    };
+    let mut b = masked(0);
+    let lock = |locked| {
+        let mut mask = Mask::new(MASK, "Tiles");
+        mask.locked = locked;
+        Command::SetMask { at: film(), mask }
+    };
+    run(&mut b, lock(true));
+    b.h.get_by_label("The mask is locked.");
+    click(&mut b, "Track forward");
+    assert!(!b.h.state().trackers.is_running());
+    run(&mut b, lock(false));
+
+    // Edited meanwhile: what is found has no place any more.
+    click(&mut b, "Track forward");
+    assert!(b.h.state().trackers.is_running());
+    let mut other = mask_path(&b);
+    if let Value::Path(p) = &mut other.value {
+        p.vertices[0][0] -= 5.0;
+    }
+    let set = Command::SetProperty {
+        at: film(),
+        path: Mask::prop(MASK, props::PATH),
+        prop: other.clone(),
+    };
+    run(&mut b, set);
+    settle(&mut b);
+    assert_eq!(mask_path(&b), other);
+    assert!(b.h.state().notice.is_some());
+
+    // The tiles are gone from one frame to the next.
+    let mut away = Property::spatial(Value::Vec3([280.0, 170.0, 0.0]));
+    for (f, x) in [(0, 280.0), (7, 294.0), (8, 3000.0)] {
+        let dims = away.temporal_dims();
+        away.set_key(Keyframe::linear(at(f), Value::Vec3([x, 170.0, 0.0]), dims));
+    }
+    let jump = Command::SetProperty {
+        at: LayerRef {
+            comp: SCENE,
+            layer: MOVER,
+        },
+        path: tr(props::POSITION),
+        prop: away,
+    };
+    run(&mut b, jump);
+    b.go_to(0);
+    click(&mut b, "Track forward");
+    settle(&mut b);
+    let end = b.h.state().trackers.ended(film(), One::Mask(MASK)).cloned();
+    assert!(matches!(end, Some(End::Lost { frame: 8, .. })), "{end:?}");
+    assert_eq!(mask_path(&b).keys.len(), 8);
+    assert_eq!(b.h.state().times.get(&COMP), Some(&8));
 }

@@ -774,7 +774,7 @@ fn whoever_comes_with_a_theme_keeps_off_everything_else() {
     for (size, there) in [(LARGE, true), (SMALL, false)] {
         let mut h = window(size, Lang::Ru, "text", None, "");
         assert_eq!(seen(&h), [], "the usual theme has nobody");
-        for t in Theme::DOTA.into_iter().chain(Theme::FURRY) {
+        for t in Theme::FURRY {
             h.state_mut().settings.theme = t;
             h.run_steps(4);
             let all = seen(&h);
@@ -2204,10 +2204,10 @@ fn a_switch_of_the_settings_is_turned_by_all_of_its_row() {
 #[test]
 fn every_theme_can_be_chosen_in_the_settings() {
     let mut h = window(LARGE, Lang::En, "text", None, "");
-    h.state_mut().settings.theme = Theme::Pudge;
+    h.state_mut().settings.theme = Theme::Dragon;
     h.state_mut().dialog = Dialog::Settings(State::at(Page::Look));
     h.run_steps(8);
-    assert!(h.query_by_label(Theme::Pudge.name()).is_some());
+    assert!(h.query_by_label(Theme::Dragon.name()).is_some());
     let mut chosen = Vec::new();
     for (key, themes) in Theme::groups() {
         let name = crate::i18n::tr_in(Lang::En, key);

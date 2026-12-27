@@ -126,7 +126,10 @@ pub static HUE_SATURATION: Description = Description {
         Param::signed("lightness"),
         Param::new("colorize", ParamKind::Switch { default: false }),
     ],
-    shader: include_str!("shaders/hue_saturation.wgsl"),
+    shader: concat!(
+        include_str!("shaders/hue.wgsl"),
+        include_str!("shaders/hue_saturation.wgsl")
+    ),
     covers: same,
     reads: same,
     passes: |v, _| {

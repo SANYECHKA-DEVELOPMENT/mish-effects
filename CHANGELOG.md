@@ -98,3 +98,4 @@
 - Bend: a layer becomes an arc, an arch, a barrel, a flag, a fish and six more shapes, along its width or height, and leans to the side or back. `examples/bends.mish` has all of them (ADR 034).
 - The tracker and the stroke along masks speak all fourteen languages, and the tracker's messages in Arabic are read in their order.
 - Frames of 4K films that the graphics card decodes reach the program with two copies instead of four: a 10-bit HEVC frame in 5 ms instead of 16, and its export takes a quarter less time (docs/BENCH.md).
+- Keying: a green, blue or red screen is taken away as light, so that hair, glass and shadows stay without a trace of it (docs/adr/041-keying.md); keys by a colour, a range of hues, brightness and the difference to another layer, spill removal, and a view of the matte. A pipette beside every colour takes it from the picture, for an effect from what the effect gets.

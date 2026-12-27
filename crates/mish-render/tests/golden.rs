@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Nineteen scenes, the same pixels on every backend.
+//! Twenty-one scenes, the same pixels on every backend.
 //!
 //! `examples/compositing.mish` uses every feature of the compositor: blending modes, a
 //! track matte from a lower layer, a collapsed and a minified nested composition, an
@@ -21,7 +21,8 @@
 //! mirror, offset, tiles and transform; and fractal noise. `examples/distort.mish` has a card for
 //! each effect that bends the picture, `examples/drawn.mish` one for each that draws, and
 //! `examples/strokes.mish` for what a brush does along masks. `examples/bends.mish` has every shape
-//! that a layer is bent into.
+//! that a layer is bent into. `examples/keys.mish` has every key on the same subject before a
+//! green screen, with hair, glass, a shadow and a yellow ball.
 //! `examples/letters.mish` has capitals, letters off the line
 //! and features of the shipped font. `examples/animators.mish` has texts whose letters are on
 //! their way, `examples/paths.mish` texts along curves. The last one is made here: the same
@@ -248,6 +249,11 @@ fn bends_example_matches_the_reference_on_this_backend() {
 #[test]
 fn strokes_example_matches_the_reference_on_this_backend() {
     matches("strokes", "Strokes", "strokes");
+}
+
+#[test]
+fn keys_example_matches_the_reference_on_this_backend() {
+    matches("keys", "Keys", "keys");
 }
 
 fn matches(example: &str, comp: &str, name: &str) {

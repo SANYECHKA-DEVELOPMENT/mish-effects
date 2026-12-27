@@ -97,6 +97,98 @@ fn an_effect_is_found_and_applied_with_the_keyboard() {
 }
 
 #[test]
+fn a_colour_is_taken_from_the_picture() {
+    let Some(_turn) = gpu() else {
+        return;
+    };
+    let mut b = Bench::new(two());
+    b.select(&[BOX]);
+    let (at, id) = (
+        mish_core::LayerRef {
+            comp: COMP,
+            layer: BOX,
+        },
+        Id(900),
+    );
+    let red = [0.8, 0.2, 0.2, 1.0];
+    let mut props = mish_core::property::PropGroup::default();
+    let color = mish_core::property::Property::new(Value::Color(red));
+    props.insert(&["color".to_owned()], color);
+    let add = mish_core::Command::AddEffect {
+        at,
+        index: 0,
+        effect: Effect::new(id, "screen_key"),
+        props,
+    };
+    let s = b.h.state_mut().session.as_mut().expect("open");
+    assert!(s.apply_in(add, None));
+    b.show(Panel::EffectControls);
+    let pipette = tr("pick-color");
+    let wait = |b: &mut Bench, done: &dyn Fn(&Bench) -> bool| {
+        let start = std::time::Instant::now();
+        while !done(b) {
+            assert!(start.elapsed().as_secs() < 30, "it takes too long");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            b.h.step();
+        }
+    };
+    let middle = |b: &Bench| {
+        let v = b.h.state().viewer.as_ref().expect("a viewer");
+        let Some((_, _, [w, h])) = v.shown() else {
+            return 100;
+        };
+        let px = v.shown_pixels();
+        let i = ((h / 2 * w + w / 2) * 4) as usize;
+        px[i]
+    };
+    // The key has taken the box away.
+    wait(&mut b, &|b| middle(b) < 20);
+    b.h.get_by_label(pipette).click();
+    b.h.run_steps(2);
+    // Until there is a click it is there again, as the effect gets it.
+    wait(&mut b, &|b| middle(b) > 200);
+    // Escape leaves all as it was.
+    b.keys(Modifiers::NONE, Key::Escape);
+    wait(&mut b, &|b| middle(b) < 20);
+    assert_eq!(b.value(BOX, id, "color"), Value::Color(red));
+
+    b.h.get_by_label(pipette).click();
+    b.h.run_steps(2);
+    let on_the_box = b.screen(260.0, 170.0);
+    b.click(on_the_box, Modifiers::NONE);
+    wait(&mut b, &|b| b.value(BOX, id, "color") != Value::Color(red));
+    let Value::Color(got) = b.value(BOX, id, "color") else {
+        panic!("a colour");
+    };
+    for (g, w) in got.iter().zip([0.9, 0.3, 0.2, 1.0]) {
+        assert!((g - w).abs() < 0.005, "{got:?}");
+    }
+    // The click was for the colour alone, and is one step.
+    assert_eq!(b.selected(), [BOX]);
+    wait(&mut b, &|b| middle(b) < 20);
+    b.keys(Modifiers::COMMAND, Key::Z);
+    assert_eq!(b.value(BOX, id, "color"), Value::Color(red));
+
+    // With colour management the screen shows other numbers than the project has: those of the
+    // project are taken.
+    let s = b.h.state_mut().session.as_mut().expect("open");
+    let mut settings = s.doc.project().settings.clone();
+    settings.working_space = Some("ACEScg".into());
+    assert!(s.apply_in(mish_core::Command::SetProjectSettings { settings }, None));
+    b.h.run_steps(2);
+    b.h.get_by_label(pipette).click();
+    b.h.run_steps(2);
+    b.click(on_the_box, Modifiers::NONE);
+    wait(&mut b, &|b| b.value(BOX, id, "color") != Value::Color(red));
+    let Value::Color(got) = b.value(BOX, id, "color") else {
+        panic!("a colour");
+    };
+    for (g, w) in got.iter().zip([0.9, 0.3, 0.2, 1.0]) {
+        assert!((g - w).abs() < 0.01, "{got:?}");
+    }
+}
+
+#[test]
 fn the_layer_menu_has_all_effects() {
     let Some(_turn) = gpu() else {
         return;

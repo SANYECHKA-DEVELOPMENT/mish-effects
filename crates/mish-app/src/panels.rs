@@ -711,9 +711,11 @@ impl Panels<'_> {
         // Also over what lies on the picture, like the handles of a layer.
         if ui.rect_contains_pointer(area) {
             use crate::drawing::Tool;
+            let picking = crate::pick::now(ui.ctx()).is_some();
             widgets::explain(
                 ui.ctx(),
                 match self.drawing.tool() {
+                    _ if picking => "hint-pick",
                     Tool::Select => "hint-select",
                     Tool::Pen => "hint-pen",
                     Tool::Text => "hint-text",
@@ -723,7 +725,7 @@ impl Panels<'_> {
         }
         // Two quick clicks with a tool are two clicks.
         let selecting = self.drawing.tool() == crate::drawing::Tool::Select;
-        if resp.double_clicked() && selecting {
+        if resp.double_clicked() && selecting && crate::pick::now(ui.ctx()).is_none() {
             view.fit();
         }
         let scale = view.scale(size, pixel, area.size(), ppp);
@@ -764,6 +766,12 @@ impl Panels<'_> {
             let part = wanted.map_or(img, |r| region::on_screen(r, img, scale));
             viewport::checker(ui, &painter.with_clip_rect(part.intersect(area)), img);
         }
+        let picking = crate::pick::now(ui.ctx()).filter(|_| self.viewer.is_some());
+        let other = picking.map(|p| p.project(s.doc.project(), s.doc.revision()));
+        let (project, revision) = match &other {
+            Some((p, n)) => (p, *n),
+            None => (s.doc.project(), s.doc.revision()),
+        };
         let mut busy = false;
         let mut error = None;
         let mut snapshot = None;
@@ -773,24 +781,25 @@ impl Panels<'_> {
                 comp: id,
                 frame,
                 downsample,
-                revision: s.doc.revision(),
+                revision,
                 transparent,
-                look: view.look,
+                look: match picking {
+                    Some(_) => mish_render::Look::default(),
+                    None => view.look,
+                },
                 region: wanted,
                 shaders: v.shaders.edition,
+                raw: picking.is_some(),
             };
             v.base = base;
-            v.request(s.doc.project(), key);
-            let ahead = self.preview.ahead && !self.queue.rendering() && !v.adaptive.is_dragging();
-            let calm = !self.playing && !self.queue.rendering() && !v.adaptive.is_dragging();
-            v.measure(ui.ctx(), s.doc.project(), key, self.columns.times, calm);
-            v.look_ahead(
-                s.doc.project(),
-                key,
-                ahead,
-                self.preview.range,
-                self.playing,
-            );
+            v.request(project, key);
+            let calm = picking.is_none();
+            let ahead =
+                calm && self.preview.ahead && !self.queue.rendering() && !v.adaptive.is_dragging();
+            let calm =
+                calm && !self.playing && !self.queue.rendering() && !v.adaptive.is_dragging();
+            v.measure(ui.ctx(), project, key, self.columns.times, calm);
+            v.look_ahead(project, key, ahead, self.preview.range, self.playing);
             busy = v.busy();
             error = v.error.clone();
             // The newest finished frame stays up while the next one renders.
@@ -818,7 +827,9 @@ impl Panels<'_> {
                 let place = region::frame_on_screen(of, key.region, key.downsample, img, k);
                 (tex, place)
             });
-            if self.probe.wanted
+            if let Some(p) = picking {
+                pick_color(ui, &resp, v, (p, revision), size, self.probe.at);
+            } else if self.probe.wanted
                 && let Some(at) = self.probe.at
             {
                 let c = v.pixel(ui.ctx(), size, at);
@@ -836,7 +847,9 @@ impl Panels<'_> {
             None => view.compare = None,
         }
         viewport::overlays(&ui.painter().with_clip_rect(img), view, img, size, scale);
-        if let Some(c) = s.doc.project().comp(id) {
+        // The next click is for the colour, whatever lies there.
+        let all = s.doc.project().comp(id).filter(|_| picking.is_none());
+        if let Some(c) = all {
             let dragged = effects::dragged_over(ui, area);
             let drawn = crate::expressions::drawn(ui.ctx(), id, c);
             // And with the texts of this moment.
@@ -921,7 +934,7 @@ impl Panels<'_> {
                 self.requests.extend(asked.map(Request::Run));
             }
         }
-        if let Some(c) = s.doc.project().comp(id) {
+        if let Some(c) = all {
             viewport::guides(
                 ui,
                 view,
@@ -935,7 +948,9 @@ impl Panels<'_> {
                 },
             );
         }
-        region::show(ui, view, id, size, area, img, scale);
+        if picking.is_none() {
+            region::show(ui, view, id, size, area, img, scale);
+        }
         let has_snapshot = snapshot.is_some();
         if let Some(e) = &error {
             painter.text(
@@ -1040,6 +1055,53 @@ impl Panels<'_> {
             painter.rect_filled(r, CornerRadius::same(4), p.panel);
             painter.galley(r.min + Vec2::new(6.0, 3.0), text, p.text_dim);
         }
+    }
+}
+
+/// The pipette over the picture: a patch with the colour under it, and the click that takes it.
+fn pick_color(
+    ui: &egui::Ui,
+    resp: &egui::Response,
+    v: &mut Viewer,
+    (pick, revision): (crate::pick::Pick, u64),
+    size: [u32; 2],
+    under: Option<[i64; 2]>,
+) {
+    let ctx = ui.ctx();
+    if ui.input(|i| i.key_pressed(egui::Key::Escape) || i.pointer.secondary_clicked()) {
+        crate::pick::cancel(ctx);
+        return;
+    }
+    if resp.hovered() {
+        ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
+    }
+    if resp.clicked()
+        && let Some(at) = under
+    {
+        pick.click(ctx, at);
+    }
+    let Some(at) = pick.clicked.or(under) else {
+        return;
+    };
+    // Where there is nothing, there is no colour.
+    let seen = v.mean(ctx, size, at, revision).filter(|c| c[3] > 0.0);
+    let Some([r, g, b, a]) = seen else {
+        return;
+    };
+    let color = [r, g, b].map(|c| f64::from(c / a).min(1.0));
+    if pick.clicked.is_some() {
+        pick.give(ctx, color);
+        return;
+    }
+    if let Some(q) = ui.input(|i| i.pointer.hover_pos()) {
+        let p = widgets::palette(ui);
+        let [r, g, b] = color.map(|c| (c * 255.0).round() as u8);
+        let patch = Rect::from_min_size(q + Vec2::splat(12.0), Vec2::splat(28.0));
+        let painter = ui.painter().with_clip_rect(resp.rect);
+        let round = CornerRadius::same(3);
+        painter.rect_filled(patch, round, egui::Color32::from_rgb(r, g, b));
+        let line = Stroke::new(1.0, p.line);
+        painter.rect_stroke(patch, round, line, egui::StrokeKind::Outside);
     }
 }
 

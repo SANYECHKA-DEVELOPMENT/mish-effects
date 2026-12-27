@@ -615,6 +615,88 @@ In projects: `mask_stroke`.
 | Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer, Reveals the Layer | Over the Layer |
 | Amount | `amount` | 0 to 100 % | 100 % |
 
+## Keying
+
+### Colour Key (Удаление цвета)
+
+In projects: `color_key`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Colour | `color` | a colour | 0.15, 0.65, 0.25, alpha 1 |
+| Tolerance | `tolerance` | 0 to 100 % | 10 % |
+| Softness | `softness` | 0 to 100 % | 10 % |
+| Keep Only This Colour | `invert` | on, off | off |
+| Show | `view` | Result, What Is Kept | Result |
+
+### Difference Key (Удаление по разнице)
+
+In projects: `difference_key`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Compare With | `map` | a layer of the composition | none |
+| Placement | `place` | Stretched over the Layer, In Its Place | Stretched over the Layer |
+| Tolerance | `tolerance` | 0 to 100 % | 10 % |
+| Softness | `softness` | 0 to 100 % | 10 % |
+| Keep What Is Alike | `invert` | on, off | off |
+| Show | `view` | Result, What Is Kept | Result |
+
+### Brightness Key (Удаление по яркости)
+
+In projects: `luma_key`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| By | `channel` | Brightness, Red, Green, Blue | Brightness |
+| Keep From | `low` | 0 to 100 % | 20 % |
+| Softness Below | `low_softness` | 0 to 100 % | 10 % |
+| Keep Up To | `high` | 0 to 100 % | 100 % |
+| Softness Above | `high_softness` | 0 to 100 % | 10 % |
+| Invert | `invert` | on, off | off |
+| Show | `view` | Result, What Is Kept | Result |
+
+### Colour Range Key (Удаление диапазона цветов)
+
+In projects: `range_key`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Hue | `hue` | -36000 to 36000° | 120° |
+| Hue Range | `hue_width` | 0 to 360° | 80° |
+| Saturation From | `saturation_low` | 0 to 100 % | 25 % |
+| Saturation To | `saturation_high` | 0 to 100 % | 100 % |
+| Brightness From | `brightness_low` | 0 to 100 % | 10 % |
+| Brightness To | `brightness_high` | 0 to 100 % | 100 % |
+| Softness | `softness` | 0 to 100 % | 10 % |
+| Keep Only This Range | `invert` | on, off | off |
+| Show | `view` | Result, What Is Kept | Result |
+
+### Green Screen Key (Удаление зелёного фона)
+
+In projects: `screen_key`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Screen Colour | `color` | a colour | 0.15, 0.65, 0.25, alpha 1 |
+| Protect Other Colours | `protect` | 0 to 100 % | 100 % |
+| Strength | `gain` | 0 to 400 % | 100 % |
+| Edge Width | `edge` | 0 to 50 px | 4 px |
+| Clear Below | `clip_black` | 0 to 100 % | 0 % |
+| Solid Above | `clip_white` | 0 to 100 % | 100 % |
+| Show | `view` | Result, What Is Kept | Result |
+
+### Spill Removal (Удаление отсвета фона)
+
+In projects: `spill`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Screen Colour | `color` | a colour | 0.15, 0.65, 0.25, alpha 1 |
+| Amount | `amount` | 0 to 100 % | 100 % |
+| Protect Other Colours | `protect` | 0 to 100 % | 100 % |
+| Keep the Brightness | `keep_light` | on, off | on |
+
 ## Noise & Grain
 
 ### Fractal Noise (Фрактальный шум)

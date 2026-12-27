@@ -110,6 +110,7 @@ icons! {
     OpZigZag => "op-zigzag",
     Path => "path",
     Pen => "pen",
+    Pipette => "pipette",
     Play => "play",
     Plus => "plus",
     Polygon => "polygon",

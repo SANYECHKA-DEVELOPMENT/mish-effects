@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! The pictures of the themes for holidays, for pride and of the loud ones: a row of figures in the title
-//! bar, where nothing else is, and a band along its lower edge. They are our own drawings,
+//! The pictures of the themes that are not neutral: a scene or a row of figures in the title bar,
+//! where nothing else is, a band along its lower edge, and for some somebody in a corner. They are our own drawings,
 //! `assets/themes/*.svg`, rasterised at the pixels of the screen like the icons.
 
 use super::Theme;
@@ -15,6 +15,8 @@ const PLACES: f32 = 6.0;
 const HIGH: f32 = 32.0;
 /// The height of the band. Menus and buttons are above it.
 const BAND: f32 = 6.0;
+/// How large somebody in a corner can be. A few sizes only, as each is a texture.
+const PERSON: [f32; 5] = [220.0, 184.0, 152.0, 124.0, 100.0];
 
 /// The drawings of one theme.
 #[derive(Clone, Copy, Debug)]
@@ -22,6 +24,8 @@ pub struct Decor {
     figures: &'static str,
     /// One piece of the band; they follow each other without a seam.
     band: &'static str,
+    /// Somebody who looks into the window from its corner, where nothing else is.
+    person: Option<&'static str>,
 }
 
 macro_rules! decor {
@@ -29,6 +33,17 @@ macro_rules! decor {
         Some(Decor {
             figures: include_str!(concat!("../../../../assets/themes/", $file, ".svg")),
             band: include_str!(concat!("../../../../assets/themes/", $file, "-band.svg")),
+            person: None,
+        })
+    };
+    ($file:literal, person) => {
+        decor!($file).map(|d: Decor| Decor {
+            person: Some(include_str!(concat!(
+                "../../../../assets/themes/",
+                $file,
+                "-person.svg"
+            ))),
+            ..d
         })
     };
 }
@@ -53,16 +68,50 @@ impl Theme {
             Theme::Nonbinary => decor!("nonbinary"),
             Theme::Asexual => decor!("asexual"),
             Theme::Feminism => decor!("feminism"),
-            Theme::Radiant => decor!("radiant"),
-            Theme::Dire => decor!("dire"),
-            Theme::Runes => decor!("runes"),
-            Theme::VoidSpirit => decor!("void-spirit"),
-            Theme::EmberSpirit => decor!("ember-spirit"),
-            Theme::ShadowFiend => decor!("shadow-fiend"),
-            Theme::Pudge => decor!("pudge"),
-            Theme::Invoker => decor!("invoker"),
-            Theme::CrystalMaiden => decor!("crystal-maiden"),
+            Theme::Radiant => decor!("radiant", person),
+            Theme::Dire => decor!("dire", person),
+            Theme::Runes => decor!("runes", person),
+            Theme::VoidSpirit => decor!("void-spirit", person),
+            Theme::EmberSpirit => decor!("ember-spirit", person),
+            Theme::ShadowFiend => decor!("shadow-fiend", person),
+            Theme::Pudge => decor!("pudge", person),
+            Theme::Invoker => decor!("invoker", person),
+            Theme::CrystalMaiden => decor!("crystal-maiden", person),
             Theme::LunarNewYear => decor!("lunar-new-year"),
+            Theme::Kazakhstan => decor!("kazakhstan"),
+            Theme::Germany => decor!("germany"),
+            Theme::Spain => decor!("spain"),
+            Theme::France => decor!("france"),
+            Theme::Italy => decor!("italy"),
+            Theme::Brazil => decor!("brazil"),
+            Theme::China => decor!("china"),
+            Theme::Japan => decor!("japan"),
+            Theme::Korea => decor!("korea"),
+            Theme::Usa => decor!("usa"),
+            Theme::AfricanDiaspora => decor!("african-diaspora"),
+            Theme::LatinAmerica => decor!("latin-america"),
+            Theme::Roma => decor!("roma"),
+            Theme::Sami => decor!("sami"),
+            Theme::AboriginalAustralia => decor!("aboriginal-australia"),
+            Theme::Polynesia => decor!("polynesia"),
+            Theme::Christianity => decor!("christianity"),
+            Theme::Islam => decor!("islam"),
+            Theme::Judaism => decor!("judaism"),
+            Theme::Hinduism => decor!("hinduism"),
+            Theme::Buddhism => decor!("buddhism"),
+            Theme::Sikhism => decor!("sikhism"),
+            Theme::NoReligion => decor!("no-religion"),
+            Theme::Liberalism => decor!("liberalism"),
+            Theme::Conservatism => decor!("conservatism"),
+            Theme::SocialDemocracy => decor!("social-democracy"),
+            Theme::GreenPolitics => decor!("green-politics"),
+            Theme::Libertarianism => decor!("libertarianism"),
+            Theme::Anarchism => decor!("anarchism"),
+            Theme::Centrism => decor!("centrism"),
+            Theme::Fox => decor!("fox", person),
+            Theme::Wolf => decor!("wolf", person),
+            Theme::Cat => decor!("cat", person),
+            Theme::Dragon => decor!("dragon", person),
             Theme::Zine => decor!("zine"),
             Theme::SafetyPin => decor!("safety-pin"),
             Theme::Acid => decor!("acid"),
@@ -164,6 +213,33 @@ impl Decor {
         p.image(t.id(), place, uv, Color32::WHITE);
     }
 
+    /// Somebody in the lower right corner of `room`, which has nothing else in it, standing on
+    /// its edge and whole. True if there was room for them. One is enough for a window: only the
+    /// first place of a frame that has the room gets them.
+    pub fn person(&self, p: &Painter, room: Rect) -> bool {
+        let Some(svg) = self.person else {
+            return false;
+        };
+        let slot = egui::Id::unique("mish-theme-person");
+        let now = p.ctx().cumulative_pass_nr();
+        if p.ctx().data(|d| d.get_temp(slot)) == Some(now) {
+            return false;
+        }
+        let fits = |h: &f32| room.height() >= h + 12.0 && room.width() >= h + 24.0;
+        let Some(high) = PERSON.into_iter().find(fits) else {
+            return false;
+        };
+        let Some((t, wide)) = texture(p, svg, high, false) else {
+            return false;
+        };
+        let size = Vec2::new(wide, high);
+        let place = Rect::from_min_size(room.max - size - Vec2::new(12.0, 0.0), size);
+        let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+        p.image(t.id(), place, whole, Color32::WHITE);
+        p.ctx().data_mut(|d| d.insert_temp(slot, now));
+        true
+    }
+
     /// In the small picture of a theme.
     pub fn sample(&self, p: &Painter, panel: Rect) {
         self.band_of(p, panel, 4.0);
@@ -190,16 +266,21 @@ mod tests {
                 let ink = (0..32 * 40).filter(|i| all[(place * 40 + i % 40, i / 40)].a() > 60);
                 assert!(ink.count() > 40, "{t:?}, place {place}");
             }
+            if let Some(person) = d.person {
+                let all = rasterize(person, 120).unwrap_or_else(|| panic!("{t:?}"));
+                assert_eq!(all.resolution(), [120, 120], "{t:?}");
+                // They stand on the lower edge, and there is enough of them to be seen.
+                assert!((0..120).any(|x| all[(x, 119)].a() > 200), "{t:?}");
+                assert!(
+                    all.pixels().iter().filter(|c| c.a() > 200).count() > 4000,
+                    "{t:?}"
+                );
+            }
             let band = rasterize(d.band, 6).unwrap_or_else(|| panic!("{t:?}"));
             assert_eq!(band.resolution()[1], 6, "{t:?}");
             assert!(band.pixels().iter().any(|c| c.a() > 200), "{t:?}");
         }
-        let ours = [
-            Theme::FESTIVE.len(),
-            Theme::PROUD.len(),
-            Theme::DOTA.len(),
-            Theme::LOUD.len(),
-        ];
-        assert_eq!(count, ours.iter().sum::<usize>());
+        let plain = Theme::OWN.len() + Theme::KNOWN.len();
+        assert_eq!(count, Theme::all().count() - plain);
     }
 }

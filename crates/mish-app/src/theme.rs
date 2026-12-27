@@ -21,6 +21,7 @@ use crate::settings::{Letters, Settings, Surround};
 
 mod decor;
 mod occasions;
+mod people;
 mod schemes;
 
 /// The brand accent (assets/brand/BRAND.md): on the image, and as the fill of the main
@@ -83,6 +84,40 @@ pub enum Theme {
     Pudge,
     Invoker,
     CrystalMaiden,
+    Kazakhstan,
+    Germany,
+    Spain,
+    France,
+    Italy,
+    Brazil,
+    China,
+    Japan,
+    Korea,
+    Usa,
+    AfricanDiaspora,
+    LatinAmerica,
+    Roma,
+    Sami,
+    AboriginalAustralia,
+    Polynesia,
+    Christianity,
+    Islam,
+    Judaism,
+    Hinduism,
+    Buddhism,
+    Sikhism,
+    NoReligion,
+    Liberalism,
+    Conservatism,
+    SocialDemocracy,
+    GreenPolitics,
+    Libertarianism,
+    Anarchism,
+    Centrism,
+    Fox,
+    Wolf,
+    Cat,
+    Dragon,
     Zine,
     SafetyPin,
     Acid,
@@ -150,23 +185,75 @@ impl Theme {
         Theme::CrystalMaiden,
     ];
 
+    /// Countries, each with a view of its own: those of the languages the program speaks.
+    pub const NATIONS: [Theme; 10] = [
+        Theme::Kazakhstan,
+        Theme::Germany,
+        Theme::Spain,
+        Theme::France,
+        Theme::Italy,
+        Theme::Brazil,
+        Theme::China,
+        Theme::Japan,
+        Theme::Korea,
+        Theme::Usa,
+    ];
+
+    /// Peoples and their cultures that have no country of their own on the list, or many.
+    pub const PEOPLES: [Theme; 6] = [
+        Theme::AfricanDiaspora,
+        Theme::LatinAmerica,
+        Theme::Roma,
+        Theme::Sami,
+        Theme::AboriginalAustralia,
+        Theme::Polynesia,
+    ];
+
+    /// Faiths, and none.
+    pub const FAITHS: [Theme; 7] = [
+        Theme::Christianity,
+        Theme::Islam,
+        Theme::Judaism,
+        Theme::Hinduism,
+        Theme::Buddhism,
+        Theme::Sikhism,
+        Theme::NoReligion,
+    ];
+
+    /// Views, without parties and their signs.
+    pub const VIEWS: [Theme; 7] = [
+        Theme::Liberalism,
+        Theme::Conservatism,
+        Theme::SocialDemocracy,
+        Theme::GreenPolitics,
+        Theme::Libertarianism,
+        Theme::Anarchism,
+        Theme::Centrism,
+    ];
+
+    /// Animals who are people.
+    pub const FURRY: [Theme; 4] = [Theme::Fox, Theme::Wolf, Theme::Cat, Theme::Dragon];
+
     /// Punk, with hard corners and thick lines.
     pub const LOUD: [Theme; 3] = [Theme::Zine, Theme::SafetyPin, Theme::Acid];
 
     pub fn all() -> impl Iterator<Item = Theme> {
-        let known = Theme::OWN.into_iter().chain(Theme::KNOWN);
-        let ours = Theme::FESTIVE.into_iter().chain(Theme::PROUD);
-        known.chain(ours).chain(Theme::DOTA).chain(Theme::LOUD)
+        Theme::groups().into_iter().flat_map(|(_, all)| all)
     }
 
     /// All of them as the settings show them, with the keys of what the groups are called.
-    pub fn groups() -> [(&'static str, Vec<Theme>); 5] {
+    pub fn groups() -> [(&'static str, Vec<Theme>); 10] {
         let usual = Theme::OWN.into_iter().chain(Theme::KNOWN);
         [
             ("theme-usual", usual.collect()),
             ("theme-festive", Theme::FESTIVE.into()),
+            ("theme-nations", Theme::NATIONS.into()),
+            ("theme-peoples", Theme::PEOPLES.into()),
+            ("theme-faith", Theme::FAITHS.into()),
+            ("theme-views", Theme::VIEWS.into()),
             ("theme-proud", Theme::PROUD.into()),
             ("theme-dota", Theme::DOTA.into()),
+            ("theme-furry", Theme::FURRY.into()),
             ("theme-loud", Theme::LOUD.into()),
         ]
     }
@@ -216,6 +303,40 @@ impl Theme {
             Theme::Pudge => "Pudge",
             Theme::Invoker => "Invoker",
             Theme::CrystalMaiden => "Crystal Maiden",
+            Theme::Kazakhstan => crate::i18n::tr("theme-kazakhstan"),
+            Theme::Germany => crate::i18n::tr("theme-germany"),
+            Theme::Spain => crate::i18n::tr("theme-spain"),
+            Theme::France => crate::i18n::tr("theme-france"),
+            Theme::Italy => crate::i18n::tr("theme-italy"),
+            Theme::Brazil => crate::i18n::tr("theme-brazil"),
+            Theme::China => crate::i18n::tr("theme-china"),
+            Theme::Japan => crate::i18n::tr("theme-japan"),
+            Theme::Korea => crate::i18n::tr("theme-korea"),
+            Theme::Usa => crate::i18n::tr("theme-usa"),
+            Theme::AfricanDiaspora => crate::i18n::tr("theme-african-diaspora"),
+            Theme::LatinAmerica => crate::i18n::tr("theme-latin-america"),
+            Theme::Roma => crate::i18n::tr("theme-roma"),
+            Theme::Sami => crate::i18n::tr("theme-sami"),
+            Theme::AboriginalAustralia => crate::i18n::tr("theme-aboriginal-australia"),
+            Theme::Polynesia => crate::i18n::tr("theme-polynesia"),
+            Theme::Christianity => crate::i18n::tr("theme-christianity"),
+            Theme::Islam => crate::i18n::tr("theme-islam"),
+            Theme::Judaism => crate::i18n::tr("theme-judaism"),
+            Theme::Hinduism => crate::i18n::tr("theme-hinduism"),
+            Theme::Buddhism => crate::i18n::tr("theme-buddhism"),
+            Theme::Sikhism => crate::i18n::tr("theme-sikhism"),
+            Theme::NoReligion => crate::i18n::tr("theme-no-religion"),
+            Theme::Liberalism => crate::i18n::tr("theme-liberalism"),
+            Theme::Conservatism => crate::i18n::tr("theme-conservatism"),
+            Theme::SocialDemocracy => crate::i18n::tr("theme-social-democracy"),
+            Theme::GreenPolitics => crate::i18n::tr("theme-green-politics"),
+            Theme::Libertarianism => crate::i18n::tr("theme-libertarianism"),
+            Theme::Anarchism => crate::i18n::tr("theme-anarchism"),
+            Theme::Centrism => crate::i18n::tr("theme-centrism"),
+            Theme::Fox => crate::i18n::tr("theme-fox"),
+            Theme::Wolf => crate::i18n::tr("theme-wolf"),
+            Theme::Cat => crate::i18n::tr("theme-cat"),
+            Theme::Dragon => crate::i18n::tr("theme-dragon"),
             Theme::Zine => crate::i18n::tr("theme-zine"),
             Theme::SafetyPin => crate::i18n::tr("theme-safety-pin"),
             Theme::Acid => crate::i18n::tr("theme-acid"),
@@ -267,6 +388,40 @@ impl Theme {
             Theme::Pudge => "pudge",
             Theme::Invoker => "invoker",
             Theme::CrystalMaiden => "crystal-maiden",
+            Theme::Kazakhstan => "kazakhstan",
+            Theme::Germany => "germany",
+            Theme::Spain => "spain",
+            Theme::France => "france",
+            Theme::Italy => "italy",
+            Theme::Brazil => "brazil",
+            Theme::China => "china",
+            Theme::Japan => "japan",
+            Theme::Korea => "korea",
+            Theme::Usa => "usa",
+            Theme::AfricanDiaspora => "african-diaspora",
+            Theme::LatinAmerica => "latin-america",
+            Theme::Roma => "roma",
+            Theme::Sami => "sami",
+            Theme::AboriginalAustralia => "aboriginal-australia",
+            Theme::Polynesia => "polynesia",
+            Theme::Christianity => "christianity",
+            Theme::Islam => "islam",
+            Theme::Judaism => "judaism",
+            Theme::Hinduism => "hinduism",
+            Theme::Buddhism => "buddhism",
+            Theme::Sikhism => "sikhism",
+            Theme::NoReligion => "no-religion",
+            Theme::Liberalism => "liberalism",
+            Theme::Conservatism => "conservatism",
+            Theme::SocialDemocracy => "social-democracy",
+            Theme::GreenPolitics => "green-politics",
+            Theme::Libertarianism => "libertarianism",
+            Theme::Anarchism => "anarchism",
+            Theme::Centrism => "centrism",
+            Theme::Fox => "fox",
+            Theme::Wolf => "wolf",
+            Theme::Cat => "cat",
+            Theme::Dragon => "dragon",
             Theme::Zine => "zine",
             Theme::SafetyPin => "safety-pin",
             Theme::Acid => "acid",
@@ -351,6 +506,40 @@ impl Theme {
             Theme::Pudge => occasions::PUDGE,
             Theme::Invoker => occasions::INVOKER,
             Theme::CrystalMaiden => occasions::CRYSTAL_MAIDEN,
+            Theme::Kazakhstan => people::KAZAKHSTAN,
+            Theme::Germany => people::GERMANY,
+            Theme::Spain => people::SPAIN,
+            Theme::France => people::FRANCE,
+            Theme::Italy => people::ITALY,
+            Theme::Brazil => people::BRAZIL,
+            Theme::China => people::CHINA,
+            Theme::Japan => people::JAPAN,
+            Theme::Korea => people::KOREA,
+            Theme::Usa => people::USA,
+            Theme::AfricanDiaspora => people::AFRICAN_DIASPORA,
+            Theme::LatinAmerica => people::LATIN_AMERICA,
+            Theme::Roma => people::ROMA,
+            Theme::Sami => people::SAMI,
+            Theme::AboriginalAustralia => people::ABORIGINAL_AUSTRALIA,
+            Theme::Polynesia => people::POLYNESIA,
+            Theme::Christianity => people::CHRISTIANITY,
+            Theme::Islam => people::ISLAM,
+            Theme::Judaism => people::JUDAISM,
+            Theme::Hinduism => people::HINDUISM,
+            Theme::Buddhism => people::BUDDHISM,
+            Theme::Sikhism => people::SIKHISM,
+            Theme::NoReligion => people::NO_RELIGION,
+            Theme::Liberalism => people::LIBERALISM,
+            Theme::Conservatism => people::CONSERVATISM,
+            Theme::SocialDemocracy => people::SOCIAL_DEMOCRACY,
+            Theme::GreenPolitics => people::GREEN_POLITICS,
+            Theme::Libertarianism => people::LIBERTARIANISM,
+            Theme::Anarchism => people::ANARCHISM,
+            Theme::Centrism => people::CENTRISM,
+            Theme::Fox => people::FOX,
+            Theme::Wolf => people::WOLF,
+            Theme::Cat => people::CAT,
+            Theme::Dragon => people::DRAGON,
             Theme::Zine => occasions::ZINE,
             Theme::SafetyPin => occasions::SAFETY_PIN,
             Theme::Acid => occasions::ACID,
@@ -788,7 +977,10 @@ pub fn apply(ctx: &egui::Context, theme: Theme, settings: &Settings) {
     w.open.fg_stroke = Stroke::new(1.0, p.text);
     w.open.corner_radius = radius;
 
-    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(crate::widgets::PALETTE), p));
+    ctx.data_mut(|d| {
+        d.insert_temp(egui::Id::unique(crate::widgets::PALETTE), p);
+        d.insert_temp(egui::Id::unique(crate::widgets::THEME), theme);
+    });
     ctx.set_visuals_of(slot, v);
     ctx.style_mut_of(slot, |s| {
         s.text_styles = [
@@ -903,7 +1095,7 @@ mod tests {
             let s = Settings::from_json(&json);
             assert_eq!((s.theme, s.scale), (new, 1.5), "{old}");
         }
-        assert_eq!(Theme::all().count(), 45);
+        assert_eq!(Theme::all().count(), 79);
     }
 
     /// Text must stay readable on every surface it is drawn on (WCAG AA: 4.5 for text,

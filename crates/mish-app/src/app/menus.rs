@@ -299,10 +299,9 @@ impl MishApp {
                         ui.separator();
                         list(ui, &Theme::KNOWN);
                         ui.separator();
-                        ui.menu_button(tr("theme-festive"), |ui| list(ui, &Theme::FESTIVE));
-                        ui.menu_button(tr("theme-proud"), |ui| list(ui, &Theme::PROUD));
-                        ui.menu_button(tr("theme-dota"), |ui| list(ui, &Theme::DOTA));
-                        ui.menu_button(tr("theme-loud"), |ui| list(ui, &Theme::LOUD));
+                        for (name, themes) in Theme::groups().iter().skip(1) {
+                            ui.menu_button(tr(name), |ui| list(ui, themes));
+                        }
                     });
                     ui.menu_button(tr("settings-language"), |ui| {
                         for l in Lang::offered().iter().copied() {

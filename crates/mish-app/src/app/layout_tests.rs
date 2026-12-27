@@ -756,6 +756,37 @@ fn drawings_of_themes_keep_off_the_title_bar() {
     }
 }
 
+/// Whoever comes with a theme is in one place of the window, below everything that is in it, and
+/// not there at all where there is no room.
+#[test]
+fn whoever_comes_with_a_theme_keeps_off_everything_else() {
+    // The only pictures that are square and that large.
+    let seen = |h: &Window| -> Vec<Rect> {
+        let pictures = h.output().shapes.iter().filter_map(|s| match &s.shape {
+            Shape::Mesh(m) if m.texture_id != egui::TextureId::default() => Some(m.calc_bounds()),
+            Shape::Rect(r) if r.brush.is_some() => Some(r.rect),
+            _ => None,
+        });
+        let large = |r: &Rect| r.height() >= 99.0 && (r.width() - r.height()).abs() < 1.0;
+        pictures.filter(large).collect()
+    };
+    for (size, there) in [(LARGE, true), (SMALL, false)] {
+        let mut h = window(size, Lang::Ru, "text", None, "");
+        assert_eq!(seen(&h), [], "the usual theme has nobody");
+        for t in Theme::DOTA.into_iter().chain(Theme::FURRY) {
+            h.state_mut().settings.theme = t;
+            h.run_steps(4);
+            let all = seen(&h);
+            assert_eq!(all.len(), usize::from(there), "{size} {t:?}: {all:?}");
+            for r in all {
+                assert!(h.ctx.content_rect().contains_rect(r), "{t:?}: {r}");
+                let over = written(&h).into_iter().find(|(_, w)| w.intersects(r));
+                assert_eq!(over, None, "{t:?}");
+            }
+        }
+    }
+}
+
 /// A picture that is made brighter in a viewer without room for the number that does it.
 /// Needs a GPU, as the viewer does.
 #[test]

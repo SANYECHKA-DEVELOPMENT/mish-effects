@@ -377,7 +377,11 @@ fn list(ui: &mut Ui, st: &mut ProjectState, cx: &mut Ctx<'_>, taken: f32) {
             }
             // Below the rows: a click selects nothing, and the menu makes a folder.
             let rest = ui.available_size().max(Vec2::new(0.0, ROW));
-            let (_, r) = ui.allocate_exact_size(rest, Sense::CLICK);
+            let (free, r) = ui.allocate_exact_size(rest, Sense::CLICK);
+            // To the very edge of the panel, which keeps its content off it.
+            let free = free.intersect(area);
+            let floor = if taken > 0.0 { 0.0 } else { 8.0 };
+            widgets::person(ui, free.with_max_y(free.bottom() + floor));
             if r.clicked() {
                 st.selected.clear();
             }

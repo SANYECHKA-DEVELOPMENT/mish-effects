@@ -10,7 +10,7 @@ use crate::panels::Request;
 use crate::properties::{row, section};
 use crate::timeline::Edit;
 use crate::widgets::{self, Marks as _};
-use egui::{CornerRadius, Sense, Shape, Stroke, Ui, Vec2, pos2};
+use egui::{Color32, CornerRadius, Sense, Shape, Stroke, Ui, Vec2, pos2};
 use mish_anim::time::{comp_time, is_active, layer_time};
 use mish_core::project::{Comp, Project};
 use mish_core::track::{FEATURE, REACH, Tracker};
@@ -74,7 +74,7 @@ pub fn show(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>) {
                     } else {
                         "tracker-none-hint"
                     });
-                    ui.colored_label(p.text_dim, hint);
+                    say(ui, p.text_dim, hint);
                     return;
                 };
                 ui.add_enabled_ui(free, |ui| choose(ui, st, cx, at, l, index));
@@ -220,7 +220,7 @@ fn with_film(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>, at: LayerRef, l: 
     ui.add_space(4.0);
     if let Some([done, all]) = st.progress() {
         let args = [("done", (done as i64).into()), ("all", (all as i64).into())];
-        ui.colored_label(p.text_dim, trf("tracker-looking", &args));
+        say(ui, p.text_dim, trf("tracker-looking", &args));
         if ui.button(tr("tracker-stop")).clicked() {
             cx.requests.push(Request::Track(Ask::Stop));
         }
@@ -231,13 +231,21 @@ fn with_film(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>, at: LayerRef, l: 
         cx.requests.push(Request::Track(Ask::Apply));
     }
     if l.switches.lock {
-        ui.colored_label(p.text_dim, tr("effects-locked"));
+        say(ui, p.text_dim, tr("effects-locked"));
     } else if let Some(End::Failed(why)) = st.ended(at, One::Film) {
         let text = trf("tracker-failed", &[("why", why.clone().into())]);
-        ui.colored_label(p.error, text);
+        say(ui, p.error, text);
     } else {
-        ui.colored_label(p.text_dim, tr("tracker-film-hint"));
+        say(ui, p.text_dim, tr("tracker-film-hint"));
     }
+}
+
+/// A message in as many lines as it needs.
+fn say(ui: &mut Ui, color: Color32, text: impl AsRef<str>) {
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let width = ui.available_width();
+    let job = widgets::lines(ui, text.as_ref(), font, color, width, usize::MAX);
+    ui.label(job);
 }
 
 fn motion_key(m: Motion) -> &'static str {
@@ -253,7 +261,7 @@ fn motion_key(m: Motion) -> &'static str {
 fn with_mask(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>, at: LayerRef, l: &Layer, t: Time) {
     let p = widgets::palette(ui);
     let (Some(m), Some(size)) = (st.mask(at, l), super::size_in(cx.project, cx.comp, l)) else {
-        ui.colored_label(p.text_dim, tr("tracker-mask-none"));
+        say(ui, p.text_dim, tr("tracker-mask-none"));
         return;
     };
     ui.add_enabled_ui(!l.switches.lock && !st.is_running(), |ui| {
@@ -290,12 +298,12 @@ fn with_mask(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>, at: LayerRef, l: 
     let can = !l.switches.lock && is_active(l, t) && refused.is_none();
     transport(ui, st, cx, can);
     if let Some(key) = refused.or(l.switches.lock.then_some("effects-locked")) {
-        ui.colored_label(p.text_dim, tr(key));
+        say(ui, p.text_dim, tr(key));
         return;
     }
     said(ui, st, cx, (at, One::Mask(m.id)), l, t);
     if st.ended(at, One::Mask(m.id)).is_none() && !st.is_running() && is_active(l, t) {
-        ui.colored_label(p.text_dim, tr("tracker-mask-hint"));
+        say(ui, p.text_dim, tr("tracker-mask-hint"));
     }
 }
 
@@ -304,11 +312,11 @@ fn said(ui: &mut Ui, st: &Trackers, cx: &Ctx<'_>, (at, one): (LayerRef, One), l:
     let p = widgets::palette(ui);
     if let Some([done, all]) = st.progress() {
         let args = [("done", (done as i64).into()), ("all", (all as i64).into())];
-        ui.colored_label(p.text_dim, trf("tracker-progress", &args));
+        say(ui, p.text_dim, trf("tracker-progress", &args));
         return;
     }
     if !is_active(l, t) {
-        ui.colored_label(p.text_dim, tr("tracker-not-here"));
+        say(ui, p.text_dim, tr("tracker-not-here"));
         return;
     }
     let text = match st.ended(at, one) {
@@ -333,7 +341,7 @@ fn said(ui: &mut Ui, st: &Trackers, cx: &Ctx<'_>, (at, one): (LayerRef, One), l:
             trf(key, &args)
         }
     };
-    ui.colored_label(p.error, text);
+    say(ui, p.error, text);
 }
 
 /// How sure each point was over the time of the composition. A click goes there.

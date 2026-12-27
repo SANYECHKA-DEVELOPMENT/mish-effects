@@ -109,6 +109,10 @@ opt-level = 2
 [profile.dev.package.mish-vector]
 opt-level = 2
 
+# Every pixel around a point is compared at every place it may have gone to.
+[profile.dev.package.mish-track]
+opt-level = 2
+
 [profile.release]
 lto = "thin"
 codegen-units = 1

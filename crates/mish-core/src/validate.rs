@@ -208,6 +208,7 @@ pub fn layer(p: &Project, comp_id: Id, comp: &Comp, id: Id) -> Result<(), CmdErr
         LayerKind::Null | LayerKind::Shape | LayerKind::Camera { .. } | LayerKind::Light { .. } => {
         }
     }
+    crate::track::check(&l.trackers)?;
     masks_and_shapes(l)?;
     effects(l)?;
     layer_props(comp_id, comp, l)

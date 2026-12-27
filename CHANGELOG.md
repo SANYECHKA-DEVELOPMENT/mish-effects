@@ -87,3 +87,4 @@
 - Fixed: in a window as large as the screen the playhead stuck at the right edge of the timeline.
 - 34 more themes: countries, peoples, faiths, views and furry, all with drawings of their own. The Dota 2 themes have scenes in the title bar and a hero in the corner of an empty panel.
 - A picture of your own can be behind the panels, with any theme (Settings, Appearance). Only its path is kept; it is neither in projects nor in what is rendered.
+- Tracker: one or two points of a film or of a composition are followed through its frames, forward, backward or frame by frame, and a layer or a new null goes along: its position, and with two points its rotation and scale. The points and their boxes are moved in the picture, also in the middle of a track that went wrong; where a point is lost, it stops and says why. Window → Tracker; `.mish` schema 16 (ADR 039).

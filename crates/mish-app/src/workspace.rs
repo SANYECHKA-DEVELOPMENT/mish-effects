@@ -294,7 +294,8 @@ impl Workspace {
                 | Panel::Info
                 | Panel::Audio
                 | Panel::Preview
-                | Panel::Effects => row(0.22, new, old),
+                | Panel::Effects
+                | Panel::Tracker => row(0.22, new, old),
                 Panel::Properties | Panel::EffectControls | Panel::Expression => {
                     row(0.78, old, new)
                 }
@@ -403,7 +404,7 @@ impl Preset {
                 0.22,
                 column(
                     0.42,
-                    tabs(&[Project, Effects]),
+                    tabs(&[Project, Effects, Tracker]),
                     column(
                         0.45,
                         tabs(&[Align, Character, Paragraph]),
@@ -658,7 +659,7 @@ mod tests {
         }
         let below = tabs(&[Panel::Info, Panel::Audio, Panel::Preview]);
         let tools = column(0.45, place, below);
-        let above = tabs(&[Panel::Project, Panel::Effects]);
+        let above = tabs(&[Panel::Project, Panel::Effects, Panel::Tracker]);
         assert_eq!(**first, column(0.42, above, tools));
 
         // The last panel stays.

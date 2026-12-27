@@ -17,6 +17,7 @@ use crate::project::{
 };
 use crate::property::{Expression, Keyframe, PropGroup, PropNode, Property};
 use crate::time::Time;
+use crate::track::Tracker;
 use crate::validate;
 use crate::value::{Value, ValueKind};
 use serde::{Deserialize, Serialize};
@@ -149,6 +150,11 @@ pub enum Command {
     SetLayerMarkers {
         at: LayerRef,
         markers: Vec<Marker>,
+    },
+    /// The points of a layer's picture that are followed, with their tracks.
+    SetTrackers {
+        at: LayerRef,
+        trackers: Vec<Tracker>,
     },
     /// Switch between one spatial `position` and `position_x/y/z`. `position` holds the
     /// new properties: one Vec3 when joining, three scalars (x, y, z) when separating.
@@ -355,6 +361,7 @@ impl Command {
             SetCompSettings { .. } => "cmd-composition-settings",
             SetWorkArea { .. } => "cmd-work-area",
             SetCompMarkers { .. } | SetLayerMarkers { .. } => "cmd-markers",
+            SetTrackers { .. } => "cmd-tracker",
             SetGuides { .. } => "cmd-guides",
             AddLayer { .. } => "cmd-new-layer",
             RemoveLayer { .. } => "cmd-delete-layer",
@@ -871,6 +878,10 @@ fn apply_one(cmd: &Command, p: &mut Project) -> Result<(), CmdError> {
             })?;
             after_ids(p, animator.ids());
         }
+        SetTrackers { at, trackers } => edit_layer(p, *at, |l| {
+            l.trackers = trackers.iter().cloned().collect();
+            Ok(())
+        })?,
         SetTextPath { at, path } => edit_layer(p, *at, |l| {
             l.text_path = *path;
             Ok(())

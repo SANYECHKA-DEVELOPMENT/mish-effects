@@ -139,14 +139,15 @@ impl Profiler {
     }
 }
 
-struct Bench {
-    engine: Engine,
-    media: Option<FootageMedia>,
+/// A renderer of its own, with a media helper of its own.
+pub(crate) struct Bench {
+    pub(crate) engine: Engine,
+    pub(crate) media: Option<FootageMedia>,
     /// The first frame of all builds the pipelines.
     warm: bool,
 }
 
-fn bench() -> Result<Bench, String> {
+pub(crate) fn bench() -> Result<Bench, String> {
     let color = Arc::new(mish_color::Ocio::new());
     let mut engine =
         Engine::new(mish_gpu::AdapterChoice::Auto, color).map_err(|e| e.to_string())?;

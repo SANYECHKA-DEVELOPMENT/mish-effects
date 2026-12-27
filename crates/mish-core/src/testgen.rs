@@ -24,6 +24,7 @@ use crate::property::{
     Ease, Expression, Interp, Keyframe, PropGroup, PropNode, Property, path, temporal_dims,
 };
 use crate::time::{FLICKS_PER_SECOND, FrameRate, Time};
+use crate::track::{TrackPoint, TrackSample, Tracker};
 use crate::value::{BezierPath, Gradient, GradientStop, Value, ValueKind};
 
 /// SplitMix64: small, fast, deterministic.
@@ -84,6 +85,27 @@ impl Rng {
             self.below(100)
         )
     }
+}
+
+fn trackers(rng: &mut Rng) -> Vec<Tracker> {
+    let point = |rng: &mut Rng| {
+        let mut p = TrackPoint::new(rng.time(), [rng.num(), 20.0]);
+        for _ in 0..rng.below(5) {
+            let sample = TrackSample {
+                time: rng.time(),
+                at: [rng.below(900) as f64 / 7.0, rng.below(900) as f64 / 3.0],
+                confidence: rng.below(101) as f64 / 100.0,
+            };
+            p.put(sample, Time(1));
+        }
+        p
+    };
+    let one = |rng: &mut Rng| Tracker {
+        name: rng.name(),
+        // None is wrong.
+        points: (0..rng.below(8).min(2)).map(|_| point(rng)).collect(),
+    };
+    (0..rng.below(3)).map(|_| one(rng)).collect()
 }
 
 /// A text, some letters of which have a size or a colour of their own.
@@ -793,6 +815,10 @@ pub fn command(p: &Project, rng: &mut Rng) -> Command {
             } else {
                 AutoOrient::Off
             },
+        },
+        9 if rng.chance(40) => Command::SetTrackers {
+            at,
+            trackers: trackers(rng),
         },
         9 => Command::SetLayerMarkers {
             at,

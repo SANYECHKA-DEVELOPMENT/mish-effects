@@ -63,6 +63,7 @@ mod tabs;
 mod text_panel;
 mod theme;
 mod timeline;
+mod tracker;
 mod updates;
 mod viewer;
 mod viewport;

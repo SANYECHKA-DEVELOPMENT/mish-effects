@@ -16,6 +16,7 @@ mish-core = { workspace = true }
 mish-anim = { workspace = true }
 mish-audio = { workspace = true }
 mish-text = { workspace = true }
+mish-track = { workspace = true }
 mish-export = { workspace = true }
 mish-finder = { workspace = true }
 mish-project = { workspace = true }

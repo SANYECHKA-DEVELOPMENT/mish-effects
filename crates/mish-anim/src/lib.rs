@@ -15,6 +15,7 @@ pub mod parenting;
 pub mod spatial;
 pub mod text;
 pub mod time;
+pub mod track;
 pub mod transform;
 
 pub use eval::{key_times, scalar_at, segment_sides, speed_at, value_at, vec3_at};

@@ -9,6 +9,7 @@
 //! `mish-app/i18n/{en,ru}/effects.ftl`, and a test against its formula or a reference image.
 #![forbid(unsafe_code)]
 
+mod bend;
 mod blur;
 mod blurs;
 mod color;
@@ -64,6 +65,7 @@ pub static ALL: &[&Description] = &[
     &control::LAYER,
     &control::POINT,
     &control::SLIDER,
+    &bend::BEND,
     &warp::BULGE,
     &warp::CORNER_PIN,
     &warp::DISPLACEMENT_MAP,

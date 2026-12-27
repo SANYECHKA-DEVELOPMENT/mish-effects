@@ -270,6 +270,26 @@ effect-transform-skew_axis = Ось наклона
 effect-transform-rotation = Поворот
 effect-transform-opacity = Непрозрачность
 
+effect-bend = Изгиб
+effect-bend-kind = Форма
+effect-bend-kind-arc = Дуга
+effect-bend-kind-arc_lower = Нижний край
+effect-bend-kind-arc_upper = Верхний край
+effect-bend-kind-arch = Арка
+effect-bend-kind-bulge = Бочка
+effect-bend-kind-flag = Флаг
+effect-bend-kind-wave = Волна внутри
+effect-bend-kind-fish = Рыба
+effect-bend-kind-rise = Подъём
+effect-bend-kind-inflate = Раздуть
+effect-bend-kind-squeeze = Сжать
+effect-bend-axis = Вдоль
+effect-bend-axis-across = Ширины
+effect-bend-axis-down = Высоты
+effect-bend-bend = Сила изгиба
+effect-bend-horizontal = Наклон вбок
+effect-bend-vertical = Наклон назад
+
 effect-bulge = Выпуклость
 effect-bulge-center = Центр
 effect-bulge-horizontal = Радиус по горизонтали

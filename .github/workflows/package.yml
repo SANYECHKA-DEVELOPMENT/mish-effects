@@ -279,7 +279,7 @@ jobs:
           path: out/sources
 
       # GitHub signs that these files were built here, from this commit. Anybody can check it:
-      # gh attestation verify <file> --repo SANYECHKA-PRODUCTION/mish-effects
+      # gh attestation verify <file> --repo SANYECHKA-DEVELOPMENT/mish-effects
       - name: Sign what was built
         uses: actions/attest-build-provenance@v4
         with:

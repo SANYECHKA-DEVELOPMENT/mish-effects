@@ -5,12 +5,12 @@
   </picture>
 </p>
 
-<p align="center"><em>Motion graphics and compositing. GPU-first, written in Rust.</em><br>by <strong>SANYECHKA PRODUCTION</strong></p>
+<p align="center"><em>Motion graphics and compositing. GPU-first, written in Rust.</em><br>by <strong>SANYECHKA DEVELOPMENT</strong></p>
 
 <p align="center"><strong><a href="#download">Download 0.1.0</a></strong> · <a href="README.ru.md">По-русски</a></p>
 
 <p align="center">
-  <a href="https://github.com/SANYECHKA-PRODUCTION/mish-effects/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/SANYECHKA-PRODUCTION/mish-effects/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-0E2A2B"></a>
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-0E2A2B">
   <img alt="Status" src="https://img.shields.io/badge/status-alpha-E6FF5C">
@@ -74,22 +74,22 @@ Planned: more effects, planar and camera tracking, 3D, After Effects migration, 
 
 ## Download
 
-**[MISH Effects 0.1.0](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/tag/v0.1.0)**, the first release, an alpha:
+**[MISH Effects 0.1.0](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/tag/v0.1.0)**, the first release, an alpha:
 
 | System | File |
 |---|---|
-| macOS, Apple silicon (M1 and newer) | [.dmg for Apple silicon](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/MISH-Effects-0.1.0-macos-arm64.dmg) |
-| macOS, Intel | [.dmg for Intel](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/MISH-Effects-0.1.0-macos-x86_64.dmg) |
-| Windows 10 and 11, 64 bits | [installer](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/MISH-Effects-0.1.0-windows-x86_64-setup.exe) |
-| Ubuntu 22.04, Debian 12 and newer | [.deb](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.deb) |
-| Fedora | [.rpm](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.rpm) |
-| Other Linux, 64 bits | [.tar.gz](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.tar.gz) |
+| macOS, Apple silicon (M1 and newer) | [.dmg for Apple silicon](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.1.0/MISH-Effects-0.1.0-macos-arm64.dmg) |
+| macOS, Intel | [.dmg for Intel](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.1.0/MISH-Effects-0.1.0-macos-x86_64.dmg) |
+| Windows 10 and 11, 64 bits | [installer](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.1.0/MISH-Effects-0.1.0-windows-x86_64-setup.exe) |
+| Ubuntu 22.04, Debian 12 and newer | [.deb](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.deb) |
+| Fedora | [.rpm](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.rpm) |
+| Other Linux, 64 bits | [.tar.gz](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.tar.gz) |
 
 **The system will ask first,** because the installers are not signed for money yet. macOS: open it once, let it refuse, then System Settings → Privacy & Security → Open Anyway. Windows: More info → Run anyway.
 
 Save often and keep a copy of what matters: this is an alpha. To try something at once, open a project from [examples](examples).
 
-All files, their checksums and the source of every library inside are on the [page of the release](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/tag/v0.1.0). How they are built and tested: [docs/PACKAGING.md](docs/PACKAGING.md).
+All files, their checksums and the source of every library inside are on the [page of the release](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/tag/v0.1.0). How they are built and tested: [docs/PACKAGING.md](docs/PACKAGING.md).
 
 ## Build from source
 
@@ -112,7 +112,7 @@ There is no 3D, no painting on layers and no plugins yet. [docs/PARITY.md](docs/
 
 ## Found a bug?
 
-Tell us in [Issues](https://github.com/SANYECHKA-PRODUCTION/mish-effects/issues): [open a new one](https://github.com/SANYECHKA-PRODUCTION/mish-effects/issues/new). English or Russian, whichever you like. It helps to know:
+Tell us in [Issues](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues): [open a new one](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues/new). English or Russian, whichever you like. It helps to know:
 
 - what you did, what happened, and what you expected instead;
 - the version, in the lower right corner of the window, and the graphics card, in the lower left;
@@ -120,19 +120,19 @@ Tell us in [Issues](https://github.com/SANYECHKA-PRODUCTION/mish-effects/issues)
 
 A screenshot or the project file makes it much quicker. Issues are public, so leave out what is private. Ideas and wrong translations are welcome there too.
 
-A security hole is the one thing not to put there: [report it privately](https://github.com/SANYECHKA-PRODUCTION/mish-effects/security/advisories/new), on the Security tab under “Report a vulnerability”. What counts and what helps is in [SECURITY.md](SECURITY.md).
+A security hole is the one thing not to put there: [report it privately](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/security/advisories/new), on the Security tab under “Report a vulnerability”. What counts and what helps is in [SECURITY.md](SECURITY.md).
 
 ## Contributing
 
 Everyone is welcome. Most wanted: a Linux machine with an AMD or Intel graphics card, and somebody with After Effects to render the reference frames. Everybody works in a branch of their own, and what passes the checks on all systems goes to `main` by itself.
 
-Want to be one of the group? [Write to us](https://github.com/SANYECHKA-PRODUCTION/.github/blob/main/JOIN.md).
+Want to be one of the group? [Write to us](https://github.com/SANYECHKA-DEVELOPMENT/.github/blob/main/JOIN.md).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), the architecture in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), the roadmap in [docs/ROADMAP.md](docs/ROADMAP.md) and the design decisions in [docs/adr](docs/adr).
 
 ## Team
 
-MISH Effects is made by **SANYECHKA PRODUCTION**, a group of three:
+MISH Effects is made by **SANYECHKA DEVELOPMENT**, a group of three:
 
 - [j4sm1num](https://github.com/j4sm1num), full co-owner
 - [TopNots](https://github.com/TopNots), full co-owner

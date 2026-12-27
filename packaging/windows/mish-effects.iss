@@ -5,7 +5,7 @@
 
 #define App "MISH Effects"
 #define Project "MISHEffects.Project"
-#define Group "SANYECHKA PRODUCTION"
+#define Group "SANYECHKA DEVELOPMENT"
 
 [Setup]
 ; Ties updates and removal to what is installed. Never change it.
@@ -14,8 +14,8 @@ AppName={#App}
 AppVersion={#Version}
 AppVerName={#App} {#Version}
 AppPublisher={#Group}
-AppPublisherURL=https://github.com/SANYECHKA-PRODUCTION/mish-effects
-AppSupportURL=https://github.com/SANYECHKA-PRODUCTION/mish-effects/issues
+AppPublisherURL=https://github.com/SANYECHKA-DEVELOPMENT/mish-effects
+AppSupportURL=https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues
 VersionInfoVersion={#Version}
 ; For this person without an administrator, or for everyone if they ask for it.
 PrivilegesRequired=lowest

@@ -15,10 +15,10 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
 const RELEASES: &str =
-    "https://api.github.com/repos/SANYECHKA-PRODUCTION/mish-effects/releases?per_page=30";
+    "https://api.github.com/repos/SANYECHKA-DEVELOPMENT/mish-effects/releases?per_page=30";
 /// Where releases are read about and downloaded.
 // NOTE: with capitals, as GitHub writes it in its answers: links in them are compared with this.
-pub const PAGE: &str = "https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases";
+pub const PAGE: &str = "https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases";
 /// The whole request, from the name lookup to the last byte.
 const LIMIT: Duration = Duration::from_secs(15);
 const MAX_ANSWER: u64 = 4 * 1024 * 1024;

@@ -2,7 +2,7 @@
 
 *[По-русски ниже](#безопасность)*
 
-**Found a hole? Tell us privately:** [open a report](https://github.com/SANYECHKA-PRODUCTION/mish-effects/security/advisories/new) (Security tab, “Report a vulnerability”). Only the maintainers see it. Please do not put it into Issues before there is a fix.
+**Found a hole? Tell us privately:** [open a report](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/security/advisories/new) (Security tab, “Report a vulnerability”). Only the maintainers see it. Please do not put it into Issues before there is a fix.
 
 **What helps:** what somebody could do with it, the steps or a file that shows it, the version (lower right corner of the window) and your system.
 
@@ -13,7 +13,7 @@
 - reaches the network;
 - gets out of the process that media files are read in.
 
-An ordinary crash or a wrong picture is a bug: [Issues](https://github.com/SANYECHKA-PRODUCTION/mish-effects/issues) are the place for it.
+An ordinary crash or a wrong picture is a bug: [Issues](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues) are the place for it.
 
 **Which versions:** the newest one. MISH Effects is an alpha made by three people, so there are no fixes for older builds and no promised dates. We answer in the report and say there when it is fixed.
 
@@ -21,7 +21,7 @@ An ordinary crash or a wrong picture is a bug: [Issues](https://github.com/SANYE
 
 ## Безопасность
 
-**Нашли уязвимость? Напишите нам закрыто:** [новое сообщение](https://github.com/SANYECHKA-PRODUCTION/mish-effects/security/advisories/new) (вкладка Security, «Report a vulnerability»). Его видят только разработчики. Пожалуйста, не пишите о ней в Issues, пока она не исправлена.
+**Нашли уязвимость? Напишите нам закрыто:** [новое сообщение](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/security/advisories/new) (вкладка Security, «Report a vulnerability»). Его видят только разработчики. Пожалуйста, не пишите о ней в Issues, пока она не исправлена.
 
 **Что поможет:** что с её помощью можно сделать, шаги или файл, на котором её видно, версия программы (правый нижний угол окна) и ваша система.
 
@@ -32,7 +32,7 @@ An ordinary crash or a wrong picture is a bug: [Issues](https://github.com/SANYE
 - выходит в сеть;
 - выбирается из процесса, в котором читаются медиафайлы.
 
-Обычное падение или неверная картинка это ошибка, о ней пишите в [Issues](https://github.com/SANYECHKA-PRODUCTION/mish-effects/issues).
+Обычное падение или неверная картинка это ошибка, о ней пишите в [Issues](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues).
 
 **Какие версии:** самая новая. MISH Effects это альфа, её делают три человека, поэтому старые сборки мы не чиним и сроков не обещаем. Отвечаем в самом сообщении и там же пишем, когда исправлено.
 

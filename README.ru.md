@@ -5,12 +5,12 @@
   </picture>
 </p>
 
-<p align="center"><em>Моушн-дизайн и композитинг. Сначала GPU, написано на Rust.</em><br>от <strong>SANYECHKA PRODUCTION</strong></p>
+<p align="center"><em>Моушн-дизайн и композитинг. Сначала GPU, написано на Rust.</em><br>от <strong>SANYECHKA DEVELOPMENT</strong></p>
 
 <p align="center"><strong><a href="#скачать">Скачать 0.1.0</a></strong> · <a href="README.md">In English</a></p>
 
 <p align="center">
-  <a href="https://github.com/SANYECHKA-PRODUCTION/mish-effects/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/SANYECHKA-PRODUCTION/mish-effects/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="Лицензия: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-0E2A2B"></a>
   <img alt="Системы" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-0E2A2B">
   <img alt="Статус" src="https://img.shields.io/badge/status-alpha-E6FF5C">
@@ -74,22 +74,22 @@ MISH Effects: открытое настольное приложение для 
 
 ## Скачать
 
-**[MISH Effects 0.1.0](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/tag/v0.1.0)**, первый выпуск, альфа:
+**[MISH Effects 0.1.0](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/tag/v0.1.0)**, первый выпуск, альфа:
 
 | Система | Файл |
 |---|---|
-| macOS, Apple silicon (M1 и новее) | [.dmg для Apple silicon](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/MISH-Effects-0.1.0-macos-arm64.dmg) |
-| macOS, Intel | [.dmg для Intel](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/MISH-Effects-0.1.0-macos-x86_64.dmg) |
-| Windows 10 и 11, 64 бита | [установщик](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/MISH-Effects-0.1.0-windows-x86_64-setup.exe) |
-| Ubuntu 22.04, Debian 12 и новее | [.deb](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.deb) |
-| Fedora | [.rpm](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.rpm) |
-| Другой Linux, 64 бита | [.tar.gz](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.tar.gz) |
+| macOS, Apple silicon (M1 и новее) | [.dmg для Apple silicon](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.1.0/MISH-Effects-0.1.0-macos-arm64.dmg) |
+| macOS, Intel | [.dmg для Intel](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.1.0/MISH-Effects-0.1.0-macos-x86_64.dmg) |
+| Windows 10 и 11, 64 бита | [установщик](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.1.0/MISH-Effects-0.1.0-windows-x86_64-setup.exe) |
+| Ubuntu 22.04, Debian 12 и новее | [.deb](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.deb) |
+| Fedora | [.rpm](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.rpm) |
+| Другой Linux, 64 бита | [.tar.gz](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.tar.gz) |
 
 **Система сначала переспросит:** платной подписи у установщиков пока нет. macOS: откройте программу один раз, получите отказ, потом «Системные настройки» → «Конфиденциальность и безопасность» → «Все равно открыть». Windows: «Подробнее» → «Выполнить в любом случае».
 
 Сохраняйтесь почаще и держите копию важного: это альфа. Чтобы сразу что-то попробовать, откройте проект из папки [examples](examples).
 
-Все файлы, их контрольные суммы и исходники каждой библиотеки внутри лежат на [странице выпуска](https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/tag/v0.1.0). Как их собирают и проверяют: [docs/PACKAGING.md](docs/PACKAGING.md).
+Все файлы, их контрольные суммы и исходники каждой библиотеки внутри лежат на [странице выпуска](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/tag/v0.1.0). Как их собирают и проверяют: [docs/PACKAGING.md](docs/PACKAGING.md).
 
 ## Сборка из исходников
 
@@ -112,7 +112,7 @@ cargo xtask ci                              # всё, что проверяет 
 
 ## Нашли ошибку?
 
-Напишите в [Issues](https://github.com/SANYECHKA-PRODUCTION/mish-effects/issues): [создать новую](https://github.com/SANYECHKA-PRODUCTION/mish-effects/issues/new). Можно по-русски или по-английски. Помогут три вещи:
+Напишите в [Issues](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues): [создать новую](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues/new). Можно по-русски или по-английски. Помогут три вещи:
 
 - что вы делали, что получилось и чего ждали;
 - версия программы, она в правом нижнем углу окна, и видеокарта, она в левом нижнем;
@@ -120,19 +120,19 @@ cargo xtask ci                              # всё, что проверяет 
 
 Со снимком экрана или файлом проекта разберёмся намного быстрее. Issues видны всем, поэтому личное туда не прикладывайте. Идеи и ошибки в переводах тоже ждём там.
 
-Только об уязвимости пишите не в Issues, а [закрыто](https://github.com/SANYECHKA-PRODUCTION/mish-effects/security/advisories/new): вкладка Security, «Report a vulnerability». Что считается уязвимостью и что приложить, написано в [SECURITY.md](SECURITY.md).
+Только об уязвимости пишите не в Issues, а [закрыто](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/security/advisories/new): вкладка Security, «Report a vulnerability». Что считается уязвимостью и что приложить, написано в [SECURITY.md](SECURITY.md).
 
 ## Как помочь
 
 Рады каждому. Нужнее всего машина с Linux и картой AMD или Intel и человек с After Effects, который отрендерит эталонные кадры. У каждого своя ветка, и то, что прошло проверку на всех системах, само попадает в `main`.
 
-Хотите в группу? [Напишите нам](https://github.com/SANYECHKA-PRODUCTION/.github/blob/main/JOIN.md#как-к-нам-попасть).
+Хотите в группу? [Напишите нам](https://github.com/SANYECHKA-DEVELOPMENT/.github/blob/main/JOIN.md#как-к-нам-попасть).
 
 [CONTRIBUTING.md](CONTRIBUTING.md), архитектура в [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), дорожная карта в [docs/ROADMAP.md](docs/ROADMAP.md), решения в [docs/adr](docs/adr).
 
 ## Команда
 
-MISH Effects делает группа **SANYECHKA PRODUCTION**, она же «Санечка продакшн». Нас трое:
+MISH Effects делает группа **SANYECHKA DEVELOPMENT**, она же «Санечка девелопмент». Нас трое:
 
 - [j4sm1num](https://github.com/j4sm1num), полноправный совладелец
 - [TopNots](https://github.com/TopNots), полноправный совладелец

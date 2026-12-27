@@ -12,9 +12,9 @@ fn main() {
             // The installer names it by this number.
             .set_icon_with_id("../../assets/brand/project.ico", "2")
             .set("ProductName", "MISH Effects")
-            .set("CompanyName", "SANYECHKA PRODUCTION")
+            .set("CompanyName", "SANYECHKA DEVELOPMENT")
             .set("FileDescription", "MISH Effects")
-            .set("LegalCopyright", "SANYECHKA PRODUCTION, GPL-3.0-only");
+            .set("LegalCopyright", "SANYECHKA DEVELOPMENT, GPL-3.0-only");
         if let Err(e) = r.compile() {
             // Without the Windows SDK the program works, only without its icon.
             println!("cargo::warning=no icon in the program: {e}");

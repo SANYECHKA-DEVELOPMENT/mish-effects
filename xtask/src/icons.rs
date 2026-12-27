@@ -218,7 +218,7 @@ mod tests {
         let plist = read("packaging/macos/Info.plist");
         assert!(plist.contains("<key>UTTypeIconFile</key>\n\t\t\t<string>project</string>"));
         // The type that has the icon is also the one that the program opens.
-        let kind = "<string>io.github.sanyechka-production.mish-effects.project</string>";
+        let kind = "<string>io.github.sanyechka-development.mish-effects.project</string>";
         assert_eq!(plist.matches(kind).count(), 2);
 
         let named = format!("<icon name=\"{LINUX_PROJECT_ICON}\"/>");

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
 # Puts the installers and the source of the libraries inside into a draft release that the
-# workflow makes: it is from SANYECHKA PRODUCTION and not from one person's account. Nobody sees a
+# workflow makes: it is from SANYECHKA DEVELOPMENT and not from one person's account. Nobody sees a
 # draft until somebody presses "Publish release".
 #   release-draft.sh <folder with installers> <folder with the source of the libraries>
 # Needs GH_TOKEN, GITHUB_REPOSITORY and GITHUB_SHA.

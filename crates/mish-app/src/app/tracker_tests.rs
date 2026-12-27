@@ -416,6 +416,49 @@ fn a_track_can_be_stopped_and_does_not_undo_an_edit() {
     assert!(!b.h.state().trackers.is_running());
 }
 
+#[test]
+fn a_lost_point_is_shown_where_it_was_lost() {
+    let Some(_turn) = gpu() else {
+        return;
+    };
+    let mut b = bench();
+    // From one frame to the next the tiles are gone from the picture.
+    let mut away = Property::spatial(Value::Vec3([280.0, 170.0, 0.0]));
+    for (f, x) in [(0, 280.0), (7, 294.0), (8, 3000.0)] {
+        let dims = away.temporal_dims();
+        away.set_key(Keyframe::linear(at(f), Value::Vec3([x, 170.0, 0.0]), dims));
+    }
+    let s = b.h.state_mut().session.as_mut().expect("session");
+    let jump = Command::SetProperty {
+        at: LayerRef {
+            comp: SCENE,
+            layer: MOVER,
+        },
+        path: tr(props::POSITION),
+        prop: away,
+    };
+    assert!(s.apply_in(jump, None));
+    b.h.run_steps(3);
+    click(&mut b, "One point");
+    put(&mut b, 0, 0);
+    click(&mut b, "Track forward");
+    settle(&mut b);
+    let film = LayerRef {
+        comp: COMP,
+        layer: FILM,
+    };
+    let end = b.h.state().trackers.ended(film, 0).cloned();
+    let gone = End::Lost {
+        frame: 8,
+        point: 0,
+        why: Lost::Gone,
+    };
+    assert_eq!(end, Some(gone));
+    // What was found before stays, and the frame is the one that is spoken of.
+    assert_eq!(trackers(&b)[0].points[0].samples.len(), 8);
+    assert_eq!(b.h.state().times.get(&COMP), Some(&8));
+}
+
 /// A file, through the media helper: its frames are cut from a picture that stands still, so
 /// that every one of them is known to the pixel.
 #[test]

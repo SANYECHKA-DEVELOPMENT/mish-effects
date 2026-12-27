@@ -420,6 +420,10 @@ impl Trackers {
                 }
                 News::End { run, end } if run == r.number => {
                     let Some(r) = self.run.take() else { break };
+                    // There the point is to be put back in its place.
+                    if let Some(End::Lost { frame, .. }) = &end {
+                        came.frame = Some((r.at.comp, *frame));
+                    }
                     self.ended = end.map(|e| (r.at, r.index, e));
                     if r.done[0] == 0 {
                         continue;
@@ -471,7 +475,8 @@ pub fn fresh(l: &Layer, size: [f64; 2], points: usize, tau: Time) -> Tracker {
         let x = (i + 1) as f64 / (points + 1) as f64;
         let mut p = TrackPoint::new(tau, [size[0] * x, size[1] / 2.0]);
         p.feature = [feature; 2];
-        p.reach = [feature * 2.0; 2];
+        // A camera that is turned quickly moves the picture that far from frame to frame.
+        p.reach = [feature * 4.0; 2];
         p
     };
     Tracker {

@@ -503,6 +503,22 @@ effect-lightning-blend-inside = Nur auf der Ebene
 effect-lightning-blend-alone = Ohne die Ebene
 effect-lightning-amount = Stärke
 
+effect-mask_stroke = Maskenkontur
+effect-mask_stroke-mask = Maske
+effect-mask_stroke-in_turn = Masken nacheinander
+effect-mask_stroke-color = Farbe
+effect-mask_stroke-width = Breite
+effect-mask_stroke-softness = Weichheit
+effect-mask_stroke-spacing = Abstand der Tupfer
+effect-mask_stroke-start = Anfang
+effect-mask_stroke-end = Ende
+effect-mask_stroke-blend = Zeichnen
+effect-mask_stroke-blend-over = Über der Ebene
+effect-mask_stroke-blend-inside = Nur auf der Ebene
+effect-mask_stroke-blend-alone = Ohne die Ebene
+effect-mask_stroke-blend-reveal = Deckt die Ebene auf
+effect-mask_stroke-amount = Stärke
+
 effect-fractal_noise = Fraktales Rauschen
 effect-fractal_noise-kind = Typ
 effect-fractal_noise-kind-basic = Einfach
@@ -525,6 +541,9 @@ effect-fractal_noise-amount = Stärke
 
 effects-no-layer = Keine
 effects-this-layer = Diese Ebene
+effects-all-masks = Alle Masken
+effects-no-masks = Noch keine Masken
+effects-mask-gone = Gelöschte Maske
 effects-is-on = Ein
 effects-off = Aus
 effects-names-hint = Einer pro Zeile

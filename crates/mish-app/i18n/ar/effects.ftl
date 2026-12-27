@@ -502,6 +502,22 @@ effect-lightning-blend-inside = حيث توجد الطبقة فقط
 effect-lightning-blend-alone = بدون الطبقة
 effect-lightning-amount = المقدار
 
+effect-mask_stroke = خط القناع
+effect-mask_stroke-mask = قناع
+effect-mask_stroke-in_turn = قناع بعد آخر
+effect-mask_stroke-color = اللون
+effect-mask_stroke-width = السماكة
+effect-mask_stroke-softness = النعومة
+effect-mask_stroke-spacing = تباعد اللمسات
+effect-mask_stroke-start = البداية
+effect-mask_stroke-end = النهاية
+effect-mask_stroke-blend = طريقة الرسم
+effect-mask_stroke-blend-over = فوق الطبقة
+effect-mask_stroke-blend-inside = حيث توجد الطبقة فقط
+effect-mask_stroke-blend-alone = بدون الطبقة
+effect-mask_stroke-blend-reveal = يُظهر الطبقة
+effect-mask_stroke-amount = المقدار
+
 effect-fractal_noise = تشويش كسيري
 effect-fractal_noise-kind = النوع
 effect-fractal_noise-kind-basic = أساسي
@@ -524,6 +540,9 @@ effect-fractal_noise-amount = المقدار
 
 effects-no-layer = بلا
 effects-this-layer = هذه الطبقة
+effects-all-masks = كل الأقنعة
+effects-no-masks = لا أقنعة بعد
+effects-mask-gone = قناع محذوف
 effects-is-on = مفعّل
 effects-off = معطّل
 effects-names-hint = واحد في كل سطر

@@ -503,6 +503,22 @@ effect-lightning-blend-inside = Là où est le calque
 effect-lightning-blend-alone = Sans le calque
 effect-lightning-amount = Quantité
 
+effect-mask_stroke = Contour de masque
+effect-mask_stroke-mask = Masque
+effect-mask_stroke-in_turn = Un masque après l’autre
+effect-mask_stroke-color = Couleur
+effect-mask_stroke-width = Épaisseur
+effect-mask_stroke-softness = Douceur
+effect-mask_stroke-spacing = Espacement des touches
+effect-mask_stroke-start = Début
+effect-mask_stroke-end = Fin
+effect-mask_stroke-blend = Dessiner
+effect-mask_stroke-blend-over = Par-dessus le calque
+effect-mask_stroke-blend-inside = Là où est le calque
+effect-mask_stroke-blend-alone = Sans le calque
+effect-mask_stroke-blend-reveal = Révèle le calque
+effect-mask_stroke-amount = Quantité
+
 effect-fractal_noise = Bruit fractal
 effect-fractal_noise-kind = Type
 effect-fractal_noise-kind-basic = Simple
@@ -525,6 +541,9 @@ effect-fractal_noise-amount = Quantité
 
 effects-no-layer = Aucun
 effects-this-layer = Ce calque
+effects-all-masks = Tous les masques
+effects-no-masks = Pas encore de masque
+effects-mask-gone = Masque supprimé
 effects-is-on = Activé
 effects-off = Désactivé
 effects-names-hint = Un par ligne

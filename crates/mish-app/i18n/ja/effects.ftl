@@ -502,6 +502,22 @@ effect-lightning-blend-inside = レイヤーのある所だけ
 effect-lightning-blend-alone = レイヤーなしで
 effect-lightning-amount = 量
 
+effect-mask_stroke = マスクの線
+effect-mask_stroke-mask = マスク
+effect-mask_stroke-in_turn = マスクを順番に
+effect-mask_stroke-color = カラー
+effect-mask_stroke-width = 太さ
+effect-mask_stroke-softness = 柔らかさ
+effect-mask_stroke-spacing = 点の間隔
+effect-mask_stroke-start = 開始
+effect-mask_stroke-end = 終了
+effect-mask_stroke-blend = 描き方
+effect-mask_stroke-blend-over = レイヤーの上に
+effect-mask_stroke-blend-inside = レイヤーのある所だけ
+effect-mask_stroke-blend-alone = レイヤーなしで
+effect-mask_stroke-blend-reveal = レイヤーを現す
+effect-mask_stroke-amount = 量
+
 effect-fractal_noise = フラクタルノイズ
 effect-fractal_noise-kind = 種類
 effect-fractal_noise-kind-basic = 基本
@@ -524,6 +540,9 @@ effect-fractal_noise-amount = 量
 
 effects-no-layer = なし
 effects-this-layer = このレイヤー
+effects-all-masks = すべてのマスク
+effects-no-masks = マスクはまだありません
+effects-mask-gone = 削除されたマスク
 effects-is-on = オン
 effects-off = オフ
 effects-names-hint = 1 行に 1 つ

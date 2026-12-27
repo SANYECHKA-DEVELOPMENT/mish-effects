@@ -362,6 +362,74 @@ fn export_round_trip() {
     }
 }
 
+/// A file with nothing but sound has no pictures to miss, and it is heard.
+#[test]
+fn a_sound_file_is_exported_with_the_film() {
+    if !have_tools() {
+        return;
+    }
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("cli-export-sound");
+    std::fs::create_dir_all(&dir).unwrap();
+    let wav = dir.join("tone.wav");
+    let tone = "aevalsrc=0.5*between(t\\,0.5\\,0.6)*sin(2*PI*1000*t):s=48000:d=1";
+    let o = Proc::new("ffmpeg")
+        .args(["-y", "-v", "error", "-f", "lavfi", "-i", tone])
+        .arg(&wav)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let mut doc = mish_core::Doc::new(Project::new());
+    doc.apply(Command::AddComp {
+        id: mish_core::Id(1),
+        name: "Main".into(),
+        parent: None,
+        settings: CompSettings {
+            width: 64,
+            height: 48,
+            pixel_aspect: [1, 1],
+            frame_rate: FrameRate::FPS_25,
+            duration: Time(FLICKS_PER_SECOND),
+            start_time: Time::ZERO,
+            background: [0.0, 0.0, 0.0],
+            motion_blur: MotionBlur::default(),
+        },
+    })
+    .unwrap();
+    let proj = dir.join("p.mish");
+    mish_project::save(doc.project(), &proj).unwrap();
+    let (p, wav) = (proj.to_str().unwrap(), wav.to_str().unwrap());
+    cli(&["import", "--project", p, "--file", wav, "--comp", "Main"]).expect("import");
+    for (codec, name) in [("wav", "out.wav"), ("h264", "out.mp4")] {
+        let out = dir.join(name);
+        let o = out.to_str().unwrap();
+        let done = cli(&[
+            "export",
+            "--project",
+            p,
+            "--comp",
+            "Main",
+            "--out",
+            o,
+            "--codec",
+            codec,
+        ]);
+        if let Err(e) = &done
+            && codec == "h264"
+            && std::env::var("MISH_REQUIRE_GPU").as_deref() != Ok("1")
+        {
+            assert!(!e.contains("cannot be read"), "{e}");
+            eprintln!("skipping: no GPU here ({e})");
+            return;
+        }
+        done.expect(codec);
+        let pcm = f32s(&ffmpeg_raw(&["-i", o, "-f", "f32le", "-ac", "2", "-"]));
+        let got = onsets(&pcm, 48_000.0);
+        assert_eq!(got.len(), 1, "{codec}: {got:?}");
+        assert!((got[0] - 0.5).abs() < 0.02, "{codec}: {got:?}");
+    }
+    assert_eq!(decoded_frames(&dir.join("out.mp4")), 25);
+}
+
 /// Export does not quietly render holes where footage should be.
 #[test]
 fn export_stops_when_footage_is_missing() {

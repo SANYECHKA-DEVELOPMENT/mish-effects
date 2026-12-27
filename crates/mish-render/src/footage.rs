@@ -237,8 +237,9 @@ fn open(inner: &mut Inner, item: Id) {
         sequence: source::opened_sequence(&e.footage),
         hardware,
     };
+    let sound = e.footage.meta.as_ref().is_some_and(|m| !m.has_video);
     match inner.client.open(Path::new(&path), opts) {
-        Ok(o) if o.1.video.is_some() => e.opened = Some(o),
+        Ok(o) if sound || o.1.video.is_some() => e.opened = Some(o),
         Ok(_) => e.error = Some(format!("{path} has no pictures")),
         Err(err) => {
             e.error = Some(err.to_string());

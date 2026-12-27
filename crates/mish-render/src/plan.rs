@@ -2076,6 +2076,10 @@ fn plan_layer_alone(
             let Some(ItemKind::Footage(fp)) = ctx.project.items.get(item).map(|i| &i.kind) else {
                 return Ok(Vec::new());
             };
+            // Only heard, not seen.
+            if fp.meta.as_ref().is_some_and(|m| !m.has_video) {
+                return Ok(Vec::new());
+            }
             aspect = fp.pixel_ratio() / comp_par;
             area = fp.meta.as_ref().map(|m| {
                 let wide = f64::from(m.width) * aspect;

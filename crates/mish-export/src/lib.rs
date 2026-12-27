@@ -3,19 +3,22 @@
 //! EXR sequences, WAV. Shared by the command line tool and the window's render queue.
 #![forbid(unsafe_code)]
 
+mod flow;
 mod part;
 mod report;
 
+use flow::{Pixels, Shot, Step, Still, Values};
 use mish_audio::{FootageAudio, Mixer, WavFormat, WavWriter};
 use mish_core::layer::LayerKind;
 use mish_core::{Comp, Id, Layer, Project};
 use mish_media::client::MediaClient;
 use mish_media::proto::{AudioCodec, AudioEncode, EncodeSettings, VideoCodec, VideoEncode};
-use mish_render::{Engine, FootageMedia, RenderSettings};
+use mish_render::{Engine, FootageMedia, Kept, RenderSettings};
 use part::Part;
 pub use report::{Broken, ExportError, Report, Unfit, Unread, Warning, Wrote};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, mpsc};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -155,6 +158,18 @@ impl Kind {
     }
 }
 
+/// Whole numbers for a movie. Without an alpha channel the picture is composed over black.
+fn sixteen(px: &[f32], alpha: bool) -> Vec<u16> {
+    let pixel = |p: &[f32]| {
+        let a = p[3].clamp(0.0, 1.0);
+        let k = if alpha { 1.0 } else { a };
+        [p[0] * k, p[1] * k, p[2] * k, if alpha { a } else { 1.0 }]
+    };
+    let all = px.chunks_exact(4).flat_map(pixel);
+    all.map(|v| (v.clamp(0.0, 1.0) * 65535.0).round() as u16)
+        .collect()
+}
+
 /// Render and write `comp` of `project` as `x` says. `progress` hears about every frame
 /// (frames done, frames in all) and stops the export by returning `false`: frames written
 /// so far stay, and so does the beginning of a movie or of sound if no other file has the
@@ -213,6 +228,19 @@ pub fn export(
         }
         Ok(frame)
     };
+    // The same without waiting for it.
+    let send = |engine: &mut Engine, f: i64, kept: Kept| {
+        let before = engine.stats.missing_media;
+        let frame = engine.send_output(project, comp, f, &settings, &media, kept)?;
+        if engine.stats.missing_media > before && !x.allow_missing {
+            return Err(ExportError::Missing {
+                files: unreadable(project, comp, &media),
+                frame: Some(f),
+            });
+        }
+        Ok(frame)
+    };
+    let whole = |most: u16, alpha: bool| Kept::Whole { most, alpha };
     let frames = x.to - x.from;
     match x.kind {
         Kind::Wav => {
@@ -252,48 +280,59 @@ pub fn export(
             if let Some(dir) = out.parent() {
                 std::fs::create_dir_all(dir)?;
             }
-            for f in x.from..x.to {
-                if !progress(f - x.from, frames) {
-                    return Err(ExportError::Stopped);
+            let still = match x.kind {
+                Kind::Png8 => Still::Png8,
+                Kind::Png16 => Still::Png16,
+                _ => Still::Exr,
+            };
+            let kept = match still {
+                Still::Png8 => whole(255, true),
+                Still::Png16 => whole(65535, true),
+                Still::Exr => Kept::Float,
+            };
+            // A picture that waits, and what is made of it.
+            let bytes = c.settings.width as usize * c.settings.height as usize * 16;
+            let writers = flow::at_once(bytes, flow::writers());
+            let failed = Mutex::new(None);
+            let (to, shots) = mpsc::sync_channel(1);
+            let shots = Mutex::new(shots);
+            let drawn = std::thread::scope(|s| {
+                for _ in 0..writers {
+                    s.spawn(|| flow::stills(still, &shots, &failed));
                 }
-                let (w, h, px) = draw(engine, f)?;
-                let name = numbered(out, f);
-                let part = Part::new(&name);
-                let p = part.path();
-                let r = match x.kind {
-                    Kind::Png8 => {
-                        let b: Vec<u8> = px
-                            .iter()
-                            .map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)
-                            .collect();
-                        image::save_buffer(p, &b, w, h, image::ColorType::Rgba8)
+                // The writers end when `to` is dropped, however this ends.
+                let to = to;
+                for f in x.from..x.to {
+                    if !progress(f - x.from, frames) {
+                        return Err(ExportError::Stopped);
                     }
-                    Kind::Png16 => {
-                        let b: Vec<u16> = px
-                            .iter()
-                            .map(|v| (v.clamp(0.0, 1.0) * 65535.0).round() as u16)
-                            .collect();
-                        image::ImageBuffer::<image::Rgba<u16>, _>::from_raw(w, h, b)
-                            .ok_or_else(|| {
-                                image::ImageError::Parameter(
-                                    image::error::ParameterError::from_kind(
-                                        image::error::ParameterErrorKind::DimensionMismatch,
-                                    ),
-                                )
-                            })
-                            .and_then(|img| img.save(p))
+                    if failed.lock().is_ok_and(|e| e.is_some()) {
+                        break;
                     }
-                    _ => image::ImageBuffer::<image::Rgba<f32>, _>::from_raw(w, h, px)
-                        .ok_or_else(|| {
-                            image::ImageError::Parameter(image::error::ParameterError::from_kind(
-                                image::error::ParameterErrorKind::DimensionMismatch,
-                            ))
-                        })
-                        .and_then(|img| img.save(p)),
-                };
-                r.map_err(|e| report::picture(name, e))?;
-                part.finish()?;
+                    let (width, height, values) = match send(engine, f, kept)? {
+                        Some(l) => (l.width, l.height, Values::Leaving(l)),
+                        None => {
+                            let (w, h, px) = draw(engine, f)?;
+                            (w, h, Values::Here(px))
+                        }
+                    };
+                    let shot = Shot {
+                        frame: f,
+                        width,
+                        height,
+                        values,
+                        out: numbered(out, f),
+                    };
+                    if to.send(shot).is_err() {
+                        break;
+                    }
+                }
+                Ok(())
+            });
+            if let Ok(Some((_, e))) = failed.into_inner() {
+                return Err(e);
             }
+            drawn?;
             progress(frames, frames);
             Ok(report(Wrote::Frames(frames), warnings))
         }
@@ -334,30 +373,49 @@ pub fn export(
                 video: enc.video.clone().unwrap_or_default(),
                 audio: enc.audio.clone(),
             };
-            let mut stopped = None;
-            for f in x.from..x.to {
-                if !progress(f - x.from, frames) {
-                    stopped = Some(f);
-                    break;
-                }
-                let (w, h, px) = draw(engine, f)?;
-                // Without an alpha channel the picture is composed over black.
-                let rgba: Vec<u16> = px
-                    .chunks_exact(4)
-                    .flat_map(|p| {
-                        let a = p[3].clamp(0.0, 1.0);
-                        let k = if alpha { 1.0 } else { a };
-                        [p[0] * k, p[1] * k, p[2] * k, if alpha { a } else { 1.0 }]
-                    })
-                    .map(|v| (v.clamp(0.0, 1.0) * 65535.0).round() as u16)
-                    .collect();
-                client.encode_video(&enc, w, h, &rgba)?;
-                if audio.is_some() {
-                    let buf = mix_range(samples_of(f), samples_of(f + 1));
-                    client.encode_audio(&enc, &buf)?;
-                }
-            }
-            client.encode_finish(enc)?;
+            // The next frame is drawn while this one is encoded. More of them would only wait.
+            let bytes = c.settings.width as usize * c.settings.height as usize * 8;
+            let (to, steps) = mpsc::sync_channel(flow::at_once(bytes, 2));
+            let stopped = std::thread::scope(|s| {
+                let writer = s.spawn(move || flow::movie(client, enc, steps));
+                let feed = || -> Result<Option<i64>, ExportError> {
+                    // The writer finishes the file when `to` is dropped, however this ends.
+                    let to = to;
+                    for f in x.from..x.to {
+                        if !progress(f - x.from, frames) {
+                            return Ok(Some(f));
+                        }
+                        let (width, height, pixels) = match send(engine, f, whole(65535, alpha))? {
+                            Some(l) => (l.width, l.height, Pixels::Leaving(l)),
+                            None => {
+                                let (w, h, px) = draw(engine, f)?;
+                                (w, h, Pixels::Here(sixteen(&px, alpha)))
+                            }
+                        };
+                        let sound = audio
+                            .is_some()
+                            .then(|| mix_range(samples_of(f), samples_of(f + 1)));
+                        let step = Step {
+                            width,
+                            height,
+                            pixels,
+                            sound,
+                        };
+                        // The writer has ended, and says why.
+                        if to.send(step).is_err() {
+                            break;
+                        }
+                    }
+                    Ok(None)
+                };
+                let fed = feed();
+                let wrote = writer
+                    .join()
+                    .unwrap_or_else(|p| std::panic::resume_unwind(p));
+                let stopped = fed?;
+                wrote?;
+                Ok::<_, ExportError>(stopped)
+            })?;
             if let Some(at) = stopped {
                 if at > x.from {
                     part.finish_short()?;

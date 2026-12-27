@@ -8,7 +8,7 @@
 
 use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, mpsc};
 
 /// Which adapter to ask for.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -308,6 +308,138 @@ impl Gpu {
             buffer.unmap();
         }
         Ok(out)
+    }
+}
+
+/// Buffers that pictures were read into, for the next ones: of a large picture a new one takes the
+/// system several milliseconds.
+pub type Spare = Arc<Mutex<Vec<wgpu::Buffer>>>;
+
+/// A picture on its way from the graphics card. Whoever made it can go on, and another thread
+/// takes it when it is there.
+#[derive(Debug)]
+pub struct Reading {
+    device: wgpu::Device,
+    lost: Arc<AtomicBool>,
+    after: wgpu::SubmissionIndex,
+    buffer: wgpu::Buffer,
+    mapped: mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>,
+    spare: Spare,
+    row: usize,
+    padded: usize,
+    rows: usize,
+}
+
+impl Gpu {
+    /// Copy a 2D texture and begin to read it. Nothing if it does not fit into one buffer, or if
+    /// another thread submits the commands of this device: [`Gpu::read_texture_bytes`] reads those.
+    pub fn start_reading(
+        &self,
+        texture: &wgpu::Texture,
+        spare: &Spare,
+    ) -> Result<Option<Reading>, GpuError> {
+        if self.is_lost() {
+            return Err(GpuError::Lost);
+        }
+        let size = texture.size();
+        let format = texture.format();
+        let bytes = format
+            .block_copy_size(None)
+            .ok_or_else(|| GpuError::Readback(format!("format {format:?} cannot be copied")))?;
+        let row = size.width as usize * bytes as usize;
+        let padded = row.next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as usize);
+        let rows = size.height as usize;
+        let len = (padded * rows) as u64;
+        if self.submitter.is_some() || len == 0 || len > self.device.limits().max_buffer_size {
+            return Ok(None);
+        }
+        let used = {
+            let mut all = spare.lock().unwrap_or_else(PoisonError::into_inner);
+            all.retain(|b| b.size() == len);
+            all.pop()
+        };
+        let buffer = used.unwrap_or_else(|| {
+            self.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("reading"),
+                size: len,
+                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                mapped_at_creation: false,
+            })
+        });
+        let mut enc = self.device.create_command_encoder(&Default::default());
+        enc.copy_texture_to_buffer(
+            texture.as_image_copy(),
+            wgpu::TexelCopyBufferInfo {
+                buffer: &buffer,
+                layout: wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(padded as u32),
+                    rows_per_image: Some(size.height),
+                },
+            },
+            wgpu::Extent3d {
+                depth_or_array_layers: 1,
+                ..size
+            },
+        );
+        let after = self.queue.submit([enc.finish()]);
+        let (tx, mapped) = mpsc::channel();
+        buffer.map_async(wgpu::MapMode::Read, .., move |r| {
+            let _ = tx.send(r);
+        });
+        Ok(Some(Reading {
+            device: self.device.clone(),
+            lost: self.lost.clone(),
+            after,
+            buffer,
+            mapped,
+            spare: spare.clone(),
+            row,
+            padded,
+            rows,
+        }))
+    }
+}
+
+impl Reading {
+    /// How many bytes there are, without anything between the rows.
+    pub fn len(&self) -> usize {
+        self.row * self.rows
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// Wait until the picture is there and copy it to `out`, which has [`Reading::len`] bytes.
+    pub fn finish(self, out: &mut [u8]) -> Result<(), GpuError> {
+        if out.len() != self.len() {
+            return Err(GpuError::Readback("another size".into()));
+        }
+        let failed = |e: &dyn fmt::Display| match self.lost.load(Ordering::SeqCst) {
+            true => GpuError::Lost,
+            false => GpuError::Readback(e.to_string()),
+        };
+        self.device.poll(wgpu::PollType::Wait {
+            submission_index: Some(self.after.clone()),
+            timeout: None,
+        })?;
+        self.mapped
+            .recv()
+            .map_err(|e| failed(&e))?
+            .map_err(|e| failed(&e))?;
+        let mapped = self.buffer.get_mapped_range(..).map_err(|e| failed(&e))?;
+        for (to, from) in out
+            .chunks_exact_mut(self.row)
+            .zip(mapped.chunks(self.padded))
+        {
+            to.copy_from_slice(&from[..self.row]);
+        }
+        drop(mapped);
+        self.buffer.unmap();
+        let mut spare = self.spare.lock().unwrap_or_else(PoisonError::into_inner);
+        spare.push(self.buffer.clone());
+        Ok(())
     }
 }
 

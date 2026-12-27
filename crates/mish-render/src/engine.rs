@@ -11,6 +11,7 @@ mod cache;
 mod drawing;
 pub(crate) mod effects;
 mod large;
+pub(crate) mod leaving;
 mod letters;
 mod picture;
 mod stamps;
@@ -25,7 +26,7 @@ use cache::{Cache, texture_bytes};
 pub(crate) use large::piece_side;
 use mish_color::{ColorEngine, Conversion, LutFormat};
 use mish_core::Id;
-use mish_gpu::{Gpu, GpuError};
+use mish_gpu::{Gpu, GpuError, Spare};
 use mish_vector::kurbo::Affine;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -182,6 +183,18 @@ impl std::hash::Hash for Look {
 }
 
 impl Output {
+    /// The bits that `convert.wgsl` goes by.
+    fn flags(&self) -> u32 {
+        let clamp = matches!(self.format, wgpu::TextureFormat::Rgba8Unorm);
+        // Unmanaged and not linear: the working values are sRGB-encoded, so exposure
+        // decodes them first to act on light.
+        let encoded = self.conversion.is_none() && !self.encode_srgb;
+        u32::from(self.encode_srgb) << 3
+            | u32::from(self.straight_alpha) << 4
+            | u32::from(clamp) << 5
+            | u32::from(encoded) << 6
+    }
+
     /// 8-bit straight-alpha output for PNG, using the project's color settings.
     pub fn png(
         project: &mish_core::Project,
@@ -271,7 +284,8 @@ struct ConvU {
     channel: u32,
     /// Stops.
     exposure: f32,
-    pad: u32,
+    /// What 1 becomes in whole numbers.
+    most: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -414,6 +428,8 @@ pub struct Engine {
     dummy: wgpu::Texture,
     vector: drawing::VectorPipes,
     effects: effects::EffectPipes,
+    /// For frames on their way to a file.
+    spare: Spare,
     /// Keep every intermediate composite in the cache (on by default).
     pub cache_prefixes: bool,
     pub stats: Stats,
@@ -654,6 +670,7 @@ impl Engine {
             layouts,
             vector,
             effects,
+            spare: Spare::default(),
             pipes: HashMap::new(),
             converts: HashMap::new(),
             pool: Pool::default(),
@@ -845,8 +862,12 @@ impl Engine {
         if let Some(l) = &resources_layout {
             groups.push(l);
         }
+        let entry = match format {
+            wgpu::TextureFormat::Rgba16Uint => "fs_convert_whole",
+            _ => "fs_convert",
+        };
         let p = Arc::new(ConvertPipe {
-            pipeline: pipeline(d, &source, "fs_convert", &groups, format),
+            pipeline: pipeline(d, &source, entry, &groups, format),
             resources,
         });
         self.converts
@@ -1514,8 +1535,21 @@ impl Engine {
         src: &picture::Source,
         target: &wgpu::TextureView,
         conv: &Option<Conversion>,
-        (flags, look): (u32, Look),
+        how: (u32, Look),
         format: wgpu::TextureFormat,
+        run: &mut Run<'_>,
+    ) -> Result<(), RenderError> {
+        self.convert_whole(src, target, conv, how, (format, 1.0), run)
+    }
+
+    /// The same, and in whole numbers 1 becomes `most`.
+    fn convert_whole(
+        &mut self,
+        src: &picture::Source,
+        target: &wgpu::TextureView,
+        conv: &Option<Conversion>,
+        (flags, look): (u32, Look),
+        (format, most): (wgpu::TextureFormat, f32),
         run: &mut Run<'_>,
     ) -> Result<(), RenderError> {
         let pipe = self.convert_pipe(conv, format, matches!(src, picture::Source::Planes(..)))?;
@@ -1533,7 +1567,7 @@ impl Engine {
                 flags,
                 channel,
                 exposure: look.exposure,
-                pad: 0,
+                most,
             }),
             usage: wgpu::BufferUsages::UNIFORM,
         });
@@ -1571,14 +1605,6 @@ impl Engine {
                 | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
         });
-        let clamp = matches!(out.format, wgpu::TextureFormat::Rgba8Unorm);
-        // Unmanaged and not linear: the working values are sRGB-encoded, so exposure
-        // decodes them first to act on light.
-        let encoded = out.conversion.is_none() && !out.encode_srgb;
-        let flags = u32::from(out.encode_srgb) << 3
-            | u32::from(out.straight_alpha) << 4
-            | u32::from(clamp) << 5
-            | u32::from(encoded) << 6;
         let media = NoMedia;
         let cancel = CancelToken::new();
         let mut run = Run {
@@ -1595,7 +1621,7 @@ impl Engine {
             &picture::Source::Picture(frame.texture.clone()),
             &full_view(&t),
             &out.conversion,
-            (flags, out.look),
+            (out.flags(), out.look),
             out.format,
             &mut run,
         )?;

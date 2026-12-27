@@ -726,14 +726,28 @@ impl MediaClient {
         height: u32,
         rgba: &[u16],
     ) -> Result<(), MediaError> {
-        self.encoder_alive(e)?;
         if rgba.len() != width as usize * height as usize * 4 {
             return Err(MediaError::BadHandle);
         }
-        let dst = self.shm_for(rgba.len() as u64 * 2)?;
-        for (d, s) in dst.chunks_exact_mut(2).zip(rgba) {
-            d.copy_from_slice(&s.to_le_bytes());
-        }
+        self.encode_video_with(e, width, height, |dst| {
+            for (d, s) in dst.chunks_exact_mut(2).zip(rgba) {
+                d.copy_from_slice(&s.to_le_bytes());
+            }
+            Ok(())
+        })
+    }
+
+    /// The same with a picture that `fill` puts where the helper reads it: 8 bytes a pixel,
+    /// little-endian.
+    pub fn encode_video_with<E: From<MediaError>>(
+        &mut self,
+        e: &Encoder,
+        width: u32,
+        height: u32,
+        fill: impl FnOnce(&mut [u8]) -> Result<(), E>,
+    ) -> Result<(), E> {
+        self.encoder_alive(e)?;
+        fill(self.shm_for(u64::from(width) * u64::from(height) * 8)?)?;
         let t = self.timeouts.decode;
         let req = Request::EncodeVideo {
             id: e.id,
@@ -742,7 +756,7 @@ impl MediaClient {
         };
         match self.exchange(&req, None, t)? {
             Response::Done => Ok(()),
-            other => Err(self.unexpected(other)),
+            other => Err(self.unexpected(other).into()),
         }
     }
 

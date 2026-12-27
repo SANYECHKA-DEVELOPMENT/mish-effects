@@ -17,6 +17,7 @@ mod audio;
 mod canon;
 mod encode;
 mod hw;
+mod scale;
 mod source;
 mod video;
 

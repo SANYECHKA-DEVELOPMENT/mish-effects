@@ -7,10 +7,10 @@
 //! H.264 and HEVC try the system's hardware encoders first and fall back to x264 / x265
 //! (ADR 009). ProRes uses FFmpeg's `prores_ks`; 4444 keeps alpha.
 
+use crate::scale::{Scaler, threads};
 use crate::video::Fail;
 use ff::ffi;
 use ff::format::Pixel;
-use ff::software::scaling;
 use ffmpeg_next as ff;
 use mish_media::proto::{AudioCodec, AudioEncode, EncodeSettings, VideoCodec, VideoEncode};
 use std::path::Path;
@@ -19,7 +19,7 @@ struct VEnc {
     enc: ff::codec::encoder::video::Encoder,
     stream: usize,
     tb: ff::Rational,
-    scaler: scaling::Context,
+    scaler: Scaler,
     src: ff::frame::Video,
     dst: ff::frame::Video,
     next_pts: i64,
@@ -324,6 +324,14 @@ fn open_video(
                 set_raw_color(&mut enc, false);
             }
         }
+        if name == "prores_ks" {
+            // It works alone unless it is told otherwise, and takes 100 ms for a frame of HD.
+            // Every frame is a whole picture, so each core can have one.
+            enc.set_threading(ff::threading::Config {
+                kind: ff::threading::Type::Frame,
+                count: threads(),
+            });
+        }
         if global {
             enc.set_flags(ff::codec::Flags::GLOBAL_HEADER);
         }
@@ -353,23 +361,7 @@ fn open_video(
                 (*(*st.as_mut_ptr()).codecpar).codec_tag = u32::from_le_bytes(*b"hvc1");
             }
         }
-        let flags =
-            scaling::Flags::BICUBIC | scaling::Flags::ACCURATE_RND | scaling::Flags::FULL_CHR_H_INP;
-        let mut scaler = scaling::Context::get(
-            Pixel::RGBA64LE,
-            s.width,
-            s.height,
-            pix,
-            s.width,
-            s.height,
-            flags,
-        )?;
-        // SAFETY: the scaler is initialised; coefficient tables are static.
-        #[allow(unsafe_code)]
-        unsafe {
-            let t = ffi::sws_getCoefficients(ffi::SWS_CS_ITU709);
-            ffi::sws_setColorspaceDetails(scaler.as_mut_ptr(), t, 1, t, 0, 0, 1 << 16, 1 << 16);
-        }
+        let scaler = Scaler::new(Pixel::RGBA64LE, pix, [s.width, s.height])?;
         let mut dst = ff::frame::Video::new(pix, s.width, s.height);
         dst.set_color_space(ff::color::Space::BT709);
         dst.set_color_range(ff::color::Range::MPEG);

@@ -20,6 +20,7 @@ pub mod vector;
 pub mod window;
 
 pub use engine::effects::{Reloaded, ShaderFolder, check_shader};
+pub use engine::leaving::{Kept, Leaving};
 pub use engine::{
     CancelToken, Channel, Engine, Frame, Image, Latest, Look, Media, NoMedia, Output, Pixels,
     Planes, RenderError, Stats, working_format,

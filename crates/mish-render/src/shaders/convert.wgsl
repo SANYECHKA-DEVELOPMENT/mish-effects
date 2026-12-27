@@ -7,13 +7,15 @@
 struct ConvU {
     // bit 0 input is straight alpha, bit 1 ignore input alpha, bit 2 decode sRGB,
     // bit 3 encode sRGB, bit 4 write straight alpha, bit 5 clamp to 0..1,
-    // bit 6 the input is sRGB-encoded working values (exposure decodes them first)
+    // bit 6 the input is sRGB-encoded working values (exposure decodes them first),
+    // bit 7 lay it over black, for a file without alpha (whole numbers only)
     flags: u32,
     // 0 all channels, 1 red, 2 green, 3 blue, 4 alpha
     channel: u32,
     // stops
     exposure: f32,
-    pad0: u32,
+    // what 1 becomes in whole numbers
+    most: f32,
 };
 
 @group(0) @binding(1) var<uniform> cu: ConvU;
@@ -32,8 +34,7 @@ fn linear_to_srgb(v: vec3<f32>) -> vec3<f32> {
     return sign(v) * select(hi, lo, a <= vec3<f32>(0.0031308));
 }
 
-@fragment
-fn fs_convert(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+fn converted(pos: vec4<f32>) -> vec4<f32> {
     let c = source_pixel(vec2<i32>(pos.xy));
     var a = c.a;
     var s: vec3<f32>;
@@ -83,5 +84,20 @@ fn fs_convert(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     if ((cu.flags & 32u) != 0u) {
         o = clamp(o, vec4<f32>(0.0), vec4<f32>(1.0));
     }
-    return stored(o);
+    return o;
+}
+
+@fragment
+fn fs_convert(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    return stored(converted(pos));
+}
+
+// For files that keep whole numbers, from 0 to `most`.
+@fragment
+fn fs_convert_whole(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<u32> {
+    var o = clamp(converted(pos), vec4<f32>(0.0), vec4<f32>(1.0));
+    if ((cu.flags & 128u) != 0u) {
+        o = vec4<f32>(o.rgb * o.a, 1.0);
+    }
+    return vec4<u32>(floor(o * cu.most + 0.5));
 }

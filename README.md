@@ -130,15 +130,11 @@ Want to be one of the group? [Write to us](https://github.com/SANYECHKA-DEVELOPM
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), the architecture in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), the roadmap in [docs/ROADMAP.md](docs/ROADMAP.md) and the design decisions in [docs/adr](docs/adr).
 
-## Team
+<a id="team"></a>
 
-MISH Effects is made by **SANYECHKA DEVELOPMENT**, a group of three:
+## Who made it
 
-- [j4sm1num](https://github.com/j4sm1num), full co-owner
-- [TopNots](https://github.com/TopNots), full co-owner
-- [nymax533](https://github.com/nymax533), «Дополнительный клод код для написания кода (неполноправный)»: a running joke, “the spare code writer (not a full one)”, with the same rights as the others
-
-PhotoMISH, for pictures, and MISH Pro, for editing films, are to follow. Neither has a line of code yet, so do not wait up.
+MISH Effects is made by **[SANYECHKA DEVELOPMENT](https://github.com/SANYECHKA-DEVELOPMENT)**. Who we are and what comes next is on the page of the group.
 
 <p align="center">
   <img alt="Two girls in winter jackets on a bench, each with a can of Revo" src="docs/images/revo.jpg" width="360">

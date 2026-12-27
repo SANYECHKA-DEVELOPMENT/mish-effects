@@ -130,15 +130,11 @@ cargo xtask ci                              # всё, что проверяет 
 
 [CONTRIBUTING.md](CONTRIBUTING.md), архитектура в [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), дорожная карта в [docs/ROADMAP.md](docs/ROADMAP.md), решения в [docs/adr](docs/adr).
 
-## Команда
+<a id="команда"></a>
 
-MISH Effects делает группа **SANYECHKA DEVELOPMENT**, она же «Санечка девелопмент». Нас трое:
+## Кто это сделал
 
-- [j4sm1num](https://github.com/j4sm1num), полноправный совладелец
-- [TopNots](https://github.com/TopNots), полноправный совладелец
-- [nymax533](https://github.com/nymax533), так называемый «Дополнительный клод код для написания кода (неполноправный)». Подпись шуточная, права такие же, как у остальных
-
-Следом будут PhotoMISH, для картинок, и MISH Pro, для монтажа. Ни строчки кода там ещё нет, так что спать можно спокойно.
+MISH Effects делает **[SANYECHKA DEVELOPMENT](https://github.com/SANYECHKA-DEVELOPMENT)**, она же «Санечка девелопмент». Кто мы и что готовим ещё, написано на странице группы.
 
 <p align="center">
   <img alt="Две девушки в зимних куртках на лавке, у каждой банка Revo" src="docs/images/revo.jpg" width="360">

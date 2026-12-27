@@ -2027,11 +2027,11 @@ fn the_tracker_has_room_for_its_words_in_every_language() {
 fn viewer_of(h: &Window) -> Rect {
     let comp = h.state().active_comp.expect("a composition");
     let size = h.state().views[&comp].panel;
-    let all = h.output().shapes.iter().filter_map(|s| match &s.shape {
+    let mut all = h.output().shapes.iter().filter_map(|s| match &s.shape {
         Shape::Rect(r) if (r.rect.size() - size).length() < 0.5 => Some(r.rect),
         _ => None,
     });
-    all.last().expect("the ground of the picture")
+    all.next_back().expect("the ground of the picture")
 }
 
 /// The frames of layers and masks, handles, paths of motion, grids and rulers end where the viewer

@@ -722,6 +722,8 @@ mod tests {
     }
 
     const CHILD: &str = "MISH_KILL_UNSAVED";
+    /// The child waits for the disk now and then, and says so.
+    const WAITS: &str = "MISH_KILL_UNSAVED_WAITS";
 
     /// Works on a new project until it is killed, telling how far it got. Does nothing in a
     /// normal test run.
@@ -734,54 +736,77 @@ mod tests {
         let mut s = Session::untitled_in(Some(Store::new(PathBuf::from(dir))));
         for n in 1.. {
             add(&mut s, &format!("{n}"));
+            let written = std::env::var_os(WAITS).is_some() && n % 7 == 0;
+            if written {
+                s.journal.settle();
+            }
+            let what = if written { "wrote" } else { "did" };
             // Past the test harness, which holds back what `println` writes.
             let mut out = std::io::stdout().lock();
-            let _ = writeln!(out, "\ndid {n}").and_then(|()| out.flush());
+            let _ = writeln!(out, "\n{what} {n}").and_then(|()| out.flush());
             std::thread::sleep(Duration::from_millis(5));
         }
     }
 
-    // FIXME(TopNots): this goes by the clock, and fails when the machine stands still for longer
-    // than the second it allows: on Linux on 25.12.2026, on Windows on 26.12.2026 ("1 of 20 are
-    // back"). It could count from what the child says it has written instead.
+    /// Whether a change of this name is in a file of the folder.
+    fn is_written(dir: &Path, n: usize) -> bool {
+        let name = format!("\"{n}\"");
+        let files = std::fs::read_dir(dir).into_iter().flatten().flatten();
+        files.map(|f| f.path()).any(|at| {
+            if at.is_dir() {
+                return is_written(&at, n);
+            }
+            let text = std::fs::read(at).unwrap_or_default();
+            text.windows(name.len()).any(|w| w == name.as_bytes())
+        })
+    }
+
+    /// Nothing here goes by the clock, for a machine may stand still at any time. In every other
+    /// round the child says what is on the disk. In the others it never waits for that: there a
+    /// change has to get to the disk by itself, while others follow.
     #[test]
-    fn killed_before_the_first_save_loses_less_than_a_second() {
+    fn killed_before_the_first_save_loses_nothing_that_was_written() {
         use std::io::BufRead;
         let dir = scratch("killed");
         let st = Store::new(dir.clone());
-        for round in 0..12u64 {
-            let mut child = std::process::Command::new(std::env::current_exe().expect("exe"))
-                .args([
-                    "session::tests::child_works_unsaved",
-                    "--exact",
-                    "--nocapture",
-                ])
-                .env(CHILD, &dir)
-                .stdout(std::process::Stdio::piped())
-                .spawn()
-                .expect("starts");
-            let out = std::io::BufReader::new(child.stdout.take().expect("piped"));
-            let mut did: Vec<(usize, Instant)> = Vec::new();
-            let run = Duration::from_millis(1100 + round * 37);
-            for line in out.lines() {
-                let line = line.expect("text");
-                if let Some(n) = line.strip_prefix("did ") {
-                    did.push((n.parse().expect("number"), Instant::now()));
-                }
-                if did.first().is_some_and(|(_, t)| t.elapsed() > run) {
-                    break;
-                }
+        for round in 0..12usize {
+            let waits = round % 2 == 0;
+            let enough = 40 + round * 11;
+            let mut child = std::process::Command::new(std::env::current_exe().expect("exe"));
+            child.args([
+                "session::tests::child_works_unsaved",
+                "--exact",
+                "--nocapture",
+            ]);
+            child.env(CHILD, &dir).stdout(std::process::Stdio::piped());
+            if waits {
+                child.env(WAITS, "1");
+            }
+            let mut child = child.spawn().expect("starts");
+            let mut out = std::io::BufReader::new(child.stdout.take().expect("piped")).lines();
+            let said = if waits { "wrote " } else { "did " };
+            let number = |line: String| line.strip_prefix(said)?.parse::<usize>().ok();
+            let must = out
+                .by_ref()
+                .map(|line| line.expect("text"))
+                .filter_map(number)
+                .find(|n| *n >= enough)
+                .expect("it goes on until it is killed");
+            // Only for a journal that never gets there.
+            let start = Instant::now();
+            while !waits && !is_written(&dir, must) {
+                assert!(
+                    start.elapsed() < Duration::from_secs(60),
+                    "{must} is not written"
+                );
+                std::thread::sleep(Duration::from_millis(1));
             }
             child.kill().expect("killed");
-            let end = Instant::now();
             child.wait().expect("ended");
             let mut found = st.left_behind();
             assert_eq!(found.len(), 1, "round {round}");
             let mut s = Session::left_behind(found.remove(0), st.clone()).expect("recovered");
             let have = names(&s);
-            let old = |t: &Instant| end - *t > Duration::from_secs(1);
-            let must = did.iter().filter(|(_, t)| old(t)).map(|(n, _)| *n).max();
-            let must = must.expect("it ran for over a second");
             assert!(have.len() >= must, "{} of {must} are back", have.len());
             // In order, with nothing missing in between.
             let wanted: Vec<String> = (1..=have.len()).map(|n| n.to_string()).collect();

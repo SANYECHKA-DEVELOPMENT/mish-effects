@@ -81,14 +81,14 @@ impl Cache {
         if self.map.contains_key(&key) {
             return;
         }
-        self.bytes += f.data.len();
+        self.bytes += f.held();
         self.map.insert(key, f);
         self.order.push_back(key);
         while self.bytes > self.budget && self.order.len() > 1 {
             if let Some(old) = self.order.pop_front()
                 && let Some(f) = self.map.remove(&old)
             {
-                self.bytes -= f.data.len();
+                self.bytes -= f.held();
             }
         }
     }
@@ -99,7 +99,7 @@ impl Cache {
         self.map.retain(|k, f| {
             let keep = k.0 != movie;
             if !keep {
-                *bytes -= f.data.len();
+                *bytes -= f.held();
             }
             keep
         });
@@ -153,6 +153,7 @@ struct Dec {
     used: u64,
     eof_sent: bool,
     scaler: Option<(ff::format::Pixel, u32, u32, ff::software::scaling::Context)>,
+    pool: hw::Pool,
 }
 
 fn find_stream(input: &Input) -> Option<usize> {
@@ -526,6 +527,7 @@ impl Movie {
             used: 0,
             eof_sent: false,
             scaler: None,
+            pool: hw::Pool::default(),
         })
     }
 
@@ -740,10 +742,6 @@ impl Movie {
         }
     }
 
-    // TODO(TopNots): a 4K frame of a hardware decoder is copied four times on its way, each time
-    // into new memory: from the graphics card, from NV12 to planes, into `Canonical`, and into
-    // shared memory. That is most of the 20 to 30 ms it takes, and the slowest step of an export of
-    // 4K footage. Memory that is used again, and NV12 taken as it is, would save most of it.
     /// Downloads (hardware) and canonicalizes a decoded picture.
     fn finish(&mut self, di: usize, f: &ff::frame::Video) -> Result<Frame, Fail> {
         let on_device = hw::is_hw_frame(f);
@@ -751,7 +749,7 @@ impl Movie {
         let d = &mut self.decs[di];
         let sw;
         let src = if on_device {
-            sw = hw::download(f).map_err(Fail::new)?;
+            sw = hw::download(f, &mut d.pool).map_err(Fail::new)?;
             &sw
         } else {
             f
@@ -1064,12 +1062,12 @@ mod tests {
         for n in (0..50).rev() {
             let f = jumps.frame(n).unwrap();
             assert_eq!(f.desc.index, n);
-            assert!(f.data == played[n as usize].data, "frame {n}");
+            assert!(f.packed() == played[n as usize].packed(), "frame {n}");
         }
         // Skipping frames, as a viewer that is late does, is still playing.
         let mut skips = open();
         for n in (0..50).step_by(NEAR as usize) {
-            assert!(skips.frame(n).unwrap().data == played[n as usize].data);
+            assert!(skips.frame(n).unwrap().packed() == played[n as usize].packed());
         }
         assert_eq!(skips.decs.len(), 1, "a second decoder was started");
     }

@@ -150,18 +150,101 @@ pub fn is_hw_frame(frame: &ff::frame::Video) -> bool {
     }
 }
 
-/// Copies a hardware frame to system memory, keeping timestamps and color tags.
-pub fn download(frame: &ff::frame::Video) -> Result<ff::frame::Video, String> {
+/// Memory for downloaded pictures. It is used again once a picture is no longer kept: new memory
+/// for a 4K one takes the system longer to give than the picture takes to be copied into it.
+#[derive(Default)]
+pub struct Pool(Option<(usize, *mut ffi::AVBufferPool)>);
+
+impl Pool {
+    fn get(&mut self, size: usize) -> *mut ffi::AVBufferRef {
+        if self.0.is_none_or(|(s, _)| s != size) {
+            self.close();
+            // SAFETY: no allocator of our own: FFmpeg's is used.
+            #[allow(unsafe_code)]
+            let pool = unsafe { ffi::av_buffer_pool_init(size, None) };
+            self.0 = (!pool.is_null()).then_some((size, pool));
+        }
+        match self.0 {
+            // SAFETY: the pool is open. Null means there is no memory.
+            #[allow(unsafe_code)]
+            Some((_, pool)) => unsafe { ffi::av_buffer_pool_get(pool) },
+            None => ptr::null_mut(),
+        }
+    }
+
+    fn close(&mut self) {
+        if let Some((_, mut pool)) = self.0.take() {
+            // SAFETY: the pool is open, and forgotten here. Its memory goes when the last picture
+            // in it does.
+            #[allow(unsafe_code)]
+            unsafe {
+                ffi::av_buffer_pool_uninit(&mut pool);
+            }
+        }
+    }
+}
+
+impl Drop for Pool {
+    fn drop(&mut self) {
+        self.close();
+    }
+}
+
+/// An empty picture in memory of the pool, like the one on the device.
+fn room_for(frame: &ff::frame::Video, pool: &mut Pool) -> Option<ff::frame::Video> {
+    const ALIGN: i32 = 64;
     let mut sw = ff::frame::Video::empty();
-    // SAFETY: both frames are valid; `sw` is empty, so FFmpeg allocates its buffers in
-    // the device's preferred software format.
+    // SAFETY: a hardware frame has a frames context, whose data is an AVHWFramesContext. The
+    // buffer is as large as FFmpeg says that such a picture is, and belongs to `sw` from then on.
     #[allow(unsafe_code)]
     unsafe {
-        let r = ffi::av_hwframe_transfer_data(sw.as_mut_ptr(), frame.as_ptr(), 0);
-        if r < 0 {
-            return Err(format!("hardware frame download failed ({r})"));
+        let f = frame.as_ptr();
+        let on = (*(*f).hw_frames_ctx).data as *const ffi::AVHWFramesContext;
+        let (fmt, w, h) = ((*on).sw_format, (*f).width, (*f).height);
+        let size = ffi::av_image_get_buffer_size(fmt, w, h, ALIGN);
+        let buf = pool.get(usize::try_from(size).ok().filter(|s| *s > 0)?);
+        if buf.is_null() {
+            return None;
         }
-        ffi::av_frame_copy_props(sw.as_mut_ptr(), frame.as_ptr());
+        let to = sw.as_mut_ptr();
+        (*to).buf[0] = buf;
+        ((*to).format, (*to).width, (*to).height) = (fmt as i32, w, h);
+        let r = ffi::av_image_fill_arrays(
+            (*to).data.as_mut_ptr(),
+            (*to).linesize.as_mut_ptr(),
+            (*buf).data,
+            fmt,
+            w,
+            h,
+            ALIGN,
+        );
+        (r >= 0).then_some(sw)
     }
-    Ok(sw)
+}
+
+/// Copies a hardware frame to system memory, keeping timestamps and color tags.
+pub fn download(frame: &ff::frame::Video, pool: &mut Pool) -> Result<ff::frame::Video, String> {
+    let copy = |sw: &mut ff::frame::Video| {
+        // SAFETY: both frames are valid; `sw` has room for the picture, or it is empty and FFmpeg
+        // allocates its buffers in the device's preferred software format.
+        #[allow(unsafe_code)]
+        unsafe {
+            let r = ffi::av_hwframe_transfer_data(sw.as_mut_ptr(), frame.as_ptr(), 0);
+            if r >= 0 {
+                ffi::av_frame_copy_props(sw.as_mut_ptr(), frame.as_ptr());
+            }
+            r
+        }
+    };
+    if let Some(mut sw) = room_for(frame, pool)
+        && copy(&mut sw) >= 0
+    {
+        return Ok(sw);
+    }
+    // A device that gives its pictures in another format than it has them in.
+    let mut sw = ff::frame::Video::empty();
+    match copy(&mut sw) {
+        r if r < 0 => Err(format!("hardware frame download failed ({r})")),
+        _ => Ok(sw),
+    }
 }

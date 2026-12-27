@@ -218,14 +218,14 @@ macro_rules! actions {
         pub enum Action { $($name,)* }
 
         impl Action {
-    /// The layers that can be made from nothing, wherever there is a list of them.
-    pub const NEW_LAYERS: [(Action, Icon); 5] = [
-        (Action::NewText, Icon::Text),
-        (Action::NewSolid, Icon::Fill),
-        (Action::NewAdjustment, Icon::Adjustment),
-        (Action::NewNull, Icon::Null),
-        (Action::NewShape, Icon::Shape),
-    ];
+            /// The layers that can be made from nothing, wherever there is a list of them.
+            pub const NEW_LAYERS: [(Action, Icon); 5] = [
+                (Action::NewText, Icon::Text),
+                (Action::NewSolid, Icon::Fill),
+                (Action::NewAdjustment, Icon::Adjustment),
+                (Action::NewNull, Icon::Null),
+                (Action::NewShape, Icon::Shape),
+            ];
 
             pub const ALL: &[Action] = &[$(Action::$name,)*];
 

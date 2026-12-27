@@ -574,6 +574,10 @@ fn look(ui: &mut Ui, st: &mut State, s: &mut Settings) {
         });
         ui.add_space(8.0);
         ui.spacing_mut().item_spacing = Vec2::new(8.0, 6.0);
+        if groups[shown].1.is_empty() {
+            let dim = widgets::palette(ui).text_dim;
+            ui.label(egui::RichText::new(tr("theme-none-yet")).color(dim));
+        }
         theme_choice(ui, s, &groups[shown].1, true);
         ui.add_space(2.0);
     });

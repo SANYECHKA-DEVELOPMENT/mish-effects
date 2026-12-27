@@ -299,7 +299,9 @@ impl MishApp {
                         ui.separator();
                         list(ui, &Theme::KNOWN);
                         ui.separator();
-                        for (name, themes) in Theme::groups().iter().skip(1) {
+                        let groups = Theme::groups();
+                        let some = groups.iter().skip(1).filter(|g| !g.1.is_empty());
+                        for (name, themes) in some {
                             ui.menu_button(tr(name), |ui| list(ui, themes));
                         }
                     });

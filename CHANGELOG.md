@@ -71,7 +71,7 @@
 - The composition fills the whole screen with F or the button in the corner of the viewer, with nothing over it. A bar with the line of the time, the transport, the loop and the sound comes with the pointer and goes when it rests.
 - The timeline goes along with the playhead, by the page, and with the keys that move the time; dragged past its edge, the playhead, keyframes and layers take the view along. Keyframes stop at the ends of the composition. Those of a locked layer stay where they are and no longer hold back the others that are selected with them.
 - Text is made larger by its corner in points and keeps its form; the handle across stays where it is. The size of the text of the interface is in points too.
-- Themes for holidays (New Year, Lunar New Year, Valentine's Day, 8 March, Halloween), for the national days of Serbia, Pakistan, India and Ukraine, nine for pride and feminism, nine about Dota 2, its sides, runes and six heroes, and three punk ones (Zine, Safety Pin, Acid), with drawings of their own.
+- Themes for holidays (New Year, Lunar New Year, Valentine's Day, 8 March, Halloween), for the national days of Serbia, Pakistan, India and Ukraine, nine for pride and feminism, and three punk ones (Zine, Safety Pin, Acid), with drawings of their own.
 - Large compositions in each other no longer take many gigabytes of memory while they are drawn.
 - Long words keep to narrow panels: the lists of masks and animators stand under their names there, lists of effects are all as wide, and times in the Info panel are no longer broken in two.
 - Sizes from a list: for the text of the interface, from 8 to 18 points, and ready ones behind the size of letters. The scale of the interface goes from 75 to 400 % by single percents.
@@ -86,7 +86,7 @@
 - Exports are two to five times faster: the next frame is drawn while the last one is encoded, the graphics card makes what the encoder takes, ProRes uses all cores, footage is decoded ahead, and sequences of pictures are written by several threads (ADR 037).
 - A plus above the layers adds one, a right click on the picture has a menu, and commands can be looked for with a button.
 - Fixed: in a window as large as the screen the playhead stuck at the right edge of the timeline.
-- 36 more themes: countries, peoples, faiths, views and furry, all with drawings of their own. The Dota 2 themes have scenes in the title bar and a hero in the corner of an empty panel.
+- 36 more themes: countries, peoples, faiths, views and furry, all with drawings of their own.
 - A picture of your own can be behind the panels, with any theme (Settings, Appearance). Only its path is kept; it is neither in projects nor in what is rendered.
 - Tracker: one or two points of a film or of a composition are followed through its frames, forward, backward or frame by frame, and a layer or a new null goes along: its position, and with two points its rotation and scale. The points and their boxes are moved in the picture, also in the middle of a track that went wrong; where a point is lost, it stops and says why. Window → Tracker; `.mish` schema 16 (ADR 039).
 - Mask Stroke: a brush goes along the masks of a layer, all or one, whole or from start to end, as a line or in dabs, hard or soft. It is drawn over the layer, or shows the layer only where it has been. `examples/strokes.mish` has a card for each (ADR 038).

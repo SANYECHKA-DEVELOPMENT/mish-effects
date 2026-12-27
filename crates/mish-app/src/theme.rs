@@ -72,18 +72,6 @@ pub enum Theme {
     Nonbinary,
     Asexual,
     Feminism,
-    // Under these names for a day, in builds from before 0.1.
-    #[serde(alias = "light-side")]
-    Radiant,
-    #[serde(alias = "dark-side")]
-    Dire,
-    Runes,
-    VoidSpirit,
-    EmberSpirit,
-    ShadowFiend,
-    Pudge,
-    Invoker,
-    CrystalMaiden,
     Kazakhstan,
     Germany,
     Spain,
@@ -174,20 +162,6 @@ impl Theme {
         Theme::Feminism,
     ];
 
-    /// Dota 2: its two sides, the runes and some of the heroes. The names are those of their
-    /// owner, the drawings are ours.
-    pub const DOTA: [Theme; 9] = [
-        Theme::Radiant,
-        Theme::Dire,
-        Theme::Runes,
-        Theme::VoidSpirit,
-        Theme::EmberSpirit,
-        Theme::ShadowFiend,
-        Theme::Pudge,
-        Theme::Invoker,
-        Theme::CrystalMaiden,
-    ];
-
     /// Countries, each with a view of its own: those of the languages the program speaks.
     pub const NATIONS: [Theme; 12] = [
         Theme::Kazakhstan,
@@ -246,7 +220,8 @@ impl Theme {
         Theme::groups().into_iter().flat_map(|(_, all)| all)
     }
 
-    /// All of them as the settings show them, with the keys of what the groups are called.
+    /// All of them as the settings show them, with the keys of what the groups are called. One
+    /// may be empty: its place is kept for themes to come.
     pub fn groups() -> [(&'static str, Vec<Theme>); 10] {
         let usual = Theme::OWN.into_iter().chain(Theme::KNOWN);
         [
@@ -257,7 +232,7 @@ impl Theme {
             ("theme-faith", Theme::FAITHS.into()),
             ("theme-views", Theme::VIEWS.into()),
             ("theme-proud", Theme::PROUD.into()),
-            ("theme-dota", Theme::DOTA.into()),
+            ("theme-dota", Vec::new()),
             ("theme-furry", Theme::FURRY.into()),
             ("theme-loud", Theme::LOUD.into()),
         ]
@@ -299,15 +274,6 @@ impl Theme {
             Theme::Nonbinary => crate::i18n::tr("theme-nonbinary"),
             Theme::Asexual => crate::i18n::tr("theme-asexual"),
             Theme::Feminism => crate::i18n::tr("theme-feminism"),
-            Theme::Radiant => crate::i18n::tr("theme-radiant"),
-            Theme::Dire => crate::i18n::tr("theme-dire"),
-            Theme::Runes => crate::i18n::tr("theme-runes"),
-            Theme::VoidSpirit => "Void Spirit",
-            Theme::EmberSpirit => "Ember Spirit",
-            Theme::ShadowFiend => "Shadow Fiend",
-            Theme::Pudge => "Pudge",
-            Theme::Invoker => "Invoker",
-            Theme::CrystalMaiden => "Crystal Maiden",
             Theme::Kazakhstan => crate::i18n::tr("theme-kazakhstan"),
             Theme::Germany => crate::i18n::tr("theme-germany"),
             Theme::Spain => crate::i18n::tr("theme-spain"),
@@ -386,15 +352,6 @@ impl Theme {
             Theme::Nonbinary => "nonbinary",
             Theme::Asexual => "asexual",
             Theme::Feminism => "feminism",
-            Theme::Radiant => "radiant",
-            Theme::Dire => "dire",
-            Theme::Runes => "runes",
-            Theme::VoidSpirit => "void-spirit",
-            Theme::EmberSpirit => "ember-spirit",
-            Theme::ShadowFiend => "shadow-fiend",
-            Theme::Pudge => "pudge",
-            Theme::Invoker => "invoker",
-            Theme::CrystalMaiden => "crystal-maiden",
             Theme::Kazakhstan => "kazakhstan",
             Theme::Germany => "germany",
             Theme::Spain => "spain",
@@ -506,15 +463,6 @@ impl Theme {
             Theme::Nonbinary => occasions::NONBINARY,
             Theme::Asexual => occasions::ASEXUAL,
             Theme::Feminism => occasions::FEMINISM,
-            Theme::Radiant => occasions::RADIANT,
-            Theme::Dire => occasions::DIRE,
-            Theme::Runes => occasions::RUNES,
-            Theme::VoidSpirit => occasions::VOID_SPIRIT,
-            Theme::EmberSpirit => occasions::EMBER_SPIRIT,
-            Theme::ShadowFiend => occasions::SHADOW_FIEND,
-            Theme::Pudge => occasions::PUDGE,
-            Theme::Invoker => occasions::INVOKER,
-            Theme::CrystalMaiden => occasions::CRYSTAL_MAIDEN,
             Theme::Kazakhstan => people::KAZAKHSTAN,
             Theme::Germany => people::GERMANY,
             Theme::Spain => people::SPAIN,
@@ -1100,13 +1048,13 @@ mod tests {
             assert_eq!(Theme::from_key(t.key()), Some(t));
         }
         assert_eq!(Theme::from_key("petrol"), None);
-        // Settings with the names that two of them had before.
-        for (old, new) in [("light-side", Theme::Radiant), ("dark-side", Theme::Dire)] {
-            let json = format!("{{\"theme\":\"{old}\",\"scale\":1.5}}");
+        // A theme that is no longer there: the usual one, and the rest of the settings stays.
+        for gone in ["pudge", "crystal-maiden", "radiant", "light-side"] {
+            let json = format!("{{\"theme\":\"{gone}\",\"scale\":1.5}}");
             let s = Settings::from_json(&json);
-            assert_eq!((s.theme, s.scale), (new, 1.5), "{old}");
+            assert_eq!((s.theme, s.scale), (Theme::Graphite, 1.5), "{gone}");
         }
-        assert_eq!(Theme::all().count(), 81);
+        assert_eq!(Theme::all().count(), 72);
     }
 
     /// Text must stay readable on every surface it is drawn on (WCAG AA: 4.5 for text,

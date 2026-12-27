@@ -220,8 +220,9 @@ impl Theme {
         Theme::groups().into_iter().flat_map(|(_, all)| all)
     }
 
-    /// All of them as the settings show them, with the keys of what the groups are called.
-    pub fn groups() -> [(&'static str, Vec<Theme>); 9] {
+    /// All of them as the settings show them, with the keys of what the groups are called. One
+    /// may be empty: its place is kept for themes to come.
+    pub fn groups() -> [(&'static str, Vec<Theme>); 10] {
         let usual = Theme::OWN.into_iter().chain(Theme::KNOWN);
         [
             ("theme-usual", usual.collect()),
@@ -231,6 +232,7 @@ impl Theme {
             ("theme-faith", Theme::FAITHS.into()),
             ("theme-views", Theme::VIEWS.into()),
             ("theme-proud", Theme::PROUD.into()),
+            ("theme-dota", Vec::new()),
             ("theme-furry", Theme::FURRY.into()),
             ("theme-loud", Theme::LOUD.into()),
         ]

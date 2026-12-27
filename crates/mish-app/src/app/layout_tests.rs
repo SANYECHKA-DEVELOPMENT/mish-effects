@@ -1824,9 +1824,15 @@ fn pictures_of_themes() {
     );
     for (key, themes) in Theme::groups() {
         // In the last one of the group, whose looks differ most.
-        h.state_mut().settings.theme = themes[themes.len() - 1];
+        if let Some(t) = themes.last() {
+            h.state_mut().settings.theme = *t;
+        }
         h.state_mut().dialog = Dialog::Settings(State::at(Page::Look));
         h.run_steps(20);
+        // One that has none yet does not open by itself.
+        let tab = crate::i18n::tr_in(camera.lang, key);
+        h.get_by_role_and_label(Role::Tab, tab).click();
+        h.run_steps(8);
         camera.take(&mut h, &format!("settings-{key}"));
     }
     for t in [Theme::Light, Theme::Zine] {
@@ -2214,6 +2220,13 @@ fn every_theme_can_be_chosen_in_the_settings() {
         h.get_by_role_and_label(Role::Tab, name).click();
         h.run_steps(6);
         assert_eq!(faults_of(&h), [""; 0], "{name}");
+        // A place that is kept for themes to come says so.
+        let none = crate::i18n::tr_in(Lang::En, "theme-none-yet");
+        assert_eq!(
+            h.query_by_label(none).is_some(),
+            themes.is_empty(),
+            "{name}"
+        );
         for t in themes {
             h.get_by_role_and_label(Role::RadioButton, t.name()).click();
             h.run_steps(3);

@@ -2,7 +2,7 @@
 //! The Tracker panel: the trackers of a layer, following their points, how sure the track is,
 //! and which layer is to go along.
 
-use super::{Ask, End, Trackers, fresh, replaced};
+use super::{Ask, End, Trackers, Use, fresh, replaced};
 use crate::fields::{self, Format};
 use crate::i18n::{tr, trf};
 use crate::icons::Icon;
@@ -65,7 +65,23 @@ pub fn show(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>) {
                 section(ui, "tracker-section-points");
                 ui.add_enabled_ui(free, |ui| sizes(ui, cx, at, l, index, &tracker));
                 section(ui, "tracker-section-follow");
-                ui.add_enabled_ui(!st.is_running(), |ui| follow(ui, st, cx, &tracker));
+                ui.add_enabled_ui(!st.is_running(), |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        for (u, key) in [
+                            (Use::Follow, "tracker-use-follow"),
+                            (Use::Steady, "tracker-use-steady"),
+                        ] {
+                            ui.choice_of(&mut st.what_for, u, tr(key));
+                        }
+                    });
+                    match st.what_for {
+                        Use::Follow => follow(ui, st, cx, &tracker),
+                        Use::Steady => {
+                            ui.add_enabled_ui(!l.switches.lock, |ui| steady(ui, st, cx, &tracker))
+                                .inner
+                        }
+                    }
+                });
             });
             crate::focus::follow(ui);
         });
@@ -79,10 +95,9 @@ fn new(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>, at: LayerRef, l: &Layer
                 _ => "tracker-new-two-tip",
             }));
             if button.clicked()
-                && let Some(size) = super::size(cx.project, l)
+                && let Some(size) = super::size_in(cx.project, cx.comp, l)
             {
-                let wide = mish_anim::nesting::stretch_in(cx.project, l, &cx.comp.settings);
-                let one = fresh(l, [size[0] * wide, size[1]], points, layer_time(l, t));
+                let one = fresh(l, size, points, layer_time(l, t));
                 let last = l.trackers.len();
                 cx.edits.push((replaced(at, l, last, one), None));
                 st.choose(at, last);
@@ -290,12 +305,45 @@ fn follow(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>, tracker: &Tracker) {
             r.on_disabled_hover_text(tr("tracker-needs-two"));
         }
     });
-    ui.add_space(4.0);
     let f = st.follow;
     let some = f.position || two && (f.rotation || f.scale);
+    apply(ui, cx, tracker, some, "tracker-apply-tip");
+}
+
+/// The button that makes the keyframes.
+fn apply(ui: &mut Ui, cx: &mut Ctx<'_>, tracker: &Tracker, some: bool, tip: &str) {
+    ui.add_space(4.0);
     let known = tracker.points.iter().all(|p| p.samples.len() > 1);
     let button = ui.add_enabled(some && known, egui::Button::new(tr("tracker-apply")));
-    if button.on_hover_text(tr("tracker-apply-tip")).clicked() {
+    if button.on_hover_text(tr(tip)).clicked() {
         cx.requests.push(Request::Track(Ask::Apply));
     }
+}
+
+/// How the film is moved against its points.
+fn steady(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>, tracker: &Tracker) {
+    let two = tracker.points.len() > 1;
+    let s = &mut st.steady;
+    ui.horizontal_wrapped(|ui| {
+        ui.check(&mut s.across, tr("tracker-across"));
+        ui.check(&mut s.down, tr("tracker-down"));
+        for (on, key) in [
+            (&mut s.rotation, "prop-rotation"),
+            (&mut s.scale, "prop-scale"),
+        ] {
+            let mut off = false;
+            let r = ui.check_if(two, if two { on } else { &mut off }, tr(key));
+            r.on_disabled_hover_text(tr("tracker-needs-two"));
+        }
+    });
+    ui.add_enabled_ui(s.across || s.down, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.choice_of(&mut s.middle, true, tr("tracker-to-middle"));
+            ui.choice_of(&mut s.middle, false, tr("tracker-as-now"));
+        });
+    });
+    ui.check(&mut s.fill, tr("tracker-fill"))
+        .on_hover_text(tr("tracker-fill-tip"));
+    let some = s.across || s.down || two && (s.rotation || s.scale);
+    apply(ui, cx, tracker, some, "tracker-steady-tip");
 }

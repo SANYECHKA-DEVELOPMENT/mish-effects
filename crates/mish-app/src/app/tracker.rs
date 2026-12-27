@@ -3,9 +3,9 @@
 
 use super::MishApp;
 use crate::i18n::{tr, trf};
-use crate::tracker::{Ask, null};
-use mish_anim::track::{Refused, first_place, follow};
-use mish_core::{Command, Id, LayerRef};
+use crate::tracker::{Ask, Use, null, size_in};
+use mish_anim::track::{LARGEST, Refused, first_place, follow, steady};
+use mish_core::{Command, Comp, LayerRef, Property};
 
 impl MishApp {
     /// The layer whose points are followed, in the open composition.
@@ -30,7 +30,10 @@ impl MishApp {
                     self.trackers.start(&self.ctx, p, at, frame, back, one);
                 }
             }
-            Ask::Apply => self.follow_track(at, frame),
+            Ask::Apply => match self.trackers.what_for {
+                Use::Follow => self.follow_track(at, frame),
+                Use::Steady => self.hold_film(at, frame),
+            },
         }
     }
 
@@ -47,6 +50,38 @@ impl MishApp {
         if came.void {
             self.notice = Some(tr("tracker-changed").to_owned());
         }
+    }
+
+    /// Move the film against its points.
+    fn hold_film(&mut self, at: LayerRef, frame: i64) {
+        let Some(s) = &mut self.session else { return };
+        let p = s.doc.project();
+        let Some(comp) = p.comp(at.comp) else { return };
+        let Some(l) = comp.layers.get(&at.layer).filter(|l| !l.switches.lock) else {
+            return;
+        };
+        let (Some((_, tracker)), Some(size)) = (self.trackers.current(at, l), size_in(p, comp, l))
+        else {
+            return;
+        };
+        let now = comp.settings.frame_rate.frame_to_time(frame);
+        let held = match steady(comp, at.layer, &tracker, size, self.trackers.steady, now) {
+            Ok(h) => h,
+            Err(e) => {
+                self.notice = Some(refusal(comp, &l.name, e));
+                return;
+            }
+        };
+        let percent = (held.larger * 100.0).round() as i64;
+        self.notice = Some(if held.open {
+            let most = (LARGEST * 100.0) as i64;
+            trf("tracker-steady-open", &[("percent", most.into())])
+        } else if percent > 100 {
+            trf("tracker-steady-larger", &[("percent", percent.into())])
+        } else {
+            tr("tracker-steady-done").to_owned()
+        });
+        s.apply_in(all_of(at, held.props, "cmd-steady"), None);
     }
 
     fn follow_track(&mut self, at: LayerRef, frame: i64) {
@@ -70,16 +105,7 @@ impl MishApp {
         let made = match follow(comp, at.layer, &tracker, &layer, what, now) {
             Ok(m) => m,
             Err(e) => {
-                let named = |id: Id| comp.layers.get(&id).map_or("", |l| l.name.as_str());
-                self.notice = Some(match e {
-                    Refused::Nothing => tr("tracker-nothing").to_owned(),
-                    Refused::Own => trf("tracker-expression", &[("name", layer.name.into())]),
-                    Refused::Expression(id) => trf(
-                        "tracker-expression",
-                        &[("name", named(id).to_owned().into())],
-                    ),
-                    Refused::Flat => tr("tracker-flat").to_owned(),
-                });
+                self.notice = Some(refusal(comp, &layer.name, e));
                 return;
             }
         };
@@ -90,10 +116,7 @@ impl MishApp {
         match old {
             Some((id, _)) => {
                 let to = LayerRef { layer: id, ..at };
-                let set = |(path, prop)| Command::SetProperty { at: to, path, prop };
-                let commands = made.into_iter().map(set).collect();
-                let label = "cmd-follow-track".into();
-                s.apply_in(Command::Batch { label, commands }, None);
+                s.apply_in(all_of(to, made, "cmd-follow-track"), None);
             }
             None => {
                 let mut layer = layer;
@@ -103,5 +126,29 @@ impl MishApp {
                 self.insert_layer(at.comp, layer);
             }
         }
+    }
+}
+
+type Made = Vec<(Vec<String>, Property)>;
+
+/// One step for all the properties of a layer.
+fn all_of(at: LayerRef, made: Made, label: &str) -> Command {
+    let set = |(path, prop)| Command::SetProperty { at, path, prop };
+    Command::Batch {
+        label: label.into(),
+        commands: made.into_iter().map(set).collect(),
+    }
+}
+
+/// Why there are no keyframes, in words; `own` is the name of the layer to be moved.
+fn refusal(comp: &Comp, own: &str, e: Refused) -> String {
+    let by_expression = |name: &str| trf("tracker-expression", &[("name", name.to_owned().into())]);
+    match e {
+        Refused::Nothing => tr("tracker-nothing").to_owned(),
+        Refused::Own => by_expression(own),
+        Refused::Expression(id) => {
+            by_expression(comp.layers.get(&id).map_or("", |l| l.name.as_str()))
+        }
+        Refused::Flat => tr("tracker-flat").to_owned(),
     }
 }

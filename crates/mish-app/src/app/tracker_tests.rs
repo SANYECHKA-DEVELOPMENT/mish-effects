@@ -531,4 +531,30 @@ fn a_film_from_a_file_is_followed_at_its_own_speed() {
         let e = far(s.at, [first[0] - 3.0 * n, first[1] - 2.0 * n]);
         assert!(e < 0.2, "{e} at frame {f}");
     }
+
+    // Now the film is held by the point, which goes to the middle, and no edge is seen.
+    click(&mut b, "Hold the picture");
+    click(&mut b, "Create keyframes");
+    let s = b.h.state().session.as_ref().expect("session");
+    let c = s.doc.project().comp(comp).expect("comp");
+    let own = c.layers[&film].trackers[0].points[0].clone();
+    for f in 0..25 {
+        let sample = own.samples[f as usize].at;
+        let e = far(world(&b, comp, film, sample, f), [160.0, 90.0]);
+        assert!(e < 1e-6, "{e} at frame {f}");
+        let m = crate::handles::Affine2::of(&world_matrix(c, film, at(f)));
+        let back = m.inverse().expect("not flat");
+        for corner in [[0.0, 0.0], [320.0, 0.0], [0.0, 180.0], [320.0, 180.0]] {
+            let q = back.apply(corner);
+            assert!((0.0..=320.0).contains(&q[0]) && (0.0..=180.0).contains(&q[1]));
+        }
+    }
+    let notice = b.h.state().notice.clone().expect("said");
+    assert!(notice.contains("enlarged to"), "{notice}");
+    b.undo();
+    let s = b.h.state().session.as_ref().expect("session");
+    let l = &s.doc.project().comp(comp).expect("comp").layers[&film];
+    let position = l.props.get(&tr(props::POSITION)).expect("position");
+    assert!(!position.is_animated());
+    assert_eq!(l.trackers[0].points[0].samples.len(), 25);
 }

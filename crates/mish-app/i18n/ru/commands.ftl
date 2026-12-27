@@ -46,6 +46,7 @@ cmd-scale-keyframes = Масштаб ключей
 cmd-guides = Направляющие
 cmd-tracker = Трек
 cmd-follow-track = Следование за треком
+cmd-steady = Удержание картинки
 cmd-transform-layer = Трансформация слоя
 cmd-align-layers = Выравнивание слоёв
 cmd-text-style = Стиль текста

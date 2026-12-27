@@ -14,7 +14,7 @@ use crate::profiler::{Bench, bench};
 use crate::why::why;
 use crate::worker::Worker;
 use mish_anim::time::{is_active, layer_time};
-use mish_anim::track::Follow;
+use mish_anim::track::{Follow, Steady};
 use mish_core::layer::{AutoOrient, BlendMode, LayerKind, props};
 use mish_core::project::{Comp, ItemKind};
 use mish_core::property::{PropNode, path};
@@ -36,6 +36,16 @@ pub enum Ask {
     Stop,
     /// Make the keyframes.
     Apply,
+}
+
+/// What the track is for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Use {
+    /// Another layer goes along.
+    #[default]
+    Follow,
+    /// The film itself is held.
+    Steady,
 }
 
 /// How a run ended before the last frame.
@@ -104,6 +114,8 @@ struct Run {
 }
 
 pub struct Trackers {
+    pub what_for: Use,
+    pub steady: Steady,
     pub follow: Follow,
     /// The layer that is to follow; a new null without one.
     pub onto: Option<Id>,
@@ -125,6 +137,15 @@ pub struct Trackers {
 impl Default for Trackers {
     fn default() -> Trackers {
         Trackers {
+            what_for: Use::Follow,
+            steady: Steady {
+                across: true,
+                down: true,
+                rotation: false,
+                scale: false,
+                middle: true,
+                fill: true,
+            },
             follow: Follow {
                 position: true,
                 rotation: true,
@@ -176,16 +197,20 @@ pub fn size(p: &Project, l: &Layer) -> Option<[f64; 2]> {
     (own[0] > 0 && own[1] > 0).then(|| own.map(f64::from))
 }
 
+/// The size of a layer's picture as it lies in a composition.
+pub fn size_in(p: &Project, comp: &Comp, l: &Layer) -> Option<[f64; 2]> {
+    let wide = mish_anim::nesting::stretch_in(p, l, &comp.settings);
+    size(p, l).map(|s| [s[0] * wide, s[1]])
+}
+
 /// A project in which the composition is nothing but the picture of one layer, untouched, and as
 /// large as that; with its size.
 fn alone(p: &Project, comp_id: Id, layer: Id) -> Option<(Project, [u32; 2])> {
     let mut p = p.clone();
     let c = p.comp(comp_id)?;
     let l = c.layers.get(&layer)?;
-    let wide = mish_anim::nesting::stretch_in(&p, l, &c.settings);
-    let own = size(&p, l)?;
     let most = f64::from(mish_core::project::MAX_COMP_SIDE);
-    let size = [own[0] * wide, own[1]].map(|v| v.ceil().clamp(1.0, most) as u32);
+    let size = size_in(&p, c, l)?.map(|v| v.ceil().clamp(1.0, most) as u32);
     let mut l = l.clone();
     // Without all that is done to it. Its time stays: time remapping is not among the transform.
     let plain = Layer::new("", l.kind.clone(), l.in_point, l.out_point);
@@ -398,6 +423,8 @@ impl Trackers {
         self.stop();
         *self = Trackers {
             follow: self.follow,
+            what_for: self.what_for,
+            steady: self.steady,
             ..Trackers::default()
         };
     }

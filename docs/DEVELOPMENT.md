@@ -1,0 +1,44 @@
+# Working on the code
+
+What is not seen from the code itself, and has cost somebody an evening.
+
+## Commands
+
+```sh
+cargo xtask ci          # everything CI checks: format, clippy, tests, licences, layers
+cargo xtask layers      # which crate may use which, xtask/src/layers.rs
+cargo xtask parity      # counts docs/PARITY.md again
+cargo xtask icons       # all icons from assets/brand
+```
+
+- Tests that need a graphics card or FFmpeg are skipped without them. `MISH_REQUIRE_GPU=1 MISH_REQUIRE_FFMPEG=1` makes them fail instead.
+- To run all tests quickly, build them once with `cargo test --workspace --no-run`. `-p` for some crates makes cargo build everything again, because their features differ.
+- `target/debug/incremental` grows to tens of gigabytes. It can be deleted at any time.
+- `MISH_NO_SYSTEM_FONTS=1 cargo test -p mish-app` runs as on a computer without fonts for Arabic, Chinese and others.
+
+## Pictures
+
+- A change to pixels comes with a test against a formula or with a reference image, `MISH_UPDATE_GOLDEN=1`. A reference changes in a commit of its own that says why.
+- Look at the picture yourself: `cargo run -p mish-cli -- render --project examples/hello.mish --comp Main --frame 0 --out out/f.png`, and `cargo run -p mish-app -- --open examples/hello.mish --screenshot out/window.png`.
+- `f32` numbers in `.mish` files have at most seven digits, or saving does not give the same bytes.
+
+## Shaders
+
+They run on Metal, Vulkan and Direct3D, and each has its own idea of the rules.
+
+- **Count places from the pixel** (`@builtin(position)`), not from what comes out of the vertex shader: graphics cards round the corners of a triangle, each in its own way.
+- **Nothing long inside a loop.** A formula with many branches that was worked out in the loop over the places of a pixel lost all of them but one on Macs with Intel. Work it out before the loop.
+- **No two loops in each other whose ends the compiler can work out:** Direct3D unrolls them and gives up (X3511).
+- `sin`, `atan` and the like differ between cards in the fourth digit. `turns.wgsl` has our own.
+- A pass reads each pixel at most about a hundred times: a card that takes seconds is reset by the system.
+
+## The window
+
+- On the device of the window only the thread of the window gives work to the graphics card (`Gpu::submit_through`), or a change of size brings the program down.
+- `get_current_texture` may say `Occluded` for the first frame. That is no mistake: ask again.
+- New strings go into `i18n/en` and `i18n/ru`. The other languages show the English one until it is translated.
+
+## Media
+
+- An audio decoder needs `pkt_timebase`, or MP3 is off by 25 ms.
+- Only `mish-media-helper` links FFmpeg, and it runs in a sandbox (ADR 020).

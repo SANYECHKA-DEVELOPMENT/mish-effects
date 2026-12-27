@@ -1,0 +1,9 @@
+name: An idea · Идея
+description: What you miss. Чего не хватает.
+labels: [idea]
+body:
+  - type: textarea
+    attributes:
+      label: What do you want to make, and what stands in the way? · Что хотите сделать и что мешает?
+    validations:
+      required: true

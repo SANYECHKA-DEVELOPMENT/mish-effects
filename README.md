@@ -14,26 +14,30 @@
   <img alt="Status" src="https://img.shields.io/badge/status-alpha-E6FF5C">
 </p>
 
-> **Status: alpha.** You can import footage, cut and stack it, draw shapes and masks and animate their paths, blend and matte layers, put effects on them, animate all of it with keyframes, curves and expressions, letters one by one too, play the result with sound and export a movie. Keying, distortion, tracking and 3D are still to come. Version 0.1.0 is on its way. The [roadmap](docs/ROADMAP.md) says what comes when, the [parity table](docs/PARITY.md) what exists today.
+> **Status: alpha.** You can import footage, cut and stack it, draw shapes and masks and animate their paths, blend and matte layers, put effects on them, make a layer follow a point in a film, animate all of it with keyframes, curves and expressions, letters one by one too, play the result with sound and export a movie. Keying, 3D and plugins are still to come. Version 0.1.0 is on its way. The [roadmap](docs/ROADMAP.md) says what comes when, the [parity table](docs/PARITY.md) what exists today.
 
 ![The MISH Effects window: a title with its motion path in the viewer, its keyframes in the timeline](docs/screenshots/window.png)
 
 ## What it is
 
-MISH Effects is an open-source desktop application for motion graphics and compositing: layers, keyframes, masks, text, expressions, effects and 3D, on macOS, Linux and Windows.
+MISH Effects is an open-source desktop application for motion graphics and compositing: layers, keyframes, masks, text, expressions, effects and tracking, on macOS, Linux and Windows.
 
-It is for motion designers and compositors who want a tool that runs the same on all three systems and that they can script and extend.
+It is for motion designers and compositors who want a tool that runs the same on all three systems. Scripts, plugins and 3D are planned.
 
 It is free and stays free: open source under the GPL, no account, no telemetry. The only thing it ever asks the internet for is whether there is a new version, and only if you let it.
 
-It aims to differ in five ways: the preview stays on the GPU end to end, video is decoded and encoded in hardware, render accuracy is measured against reference frames rather than claimed, OpenFX plugins are part of the architecture from the start, and media decoders and plugins run in separate sandboxed processes so a bad file cannot take the project down.
+It aims to differ in five ways: the preview stays on the GPU end to end, video is decoded and encoded in hardware, render accuracy is measured against reference frames rather than claimed, media is read in a separate sandboxed process so a bad file cannot take the project down, and OpenFX plugins, when they come, will run apart in the same way.
 
 ## What works today
 
 | | |
 |---|---|
 | ![Graph editor with the curves of a title's position and opacity](docs/screenshots/graph.png) | ![The light theme in Russian, a layer with its handles and motion path](docs/screenshots/window-light-ru.png) |
-| **Animation.** Keyframes with Bezier easing, a graph editor for values and speeds, motion paths and layer handles in the viewer. | **Interface.** Graphite, black and light themes, and known ones such as Catppuccin, Tokyo Night, Dracula and Nord; fourteen languages; size and fonts to your liking; workspaces, a shortcut editor, everything reachable from the keyboard. |
+| **Animation.** Keyframes with Bezier easing, a graph editor for values and speeds, motion paths and layer handles in the viewer. | **Interface.** Themes from plain graphite to a fox in the corner; fourteen languages; size and fonts to your liking; workspaces, a shortcut editor, everything reachable from the keyboard. |
+
+![Four themes: a fox, Japan, Halloween and a photocopied fanzine](docs/screenshots/themes.png)
+
+**Themes.** Graphite, black and light; known ones such as Catppuccin, Tokyo Night, Dracula and Nord; and dozens with drawings of their own, for holidays, countries, faiths, views, pride, furries and punks. Or put a picture of yours behind the panels.
 
 ![Shapes with gradients and dashes, and a soft mask with its path in the viewer](docs/screenshots/shapes.png)
 
@@ -49,8 +53,9 @@ It aims to differ in five ways: the preview stays on the GPU end to end, video i
 - **Effects:** curves, levels, hue and saturation, exposure, colour balance, photo filter, tint, tritone and LUT files; glow, drop shadow, fill and gradients of two and four colours; six blurs, one of them by the brightness of another layer, and sharpening; wipes, mirror, offset, tiles and fractal noise; bulge, twirl, waves, ripples, turbulence, a lens, corner pins and a displacement map; checkerboard, grid, ellipse, beam, cells, lightning and lens flare; a stroke that draws itself along masks. Every number, colour and curve has keyframes. Effects are found by name, dragged onto a layer or put on an adjustment layer, and kept as presets.
 - **Text:** the fonts of the system with a search and the shipped IBM Plex; lines of text and paragraphs in a box, aligned or justified, with indents and spacing; from right to left too, and letters a font lacks come from another; vertical text, emoji in colour, small capitals, OpenType features and the axes of variable fonts. Marked letters have a look of their own. A project says which of its fonts are missing.
 - **Text in motion:** letters, words or lines move, turn, fade and take colours one after another, by a range or at random, with eleven ready animations; text along a path, text that changes over time, and shapes made of text.
+- **Tracking:** one or two points of a film or a composition are followed through its frames, and a layer or a new null goes along: its position, and with two points its rotation and scale too. Where a point is lost, it stops and says why, and you put it right by hand.
 - **Operations on paths:** trim paths, repeater, merge, offset, round corners, zig zag, pucker and bloat, twist, and two kinds of wiggle.
-- **Project:** folders, search, whole folders imported at once, image sequences found by themselves.
+- **Project:** folders, search, whole folders imported at once, image sequences found by themselves. A double click on a `.mish` file opens it.
 - **Time:** stretch, reverse, freeze frame and time remapping with keyframes; markers on compositions and layers.
 - **Viewer:** rendered on the GPU and never read back; zoom, region of interest, guides, safe zones, channels, exposure, comparison with a snapshot, and the whole screen for the picture alone.
 - **Colour:** 8, 16 or 32 bits, mixing in linear light, colour management with ACES 2.0 and a colour space for every file.
@@ -58,10 +63,11 @@ It aims to differ in five ways: the preview stays on the GPU end to end, video i
 - **Sound:** plays in step with the picture, with keyframed levels, meters and waveforms in the timeline.
 - **Expressions:** the value of a property as a short script, with a link to another property made by dragging. Mistakes are shown on their line, and common After Effects expressions work as they are.
 - **Export:** H.264, HEVC, ProRes, PNG, EXR and WAV from a render queue or the command line.
+- **Without shortcuts:** empty panels have buttons to go on with, a right click on the picture has a menu, any command can be looked for by its name, and the line at the bottom says what the mouse does where it is.
 - **Safety:** every edit goes into a journal and is there again after a crash, also in a project that was never saved. Earlier versions are kept while you work and with every save. A project open in another window opens as a copy.
 - **Languages:** English, Russian, Ukrainian, Kazakh, German, Spanish, French, Italian, Portuguese, Chinese, Japanese, Korean, Hindi and Arabic. Except for the first two, nobody who speaks them has read the translations yet: corrections in `crates/mish-app/i18n` are welcome.
 
-Planned: keying and more effects, 3D, tracking, After Effects migration, OpenFX. See the [roadmap](docs/ROADMAP.md).
+Planned: keying and more effects, stabilisation and planar tracking, 3D, After Effects migration, OpenFX. See the [roadmap](docs/ROADMAP.md).
 
 ## Download
 
@@ -84,13 +90,23 @@ cargo xtask ci                              # everything CI checks
 
 ## What does not work yet
 
-[docs/PARITY.md](docs/PARITY.md) lists 512 functions of After Effects and the state of each. Not one has been compared with a frame rendered by After Effects yet: the scenes and the script are ready ([docs/FIDELITY.md](docs/FIDELITY.md)) and wait for someone who has it.
+There is no keying, no 3D, no stabilisation, no painting on layers and no plugins yet. [docs/PARITY.md](docs/PARITY.md) lists 512 functions of After Effects and the state of each. Not one has been compared with a frame rendered by After Effects yet: the scenes and the script are ready ([docs/FIDELITY.md](docs/FIDELITY.md)) and wait for someone who has it.
+
+## Found a bug?
+
+Tell us in [Issues](https://github.com/j4sm1num/mish-effects/issues): [open a new one](https://github.com/j4sm1num/mish-effects/issues/new). English or Russian, whichever you like. It helps to know:
+
+- what you did, what happened, and what you expected instead;
+- the version, in the lower right corner of the window, and the graphics card, in the lower left;
+- your system: macOS, Windows or Linux, and which version of it.
+
+A screenshot or the project file makes it much quicker. Issues are public, so leave out what is private. Ideas and wrong translations are welcome there too.
 
 ## Contributing
 
 Everyone is welcome. Most wanted: a Linux machine with an AMD or Intel graphics card, and somebody with After Effects to render the reference frames. Everybody works in a branch of their own, and what passes the checks on all systems goes to `main` by itself.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), the architecture in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), the roadmap in [docs/ROADMAP.md](docs/ROADMAP.md) and the design decisions in [docs/adr](docs/adr). Security reports: [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md), the architecture in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), the roadmap in [docs/ROADMAP.md](docs/ROADMAP.md) and the design decisions in [docs/adr](docs/adr).
 
 ## Team
 

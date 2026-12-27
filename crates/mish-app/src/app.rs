@@ -170,6 +170,8 @@ pub struct MishApp {
     /// They are still to be shown to the user.
     offer_left: bool,
     backdrop: crate::backdrop::Backdrop,
+    /// What the pointer does where it is, as the last frame found it.
+    hint: Option<&'static str>,
     /// See [`Launch::asked`].
     asked: Option<mpsc::Receiver<PathBuf>>,
 }
@@ -465,6 +467,7 @@ impl MishApp {
             left_behind: Vec::new(),
             offer_left: false,
             backdrop: Default::default(),
+            hint: None,
             asked: launch.asked,
         };
         if shown == Some(Panel::Expression) {
@@ -737,6 +740,12 @@ impl eframe::App for MishApp {
             );
         }
         self.dialogs(&ctx);
+        // The status bar was drawn before what is under the pointer was known.
+        let hint = crate::widgets::explained(&ctx).filter(|_| !self.dialog.is_open());
+        if hint != self.hint {
+            self.hint = hint;
+            ctx.request_repaint();
+        }
         crate::focus::outline(&ctx);
         if self.applied.as_ref() != Some(&self.settings) {
             self.apply_settings(&ctx);

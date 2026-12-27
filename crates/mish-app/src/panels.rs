@@ -708,6 +708,19 @@ impl Panels<'_> {
         if resp.dragged_by(egui::PointerButton::Middle) {
             view.pan += resp.drag_delta();
         }
+        // Also over what lies on the picture, like the handles of a layer.
+        if ui.rect_contains_pointer(area) {
+            use crate::drawing::Tool;
+            widgets::explain(
+                ui.ctx(),
+                match self.drawing.tool() {
+                    Tool::Select => "hint-select",
+                    Tool::Pen => "hint-pen",
+                    Tool::Text => "hint-text",
+                    Tool::Rectangle | Tool::Ellipse | Tool::Polygon | Tool::Star => "hint-figure",
+                },
+            );
+        }
         // Two quick clicks with a tool are two clicks.
         let selecting = self.drawing.tool() == crate::drawing::Tool::Select;
         if resp.double_clicked() && selecting {

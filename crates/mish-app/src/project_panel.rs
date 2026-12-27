@@ -553,6 +553,13 @@ fn row(
         st.reveal = None;
         ui.scroll_to_rect(rect, None);
     }
+    if resp.hovered() {
+        match it.kind {
+            ItemKind::Comp(_) => widgets::explain(ui.ctx(), "hint-comp"),
+            ItemKind::Footage(_) => widgets::explain(ui.ctx(), "hint-footage"),
+            ItemKind::Folder => {}
+        }
+    }
     let m = ui.input(|i| i.modifiers);
     let plain = !m.shift && !m.command;
     if resp.clicked() {

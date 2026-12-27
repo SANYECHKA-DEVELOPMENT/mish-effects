@@ -175,3 +175,16 @@ why-no-comp = la composizione non è più nel progetto
 why-kept = { $why }; il risultato è in { $file }
 status-no-letters = Non ci sono lettere da cui fare forme
 text-shapes-name = { $name }, contorni
+
+hint-select = Clic: scegli un livello. Trascina: spostalo. Clic destro: cosa puoi farne
+hint-pen = Clic: angolo. Trascina: punto morbido. Clic sul primo punto: chiudi il tracciato
+hint-figure = Trascina per disegnare. Su un livello scelto con immagine diventa una maschera
+hint-text = Clic: riga di testo, o dentro una che c’è già. Trascina: riquadro di testo
+hint-ruler = Clic o trascina: vai a un altro momento
+hint-bar = Trascina: sposta il livello nel tempo. Trascina un’estremità: accorcialo
+hint-key = Clic: vai al fotogramma chiave. Trascina: spostalo. Clic destro: andamento
+hint-row = Clic: scegli. Trascina: cambia l’ordine. Doppio clic: nome. Clic destro: altro
+hint-navigator = Trascina: sposta la parte visibile
+hint-number = Trascina di lato: cambia il numero. Clic: scrivilo
+hint-comp = Clic: apri. Clic destro: altro
+hint-footage = Doppio clic: aggiungi alla composizione. Clic destro: altro

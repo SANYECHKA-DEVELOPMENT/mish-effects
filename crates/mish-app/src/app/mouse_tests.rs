@@ -290,6 +290,59 @@ fn from_nothing_to_a_render_without_a_key() {
     assert!(dir.join("made_00001.png").is_file());
 }
 
+/// The line at the bottom says what the pointer does where it is, and nothing over a place where
+/// it does nothing. In every language it is there whole or not at all.
+#[test]
+fn the_status_bar_says_what_the_pointer_does() {
+    let mut h = with_a_text(LARGE, Lang::En, 1.0);
+    let says = |h: &Window, key: &str| h.query_by_label(tr_in(Lang::En, key)).is_some();
+    let hover = |h: &mut Window, at: Pos2| {
+        h.hover_at(at);
+        h.run_steps(4);
+    };
+    let row = h.get_by_role_and_label(Role::Row, "Title").rect();
+    hover(&mut h, row.left_center() + Vec2::new(160.0, 0.0));
+    assert!(says(&h, "hint-row"));
+    // The bar of the layer is beside its row, and the ruler above that.
+    let ruler = Pos2::new(1200.0, row.top() - 20.0);
+    hover(&mut h, Pos2::new(1200.0, row.center().y));
+    assert!(says(&h, "hint-bar"));
+    hover(&mut h, ruler);
+    assert!(says(&h, "hint-ruler"));
+    let id = h.state().active_comp.expect("a composition");
+    let name = project(&h).items[&id].name.clone();
+    let rows = h.query_all_by_label(&name).map(|n| n.rect());
+    // In the project, which is at the left; the viewer may name it too.
+    let item = rows.min_by(|a, b| a.left().total_cmp(&b.left()));
+    let item = item.expect("the composition in the project");
+    hover(&mut h, item.center());
+    assert!(says(&h, "hint-comp"));
+    hover(&mut h, item.center() + Vec2::new(0.0, 120.0));
+    let keys = ["row", "bar", "ruler", "comp", "number", "select"];
+    assert!(keys.iter().all(|k| !says(&h, &format!("hint-{k}"))));
+
+    for lang in Lang::ALL {
+        for (size, letters) in [
+            (SMALL, 1.0),
+            (LARGE, 1.0),
+            (LARGE, crate::settings::TEXT_MAX),
+        ] {
+            let what = format!("{lang:?} {size} {letters}");
+            let mut h = with_a_text(size, lang, letters);
+            let plus = buttons(&h, tr_in(lang, "cmd-new-layer"))[0];
+            // The longest is that of a row.
+            hover(&mut h, plus.center() + Vec2::new(130.0, 30.0));
+            assert_eq!(faults_of(&h), [""; 0], "{what}");
+            let line = tr_in(lang, "hint-row");
+            let there = h.query_by_label(line).is_some();
+            assert!(
+                there || size != LARGE || letters > 1.0,
+                "{what}: there is room"
+            );
+        }
+    }
+}
+
 /// Commands can be looked for with a button. It gives way to the name of the project where the
 /// window is narrow.
 #[test]
@@ -475,6 +528,9 @@ fn pictures_of_empty_panels() {
             h.run_steps(1);
         }
         let middle = Pos2::new(size.x / 2.0, size.y / 3.0);
+        h.hover_at(middle);
+        h.run_steps(4);
+        save(&mut h, "hint");
         right_click_at(&mut h, middle);
         save(&mut h, "layer_menu");
         click_at(&mut h, Pos2::new(size.x - 8.0, size.y - 8.0));

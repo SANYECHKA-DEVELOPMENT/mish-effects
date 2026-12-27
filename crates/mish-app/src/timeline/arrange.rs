@@ -101,6 +101,9 @@ pub(super) fn name_ui(
         Sense::click() | Sense::DRAG,
     );
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Row, true, selected, &l.name));
+    if resp.hovered() || resp.dragged() {
+        widgets::explain(ui.ctx(), "hint-row");
+    }
     let locked = l.switches.lock;
     if resp.double_clicked() && !locked {
         select(st, id, rows, egui::Modifiers::NONE);

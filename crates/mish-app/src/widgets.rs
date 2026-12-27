@@ -659,6 +659,22 @@ pub fn empty_with(
     asked
 }
 
+/// The line at the bottom of the window says what the pointer does here, by this key. What is
+/// drawn later is on top, and has the last word.
+pub fn explain(ctx: &egui::Context, key: &'static str) {
+    let now = ctx.cumulative_pass_nr();
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(HINT), (now, key)));
+}
+
+/// What was said in this frame, once all of it is drawn.
+pub fn explained(ctx: &egui::Context) -> Option<&'static str> {
+    let said: Option<(u64, &'static str)> = ctx.data(|d| d.get_temp(egui::Id::unique(HINT)));
+    said.filter(|(at, _)| *at == ctx.cumulative_pass_nr())
+        .map(|(_, key)| key)
+}
+
+const HINT: &str = "mish-pointer-hint";
+
 /// What a button does and the keys that do the same, for those who want to learn them.
 pub fn command_tip(ui: &mut Ui, name: &str, keys: Option<Chord>) {
     ui.horizontal(|ui| {

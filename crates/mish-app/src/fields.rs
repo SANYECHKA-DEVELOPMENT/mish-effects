@@ -386,6 +386,9 @@ pub fn number(
         }
     } else {
         let resp = resp.on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+        if resp.hovered() || resp.dragged() {
+            widgets::explain(ui.ctx(), "hint-number");
+        }
         if resp.drag_started() {
             st.drag = Some((value, Gesture::fresh()));
         }

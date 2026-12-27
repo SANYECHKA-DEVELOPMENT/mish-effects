@@ -47,10 +47,34 @@ impl MishApp {
                 show_update = ui.link(text).clicked();
             }
             ui.add_space(8.0);
+            self.pointer_hint(ui);
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| self.messages(ui));
         });
         if show_update && !self.dialog.is_open() {
             self.dialog = Dialog::Update;
+        }
+    }
+
+    /// What the pointer does where it is: all of it, or nothing if what is at the left needs
+    /// the room.
+    fn pointer_hint(&self, ui: &mut Ui) {
+        let Some(key) = self.hint else { return };
+        let said = self.session.as_ref().is_some_and(|s| !s.status.is_empty());
+        let mut others = TEXT;
+        for there in [
+            self.media_problem.is_some(),
+            self.notice.is_some() || said,
+            self.jobs.collecting().is_some(),
+        ] {
+            others += if there { COPYING } else { 0.0 };
+        }
+        let font = egui::FontId::proportional(11.0);
+        let color = self.theme().palette().text_dim;
+        let line = tr(key).to_owned();
+        let wide = ui.painter().layout_no_wrap(line, font, color).size().x;
+        if wide + others <= ui.available_width() {
+            ui.label(egui::RichText::new(tr(key)).size(11.0).color(color));
+            ui.add_space(8.0);
         }
     }
 

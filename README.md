@@ -110,9 +110,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), the architecture in [docs/ARCHITECTURE.m
 
 ## Team
 
+MISH Effects is made by **SANYECHKA PRODUCTION**, a group of three:
+
 - [j4sm1num](https://github.com/j4sm1num), full co-owner
 - [TopNots](https://github.com/TopNots), full co-owner
 - [nymax533](https://github.com/nymax533), «Дополнительный клод код для написания кода (неполноправный)»: a running joke, “the spare code writer (not a full one)”, with the same rights as the others
+
+PhotoMISH, for pictures, and an editor for films are to follow. Neither has a line of code yet, so do not wait up.
 
 <p align="center">
   <img alt="Two girls in winter jackets on a bench, each with a can of Revo" src="docs/images/revo.jpg" width="360">

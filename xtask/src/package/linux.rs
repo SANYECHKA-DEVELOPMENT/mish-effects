@@ -133,7 +133,7 @@ pub fn package(job: &Job) -> Result<Vec<PathBuf>> {
     licenses(job, &real, &doc.join("licenses"))?;
     write(
         &doc.join("copyright"),
-        "MISH Effects, https://github.com/j4sm1num/mish-effects\n\
+        "MISH Effects by SANYECHKA PRODUCTION, https://github.com/j4sm1num/mish-effects\n\
          License: GPL-3.0-only, see licenses/LICENSE.txt.\n\
          The licenses of the libraries that come with it are in the same folder.\n",
     )?;
@@ -261,6 +261,7 @@ fn rpm(job: &Job, stage: &Path, base: &str, requires: &[String]) -> Result<PathB
          Release: 1\n\
          Summary: {SUMMARY}\n\
          License: GPL-3.0-only\n\
+         Vendor: SANYECHKA PRODUCTION\n\
          URL: https://github.com/j4sm1num/mish-effects\n\
          {requires}\
          Recommends: mesa-vulkan-drivers\n\

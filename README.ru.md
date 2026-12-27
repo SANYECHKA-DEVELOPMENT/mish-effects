@@ -102,7 +102,7 @@ cargo xtask ci                              # всё, что проверяет 
 
 Со снимком экрана или файлом проекта разберёмся намного быстрее. Issues видны всем, поэтому личное туда не прикладывайте. Идеи и ошибки в переводах тоже ждём там.
 
-Только об уязвимости пишите не в Issues, а [закрыто](https://github.com/j4sm1num/mish-effects/security/advisories/new): вкладка Security, «Report a vulnerability».
+Только об уязвимости пишите не в Issues, а [закрыто](https://github.com/j4sm1num/mish-effects/security/advisories/new): вкладка Security, «Report a vulnerability». Что считается уязвимостью и что приложить, написано в [SECURITY.md](SECURITY.md).
 
 ## Как помочь
 
@@ -134,7 +134,7 @@ cargo xtask ci                              # всё, что проверяет 
 
 ## Лицензия
 
-MISH Effects распространяется под [GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`). Программу можно использовать, изучать, распространять и менять; при распространении её самой или изменённой версии нужно сохранить ту же лицензию и дать исходный код. Сторонние компоненты: [THIRD_PARTY.md](THIRD_PARTY.md). Dota 2 товарный знак Valve Corporation, с ней мы не связаны.
+MISH Effects распространяется под [GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`). Программу можно использовать, изучать, распространять и менять; при распространении её самой или изменённой версии нужно сохранить ту же лицензию и дать исходный код. Сторонние компоненты: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ---
 

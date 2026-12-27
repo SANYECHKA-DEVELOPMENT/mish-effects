@@ -13,7 +13,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use std::time::{Duration, Instant};
 
-const NEW: &str = r###"[{"tag_name":"v7.1.0","html_url":"https://github.com/j4sm1num/mish-effects/releases/tag/v7.1.0",
+const NEW: &str = r###"[{"tag_name":"v7.1.0","html_url":"https://github.com/SANYECHKA-PRODUCTION/mish-effects/releases/tag/v7.1.0",
     "body":"## Timeline\r\n- Layers can be grouped\r\n- Long names of layers, compositions and footage are cut in the middle, so that their numbers at the end stay readable in narrow columns"},
     {"tag_name":"v7.0.0","body":"First public version."}]"###;
 

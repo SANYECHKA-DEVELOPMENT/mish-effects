@@ -11,7 +11,7 @@
 
 This is an alpha, and the installers are not signed yet, so the system asks first. macOS: after it refuses, System Settings → Privacy & Security → Open Anyway. Windows: More info → Run anyway.
 
-What is in it: [CHANGELOG.md](https://github.com/j4sm1num/mish-effects/blob/main/CHANGELOG.md). Found a bug? [Issues](https://github.com/j4sm1num/mish-effects/issues). `library-sources.tar` has the source of every library inside, `SHA256SUMS.txt` the checksums of all files.
+What is in it: [CHANGELOG.md](https://github.com/SANYECHKA-PRODUCTION/mish-effects/blob/main/CHANGELOG.md). Found a bug? [Issues](https://github.com/SANYECHKA-PRODUCTION/mish-effects/issues). `library-sources.tar` has the source of every library inside, `SHA256SUMS.txt` the checksums of all files.
 
 ---
 
@@ -19,4 +19,4 @@ What is in it: [CHANGELOG.md](https://github.com/j4sm1num/mish-effects/blob/main
 
 Это альфа, и установщики пока без подписи, поэтому система переспросит. macOS: после отказа «Системные настройки» → «Конфиденциальность и безопасность» → «Все равно открыть». Windows: «Подробнее» → «Выполнить в любом случае».
 
-Нашли ошибку? Напишите в [Issues](https://github.com/j4sm1num/mish-effects/issues), можно по-русски.
+Нашли ошибку? Напишите в [Issues](https://github.com/SANYECHKA-PRODUCTION/mish-effects/issues), можно по-русски.

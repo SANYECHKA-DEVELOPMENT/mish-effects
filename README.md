@@ -8,7 +8,7 @@
 <p align="center"><em>Motion graphics and compositing. GPU-first, written in Rust.</em><br>by <strong>SANYECHKA PRODUCTION</strong></p>
 
 <p align="center">
-  <a href="https://github.com/j4sm1num/mish-effects/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/j4sm1num/mish-effects/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/SANYECHKA-PRODUCTION/mish-effects/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/SANYECHKA-PRODUCTION/mish-effects/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-0E2A2B"></a>
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-0E2A2B">
   <img alt="Status" src="https://img.shields.io/badge/status-alpha-E6FF5C">
@@ -94,7 +94,7 @@ There is no keying, no 3D, no painting on layers and no plugins yet. [docs/PARIT
 
 ## Found a bug?
 
-Tell us in [Issues](https://github.com/j4sm1num/mish-effects/issues): [open a new one](https://github.com/j4sm1num/mish-effects/issues/new). English or Russian, whichever you like. It helps to know:
+Tell us in [Issues](https://github.com/SANYECHKA-PRODUCTION/mish-effects/issues): [open a new one](https://github.com/SANYECHKA-PRODUCTION/mish-effects/issues/new). English or Russian, whichever you like. It helps to know:
 
 - what you did, what happened, and what you expected instead;
 - the version, in the lower right corner of the window, and the graphics card, in the lower left;
@@ -102,7 +102,7 @@ Tell us in [Issues](https://github.com/j4sm1num/mish-effects/issues): [open a ne
 
 A screenshot or the project file makes it much quicker. Issues are public, so leave out what is private. Ideas and wrong translations are welcome there too.
 
-A security hole is the one thing not to put there: [report it privately](https://github.com/j4sm1num/mish-effects/security/advisories/new), on the Security tab under “Report a vulnerability”. What counts and what helps is in [SECURITY.md](SECURITY.md).
+A security hole is the one thing not to put there: [report it privately](https://github.com/SANYECHKA-PRODUCTION/mish-effects/security/advisories/new), on the Security tab under “Report a vulnerability”. What counts and what helps is in [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

@@ -290,7 +290,7 @@ archive, by the beginning of its checksum, and every library has a folder with i
 the patches, the scripts and the settings it was built with. To build one again, give its
 recipe to rattler-build or conda-build (https://conda-forge.org).
 
-The source of MISH Effects itself is at https://github.com/j4sm1num/mish-effects, under
+The source of MISH Effects itself is at https://github.com/SANYECHKA-PRODUCTION/mish-effects, under
 the tag of the same version.
 ";
 

@@ -133,7 +133,7 @@ pub fn package(job: &Job) -> Result<Vec<PathBuf>> {
     licenses(job, &real, &doc.join("licenses"))?;
     write(
         &doc.join("copyright"),
-        "MISH Effects by SANYECHKA PRODUCTION, https://github.com/j4sm1num/mish-effects\n\
+        "MISH Effects by SANYECHKA PRODUCTION, https://github.com/SANYECHKA-PRODUCTION/mish-effects\n\
          License: GPL-3.0-only, see licenses/LICENSE.txt.\n\
          The licenses of the libraries that come with it are in the same folder.\n",
     )?;
@@ -219,7 +219,7 @@ fn deb(job: &Job, stage: &Path, base: &str, depends: &[String]) -> Result<PathBu
              Installed-Size: {}\n\
              Depends: {}\n\
              Recommends: mesa-vulkan-drivers, xdg-desktop-portal, libfontconfig1\n\
-             Homepage: https://github.com/j4sm1num/mish-effects\n\
+             Homepage: https://github.com/SANYECHKA-PRODUCTION/mish-effects\n\
              Maintainer: SANYECHKA PRODUCTION <199264889+j4sm1num@users.noreply.github.com>\n\
              Description: {SUMMARY}\n {ABOUT}\n",
             job.version,
@@ -262,7 +262,7 @@ fn rpm(job: &Job, stage: &Path, base: &str, requires: &[String]) -> Result<PathB
          Summary: {SUMMARY}\n\
          License: GPL-3.0-only\n\
          Vendor: SANYECHKA PRODUCTION\n\
-         URL: https://github.com/j4sm1num/mish-effects\n\
+         URL: https://github.com/SANYECHKA-PRODUCTION/mish-effects\n\
          {requires}\
          Recommends: mesa-vulkan-drivers\n\
          Recommends: xdg-desktop-portal\n\

@@ -8,7 +8,7 @@
 <p align="center"><em>Моушн-дизайн и композитинг. Сначала GPU, написано на Rust.</em><br>от <strong>SANYECHKA PRODUCTION</strong></p>
 
 <p align="center">
-  <a href="https://github.com/j4sm1num/mish-effects/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/check-runs/j4sm1num/mish-effects/main?label=CI"></a>
+  <a href="https://github.com/j4sm1num/mish-effects/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/j4sm1num/mish-effects/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="Лицензия: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-0E2A2B"></a>
   <img alt="Системы" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-0E2A2B">
   <img alt="Статус" src="https://img.shields.io/badge/status-alpha-E6FF5C">

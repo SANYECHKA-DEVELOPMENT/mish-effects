@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{B, at, render_with};
+use common::{B, at, render_with, smooth};
 use mish_core::effect::Effect;
 use mish_core::project::BitDepth;
 use mish_core::property::{PropGroup, Property};
@@ -43,36 +43,6 @@ fn see(e: &mut Engine, values: Own<'_>, downsample: u32) -> (u32, Vec<f32>) {
         ..RenderSettings::default()
     };
     render_with(e, b.p(), c, 0, &s)
-}
-
-fn scrambled([x, y, z]: [i64; 3], seed: u32) -> u32 {
-    let of = |v: i64| v as i32 as u32;
-    let mut h = seed.wrapping_mul(747_796_405).wrapping_add(2_891_336_453);
-    h = (h ^ (h >> 16) ^ of(x)).wrapping_mul(2_654_435_769);
-    h = (h ^ (h >> 15) ^ of(y)).wrapping_mul(2_246_822_519);
-    h = (h ^ (h >> 13) ^ of(z)).wrapping_mul(3_266_489_917);
-    h = (h ^ (h >> 16)).wrapping_mul(668_265_263);
-    h ^ (h >> 15)
-}
-
-/// Gradient noise by its definition: the corners of a cell, each with a slope of its own.
-fn smooth(p: [f64; 3], seed: u32) -> f64 {
-    let k = p.map(f64::floor);
-    let mut sum = 0.0;
-    for corner in 0..8 {
-        let c = [corner & 1, (corner >> 1) & 1, (corner >> 2) & 1];
-        let d = [0, 1, 2].map(|i| p[i] - k[i] - f64::from(c[i]));
-        let h = scrambled([0, 1, 2].map(|i| k[i] as i64 + i64::from(c[i])), seed);
-        let sign = |bit: u32| if h & bit == 0 { 1.0 } else { -1.0 };
-        let (a, b) = [(0, 1), (1, 2), (2, 0)][((h >> 2) % 3) as usize];
-        let slope = sign(1) * d[a] + sign(2) * d[b];
-        let fade = |x: f64| {
-            let t = 1.0 - x.abs();
-            t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
-        };
-        sum += slope * d.iter().map(|x| fade(*x)).product::<f64>();
-    }
-    sum
 }
 
 #[test]

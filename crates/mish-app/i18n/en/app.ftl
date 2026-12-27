@@ -177,5 +177,7 @@ why-unsupported = the format is not supported, or the file is damaged
 why-picture-too-large = { $w } × { $h } is more than the graphics card can draw
 why-too-deep = compositions are nested too deep
 why-too-many-layers = there are too many layers in the frame
+why-no-comp = the composition is no longer in the project
+why-kept = { $why }; what was rendered is in { $file }
 status-no-letters = There are no letters to make shapes of
 text-shapes-name = { $name } outlines

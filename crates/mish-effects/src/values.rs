@@ -69,6 +69,7 @@ impl Values {
                         Unit::None => [v, 0.0, 0.0, 0.0],
                         Unit::Percent => [v / 100.0, 0.0, 0.0, 0.0],
                         Unit::Degrees => [(v % 360.0).to_radians(), 0.0, 0.0, 0.0],
+                        Unit::Turns => [v / 360.0, 0.0, 0.0, 0.0],
                         Unit::Pixels => [v, v, 0.0, 0.0],
                     }
                 }

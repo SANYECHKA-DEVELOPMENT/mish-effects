@@ -41,6 +41,8 @@ pub struct Launch {
     pub ahead: bool,
     /// The project asked for is open in another window.
     pub in_use: Option<PathBuf>,
+    /// Projects that the system asks to open while the program runs, as Finder does.
+    pub asked: Option<mpsc::Receiver<PathBuf>>,
     /// The GPU line of the status bar.
     pub adapter: String,
     pub screenshot: Option<PathBuf>,
@@ -165,6 +167,8 @@ pub struct MishApp {
     left_behind: Vec<Session>,
     /// They are still to be shown to the user.
     offer_left: bool,
+    /// See [`Launch::asked`].
+    asked: Option<mpsc::Receiver<PathBuf>>,
 }
 
 #[cfg(test)]
@@ -212,6 +216,8 @@ mod items_tests;
 #[cfg(test)]
 mod layout_tests;
 mod menus;
+#[cfg(test)]
+mod mouse_tests;
 mod navigate;
 mod nesting;
 #[cfg(test)]
@@ -221,6 +227,8 @@ mod ops;
 mod panel_tests;
 #[cfg(test)]
 mod project_tests;
+#[cfg(test)]
+mod queue_tests;
 #[cfg(test)]
 mod reach_tests;
 #[cfg(test)]
@@ -449,6 +457,7 @@ impl MishApp {
             after_save: None,
             left_behind: Vec::new(),
             offer_left: false,
+            asked: launch.asked,
         };
         if shown == Some(Panel::Expression) {
             app.first_expression();
@@ -457,7 +466,8 @@ impl MishApp {
         if let Some(store) = app.store.clone() {
             app.jobs.look_for_unsaved(store);
         }
-        if nothing_asked {
+        // A project that was double-clicked comes before the one of the last time.
+        if !app.open_asked() && nothing_asked {
             app.open_last();
         }
         // Asked for by the user on the first run or in the settings.
@@ -566,6 +576,7 @@ impl eframe::App for MishApp {
         self.queue.poll();
         self.follow_playback(&ctx);
         self.handle_drops(&ctx);
+        self.open_asked();
         self.handle_close(&ctx);
         // Only when it changes: every command to the window asks for another frame.
         let title = self.window_title();

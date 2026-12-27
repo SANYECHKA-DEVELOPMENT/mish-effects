@@ -37,13 +37,14 @@ spread-middle = Répartir les centres verticalement
 spread-bottom = Répartir les bords inférieurs
 
 empty-no-project = Aucun projet ouvert
-empty-open-hint = Ouvrez-en un avec  mish --open project.mish
 empty-project = Le projet est vide
 empty-project-hint = Importez des fichiers ou déposez-les sur la fenêtre
 empty-no-comp = Aucune composition sélectionnée
 empty-pick-comp = Choisissez-en une dans le panneau Projet
+empty-first-comp = Créez la première pour commencer
 empty-no-layers = Aucun calque
 empty-no-layer-selected = Aucun calque sélectionné
+empty-pick-layer = Cliquez sur un calque dans la timeline
 
 info-pointer = Sous le pointeur
 info-position = Position

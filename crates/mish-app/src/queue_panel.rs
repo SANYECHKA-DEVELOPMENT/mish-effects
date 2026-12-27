@@ -1,15 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The Render Queue panel: what will be written, where, how, and how far it is.
 
+use crate::actions::{Action, Keymap};
 use crate::i18n::{tr, trf};
 use crate::icons::{self, Icon};
-use crate::queue::{Preset, Queue, State};
+use crate::queue::{self, Preset, Queue, State};
 use crate::widgets::{self, ROW};
 use egui::{CornerRadius, FontId, Rect, Sense, Ui, Vec2, pos2};
 use mish_core::Project;
 use mish_export::Unfit;
 
-pub fn show(ui: &mut Ui, q: &mut Queue, project: Option<&Project>) {
+/// With `keymap` a composition is open that can be added. Gives the command that was asked for.
+pub fn show(
+    ui: &mut Ui,
+    q: &mut Queue,
+    project: Option<&Project>,
+    keymap: Option<&Keymap>,
+) -> Option<Action> {
     let p = widgets::palette(ui);
     ui.horizontal(|ui| {
         let ready = project.filter(|p| q.can_start(p));
@@ -35,8 +42,20 @@ pub fn show(ui: &mut Ui, q: &mut Queue, project: Option<&Project>) {
     });
     ui.add_space(6.0);
     if q.items.is_empty() {
-        widgets::empty(ui, Icon::Layers, tr("rq-empty"), tr("rq-empty-hint"));
-        return;
+        let (title, hint) = (tr("rq-empty"), tr("rq-empty-hint"));
+        if let Some(keymap) = keymap {
+            return widgets::empty_with(
+                ui,
+                Icon::Layers,
+                title,
+                hint,
+                keymap,
+                &[Action::Export],
+                Some(Action::Export),
+            );
+        }
+        widgets::empty(ui, Icon::Layers, title, hint);
+        return None;
     }
     let mut remove = None;
     egui::ScrollArea::vertical()
@@ -65,7 +84,7 @@ pub fn show(ui: &mut Ui, q: &mut Queue, project: Option<&Project>) {
                     ],
                 );
                 let small = FontId::proportional(11.0);
-                let frames = painter.layout_no_wrap(frames, small, p.text_dim);
+                let frames = painter.layout_no_wrap(frames, small.clone(), p.text_dim);
                 let wide = frames.size().x.max(110.0) + 16.0;
                 // They give way to the name.
                 let there = column - wide - left >= 120.0;
@@ -83,7 +102,7 @@ pub fn show(ui: &mut Ui, q: &mut Queue, project: Option<&Project>) {
                 // Preset, while it can still change.
                 let preset_rect = line(column, rect.right() - 36.0, 0.0);
                 let mut child = ui.new_child(egui::UiBuilder::new().max_rect(preset_rect));
-                child.add_enabled_ui(item.state == State::Queued, |ui| {
+                child.add_enabled_ui(item.state.is_queued(), |ui| {
                     let format = egui::ComboBox::from_id_salt(("rq_preset", item.id))
                         .selected_text(tr(item.preset.label_key()))
                         .width(preset_rect.width().min(210.0))
@@ -122,7 +141,7 @@ pub fn show(ui: &mut Ui, q: &mut Queue, project: Option<&Project>) {
                 let color = if r.hovered() { p.text } else { p.text_dim };
                 widgets::text_in(ui, out_rect, &name, FontId::monospace(12.0), color);
                 if r.clicked()
-                    && item.state == State::Queued
+                    && item.state.is_queued()
                     && let Some(path) = crate::files::pick_export(&item.name)
                 {
                     item.preset = Preset::for_path(&path);
@@ -151,6 +170,7 @@ pub fn show(ui: &mut Ui, q: &mut Queue, project: Option<&Project>) {
                     }
                     state => {
                         let unfit = project.and_then(|p| item.unfit(p));
+                        let mut more = Vec::new();
                         let (text, color) = match state {
                             State::Queued if let Some(Unfit::OddSides(w, h)) = unfit => {
                                 let sides = [("w", w.into()), ("h", h.into())];
@@ -158,15 +178,24 @@ pub fn show(ui: &mut Ui, q: &mut Queue, project: Option<&Project>) {
                             }
                             State::Queued => (tr("rq-queued").to_owned(), p.text_dim),
                             State::Rendering { .. } => (tr("rq-starting").to_owned(), p.text_dim),
-                            State::Done(what) => {
-                                (trf("rq-done", &[("what", what.clone().into())]), p.text)
+                            State::Done(report) => {
+                                more = queue::details(report);
+                                let what = queue::told(report);
+                                (trf("rq-done", &[("what", what.into())]), p.text)
                             }
                             State::Failed(why) => {
-                                (trf("rq-failed", &[("why", why.clone().into())]), p.error)
+                                (trf("rq-failed", &[("why", why.told().into())]), p.error)
                             }
                             State::Stopped => (tr("rq-stopped").to_owned(), p.text_dim),
                         };
-                        widgets::name_in(ui, state_rect, state_id, &text, 11.0, color);
+                        if more.is_empty() {
+                            widgets::name_in(ui, state_rect, state_id, &text, 11.0, color);
+                        } else {
+                            widgets::text_in(ui, state_rect, &text, small, color);
+                            more.insert(0, text);
+                            ui.interact(state_rect, state_id, Sense::hover())
+                                .on_hover_text(more.join("\n"));
+                        }
                     }
                 }
                 // Remove, unless it is being rendered.
@@ -194,4 +223,5 @@ pub fn show(ui: &mut Ui, q: &mut Queue, project: Option<&Project>) {
     if let Some(id) = remove {
         q.remove(id);
     }
+    None
 }

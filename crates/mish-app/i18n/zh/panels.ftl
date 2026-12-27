@@ -37,13 +37,14 @@ spread-middle = 垂直居中分布
 spread-bottom = 按底边缘分布
 
 empty-no-project = 没有打开的项目
-empty-open-hint = 使用以下命令打开  mish --open project.mish
 empty-project = 项目为空
 empty-project-hint = 导入文件，或将文件拖到窗口上
 empty-no-comp = 未选择合成
 empty-pick-comp = 在“项目”面板中选择一个
+empty-first-comp = 创建第一个合成即可开始
 empty-no-layers = 没有图层
 empty-no-layer-selected = 未选择图层
+empty-pick-layer = 在时间轴中点击一个图层
 
 info-pointer = 指针下方
 info-position = 位置

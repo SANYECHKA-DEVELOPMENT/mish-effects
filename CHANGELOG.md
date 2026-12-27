@@ -77,3 +77,8 @@
 - Sizes from a list: for the text of the interface, from 8 to 18 points, and ready ones behind the size of letters. The scale of the interface goes from 75 to 400 % by single percents.
 - The settings window is tidier: each setting has a row that says what it does, all lists stand in one column, and the themes are in tabs.
 - Project files (.mish) have an icon of their own on macOS, Windows and Linux.
+- Effects that bend the picture: Bulge, Twirl, Spherize, Ripple, Wave, Polar Coordinates, Magnify, Corner Pin, Displacement Map, Turbulent Displace and Lens Distortion, which also straightens. They stay smooth where the picture gets smaller, edges can be held, and `examples/distort.mish` has a card for each (ADR 034).
+- The render queue says how a render went in the language of the interface, and names the expressions that did not work.
+- On macOS a double click on a project in Finder opens it, also in a window that is there already, after the question about unsaved changes (ADR 035).
+- Effects that draw: Checkerboard, Grid, Ellipse, Beam, Cells, Lightning and Lens Flare, over the layer, only where it is, or without it. `examples/drawn.mish` has a card for each (ADR 036).
+- Empty panels have buttons to go on with: import, a new composition, new layers, export.

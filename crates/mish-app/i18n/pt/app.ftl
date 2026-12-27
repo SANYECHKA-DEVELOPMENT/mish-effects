@@ -170,5 +170,7 @@ why-unsupported = o formato não é compatível ou o arquivo está danificado
 why-picture-too-large = { $w } × { $h } é mais do que a placa de vídeo consegue desenhar
 why-too-deep = as composições estão aninhadas a uma profundidade grande demais
 why-too-many-layers = há camadas demais no quadro
+why-no-comp = a composição não está mais no projeto
+why-kept = { $why }; o resultado está em { $file }
 status-no-letters = Não há letras para transformar em formas
 text-shapes-name = { $name }, contornos

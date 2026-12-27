@@ -7,8 +7,9 @@ use crate::i18n::{tr, trf};
 use crate::why::why;
 use crate::worker::Worker;
 use mish_core::{Id, Project};
-use mish_export::{Export, Kind, Unfit};
+use mish_export::{Broken, Export, ExportError, Kind, Report, Unfit, Unread, Warning, Wrote};
 use mish_media::proto::VideoCodec;
+use std::error::Error;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -87,13 +88,50 @@ impl Preset {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+/// How it went is kept as it was reported, and said when it is shown: it follows the language
+/// of the window.
+#[derive(Clone, Debug)]
 pub enum State {
     Queued,
     Rendering { done: i64, total: i64 },
-    Done(String),
-    Failed(String),
+    Done(Report),
+    Failed(Failure),
     Stopped,
+}
+
+impl State {
+    fn of(r: Result<Report, ExportError>) -> State {
+        match r {
+            Ok(r) => State::Done(r),
+            Err(ExportError::Stopped) => State::Stopped,
+            Err(e) => State::Failed(Failure::of(e)),
+        }
+    }
+
+    pub fn is_queued(&self) -> bool {
+        matches!(self, State::Queued)
+    }
+}
+
+#[derive(Clone, Debug)]
+pub enum Failure {
+    /// The thread ended in the middle of it.
+    Crashed,
+    Error(Arc<dyn Error + Send + Sync>),
+}
+
+impl Failure {
+    pub fn of(e: impl Error + Send + Sync + 'static) -> Failure {
+        Failure::Error(Arc::new(e))
+    }
+
+    /// The reason, to be put after a colon.
+    pub fn told(&self) -> String {
+        match self {
+            Failure::Crashed => tr("rq-crashed").to_owned(),
+            Failure::Error(e) => why(&**e),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -118,7 +156,7 @@ impl Item {
 enum Msg {
     Started(u64),
     Progress(u64, i64, i64),
-    Finished(u64, Result<String, String>),
+    Finished(u64, State),
     Idle,
 }
 
@@ -187,7 +225,7 @@ impl Queue {
     fn ready(&self, project: &Project) -> impl Iterator<Item = &Item> {
         self.items
             .iter()
-            .filter(|i| i.state == State::Queued && i.unfit(project).is_none())
+            .filter(|i| i.state.is_queued() && i.unfit(project).is_none())
     }
 
     pub fn can_start(&self, project: &Project) -> bool {
@@ -213,8 +251,9 @@ impl Queue {
             let mut engine = match engine {
                 Ok(e) => Some(e),
                 Err(e) => {
+                    let failed = State::Failed(Failure::of(e));
                     for j in &jobs {
-                        let _ = tx.send(Msg::Finished(j.id, Err(why(&e))));
+                        let _ = tx.send(Msg::Finished(j.id, failed.clone()));
                     }
                     None
                 }
@@ -222,7 +261,7 @@ impl Queue {
             for job in jobs {
                 let Some(engine) = engine.as_mut() else { break };
                 if flag.load(Ordering::Relaxed) {
-                    let _ = tx.send(Msg::Finished(job.id, Err(mish_export::STOPPED.into())));
+                    let _ = tx.send(Msg::Finished(job.id, State::Stopped));
                     continue;
                 }
                 let _ = tx.send(Msg::Started(job.id));
@@ -249,13 +288,14 @@ impl Queue {
                     let _ = std::fs::create_dir_all(dir);
                 }
                 let r = mish_export::export(engine, &project, job.comp, &out, &x, &mut progress);
-                let _ = tx.send(Msg::Finished(job.id, r));
+                let _ = tx.send(Msg::Finished(job.id, State::of(r)));
                 ctx.request_repaint();
             }
         });
         if let Err(e) = started {
+            let failed = State::Failed(Failure::of(e));
             for id in ids {
-                self.set(id, State::Failed(why(&e)));
+                self.set(id, failed.clone());
             }
         }
     }
@@ -295,17 +335,13 @@ impl Queue {
             match m {
                 Msg::Started(id) => self.set(id, State::Rendering { done: 0, total: 0 }),
                 Msg::Progress(id, done, total) => self.set(id, State::Rendering { done, total }),
-                Msg::Finished(id, Ok(what)) => self.set(id, State::Done(written(&what))),
-                Msg::Finished(id, Err(e)) if e == mish_export::STOPPED => {
-                    self.set(id, State::Stopped)
-                }
-                Msg::Finished(id, Err(e)) => self.set(id, State::Failed(failed(e))),
+                Msg::Finished(id, state) => self.set(id, state),
                 Msg::Idle => {
                     self.worker = None;
                     // Begun and never finished: the thread panicked.
                     for i in &mut self.items {
                         if matches!(i.state, State::Rendering { .. }) {
-                            i.state = State::Failed(tr("rq-crashed").to_owned());
+                            i.state = State::Failed(Failure::Crashed);
                         }
                     }
                 }
@@ -331,47 +367,65 @@ impl Drop for Queue {
     }
 }
 
-// TODO: `mish_export` says how it went as English text, for the command line. As data (frames,
-// encoders, warnings, the footage it could not read) nothing would have to be taken apart here.
-
-/// What an export wrote, in the language of the interface: "25 frames with h264 + aac".
-fn written(what: &str) -> String {
-    let (done, warning) = match what.split_once("; warning: ") {
-        Some((done, w)) => (done, Some(w)),
-        None => (what, None),
+/// What a render wrote and what went wrong on the way, in the language of the window.
+pub fn told(r: &Report) -> String {
+    let frames = |n: i64| trf("comp-frames", &[("n", n.into())]);
+    let mut said = match &r.wrote {
+        Wrote::Frames(n) => frames(*n),
+        Wrote::Movie {
+            frames: n,
+            video,
+            audio,
+        } => {
+            let with = match audio {
+                Some(audio) => format!("{video} + {audio}"),
+                None => video.clone(),
+            };
+            let names = [("frames", frames(*n).into()), ("with", with.into())];
+            trf("rq-with", &names)
+        }
+        Wrote::Sound { seconds } => {
+            let seconds = (seconds * 100.0).round() / 100.0;
+            let time = format!("{seconds}{}", tr("unit-seconds"));
+            trf("rq-sound", &[("time", time.into())])
+        }
     };
-    let (count, with) = match done.split_once(" with ") {
-        Some((count, with)) => (count, Some(with)),
-        None => (done, None),
-    };
-    let frames = count.strip_suffix(" frames").and_then(|n| n.parse().ok());
-    let mut said = match (frames, count.strip_suffix(" s of audio")) {
-        (Some(n), _) => trf("comp-frames", &[("n", i64::into(n))]),
-        (None, Some(seconds)) => format!("{seconds}{}", tr("unit-seconds")),
-        (None, None) => count.to_owned(),
-    };
-    if let Some(with) = with {
-        said = format!("{said}, {with}");
+    let mut broken = 0_i64;
+    let mut warnings = Vec::new();
+    for w in &r.warnings {
+        match w {
+            Warning::Without(files) => warnings.push(named("rq-without", files)),
+            Warning::Expression(_) => broken += 1,
+        }
     }
-    if let Some(w) = warning {
-        said = format!("{said}; {w}");
+    if broken > 0 {
+        warnings.push(trf("expression-problems", &[("n", broken.into())]));
+    }
+    for w in warnings {
+        said = trf("rq-but", &[("what", said.into()), ("warning", w.into())]);
     }
     said
 }
 
-/// Why an export failed. Without its footage it does not start, and what the command line can
-/// do about that is of no use in the window.
-fn failed(e: String) -> String {
-    let files = e
-        .strip_prefix("footage cannot be read")
-        .and_then(|rest| rest.split_once(":\n"));
-    let Some((_, files)) = files else { return e };
-    let names = files.lines().map(|l| {
-        let l = l.trim();
-        l.split_once(": ").map_or(l, |(name, _)| name)
+/// Which expressions did not work and why, one in a line: too much to be always there.
+pub fn details(r: &Report) -> Vec<String> {
+    const MOST: usize = 8;
+    let broken = r.warnings.iter().filter_map(|w| match w {
+        Warning::Expression(b) => Some(b),
+        Warning::Without(_) => None,
     });
-    let names = names.collect::<Vec<_>>().join(", ");
-    trf("rq-missing", &[("files", names.into())])
+    let line = |b: &Broken| format!("{} ({}): {}", b.layer, b.comp, b.problem.message);
+    let mut all: Vec<String> = broken.clone().take(MOST).map(line).collect();
+    if broken.count() > MOST {
+        all.push("…".into());
+    }
+    all
+}
+
+/// A message about footage, which goes by its names in the project.
+pub fn named(key: &str, files: &[Unread]) -> String {
+    let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
+    trf(key, &[("files", names.join(", ").into())])
 }
 
 /// An image sequence's file pattern: `name_#####.ext`.
@@ -417,33 +471,30 @@ mod tests {
         })
         .expect("thread");
         wait(&mut q);
-        assert!(matches!(&q.items[0].state, State::Failed(why) if !why.is_empty()));
-        assert_eq!(q.items[1].state, State::Queued, "can be rendered next");
+        let State::Failed(why) = &q.items[0].state else {
+            panic!("{:?}", q.items[0].state);
+        };
+        assert_eq!(why.told(), tr("rq-crashed"));
+        assert!(q.items[1].state.is_queued(), "can be rendered next");
     }
 
+    /// A render that was stopped did not fail.
     #[test]
-    fn how_an_export_went_is_said_in_the_language_of_the_window() {
-        let frames = |n: i64| trf("comp-frames", &[("n", n.into())]);
-        assert_eq!(written("1 frames"), frames(1));
-        assert_eq!(
-            written("25 frames with h264 + aac"),
-            format!("{}, h264 + aac", frames(25))
-        );
-        assert_eq!(
-            written("1.5 s of audio; warning: too loud"),
-            format!("1.5{}; too loud", tr("unit-seconds"))
-        );
-        assert_eq!(written("something else"), "something else");
-
-        for e in [
-            "footage cannot be read (use --allow-missing to render without it):\n  a.mov: gone\n  b.png: broken",
-            "footage cannot be read at frame 7:\n  a.mov: gone\n  b.png: broken",
-        ] {
-            let said = failed(e.to_owned());
-            assert_eq!(said, trf("rq-missing", &[("files", "a.mov, b.png".into())]));
-            assert!(!said.contains("--allow-missing"));
-        }
-        assert_eq!(failed("no disk".into()), "no disk");
+    fn how_an_export_ended_is_told_from_its_error() {
+        let wrote = Wrote::Frames(1);
+        let report = Report {
+            wrote,
+            warnings: Vec::new(),
+        };
+        assert!(matches!(State::of(Ok(report)), State::Done(_)));
+        assert!(matches!(
+            State::of(Err(ExportError::Stopped)),
+            State::Stopped
+        ));
+        let State::Failed(why) = State::of(Err(ExportError::NoComp)) else {
+            panic!("it failed");
+        };
+        assert_eq!(why.told(), tr("why-no-comp"));
     }
 
     #[test]

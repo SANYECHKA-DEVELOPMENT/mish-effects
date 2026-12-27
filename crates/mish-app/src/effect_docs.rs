@@ -33,7 +33,7 @@ fn values(d: &Description, p: &Param) -> [String; 2] {
             let unit = match unit {
                 Unit::None => "",
                 Unit::Percent => " %",
-                Unit::Degrees => "°",
+                Unit::Degrees | Unit::Turns => "°",
                 Unit::Pixels => " px",
             };
             [format!("{a} to {b}{unit}"), format!("{default}{unit}")]

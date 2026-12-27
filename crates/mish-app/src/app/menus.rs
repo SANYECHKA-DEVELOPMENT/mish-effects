@@ -337,13 +337,7 @@ impl MishApp {
                         let tip = self.action_text(a);
                         let keys = self.keymap.first(a);
                         let r = widgets::icon_button_with(ui, icon, &tip, enabled, |ui| {
-                            ui.horizontal(|ui| {
-                                ui.label(&tip);
-                                if let Some(c) = keys {
-                                    ui.add_space(8.0);
-                                    widgets::shortcut(ui, c, widgets::palette(ui).text_dim);
-                                }
-                            });
+                            widgets::command_tip(ui, &tip, keys);
                         });
                         if r.clicked() {
                             clicked = Some(a);

@@ -5,7 +5,7 @@ system it runs on, in `out/package`:
 
 | System | Files | After installing |
 |---|---|---|
-| macOS | `MISH-Effects-<version>-macos-<arch>.dmg` | drag the application onto the Applications link; it is in Applications, Launchpad and Spotlight |
+| macOS | `MISH-Effects-<version>-macos-<arch>.dmg` | drag the application onto the Applications link; it is in Applications, Launchpad and Spotlight, `.mish` files open with it |
 | Debian, Ubuntu | `mish-effects-<version>-linux-<arch>.deb` | in the applications menu, `mish` and `mish-cli` in the terminal, `.mish` files open with it |
 | Fedora | `mish-effects-<version>-linux-<arch>.rpm` | the same |
 | other Linux | `mish-effects-<version>-linux-<arch>.tar.gz` | unpack anywhere, start `usr/bin/mish` |
@@ -16,8 +16,10 @@ MISH Effects in Windows' Settings → Apps.
 Settings stay in the system's settings folder (`mish-effects`).
 
 Project files have an icon of their own in Finder, Explorer and the file managers of Linux
-([BRAND.md](../assets/brand/BRAND.md)). On macOS the application says what a `.mish` file is
-but does not open it from Finder yet: use File → Open.
+([BRAND.md](../assets/brand/BRAND.md)), and a double click opens them. Windows and Linux
+start the program with the path of the file. On macOS the application is asked with an Apple
+event, which `mish-finder` hears, also when it is running already: then the open project is
+replaced, after the usual question about unsaved changes.
 
 ## What is inside
 

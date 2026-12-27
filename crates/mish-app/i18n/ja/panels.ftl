@@ -37,13 +37,14 @@ spread-middle = 垂直方向の中央を基準に分布
 spread-bottom = 下端を基準に分布
 
 empty-no-project = 開いているプロジェクトがありません
-empty-open-hint = 次のコマンドで開けます  mish --open project.mish
 empty-project = プロジェクトは空です
 empty-project-hint = ファイルを読み込むか、ウィンドウにドロップしてください
 empty-no-comp = コンポジションが選択されていません
 empty-pick-comp = プロジェクトパネルで選んでください
+empty-first-comp = 最初のコンポジションを作って始めましょう
 empty-no-layers = レイヤーがありません
 empty-no-layer-selected = レイヤーが選択されていません
+empty-pick-layer = タイムラインでクリックして選んでください
 
 info-pointer = ポインターの下
 info-position = 位置

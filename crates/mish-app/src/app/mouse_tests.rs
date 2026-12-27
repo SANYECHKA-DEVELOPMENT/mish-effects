@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Work without a single key: what the pointer alone can do, from an empty window on. All here
+//! goes through the pointer as it moves and clicks, never through the keyboard or a command.
+
+use super::layout_tests::{LARGE, SMALL, Window, faults_of};
+use super::{Launch, MishApp};
+use crate::dialogs::Dialog;
+use crate::i18n::{Lang, tr_in};
+use crate::session::Session;
+use egui::accesskit::Role;
+use egui::{Pos2, Rect, Vec2};
+use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
+use mish_core::{Comp, LayerKind, Project};
+
+/// The program as it starts for the first time, its questions answered.
+fn empty_window(size: Vec2, lang: Lang, letters: f32) -> Window {
+    let mut h = Harness::builder()
+        .with_size(size)
+        .with_max_steps(20)
+        .allow_missing_glyphs()
+        .build_eframe(|cc| {
+            let launch = Launch {
+                session: Some(Session::untitled()),
+                adapter: "test".into(),
+                lang: Some(lang),
+                ..Launch::default()
+            };
+            MishApp::new(cc, launch)
+        });
+    h.state_mut().dialog = Dialog::None;
+    h.state_mut().settings.letters.size = letters;
+    h.run_steps(8);
+    h
+}
+
+fn click_at(h: &mut Window, at: Pos2) {
+    h.hover_at(at);
+    h.run_steps(2);
+    h.drag_at(at);
+    h.drop_at(at);
+    h.run_steps(6);
+}
+
+/// The buttons with that name, from the left.
+fn buttons(h: &Window, name: &str) -> Vec<Rect> {
+    let all = h.query_all_by_role_and_label(Role::Button, name);
+    let mut all: Vec<Rect> = all.map(|n| n.rect()).collect();
+    all.sort_by(|a, b| a.left().total_cmp(&b.left()));
+    all
+}
+
+/// Click the only button with that name.
+fn click(h: &mut Window, name: &str) {
+    let all = buttons(h, name);
+    assert_eq!(all.len(), 1, "{name}: {all:?}");
+    click_at(h, all[0].center());
+}
+
+fn project(h: &Window) -> &Project {
+    h.state().session.as_ref().expect("session").doc.project()
+}
+
+fn comp(h: &Window) -> &Comp {
+    let id = h.state().active_comp.expect("an open composition");
+    project(h).comp(id).expect("the composition")
+}
+
+#[test]
+fn an_empty_window_is_begun_with_the_pointer() {
+    let mut h = empty_window(LARGE, Lang::En, 1.0);
+    // The project offers files and a composition, the picture and the timeline the latter.
+    // The small one above the list is always there.
+    let import = buttons(&h, "Import");
+    assert_eq!(import.iter().filter(|r| r.width() > 40.0).count(), 1);
+    let new = buttons(&h, "New Composition");
+    assert_eq!(new.len(), 3, "{new:?}");
+    for (n, at) in new.iter().enumerate() {
+        click_at(&mut h, at.center());
+        assert!(matches!(h.state().dialog, Dialog::Comp(_)), "button {n}");
+        click(&mut h, "Cancel");
+    }
+    click_at(&mut h, new[1].center());
+    click(&mut h, "OK");
+    assert_eq!(comp(&h).order.len(), 0);
+    assert_eq!(buttons(&h, "New Composition").len(), 0);
+
+    // An open composition without layers offers the most usual ones.
+    for (name, made) in [
+        ("New Solid Layer", "a solid"),
+        ("New Shape Layer", "a shape"),
+        ("New Text Layer", "a text"),
+    ] {
+        let at = buttons(&h, name);
+        // The panels of texts have the button as well: the timeline is lower.
+        let low = at.iter().max_by(|a, b| a.top().total_cmp(&b.top()));
+        click_at(&mut h, low.expect(name).center());
+        let layers = &comp(&h).layers;
+        assert_eq!(layers.len(), 1, "{name}");
+        let kind = &layers.values().next().expect("a layer").kind;
+        let right = match made {
+            "a solid" => matches!(kind, LayerKind::Solid { .. }),
+            "a shape" => matches!(kind, LayerKind::Shape),
+            _ => matches!(kind, LayerKind::Text { .. }),
+        };
+        assert!(right, "{name}: {kind:?}");
+        click(&mut h, "Undo New Layer");
+        assert_eq!(comp(&h).layers.len(), 0);
+    }
+}
+
+/// The buttons show the keys that do the same under the pointer.
+#[test]
+fn a_button_of_an_empty_panel_teaches_its_keys() {
+    let mut h = empty_window(LARGE, Lang::En, 1.0);
+    let at = buttons(&h, "New Composition")[1].center();
+    h.hover_at(at);
+    std::thread::sleep(std::time::Duration::from_millis(600));
+    h.run_steps(8);
+    let keys = h.state().keymap.first(crate::actions::Action::NewComp);
+    let keys = keys.expect("it has some");
+    let last = crate::actions::key_name(keys.key);
+    let mut said = Vec::new();
+    fn texts(s: &egui::Shape, out: &mut Vec<String>) {
+        match s {
+            egui::Shape::Vec(all) => all.iter().for_each(|s| texts(s, out)),
+            egui::Shape::Text(t) => out.push(t.galley.text().to_owned()),
+            _ => {}
+        }
+    }
+    for s in &h.output().shapes {
+        texts(&s.shape, &mut said);
+    }
+    assert!(
+        said.iter().any(|s| s == last || *s == keys.text()),
+        "no {last:?} in {said:?}"
+    );
+}
+
+/// All of them are whole and on their panels, also in the smallest window, with the largest
+/// letters and in a language that is read from right to left; and a screen reader is told what
+/// they are called even where the name is cut.
+#[test]
+fn the_buttons_of_empty_panels_fit() {
+    for lang in [Lang::En, Lang::Ru, Lang::De, Lang::Ja, Lang::Ar] {
+        for (size, letters) in [
+            (SMALL, 1.0),
+            (SMALL, crate::settings::TEXT_MAX),
+            (LARGE, crate::settings::TEXT_MAX),
+        ] {
+            let what = format!("{lang:?} {size} {letters}");
+            let mut h = empty_window(size, lang, letters);
+            assert_eq!(faults_of(&h), [""; 0], "{what}, no composition");
+            let name = tr_in(lang, "action-new-comp");
+            let new = buttons(&h, name);
+            assert!(new.len() >= 2, "{what}: {new:?}");
+            let screen = h.ctx.content_rect();
+            for (n, a) in new.iter().enumerate() {
+                assert!(screen.contains_rect(*a), "{what}: {a}");
+                let apart = new[n + 1..].iter().all(|b| !a.intersects(*b));
+                assert!(apart, "{what}: {new:?}");
+            }
+            let last = new.last().expect("a button").center();
+            click_at(&mut h, last);
+            // The window grows until everything in it fits, and its buttons move.
+            h.run_steps(20);
+            assert_eq!(faults_of(&h), [""; 0], "{what}, a new composition");
+            click(&mut h, tr_in(lang, "button-ok"));
+            assert_eq!(h.state().dialog, Dialog::None, "{what}");
+            assert_eq!(faults_of(&h), [""; 0], "{what}, no layers");
+            let text = buttons(&h, tr_in(lang, "action-new-text"));
+            assert!(!text.is_empty(), "{what}: the main one is always there");
+        }
+    }
+}
+
+#[test]
+#[ignore = "writes pictures to look at, into the folder MISH_LOOK"]
+fn pictures_of_empty_panels() {
+    let dir = std::path::PathBuf::from(std::env::var_os("MISH_LOOK").expect("a folder"));
+    for (lang, size, letters, name) in [
+        (Lang::Ru, LARGE, 1.0, "ru-large"),
+        (Lang::Ru, SMALL, 1.0, "ru-small"),
+        (Lang::Ar, SMALL, crate::settings::TEXT_MAX, "ar-small-18"),
+    ] {
+        let mut h = empty_window(size, lang, letters);
+        let save = |h: &mut Window, what: &str| {
+            let img = h.render().expect("a picture");
+            let file = dir.join(format!("{name}-{what}.png"));
+            img.save(file).expect("written");
+        };
+        save(&mut h, "begin");
+        let at = buttons(&h, tr_in(lang, "action-new-comp"))[1].center();
+        click_at(&mut h, at);
+        click(&mut h, tr_in(lang, "button-ok"));
+        save(&mut h, "comp");
+        h.get_by_label(tr_in(lang, "panel-render-queue")).click();
+        h.run_steps(4);
+        save(&mut h, "queue");
+    }
+}

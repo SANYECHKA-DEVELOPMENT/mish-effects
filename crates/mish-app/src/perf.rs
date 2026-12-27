@@ -93,6 +93,7 @@ fn a_timeline_of_500_layers_stays_within_the_frame_budget() {
             cache: None,
             ahead: false,
             in_use: None,
+            asked: None,
             adapter: "test".into(),
             screenshot: None,
             theme: None,

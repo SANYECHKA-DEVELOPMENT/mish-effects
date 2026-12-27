@@ -37,13 +37,14 @@ spread-middle = 세로 가운데 분포
 spread-bottom = 아래쪽 가장자리 분포
 
 empty-no-project = 열린 프로젝트 없음
-empty-open-hint = 다음 명령으로 여세요  mish --open project.mish
 empty-project = 프로젝트가 비어 있습니다
 empty-project-hint = 파일을 가져오거나 창에 끌어다 놓으세요
 empty-no-comp = 선택한 컴포지션 없음
 empty-pick-comp = 프로젝트 패널에서 하나를 선택하세요
+empty-first-comp = 첫 컴포지션을 만들어 시작하세요
 empty-no-layers = 레이어 없음
 empty-no-layer-selected = 선택한 레이어 없음
+empty-pick-layer = 타임라인에서 하나를 클릭하세요
 
 info-pointer = 포인터 아래
 info-position = 위치

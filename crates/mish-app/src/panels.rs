@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The dockable panels.
 
+use crate::actions::Action;
 use crate::effects;
 use crate::i18n::{tr, trf};
 use crate::icons::Icon;
@@ -16,6 +17,7 @@ use crate::widgets::{self, Lead};
 use egui::{Align2, CornerRadius, FontFamily, FontId, Rect, Stroke, Vec2};
 use egui_dock::{TabStyle, TabViewer};
 use mish_core::Id;
+use mish_core::project::ItemKind;
 use std::collections::HashMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -280,14 +282,22 @@ impl TabViewer for Panels<'_> {
 
     fn ui(&mut self, ui: &mut egui::Ui, tab: &mut Panel) {
         let no_comp = tr("empty-no-comp");
-        let pick_comp = tr("empty-pick-comp");
+        // One can be chosen only if there is one.
+        let comps = self.session.is_some_and(|s| {
+            let mut all = s.doc.project().items.values();
+            all.any(|i| matches!(i.kind, ItemKind::Comp(_)))
+        });
+        let pick_comp = tr(if comps {
+            "empty-pick-comp"
+        } else {
+            "empty-first-comp"
+        });
         match (*tab, self.session) {
-            (Panel::Project, None) => widgets::empty(
-                ui,
-                Icon::Folder,
-                tr("empty-no-project"),
-                tr("empty-open-hint"),
-            ),
+            (Panel::Project, None) => {
+                let title = tr("empty-no-project");
+                let offers = [Action::OpenProject, Action::NewProject];
+                self.offer(ui, (Icon::Folder, title, ""), &offers, true);
+            }
             (Panel::Project, Some(s)) => {
                 let mut cx = project_panel::Ctx {
                     project: s.doc.project(),
@@ -326,7 +336,12 @@ impl TabViewer for Panels<'_> {
                     None if s.is_none() => {
                         widgets::empty(ui, Icon::Comp, tr("empty-no-project"), "")
                     }
-                    None => widgets::empty(ui, Icon::Comp, no_comp, pick_comp),
+                    None => self.offer(
+                        ui,
+                        (Icon::Comp, no_comp, pick_comp),
+                        &[Action::NewComp],
+                        true,
+                    ),
                 }
             }
             (Panel::Timeline, Some(s)) => {
@@ -365,8 +380,17 @@ impl TabViewer for Panels<'_> {
                         let apply = apply.map(|(what, to)| Request::Effect(what, Some(to)));
                         self.requests.extend(apply);
                     }
-                    Some(_) => widgets::empty(ui, Icon::Layers, tr("empty-no-layers"), ""),
-                    None => widgets::empty(ui, Icon::Layers, no_comp, pick_comp),
+                    Some(_) => {
+                        let offers = [Action::NewText, Action::NewSolid, Action::NewShape];
+                        let title = tr("empty-no-layers");
+                        self.offer(ui, (Icon::Layers, title, ""), &offers, true);
+                    }
+                    None => self.offer(
+                        ui,
+                        (Icon::Layers, no_comp, pick_comp),
+                        &[Action::NewComp],
+                        false,
+                    ),
                 }
             }
             (Panel::Timeline, None) => widgets::empty(ui, Icon::Layers, tr("empty-no-project"), ""),
@@ -392,7 +416,8 @@ impl TabViewer for Panels<'_> {
                     Some((s.doc.project(), id, comp, layer))
                 });
                 let Some((project, comp_id, comp, layer)) = picked else {
-                    widgets::empty(ui, Icon::Effect, tr("empty-no-layer-selected"), "");
+                    let hint = self.pick_layer();
+                    widgets::empty(ui, Icon::Effect, tr("empty-no-layer-selected"), hint);
                     return;
                 };
                 let frame = self.times.get(&comp_id).copied().unwrap_or(0);
@@ -414,7 +439,10 @@ impl TabViewer for Panels<'_> {
             }
             (Panel::RenderQueue, s) => {
                 let project = s.map(|s| s.doc.project());
-                crate::queue_panel::show(ui, self.queue, project);
+                let open = self.active_comp.and_then(|id| project?.comp(id));
+                let keymap = open.map(|_| self.keymap);
+                let asked = crate::queue_panel::show(ui, self.queue, project, keymap);
+                self.requests.extend(asked.map(Request::Run));
             }
             (Panel::Align, s) => {
                 let open = s.and_then(|s| {
@@ -466,6 +494,10 @@ impl TabViewer for Panels<'_> {
                         let t = t.marking(ui.ctx());
                         text_panel::show(ui, *tab == Panel::Paragraph, &t, &mut self.pending)
                     }
+                    None if settled.is_some() => {
+                        let title = tr("empty-no-text-layer");
+                        self.offer(ui, (Icon::Text, title, ""), &[Action::NewText], false);
+                    }
                     None => widgets::empty(ui, Icon::Text, tr("empty-no-text-layer"), ""),
                 }
             }
@@ -516,7 +548,10 @@ impl TabViewer for Panels<'_> {
                     Some((s, id, layer))
                 });
                 match picked {
-                    None => widgets::empty(ui, Icon::Sliders, tr("empty-no-layer-selected"), ""),
+                    None => {
+                        let hint = self.pick_layer();
+                        widgets::empty(ui, Icon::Sliders, tr("empty-no-layer-selected"), hint);
+                    }
                     Some((s, id, layer)) => {
                         let p = s.doc.project();
                         let Some(comp) = p.comp(id) else {
@@ -560,6 +595,31 @@ fn padded<R>(ui: &mut egui::Ui, content: impl FnOnce(&mut egui::Ui) -> R) -> R {
 }
 
 impl Panels<'_> {
+    /// An empty panel with buttons to go on with. The first is the main one if this is the
+    /// `next` step.
+    fn offer(
+        &mut self,
+        ui: &mut egui::Ui,
+        (icon, title, hint): (Icon, &str, &str),
+        all: &[Action],
+        next: bool,
+    ) {
+        let main = all.first().copied().filter(|_| next);
+        let asked = widgets::empty_with(ui, icon, title, hint, self.keymap, all, main);
+        self.requests.extend(asked.map(Request::Run));
+    }
+
+    /// How a layer is selected, if there is one.
+    fn pick_layer(&self) -> &'static str {
+        let comp = self
+            .session
+            .and_then(|s| s.doc.project().comp((*self.active_comp)?));
+        match comp {
+            Some(c) if !c.order.is_empty() => tr("empty-pick-layer"),
+            _ => "",
+        }
+    }
+
     /// The composition on screen, with zoom and pan.
     fn composition(
         &mut self,

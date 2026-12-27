@@ -1541,9 +1541,13 @@ pub fn comp(ctx: &egui::Context, f: &mut CompForm, encoded: bool) -> Outcome {
                 ui.horizontal(|ui| {
                     let p = widgets::palette(ui);
                     let good = f.start_frame().is_some();
+                    // The longest there is goes in, however large the letters are.
+                    let font = FontId::monospace(12.0);
+                    let widest = "-00:00:00:00".to_owned();
+                    let widest = ui.painter().layout_no_wrap(widest, font.clone(), p.text);
                     let edit = egui::TextEdit::singleline(&mut f.start)
-                        .desired_width(110.0)
-                        .font(FontId::monospace(12.0))
+                        .desired_width((widest.size().x + 16.0).max(110.0))
+                        .font(font)
                         .text_color(if good { p.text } else { p.error });
                     let r = ui.add(edit);
                     crate::focus::name(&r, tr("comp-start"));

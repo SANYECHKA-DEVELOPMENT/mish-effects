@@ -53,6 +53,7 @@ FFmpeg and third-party plugins run in their own processes. If they crash, the ma
 | `mish-plugin` | OpenFX, WASM, public SDK |
 | `mish-interop` | Lottie, SVG, PSD, After Effects import |
 | `mish-export` | Writing compositions to movies, image sequences and sound files: the CLI's export and the window's render queue |
+| `mish-finder` | What Finder asks the program to open, on macOS |
 | `mish-app` | The application window |
 | `mish-cli` | Headless rendering and control |
 | `xtask` | CI, icons, parity, fidelity, benchmarks, release |
@@ -119,7 +120,7 @@ Targets, not results. Reference machines: an Apple M-series Mac with 16 GB, a PC
 
 ## Security
 
-- **Code.** `#![forbid(unsafe_code)]` everywhere except `mish-gpu`, `mish-media`, `mish-media-helper`, `mish-plugin` and bindings. There, each `unsafe` block is small, has a `// SAFETY:` comment and a test. No `unwrap()` on outside data (clippy).
+- **Code.** `#![forbid(unsafe_code)]` everywhere except `mish-gpu`, `mish-media`, `mish-media-helper`, `mish-plugin` and bindings, and `mish-finder` as a single exception ([ADR 035](adr/035-projects-from-finder.md)). There, each `unsafe` block is small, has a `// SAFETY:` comment and a test. No `unwrap()` on outside data (clippy).
 - **Untrusted files.** Decoders run sandboxed, with no network, no writing and only the files that the main process opened for them ([ADR 020](adr/020-sandbox.md)). Linux: Landlock and seccomp; macOS: Seatbelt; Windows: an AppContainer in a job object. Limits on sizes, durations, nesting and counts; overflow checks when sizing buffers.
 - **Projects.** Opening a project never runs anything. Scripts need consent. Paths from archives cannot escape the allowed folders.
 - **User data.** Atomic writes, a command journal, a history of earlier versions in the program's own folder ([ADR 011](adr/011-safety-of-work.md)), integrity checks on open. An older version never damages a file from a newer one.

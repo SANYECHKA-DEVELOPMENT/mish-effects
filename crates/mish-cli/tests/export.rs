@@ -562,7 +562,7 @@ fn exported_video_says_the_shape_of_its_pixels() {
 /// is refused before anything is touched.
 #[test]
 fn an_export_that_does_not_finish_leaves_the_old_file_alone() {
-    use mish_export::{Export, Kind, STOPPED};
+    use mish_export::{Export, ExportError, Kind};
     use mish_media::proto::VideoCodec;
     if !have_tools() {
         return;
@@ -620,9 +620,10 @@ fn an_export_that_does_not_finish_leaves_the_old_file_alone() {
     let old = b"the old film";
     std::fs::write(&film, old).unwrap();
 
-    let e = export(2, h264, &film, 100).unwrap_err();
+    let stopped = |r: Result<_, ExportError>| matches!(r, Err(ExportError::Stopped));
+    let e = export(2, h264, &film, 100).unwrap_err().to_string();
     assert!(e.contains("321") && e.contains("even"), "{e}");
-    assert_eq!(export(1, h264, &film, 10).unwrap_err(), STOPPED);
+    assert!(stopped(export(1, h264, &film, 10)));
     // There is no such folder: the encoder fails.
     assert!(export(1, h264, &dir.join("none").join("film.mp4"), 100).is_err());
     assert_eq!(std::fs::read(&film).unwrap(), old);
@@ -634,16 +635,16 @@ fn an_export_that_does_not_finish_leaves_the_old_file_alone() {
 
     // With no film there, the beginning of one is kept, and nothing at all is not.
     let short = dir.join("short.mp4");
-    assert_eq!(export(1, h264, &short, 0).unwrap_err(), STOPPED);
+    assert!(stopped(export(1, h264, &short, 0)));
     assert!(!short.exists());
-    assert_eq!(export(1, h264, &short, 10).unwrap_err(), STOPPED);
+    assert!(stopped(export(1, h264, &short, 10)));
     assert_eq!(decoded_frames(&short), 10);
     // Other kinds have no trouble with odd sides.
     let mov = dir.join("odd.mov");
     export(2, Kind::Movie(VideoCodec::ProRes422), &mov, 100).expect("odd sides");
     assert_eq!(decoded_frames(&mov), 25);
     let wav = dir.join("sound.wav");
-    assert_eq!(export(1, Kind::Wav, &wav, 0).unwrap_err(), STOPPED);
+    assert!(stopped(export(1, Kind::Wav, &wav, 0)));
     export(1, Kind::Wav, &wav, 100).expect("sound");
     assert_eq!(names(), 4);
 }

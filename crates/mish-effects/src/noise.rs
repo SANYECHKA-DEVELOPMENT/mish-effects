@@ -81,7 +81,10 @@ pub static FRACTAL_NOISE: Description = Description {
         number("seed", Unit::None, 0.0, [0.0, 100_000.0], [0.0, 1000.0]),
         Param::percent("amount", 100.0),
     ],
-    shader: include_str!("shaders/fractal_noise.wgsl"),
+    shader: concat!(
+        include_str!("shaders/smooth_noise.wgsl"),
+        include_str!("shaders/fractal_noise.wgsl")
+    ),
     covers: same,
     reads: same,
     passes: |v: &Values, _: &Picture| {

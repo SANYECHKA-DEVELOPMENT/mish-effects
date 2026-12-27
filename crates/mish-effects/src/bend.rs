@@ -181,9 +181,8 @@ pub static BEND: Description = Description {
     ],
     shader: concat!(
         include_str!("shaders/turns.wgsl"),
-        include_str!("shaders/bend.wgsl"),
         include_str!("shaders/places.wgsl"),
-        include_str!("shaders/warp.wgsl")
+        include_str!("shaders/bend.wgsl")
     ),
     covers: covered,
     reads: |_, _| EVERYWHERE,
@@ -196,7 +195,7 @@ pub static BEND: Description = Description {
         }
         vec![Pass {
             work: 12.0,
-            ..Pass::new("fs_warp")
+            ..Pass::new("fs_bend")
         }]
     },
 };

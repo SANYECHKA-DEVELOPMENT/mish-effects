@@ -24,8 +24,6 @@ fn nearer(q: vec2<f32>, p: vec2<f32>, k: vec2<f32>) -> vec2<f32> {
     return q - vec2<f32>(a.y * off.x - b.x * off.y, a.x * off.y - b.y * off.x) / max(whole, 0.1);
 }
 
-// One way out of both functions, at their end: they are called in a loop, and a graphics card of a Mac
-// with Intel took a `return` in a branch for one out of the next round too.
 fn unbent(p: vec2<f32>, half: vec2<f32>) -> vec2<f32> {
     let b = param.bend;
     let x = p.x;
@@ -92,4 +90,41 @@ fn source(p: vec2<f32>) -> vec2<f32> {
     let bent = unbent(select(q, q.yx, down), select(half, half.yx, down));
     let to = from_layer(0.5 * select(bent, bent.yx, down) + 0.5);
     return select(to, vec2<f32>(-1e6), min(below, beside) < 1e-3);
+}
+
+// As `fs_warp`, but the places in a pixel lie on a curve through its middle and its sides, and the
+// shapes are not worked out again for each: with all their branches in the loop, Macs with Intel
+// lost every place but one.
+@fragment
+fn fs_bend(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    let p = place(pos);
+    let h = vec2<f32>(0.5, 0.0);
+    let middle = source(p);
+    let left = source(p - h.xy);
+    let right = source(p + h.xy);
+    let above = source(p - h.yx);
+    let below = source(p + h.yx);
+    var across = right - left;
+    var down = below - above;
+    var bow = 2.0 * (left + right - 2.0 * middle);
+    var sag = 2.0 * (above + below - 2.0 * middle);
+    // One of them is nowhere.
+    if (length(across) + length(bow) > 1e3) {
+        across = vec2<f32>(0.0);
+        bow = vec2<f32>(0.0);
+    }
+    if (length(down) + length(sag) > 1e3) {
+        down = vec2<f32>(0.0);
+        sag = vec2<f32>(0.0);
+    }
+    let wide = vec2<f32>(length(across), length(down));
+    let n = places(wide, 5.0);
+    var sum = vec4<f32>(0.0);
+    for (var y = 0; y < n.y; y = y + 1) {
+        for (var x = 0; x < n.x; x = x + 1) {
+            let at = one_of(x, y, n, wide);
+            sum = sum + at0(middle + (across + bow * at.x) * at.x + (down + sag * at.y) * at.y);
+        }
+    }
+    return finished(sum / f32(n.x * n.y));
 }

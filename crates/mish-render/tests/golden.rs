@@ -20,7 +20,8 @@
 //! card. `examples/motion.mish` has the wipes on their way, and what shows a picture elsewhere:
 //! mirror, offset, tiles and transform; and fractal noise. `examples/distort.mish` has a card for
 //! each effect that bends the picture, `examples/drawn.mish` one for each that draws, and
-//! `examples/strokes.mish` for what a brush does along masks.
+//! `examples/strokes.mish` for what a brush does along masks. `examples/bends.mish` has every shape
+//! that a layer is bent into.
 //! `examples/letters.mish` has capitals, letters off the line
 //! and features of the shipped font. `examples/animators.mish` has texts whose letters are on
 //! their way, `examples/paths.mish` texts along curves. The last one is made here: the same
@@ -237,6 +238,11 @@ fn distort_example_matches_the_reference_on_this_backend() {
 #[test]
 fn drawn_example_matches_the_reference_on_this_backend() {
     matches("drawn", "Drawn", "drawn");
+}
+
+#[test]
+fn bends_example_matches_the_reference_on_this_backend() {
+    matches("bends", "Bends", "bends");
 }
 
 #[test]

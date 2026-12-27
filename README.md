@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center"><em>Motion graphics and compositing. GPU-first, written in Rust.</em></p>
+<p align="center"><em>Motion graphics and compositing. GPU-first, written in Rust.</em><br>by <strong>SANYECHKA PRODUCTION</strong></p>
 
 <p align="center">
   <a href="https://github.com/j4sm1num/mish-effects/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/check-runs/j4sm1num/mish-effects/main?label=CI"></a>
@@ -118,7 +118,7 @@ MISH Effects is made by **SANYECHKA PRODUCTION**, a group of three:
 - [TopNots](https://github.com/TopNots), full co-owner
 - [nymax533](https://github.com/nymax533), «Дополнительный клод код для написания кода (неполноправный)»: a running joke, “the spare code writer (not a full one)”, with the same rights as the others
 
-PhotoMISH, for pictures, and an editor for films are to follow. Neither has a line of code yet, so do not wait up.
+PhotoMISH, for pictures, and MISH Pro, for editing films, are to follow. Neither has a line of code yet, so do not wait up.
 
 <p align="center">
   <img alt="Two girls in winter jackets on a bench, each with a can of Revo" src="docs/images/revo.jpg" width="360">

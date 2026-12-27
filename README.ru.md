@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center"><em>Моушн-дизайн и композитинг. Сначала GPU, написано на Rust.</em></p>
+<p align="center"><em>Моушн-дизайн и композитинг. Сначала GPU, написано на Rust.</em><br>от <strong>SANYECHKA PRODUCTION</strong></p>
 
 <p align="center">
   <a href="https://github.com/j4sm1num/mish-effects/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/check-runs/j4sm1num/mish-effects/main?label=CI"></a>
@@ -118,7 +118,7 @@ MISH Effects делает группа **SANYECHKA PRODUCTION**, она же «�
 - [TopNots](https://github.com/TopNots), полноправный совладелец
 - [nymax533](https://github.com/nymax533), так называемый «Дополнительный клод код для написания кода (неполноправный)». Подпись шуточная, права такие же, как у остальных
 
-Следом будут PhotoMISH, для картинок, и программа для монтажа. Ни строчки кода там ещё нет, так что спать можно спокойно.
+Следом будут PhotoMISH, для картинок, и MISH Pro, для монтажа. Ни строчки кода там ещё нет, так что спать можно спокойно.
 
 <p align="center">
   <img alt="Две девушки в зимних куртках на лавке, у каждой банка Revo" src="docs/images/revo.jpg" width="360">

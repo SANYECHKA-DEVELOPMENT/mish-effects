@@ -1,5 +1,6 @@
 # Installers (docs/PACKAGING.md): built when something about packaging changes or by hand,
-# then installed on clean systems, used and removed. Nothing is published from here.
+# then installed on clean systems, used and removed. Started by hand from `main` with "release" it
+# also puts everything into a draft release. Nobody sees that until a person publishes it.
 name: package
 
 on:
@@ -13,6 +14,11 @@ on:
       - scripts/ci-ffmpeg.sh
       - .github/workflows/package.yml
   workflow_dispatch:
+    inputs:
+      release:
+        description: Make a draft release (only from main)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,6 +38,13 @@ jobs:
     outputs:
       new: ${{ steps.look.outputs.new }}
     steps:
+      # What is in `main` has passed on every system.
+      - name: A release is made from main
+        if: inputs.release && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::choose the branch main to make a release"
+          exit 1
+
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -239,3 +252,30 @@ jobs:
           path: out/sources/*.tar
           compression-level: 0
           retention-days: 7
+
+  # From the group and not from one of us: who makes a release is shown beside it.
+  release:
+    name: Draft release
+    needs: [macos, windows, linux, linux-install, sources]
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: package-*
+          path: out/installers
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: library-sources
+          path: out/sources
+
+      - name: Make it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/release-draft.sh out/installers out/sources

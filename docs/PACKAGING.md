@@ -84,5 +84,11 @@ powershell -ExecutionPolicy Bypass -File scripts/package-smoke-windows.ps1 (Get-
 
   An archive that its authors no longer give out, or have packed again, stops it: see
   `ELSEWHERE` and `PACKED_AGAIN` in `xtask/src/package/sources.rs`.
+- **The release itself.** Actions → package → Run workflow, branch `main`, "Make a draft
+  release". It builds and tries the installers once more, makes the archive of sources and
+  puts all of it with checksums into a draft (`scripts/release-draft.sh`), whose text is
+  `packaging/release-notes.md`. Look at the draft under Releases and publish it there: the
+  tag is made then. The release is from the workflow, so no one of us stands beside it as
+  its author.
 - **Later** (docs/ROADMAP.md, phase 16): one image for both kinds of Mac, AppImage,
   Flatpak, ARM Linux, updates.

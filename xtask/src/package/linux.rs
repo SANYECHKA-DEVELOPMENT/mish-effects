@@ -220,7 +220,7 @@ fn deb(job: &Job, stage: &Path, base: &str, depends: &[String]) -> Result<PathBu
              Depends: {}\n\
              Recommends: mesa-vulkan-drivers, xdg-desktop-portal, libfontconfig1\n\
              Homepage: https://github.com/j4sm1num/mish-effects\n\
-             Maintainer: j4sm1num <199264889+j4sm1num@users.noreply.github.com>\n\
+             Maintainer: SANYECHKA PRODUCTION <199264889+j4sm1num@users.noreply.github.com>\n\
              Description: {SUMMARY}\n {ABOUT}\n",
             job.version,
             arch.trim(),

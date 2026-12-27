@@ -84,3 +84,5 @@
 - Exports are two to five times faster: the next frame is drawn while the last one is encoded, the graphics card makes what the encoder takes, ProRes uses all cores, footage is decoded ahead, and sequences of pictures are written by several threads (ADR 037).
 - A plus above the layers adds one, a right click on the picture has a menu, and commands can be looked for with a button.
 - Fixed: in a window as large as the screen the playhead stuck at the right edge of the timeline.
+- 34 more themes: countries, peoples, faiths, views and furry, all with drawings of their own. The Dota 2 themes have scenes in the title bar and a hero in the corner of an empty panel.
+- A picture of your own can be behind the panels, with any theme (Settings, Look). Only its path is kept; it is neither in projects nor in what is rendered.

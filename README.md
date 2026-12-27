@@ -102,6 +102,8 @@ Tell us in [Issues](https://github.com/j4sm1num/mish-effects/issues): [open a ne
 
 A screenshot or the project file makes it much quicker. Issues are public, so leave out what is private. Ideas and wrong translations are welcome there too.
 
+A security hole is the one thing not to put there: [report it privately](https://github.com/j4sm1num/mish-effects/security/advisories/new), on the Security tab under “Report a vulnerability”.
+
 ## Contributing
 
 Everyone is welcome. Most wanted: a Linux machine with an AMD or Intel graphics card, and somebody with After Effects to render the reference frames. Everybody works in a branch of their own, and what passes the checks on all systems goes to `main` by itself.

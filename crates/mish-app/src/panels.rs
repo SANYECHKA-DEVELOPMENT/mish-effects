@@ -846,7 +846,12 @@ impl Panels<'_> {
             Some((tex, place)) => viewport::compare(ui, view, tex, place, img, area),
             None => view.compare = None,
         }
-        viewport::overlays(&ui.painter().with_clip_rect(img), view, img, size, scale);
+        // All that lies over the picture ends where the viewer does, for the pointer too: at a
+        // large zoom the picture is wider than that, and so are frames, handles and paths.
+        let whole = ui.clip_rect();
+        ui.set_clip_rect(area.intersect(whole));
+        let over = ui.painter().with_clip_rect(img.intersect(ui.clip_rect()));
+        viewport::overlays(&over, view, img, size, scale);
         // The next click is for the colour, whatever lies there.
         let all = s.doc.project().comp(id).filter(|_| picking.is_none());
         if let Some(c) = all {
@@ -872,7 +877,7 @@ impl Panels<'_> {
                 && let Some((layer, quad)) = handles.under_pointer(q)
             {
                 let line = egui::Shape::closed_line(quad.to_vec(), Stroke::new(2.0, p.accent));
-                ui.painter().with_clip_rect(area).add(line);
+                ui.painter().add(line);
                 if dropped {
                     let to = effects::Target { layer, index: None };
                     self.requests.push(Request::Effect(what, Some(to)));
@@ -951,6 +956,7 @@ impl Panels<'_> {
         if picking.is_none() {
             region::show(ui, view, id, size, area, img, scale);
         }
+        ui.set_clip_rect(whole);
         let has_snapshot = snapshot.is_some();
         if let Some(e) = &error {
             painter.text(

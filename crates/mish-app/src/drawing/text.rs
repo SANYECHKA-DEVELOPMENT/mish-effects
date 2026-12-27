@@ -209,7 +209,8 @@ pub(super) fn show(ui: &mut Ui, h: &mut Handles<'_>) {
         };
         let p = crate::theme::ON_IMAGE;
         let corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(at);
-        let painter = ui.painter().with_clip_rect(h.img.expand(24.0));
+        let near = h.img.expand(24.0).intersect(ui.clip_rect());
+        let painter = ui.painter().with_clip_rect(near);
         let line = Stroke::new(1.0, p.text_dim);
         painter.add(egui::Shape::closed_line(corners.to_vec(), line));
         let back = inverse(&world);

@@ -2023,6 +2023,109 @@ fn the_tracker_has_room_for_its_words_in_every_language() {
     }
 }
 
+/// Where the picture and what lies over it may be drawn.
+fn viewer_of(h: &Window) -> Rect {
+    let comp = h.state().active_comp.expect("a composition");
+    let size = h.state().views[&comp].panel;
+    let all = h.output().shapes.iter().filter_map(|s| match &s.shape {
+        Shape::Rect(r) if (r.rect.size() - size).length() < 0.5 => Some(r.rect),
+        _ => None,
+    });
+    all.last().expect("the ground of the picture")
+}
+
+/// The frames of layers and masks, handles, paths of motion, grids and rulers end where the viewer
+/// does, however large the picture is shown: nothing of them lies on the tools or on another panel.
+/// With `MISH_LOOK` it leaves pictures there. Needs a GPU, as the viewer does.
+#[test]
+fn what_lies_over_the_picture_stays_in_the_viewer() {
+    use crate::drawing::Tool;
+    let Some(_turn) = super::viewer_tests::gpu() else {
+        return;
+    };
+    let dir = std::env::var_os("MISH_LOOK").map(std::path::PathBuf::from);
+    let cases = [
+        ("opener", "Title", 64, Tool::Select),
+        ("opener", "Coral card", 34, Tool::Select),
+        ("shapes", "Light", 20, Tool::Select),
+        ("shapes", "Shapes", 20, Tool::Pen),
+        ("text", "Justified", 0, Tool::Text),
+    ];
+    for size in [LARGE, SMALL] {
+        for (file, layer, frame, tool) in cases {
+            let mut h = window(size, Lang::En, file, Some(Theme::Graphite), "");
+            let comp = h.state().active_comp.expect("a composition");
+            let c = project(&h).comp(comp).expect("the composition");
+            let id = c.layers.iter().find(|(_, l)| l.name == layer);
+            let id = *id.expect("the layer").0;
+            let a = h.state_mut();
+            a.times.insert(comp, frame);
+            a.timelines.entry(comp).or_default().selected = [id].into();
+            a.drawing.take(tool);
+            let view = a.views.get_mut(&comp).expect("shown");
+            (view.grid, view.safe, view.rulers) = (true, true, true);
+            for (n, (zoom, pan)) in [
+                (None, Vec2::ZERO),
+                (Some(1.5), Vec2::ZERO),
+                (Some(1.5), vec2(-700.0, 300.0)),
+                (Some(4.0), vec2(300.0, -200.0)),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let view = h.state_mut().views.get_mut(&comp).expect("shown");
+                (view.zoom, view.pan) = (zoom, pan);
+                h.run_steps(4);
+                let name = format!("{}-{file}-{layer}-{n}", size.x);
+                if let Some(dir) = &dir {
+                    let img = h.render().expect("a picture");
+                    img.save(dir.join(format!("{name}.png"))).expect("written");
+                }
+                let area = viewer_of(&h);
+                let mut inside = 0;
+                for s in &h.output().shapes {
+                    let seen = s.shape.visual_bounding_rect().intersect(s.clip_rect);
+                    if !seen.is_positive() || !seen.intersects(area.shrink(1.0)) {
+                        continue;
+                    }
+                    // What the viewer itself lies on.
+                    if seen.contains_rect(area) {
+                        continue;
+                    }
+                    inside += 1;
+                    let out = !area.expand(1.0).contains_rect(seen);
+                    assert!(!out, "{name}: {seen} of {:?}, not in {area}", s.shape);
+                }
+                assert!(inside > 0, "{name}: nothing over the picture");
+            }
+        }
+    }
+}
+
+/// A handle that would lie under the tools is not there for the pointer: the tool gets the click.
+/// Needs a GPU, as the viewer does.
+#[test]
+fn a_handle_outside_the_viewer_does_not_take_a_click() {
+    use crate::drawing::Tool;
+    let Some(_turn) = super::viewer_tests::gpu() else {
+        return;
+    };
+    let mut h = window(LARGE, Lang::En, "text", Some(Theme::Graphite), "");
+    let comp = h.state().active_comp.expect("a composition");
+    let handle = |h: &Window| h.get_by_label("Resize Title (left)").rect().center();
+    let tool = h.get_by_label("Star (S)").rect().center();
+    let away = tool - handle(&h);
+    h.state_mut().views.get_mut(&comp).expect("shown").pan += away;
+    h.run_steps(4);
+    assert!((handle(&h) - tool).length() < 2.0, "the handle is there");
+    h.hover_at(tool);
+    h.run_steps(2);
+    h.drag_at(tool);
+    h.drop_at(tool);
+    h.run_steps(4);
+    assert_eq!(h.state().drawing.tool(), Tool::Star);
+}
+
 /// Lists under each other are as wide as each other, whatever is chosen in them.
 #[test]
 fn lists_of_effects_are_all_as_wide() {

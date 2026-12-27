@@ -562,7 +562,8 @@ fn layer_box(
     };
     let world = h.world(id);
     let q = corners(&world, r).map(|c| h.screen(c));
-    let painter = ui.painter().with_clip_rect(h.img.expand(TURN * 2.0));
+    let near = h.img.expand(TURN * 2.0).intersect(ui.clip_rect());
+    let painter = ui.painter().with_clip_rect(near);
     let color = if l.switches.lock { p.text_faint } else { LEMON };
     painter.add(egui::Shape::closed_line(
         q.to_vec(),
@@ -739,7 +740,8 @@ fn motion_path(ui: &mut Ui, h: &mut Handles<'_>, id: Id, l: &Layer, grab: &mut O
     let fr = h.comp.settings.frame_rate;
     let screen = h.screen_fn();
     let to_screen = |v: [f64; 3]| screen(parent.apply([v[0], v[1]]));
-    let painter = ui.painter().with_clip_rect(h.img.expand(200.0));
+    let near = h.img.expand(200.0).intersect(ui.clip_rect());
+    let painter = ui.painter().with_clip_rect(near);
     // A dot per composition frame between the first key and the last.
     let first = fr.time_to_frame(mish_anim::comp_time(l, prop.keys[0].time));
     let last = fr.time_to_frame(mish_anim::comp_time(l, prop.keys[prop.keys.len() - 1].time));

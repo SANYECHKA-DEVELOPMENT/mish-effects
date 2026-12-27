@@ -13,10 +13,12 @@ This is an alpha, and the installers are not signed yet, so the system asks firs
 
 What is in it: [CHANGELOG.md](https://github.com/SANYECHKA-PRODUCTION/mish-effects/blob/main/CHANGELOG.md). Found a bug? [Issues](https://github.com/SANYECHKA-PRODUCTION/mish-effects/issues). `library-sources.tar` has the source of every library inside, `SHA256SUMS.txt` the checksums of all files.
 
+Was a file really built by us? `gh attestation verify <file> --repo SANYECHKA-PRODUCTION/mish-effects` says so.
+
 ---
 
 **MISH Effects** выпускает **SANYECHKA PRODUCTION**. Программа свободная: открытый код под GPL, без учётной записи и без слежки.
 
 Это альфа, и установщики пока без подписи, поэтому система переспросит. macOS: после отказа «Системные настройки» → «Конфиденциальность и безопасность» → «Все равно открыть». Windows: «Подробнее» → «Выполнить в любом случае».
 
-Нашли ошибку? Напишите в [Issues](https://github.com/SANYECHKA-PRODUCTION/mish-effects/issues), можно по-русски.
+Нашли ошибку? Напишите в [Issues](https://github.com/SANYECHKA-PRODUCTION/mish-effects/issues), можно по-русски. Проверить, что файл собрали действительно мы: `gh attestation verify <файл> --repo SANYECHKA-PRODUCTION/mish-effects`.

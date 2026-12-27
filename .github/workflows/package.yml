@@ -262,6 +262,9 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+      # For the signature below.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v4
 
@@ -274,6 +277,19 @@ jobs:
         with:
           name: library-sources
           path: out/sources
+
+      # GitHub signs that these files were built here, from this commit. Anybody can check it:
+      # gh attestation verify <file> --repo SANYECHKA-PRODUCTION/mish-effects
+      - name: Sign what was built
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            out/installers/**/MISH-Effects-*.dmg
+            out/installers/**/MISH-Effects-*-setup.exe
+            out/installers/**/mish-effects-*.deb
+            out/installers/**/mish-effects-*.rpm
+            out/installers/**/mish-effects-*-linux-*.tar.gz
+            out/sources/*.tar
 
       - name: Make it
         env:

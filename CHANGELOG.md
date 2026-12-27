@@ -80,11 +80,13 @@
 - Effects that bend the picture: Bulge, Twirl, Spherize, Ripple, Wave, Polar Coordinates, Magnify, Corner Pin, Displacement Map, Turbulent Displace and Lens Distortion, which also straightens. They stay smooth where the picture gets smaller, edges can be held, and `examples/distort.mish` has a card for each (ADR 034).
 - The render queue says how a render went in the language of the interface, and names the expressions that did not work.
 - On macOS a double click on a project in Finder opens it, also in a window that is there already, after the question about unsaved changes (ADR 035).
+- The eighteen new effects have names in all fourteen languages.
 - Effects that draw: Checkerboard, Grid, Ellipse, Beam, Cells, Lightning and Lens Flare, over the layer, only where it is, or without it. `examples/drawn.mish` has a card for each (ADR 036).
 - Empty panels have buttons to go on with: import, a new composition, new layers, export.
 - Exports are two to five times faster: the next frame is drawn while the last one is encoded, the graphics card makes what the encoder takes, ProRes uses all cores, footage is decoded ahead, and sequences of pictures are written by several threads (ADR 037).
 - A plus above the layers adds one, a right click on the picture has a menu, and commands can be looked for with a button.
 - Fixed: in a window as large as the screen the playhead stuck at the right edge of the timeline.
-- 34 more themes: countries, peoples, faiths, views and furry, all with drawings of their own. The Dota 2 themes have scenes in the title bar and a hero in the corner of an empty panel.
+- 35 more themes: countries, peoples, faiths, views and furry, all with drawings of their own. The Dota 2 themes have scenes in the title bar and a hero in the corner of an empty panel.
 - A picture of your own can be behind the panels, with any theme (Settings, Appearance). Only its path is kept; it is neither in projects nor in what is rendered.
 - Tracker: one or two points of a film or of a composition are followed through its frames, forward, backward or frame by frame, and a layer or a new null goes along: its position, and with two points its rotation and scale. The points and their boxes are moved in the picture, also in the middle of a track that went wrong; where a point is lost, it stops and says why. Window → Tracker; `.mish` schema 16 (ADR 039).
+- Mask Stroke: a brush goes along the masks of a layer, all or one, whole or from start to end, as a line or in dabs, hard or soft. It is drawn over the layer, or shows the layer only where it has been. `examples/strokes.mish` has a card for each (ADR 038).

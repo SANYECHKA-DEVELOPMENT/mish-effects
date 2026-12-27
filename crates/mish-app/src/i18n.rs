@@ -650,6 +650,38 @@ pub(crate) mod tests {
         assert!(missing.is_empty(), "not translated: {missing:#?}");
     }
 
+    /// Two effects, two parameters of one, or two choices of one list that have different names in
+    /// English have them in every language: nobody could tell which of two equal lines to take.
+    #[test]
+    fn names_in_one_list_of_effects_are_told_apart() {
+        let ids: Vec<String> = ids_of(Lang::En, "effects").into_iter().collect();
+        // `effect-<effect>-<parameter>-<choice>`: what is before the last part is the list.
+        let names = ids.iter().filter(|id| id.starts_with("effect-"));
+        let mut lists: std::collections::BTreeMap<&str, Vec<&str>> = Default::default();
+        for id in names {
+            let (list, _) = id.rsplit_once('-').expect("a name has parts");
+            lists.entry(list).or_default().push(id);
+        }
+        assert!(lists["effect"].len() > 40 && lists.len() > 60);
+        let same = |lang: Lang, a: &str, b: &str| {
+            let name = |id: &str| tr_in(lang, id).trim().to_lowercase();
+            name(a) == name(b)
+        };
+        let mut found = Vec::new();
+        for lang in Lang::ALL {
+            for ids in lists.values() {
+                for (n, a) in ids.iter().enumerate() {
+                    for b in &ids[n + 1..] {
+                        if same(lang, a, b) && !same(Lang::En, a, b) {
+                            found.push(format!("{}: {a} and {b}", lang.key()));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(found.is_empty(), "the same name: {found:#?}");
+    }
+
     #[test]
     fn every_translation_file_is_read() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("i18n");

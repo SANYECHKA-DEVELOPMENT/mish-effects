@@ -95,3 +95,5 @@
 - A mask goes along with what is inside it: a face, a sign, a wall. It follows the position, also the rotation and scale, the skew, or the perspective, forward, backward or frame by frame, and its path gets keyframes that can be corrected by hand. Something that passes in front does not pull it away (Tracker, Mask).
 - Stabilize a film without any points: the movement of the camera is found from the whole picture, and the shaking is taken out while pans stay, or the camera stands still. The film is made larger to hide its edges, by no more than is set; each side of a cut is stabilized by itself (Tracker, Whole picture).
 - MISH Effects is published by SANYECHKA PRODUCTION: j4sm1num, TopNots and nymax533 (ADR 040).
+- Bend: a layer becomes an arc, an arch, a barrel, a flag, a fish and six more shapes, along its width or height, and leans to the side or back. `examples/bends.mish` has all of them (ADR 034).
+- The tracker and the stroke along masks speak all fourteen languages, and the tracker's messages in Arabic are read in their order.

@@ -50,7 +50,7 @@ It aims to differ in five ways: the preview stays on the GPU end to end, video i
 
 - **Layers:** footage, solids, text, null and adjustment layers, compositions in compositions; 38 blending modes, track mattes, parents, motion blur that gets finer with speed; copying, reordering, splitting, trimming, snapping, aligning.
 - **Shapes and masks:** rectangles, ellipses, polygons, stars and a pen, with fills, strokes, dashes and gradients; masks in every mode with feather, also vertex by vertex, and expansion; paths change shape over time. Figures become paths, and several vertices are scaled and turned together. Edges are exact at any size.
-- **Effects:** curves, levels, hue and saturation, exposure, colour balance, photo filter, tint, tritone and LUT files; glow, drop shadow, fill and gradients of two and four colours; six blurs, one of them by the brightness of another layer, and sharpening; wipes, mirror, offset, tiles and fractal noise; bulge, twirl, waves, ripples, turbulence, a lens, corner pins and a displacement map; checkerboard, grid, ellipse, beam, cells, lightning and lens flare; a stroke that draws itself along masks. Every number, colour and curve has keyframes. Effects are found by name, dragged onto a layer or put on an adjustment layer, and kept as presets.
+- **Effects:** curves, levels, hue and saturation, exposure, colour balance, photo filter, tint, tritone and LUT files; glow, drop shadow, fill and gradients of two and four colours; six blurs, one of them by the brightness of another layer, and sharpening; wipes, mirror, offset, tiles and fractal noise; bulge, twirl, waves, ripples, turbulence, a lens, corner pins, a displacement map and eleven ready bends; checkerboard, grid, ellipse, beam, cells, lightning and lens flare; a stroke that draws itself along masks. Every number, colour and curve has keyframes. Effects are found by name, dragged onto a layer or put on an adjustment layer, and kept as presets.
 - **Text:** the fonts of the system with a search and the shipped IBM Plex; lines of text and paragraphs in a box, aligned or justified, with indents and spacing; from right to left too, and letters a font lacks come from another; vertical text, emoji in colour, small capitals, OpenType features and the axes of variable fonts. Marked letters have a look of their own. A project says which of its fonts are missing.
 - **Text in motion:** letters, words or lines move, turn, fade and take colours one after another, by a range or at random, with eleven ready animations; text along a path, text that changes over time, and shapes made of text.
 - **Tracking:** one or two points of a film or a composition are followed through its frames, and a layer or a new null goes along: its position, and with two points its rotation and scale too. Where a point is lost, it stops and says why, and you put it right by hand. A picture is held in place by a point, a mask goes along with what is inside it, and a shaky film is stabilised without any points.
@@ -90,7 +90,7 @@ cargo xtask ci                              # everything CI checks
 
 ## What does not work yet
 
-There is no keying, no 3D, no painting on layers and no plugins yet. [docs/PARITY.md](docs/PARITY.md) lists 512 functions of After Effects and the state of each. Not one has been compared with a frame rendered by After Effects yet: the scenes and the script are ready ([docs/FIDELITY.md](docs/FIDELITY.md)) and wait for someone who has it.
+There is no 3D, no painting on layers and no plugins yet. [docs/PARITY.md](docs/PARITY.md) lists 512 functions of After Effects and the state of each. Not one has been compared with a frame rendered by After Effects yet: the scenes and the script are ready ([docs/FIDELITY.md](docs/FIDELITY.md)) and wait for someone who has it.
 
 ## Found a bug?
 
@@ -102,6 +102,8 @@ Tell us in [Issues](https://github.com/j4sm1num/mish-effects/issues): [open a ne
 
 A screenshot or the project file makes it much quicker. Issues are public, so leave out what is private. Ideas and wrong translations are welcome there too.
 
+A security hole is the one thing not to put there: [report it privately](https://github.com/j4sm1num/mish-effects/security/advisories/new), on the Security tab under “Report a vulnerability”. What counts and what helps is in [SECURITY.md](SECURITY.md).
+
 ## Contributing
 
 Everyone is welcome. Most wanted: a Linux machine with an AMD or Intel graphics card, and somebody with After Effects to render the reference frames. Everybody works in a branch of their own, and what passes the checks on all systems goes to `main` by itself.
@@ -110,9 +112,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), the architecture in [docs/ARCHITECTURE.m
 
 ## Team
 
+MISH Effects is made by **SANYECHKA PRODUCTION**, a group of three:
+
 - [j4sm1num](https://github.com/j4sm1num), full co-owner
 - [TopNots](https://github.com/TopNots), full co-owner
 - [nymax533](https://github.com/nymax533), «Дополнительный клод код для написания кода (неполноправный)»: a running joke, “the spare code writer (not a full one)”, with the same rights as the others
+
+PhotoMISH, for pictures, and an editor for films are to follow. Neither has a line of code yet, so do not wait up.
 
 <p align="center">
   <img alt="Two girls in winter jackets on a bench, each with a can of Revo" src="docs/images/revo.jpg" width="360">
@@ -132,7 +138,7 @@ So they did. In MISH Effects the space bar does not stop a render, work comes ba
 
 ## License
 
-MISH Effects is free software under the [GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`). You may use, study, share and modify it; if you distribute it or a modified version, you must do so under the same license and with the source code. Third-party notices: [THIRD_PARTY.md](THIRD_PARTY.md). Dota 2 is a trademark of Valve Corporation, with which we are not affiliated.
+MISH Effects is free software under the [GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`). You may use, study, share and modify it; if you distribute it or a modified version, you must do so under the same license and with the source code. Third-party notices: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ---
 

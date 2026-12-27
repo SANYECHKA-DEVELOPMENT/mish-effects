@@ -1,0 +1,3474 @@
+{
+  "schema": 17,
+  "project": {
+    "next_id": 136,
+    "settings": {
+      "bit_depth": "sixteen",
+      "working_space": null,
+      "linear_blending": false
+    },
+    "items": {
+      "23": {
+        "name": "Bends",
+        "parent": null,
+        "kind": {
+          "type": "comp",
+          "settings": {
+            "width": 1130,
+            "height": 740,
+            "pixel_aspect": [
+              1,
+              1
+            ],
+            "frame_rate": [
+              30,
+              1
+            ],
+            "duration": 1411200000,
+            "start_time": 0,
+            "background": [
+              0.03,
+              0.03,
+              0.04
+            ],
+            "motion_blur": {
+              "enabled": false,
+              "shutter_angle": 180.0,
+              "shutter_phase": -90.0,
+              "samples": 16
+            }
+          },
+          "layers": {
+            "100": {
+              "name": "Arc",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.1,
+                  0.38,
+                  0.42,
+                  1.0
+                ],
+                "width": 180,
+                "height": 110
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 101,
+                  "kind": "checkerboard",
+                  "name": "",
+                  "enabled": true
+                },
+                {
+                  "id": 102,
+                  "kind": "bend",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "101": {
+                      "group": {
+                        "anchor": {
+                          "prop": {
+                            "kind": "vec2",
+                            "spatial": true,
+                            "value": {
+                              "type": "vec2",
+                              "v": [
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "color": {
+                          "prop": {
+                            "kind": "color",
+                            "spatial": false,
+                            "value": {
+                              "type": "color",
+                              "v": [
+                                0.21500000000000002,
+                                0.649,
+                                0.7110000000000001,
+                                1.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "height": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 27.5
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 30.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    },
+                    "102": {
+                      "group": {
+                        "axis": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "bend": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 60.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "horizontal": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "kind": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "vertical": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            55.0,
+                            70.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "103": {
+              "name": "Lower Edge",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.45,
+                  0.2,
+                  0.32,
+                  1.0
+                ],
+                "width": 180,
+                "height": 110
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 104,
+                  "kind": "checkerboard",
+                  "name": "",
+                  "enabled": true
+                },
+                {
+                  "id": 105,
+                  "kind": "bend",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "104": {
+                      "group": {
+                        "anchor": {
+                          "prop": {
+                            "kind": "vec2",
+                            "spatial": true,
+                            "value": {
+                              "type": "vec2",
+                              "v": [
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "color": {
+                          "prop": {
+                            "kind": "color",
+                            "spatial": false,
+                            "value": {
+                              "type": "color",
+                              "v": [
+                                0.7575000000000001,
+                                0.37000000000000005,
+                                0.556,
+                                1.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "height": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 27.5
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 30.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    },
+                    "105": {
+                      "group": {
+                        "axis": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "bend": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 60.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "horizontal": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "kind": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 1
+                            },
+                            "keys": []
+                          }
+                        },
+                        "vertical": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            335.0,
+                            70.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "106": {
+              "name": "Upper Edge",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.36,
+                  0.3,
+                  0.12,
+                  1.0
+                ],
+                "width": 180,
+                "height": 110
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 107,
+                  "kind": "checkerboard",
+                  "name": "",
+                  "enabled": true
+                },
+                {
+                  "id": 108,
+                  "kind": "bend",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "107": {
+                      "group": {
+                        "anchor": {
+                          "prop": {
+                            "kind": "vec2",
+                            "spatial": true,
+                            "value": {
+                              "type": "vec2",
+                              "v": [
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "color": {
+                          "prop": {
+                            "kind": "color",
+                            "spatial": false,
+                            "value": {
+                              "type": "color",
+                              "v": [
+                                0.6179999999999999,
+                                0.5249999999999999,
+                                0.246,
+                                1.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "height": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 27.5
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 30.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    },
+                    "108": {
+                      "group": {
+                        "axis": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "bend": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 60.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "horizontal": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "kind": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 2
+                            },
+                            "keys": []
+                          }
+                        },
+                        "vertical": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            615.0,
+                            70.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "109": {
+              "name": "Arch",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.2,
+                  0.26,
+                  0.5,
+                  1.0
+                ],
+                "width": 180,
+                "height": 110
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 110,
+                  "kind": "checkerboard",
+                  "name": "",
+                  "enabled": true
+                },
+                {
+                  "id": 111,
+                  "kind": "bend",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "110": {
+                      "group": {
+                        "anchor": {
+                          "prop": {
+                            "kind": "vec2",
+                            "spatial": true,
+                            "value": {
+                              "type": "vec2",
+                              "v": [
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "color": {
+                          "prop": {
+                            "kind": "color",
+                            "spatial": false,
+                            "value": {
+                              "type": "color",
+                              "v": [
+                                0.37000000000000005,
+                                0.463,
+                                0.835,
+                                1.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "height": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 27.5
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 30.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    },
+                    "111": {
+                      "group": {
+                        "axis": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "bend": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 60.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "horizontal": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "kind": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 3
+                            },
+                            "keys": []
+                          }
+                        },
+                        "vertical": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            895.0,
+                            70.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "112": {
+              "name": "Barrel",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.1,
+                  0.38,
+                  0.42,
+                  1.0
+                ],
+                "width": 180,
+                "height": 110
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 113,
+                  "kind": "checkerboard",
+                  "name": "",
+                  "enabled": true
+                },
+                {
+                  "id": 114,
+                  "kind": "bend",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "113": {
+                      "group": {
+                        "anchor": {
+                          "prop": {
+                            "kind": "vec2",
+                            "spatial": true,
+                            "value": {
+                              "type": "vec2",
+                              "v": [
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "color": {
+                          "prop": {
+                            "kind": "color",
+                            "spatial": false,
+                            "value": {
+                              "type": "color",
+                              "v": [
+                                0.21500000000000002,
+                                0.649,
+                                0.7110000000000001,
+                                1.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "height": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 27.5
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 30.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    },
+                    "114": {
+                      "group": {
+                        "axis": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "bend": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 60.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "horizontal": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "kind": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 4
+                            },
+                            "keys": []
+                          }
+                        },
+                        "vertical": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            55.0,
+                            310.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "115": {
+              "name": "Flag",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.45,
+                  0.2,
+                  0.32,
+                  1.0
+                ],
+                "width": 180,
+                "height": 110
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 116,
+                  "kind": "checkerboard",
+                  "name": "",
+                  "enabled": true
+                },
+                {
+                  "id": 117,
+                  "kind": "bend",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "116": {
+                      "group": {
+                        "anchor": {
+                          "prop": {
+                            "kind": "vec2",
+                            "spatial": true,
+                            "value": {
+                              "type": "vec2",
+                              "v": [
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "color": {
+                          "prop": {
+                            "kind": "color",
+                            "spatial": false,
+                            "value": {
+                              "type": "color",
+                              "v": [
+                                0.7575000000000001,
+                                0.37000000000000005,
+                                0.556,
+                                1.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "height": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 27.5
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 30.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    },
+                    "117": {
+                      "group": {
+                        "axis": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "bend": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 60.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "horizontal": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "kind": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 5
+                            },
+                            "keys": []
+                          }
+                        },
+                        "vertical": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            335.0,
+                            310.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "118": {
+              "name": "Wave Inside",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.36,
+                  0.3,
+                  0.12,
+                  1.0
+                ],
+                "width": 180,
+                "height": 110
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 119,
+                  "kind": "checkerboard",
+                  "name": "",
+                  "enabled": true
+                },
+                {
+                  "id": 120,
+                  "kind": "bend",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "119": {
+                      "group": {
+                        "anchor": {
+                          "prop": {
+                            "kind": "vec2",
+                            "spatial": true,
+                            "value": {
+                              "type": "vec2",
+                              "v": [
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "color": {
+                          "prop": {
+                            "kind": "color",
+                            "spatial": false,
+                            "value": {
+                              "type": "color",
+                              "v": [
+                                0.6179999999999999,
+                                0.5249999999999999,
+                                0.246,
+                                1.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "height": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 27.5
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 30.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    },
+                    "120": {
+                      "group": {
+                        "axis": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "bend": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 60.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "horizontal": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "kind": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 6
+                            },
+                            "keys": []
+                          }
+                        },
+                        "vertical": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            615.0,
+                            310.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "121": {
+              "name": "Fish",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.2,
+                  0.26,
+                  0.5,
+                  1.0
+                ],
+                "width": 180,
+                "height": 110
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 122,
+                  "kind": "checkerboard",
+                  "name": "",
+                  "enabled": true
+                },
+                {
+                  "id": 123,
+                  "kind": "bend",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "122": {
+                      "group": {
+                        "anchor": {
+                          "prop": {
+                            "kind": "vec2",
+                            "spatial": true,
+                            "value": {
+                              "type": "vec2",
+                              "v": [
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "color": {
+                          "prop": {
+                            "kind": "color",
+                            "spatial": false,
+                            "value": {
+                              "type": "color",
+                              "v": [
+                                0.37000000000000005,
+                                0.463,
+                                0.835,
+                                1.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "height": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 27.5
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 30.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    },
+                    "123": {
+                      "group": {
+                        "axis": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "bend": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 60.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "horizontal": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "kind": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 7
+                            },
+                            "keys": []
+                          }
+                        },
+                        "vertical": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            895.0,
+                            310.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "124": {
+              "name": "Rise",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.1,
+                  0.38,
+                  0.42,
+                  1.0
+                ],
+                "width": 180,
+                "height": 110
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 125,
+                  "kind": "checkerboard",
+                  "name": "",
+                  "enabled": true
+                },
+                {
+                  "id": 126,
+                  "kind": "bend",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "125": {
+                      "group": {
+                        "anchor": {
+                          "prop": {
+                            "kind": "vec2",
+                            "spatial": true,
+                            "value": {
+                              "type": "vec2",
+                              "v": [
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "color": {
+                          "prop": {
+                            "kind": "color",
+                            "spatial": false,
+                            "value": {
+                              "type": "color",
+                              "v": [
+                                0.21500000000000002,
+                                0.649,
+                                0.7110000000000001,
+                                1.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "height": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 27.5
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 30.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    },
+                    "126": {
+                      "group": {
+                        "axis": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "bend": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 45.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "horizontal": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "kind": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 8
+                            },
+                            "keys": []
+                          }
+                        },
+                        "vertical": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            55.0,
+                            550.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "127": {
+              "name": "Inflate",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.45,
+                  0.2,
+                  0.32,
+                  1.0
+                ],
+                "width": 180,
+                "height": 110
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 128,
+                  "kind": "checkerboard",
+                  "name": "",
+                  "enabled": true
+                },
+                {
+                  "id": 129,
+                  "kind": "bend",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "128": {
+                      "group": {
+                        "anchor": {
+                          "prop": {
+                            "kind": "vec2",
+                            "spatial": true,
+                            "value": {
+                              "type": "vec2",
+                              "v": [
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "color": {
+                          "prop": {
+                            "kind": "color",
+                            "spatial": false,
+                            "value": {
+                              "type": "color",
+                              "v": [
+                                0.7575000000000001,
+                                0.37000000000000005,
+                                0.556,
+                                1.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "height": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 27.5
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 30.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    },
+                    "129": {
+                      "group": {
+                        "axis": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "bend": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 60.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "horizontal": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "kind": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 9
+                            },
+                            "keys": []
+                          }
+                        },
+                        "vertical": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            335.0,
+                            550.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "130": {
+              "name": "Squeeze",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.36,
+                  0.3,
+                  0.12,
+                  1.0
+                ],
+                "width": 180,
+                "height": 110
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 131,
+                  "kind": "checkerboard",
+                  "name": "",
+                  "enabled": true
+                },
+                {
+                  "id": 132,
+                  "kind": "bend",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "131": {
+                      "group": {
+                        "anchor": {
+                          "prop": {
+                            "kind": "vec2",
+                            "spatial": true,
+                            "value": {
+                              "type": "vec2",
+                              "v": [
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "color": {
+                          "prop": {
+                            "kind": "color",
+                            "spatial": false,
+                            "value": {
+                              "type": "color",
+                              "v": [
+                                0.6179999999999999,
+                                0.5249999999999999,
+                                0.246,
+                                1.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "height": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 27.5
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 30.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    },
+                    "132": {
+                      "group": {
+                        "axis": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "bend": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 60.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "horizontal": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "kind": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 10
+                            },
+                            "keys": []
+                          }
+                        },
+                        "vertical": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 0.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            615.0,
+                            550.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "133": {
+              "name": "Leaning",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.2,
+                  0.26,
+                  0.5,
+                  1.0
+                ],
+                "width": 180,
+                "height": 110
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 134,
+                  "kind": "checkerboard",
+                  "name": "",
+                  "enabled": true
+                },
+                {
+                  "id": 135,
+                  "kind": "bend",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "134": {
+                      "group": {
+                        "anchor": {
+                          "prop": {
+                            "kind": "vec2",
+                            "spatial": true,
+                            "value": {
+                              "type": "vec2",
+                              "v": [
+                                0.0,
+                                0.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "color": {
+                          "prop": {
+                            "kind": "color",
+                            "spatial": false,
+                            "value": {
+                              "type": "color",
+                              "v": [
+                                0.37000000000000005,
+                                0.463,
+                                0.835,
+                                1.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "height": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 27.5
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 30.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    },
+                    "135": {
+                      "group": {
+                        "axis": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "bend": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 25.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "horizontal": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 55.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "kind": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 3
+                            },
+                            "keys": []
+                          }
+                        },
+                        "vertical": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": -30.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            895.0,
+                            550.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "order": [
+            133,
+            130,
+            127,
+            124,
+            121,
+            118,
+            115,
+            112,
+            109,
+            106,
+            103,
+            100
+          ],
+          "markers": [],
+          "work_area": [
+            0,
+            1411200000
+          ]
+        }
+      }
+    }
+  }
+}

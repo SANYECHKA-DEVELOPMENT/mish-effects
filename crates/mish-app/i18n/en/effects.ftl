@@ -271,6 +271,26 @@ effect-transform-skew_axis = Skew Axis
 effect-transform-rotation = Rotation
 effect-transform-opacity = Opacity
 
+effect-bend = Bend
+effect-bend-kind = Shape
+effect-bend-kind-arc = Arc
+effect-bend-kind-arc_lower = Lower Edge
+effect-bend-kind-arc_upper = Upper Edge
+effect-bend-kind-arch = Arch
+effect-bend-kind-bulge = Barrel
+effect-bend-kind-flag = Flag
+effect-bend-kind-wave = Wave Inside
+effect-bend-kind-fish = Fish
+effect-bend-kind-rise = Rise
+effect-bend-kind-inflate = Inflate
+effect-bend-kind-squeeze = Squeeze
+effect-bend-axis = Along
+effect-bend-axis-across = The Width
+effect-bend-axis-down = The Height
+effect-bend-bend = Bend
+effect-bend-horizontal = Lean to the Side
+effect-bend-vertical = Lean Back
+
 effect-bulge = Bulge
 effect-bulge-center = Centre
 effect-bulge-horizontal = Horizontal Radius

@@ -5,6 +5,7 @@
 
 #define App "MISH Effects"
 #define Project "MISHEffects.Project"
+#define Group "SANYECHKA PRODUCTION"
 
 [Setup]
 ; Ties updates and removal to what is installed. Never change it.
@@ -12,7 +13,7 @@ AppId={{6F0B7C1E-52D4-4B0F-9D0A-3E1C8A7B5D26}
 AppName={#App}
 AppVersion={#Version}
 AppVerName={#App} {#Version}
-AppPublisher={#App}
+AppPublisher={#Group}
 AppPublisherURL=https://github.com/j4sm1num/mish-effects
 AppSupportURL=https://github.com/j4sm1num/mish-effects/issues
 VersionInfoVersion={#Version}

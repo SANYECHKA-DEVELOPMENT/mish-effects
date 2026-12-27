@@ -647,6 +647,148 @@ fn a_map_moves_the_picture() {
     }
 }
 
+/// The shapes as they are drawn on paper: where a place of a layer goes whose sides lie at -1 and 1.
+fn drawn_as(kind: u32, b: f64, half: P, [x, y]: P) -> P {
+    let hill = |v: f64| if v.abs() < 1.0 { 1.0 - v * v } else { 0.0 };
+    let end = x.clamp(-1.0, 1.0);
+    let swing = (std::f64::consts::PI * end).sin();
+    match kind {
+        0 => {
+            // Around a point below, or above. The middle of the arc is as far up as its ends are down.
+            let r = 2.0 * half[0] / (b * std::f64::consts::PI);
+            let turn = x * half[0] / r;
+            let out = r - y * half[1];
+            let high = r - r * (half[0] / r).cos();
+            let at = [out * turn.sin(), r - out * turn.cos() - high / 2.0];
+            [at[0] / half[0], at[1] / half[1]]
+        }
+        1 => [x, mix(y, y + b * hill(x), (y + 1.0) / 2.0)],
+        2 => [x, mix(y - b * hill(x), y, (y + 1.0) / 2.0)],
+        3 => [x, y - b * hill(x)],
+        4 => [x, y * (1.0 + 0.9 * b * hill(x))],
+        5 => [x, y - 0.5 * b * swing],
+        6 => [x, y - 0.4 * b * swing * hill(y)],
+        7 => [x, y * (1.0 - 0.8 * b * swing)],
+        8 => [x, y - b * (FRAC_PI_2 * end).sin()],
+        9 => [
+            x * (1.0 + 0.35 * b * hill(y)),
+            y * (1.0 + 0.35 * b * hill(x)),
+        ],
+        _ => [
+            x * (1.0 - 0.35 * b * hill(y)),
+            y * (1.0 + 0.35 * b * hill(x)),
+        ],
+    }
+}
+
+/// The place that `to` brings to `p`, looked for from many places.
+fn undone(to: impl Fn(P) -> Option<P>, p: P) -> Option<P> {
+    let mut starts = vec![p];
+    for i in 0..9 {
+        starts.push([f64::from(i % 3) - 1.0, f64::from(i / 3) - 1.0]);
+    }
+    let mut found: Vec<P> = Vec::new();
+    for mut q in starts {
+        for _ in 0..12 {
+            let Some(at) = to(q) else { break };
+            let off = [at[0] - p[0], at[1] - p[1]];
+            if off[0].hypot(off[1]) < 1e-10 {
+                if q[0].abs().max(q[1].abs()) <= 1.0 {
+                    return Some(q);
+                }
+                found.push(q);
+                break;
+            }
+            let h = 1e-6;
+            let (Some(a), Some(b)) = (to([q[0] + h, q[1]]), to([q[0], q[1] + h])) else {
+                break;
+            };
+            let (a, b) = (
+                [(a[0] - at[0]) / h, (a[1] - at[1]) / h],
+                [(b[0] - at[0]) / h, (b[1] - at[1]) / h],
+            );
+            let whole = a[0] * b[1] - a[1] * b[0];
+            if whole.abs() < 1e-9 {
+                break;
+            }
+            q[0] -= (b[1] * off[0] - b[0] * off[1]) / whole;
+            q[1] -= (a[0] * off[1] - a[1] * off[0]) / whole;
+        }
+    }
+    // The nearest to the layer: beyond its sides a formula may come back.
+    let far = |q: &P| q[0].abs().max(q[1].abs());
+    found.into_iter().min_by(|a, b| far(a).total_cmp(&far(b)))
+}
+
+#[test]
+fn a_layer_is_bent_into_shapes() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let half = [f64::from(W) / 2.0, f64::from(H) / 2.0];
+    let lean = |p: P, by: [f64; 2]| -> Option<P> {
+        // Across, then down: a door that turns, seen by a camera.
+        let mut p = p;
+        for i in 0..2 {
+            let c = 0.6 * by[i];
+            let near = 1.0 - c * p[i];
+            if near < 1e-3 {
+                return None;
+            }
+            let side = p[1 - i] * (1.0 - c * c).sqrt() / near;
+            let mut q = [side; 2];
+            q[i] = (p[i] - c) / near;
+            p = q;
+        }
+        Some(p)
+    };
+    let run = |e: &mut Engine, kind: u32, down: bool, b: f64, by: [f64; 2]| {
+        let own = [
+            ("kind", Value::Enum(kind)),
+            ("axis", Value::Enum(down.into())),
+            ("bend", n(b * 100.0)),
+            ("horizontal", n(by[0] * 100.0)),
+            ("vertical", n(by[1] * 100.0)),
+        ];
+        let to = |p: P| {
+            let at = match down {
+                false => drawn_as(kind, b, half, p),
+                true => {
+                    let [y, x] = drawn_as(kind, b, [half[1], half[0]], [p[1], p[0]]);
+                    [x, y]
+                }
+            };
+            lean(at, by)
+        };
+        println!("{kind} {down} {b} {by:?}");
+        // Nothing of the layer is farther out than its edges go, with some room.
+        let mut most = [0.0f64; 2];
+        for i in -20..=20 {
+            let t = f64::from(i) / 20.0;
+            for at in [[t, -1.0], [t, 1.0], [-1.0, t], [1.0, t]].map(to) {
+                let at = at.expect("in front of the camera");
+                most = [0, 1].map(|i| most[i].max(at[i].abs() + 0.2));
+            }
+        }
+        check(e, &[("bend", &own)], 0.02, |p| {
+            let p = [p[0] / half[0] - 1.0, p[1] / half[1] - 1.0];
+            if p[0].abs() > most[0] || p[1].abs() > most[1] {
+                return None;
+            }
+            let q = undone(to, p)?;
+            Some([(q[0] + 1.0) * half[0], (q[1] + 1.0) * half[1]])
+        });
+    };
+    for kind in 0..11 {
+        for b in [0.5, -0.7] {
+            run(&mut e, kind, false, b, [0.0; 2]);
+        }
+        run(&mut e, kind, true, 0.4, [0.0; 2]);
+    }
+    run(&mut e, 3, false, 0.0, [0.5, 0.0]);
+    run(&mut e, 5, false, 0.6, [-0.4, 0.7]);
+}
+
 /// At half and quarter size the picture is bent in the same places, and a new effect that is
 /// set to nothing leaves it alone.
 #[test]
@@ -654,7 +796,7 @@ fn a_preview_is_bent_as_the_whole_is() {
     let Some(mut e) = common::engine() else {
         return;
     };
-    let some: [(&str, Vec<(&str, Value)>); 6] = [
+    let some: [(&str, Vec<(&str, Value)>); 7] = [
         (
             "bulge",
             vec![("horizontal", n(30.0)), ("vertical", n(20.0))],
@@ -670,6 +812,7 @@ fn a_preview_is_bent_as_the_whole_is() {
             vec![("amount", n(8.0)), ("size", n(50.0))],
         ),
         ("lens_distortion", vec![("field_of_view", n(70.0))]),
+        ("bend", vec![("bend", n(30.0))]),
     ];
     for (kind, own) in &some {
         let (b, c, _) = scene(&[(kind, own)]);
@@ -701,6 +844,7 @@ fn a_preview_is_bent_as_the_whole_is() {
         ("magnify", "opacity"),
         ("turbulent_displace", "amount"),
         ("lens_distortion", "field_of_view"),
+        ("bend", "bend"),
     ] {
         let (b, c, _) = scene(&[(kind, &[(id, n(0.0))])]);
         assert_eq!(see(&mut e, &b, c, 1).1, plain, "{kind}");

@@ -249,6 +249,18 @@ In projects: `slider_control`.
 
 ## Distort
 
+### Bend (Изгиб)
+
+In projects: `bend`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Shape | `kind` | Arc, Lower Edge, Upper Edge, Arch, Barrel, Flag, Wave Inside, Fish, Rise, Inflate, Squeeze | Arc |
+| Along | `axis` | The Width, The Height | The Width |
+| Bend | `bend` | -100 to 100 % | 50 % |
+| Lean to the Side | `horizontal` | -100 to 100 % | 0 % |
+| Lean Back | `vertical` | -100 to 100 % | 0 % |
+
 ### Bulge (Выпуклость)
 
 In projects: `bulge`.

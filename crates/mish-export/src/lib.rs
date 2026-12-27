@@ -300,9 +300,14 @@ pub fn export(
                 for _ in 0..writers {
                     s.spawn(|| flow::stills(still, &shots, &failed));
                 }
+                let (ahead, soon) = mpsc::channel();
+                s.spawn(|| flow::footage(project, comp, &settings, &media, soon));
                 // The writers end when `to` is dropped, however this ends.
                 let to = to;
                 for f in x.from..x.to {
+                    if f + flow::AHEAD < x.to {
+                        let _ = ahead.send(f + flow::AHEAD);
+                    }
                     if !progress(f - x.from, frames) {
                         return Err(ExportError::Stopped);
                     }
@@ -373,6 +378,8 @@ pub fn export(
                 video: enc.video.clone().unwrap_or_default(),
                 audio: enc.audio.clone(),
             };
+            // The graphics card makes what the encoder takes.
+            let mut takes = enc.takes.filter(|_| engine.makes_planes());
             // The next frame is drawn while this one is encoded. More of them would only wait.
             let bytes = c.settings.width as usize * c.settings.height as usize * 8;
             let (to, steps) = mpsc::sync_channel(flow::at_once(bytes, 2));
@@ -381,12 +388,29 @@ pub fn export(
                 let feed = || -> Result<Option<i64>, ExportError> {
                     // The writer finishes the file when `to` is dropped, however this ends.
                     let to = to;
+                    let (ahead, soon) = mpsc::channel();
+                    s.spawn(|| flow::footage(project, comp, &settings, &media, soon));
                     for f in x.from..x.to {
+                        if f + flow::AHEAD < x.to {
+                            let _ = ahead.send(f + flow::AHEAD);
+                        }
                         if !progress(f - x.from, frames) {
                             return Ok(Some(f));
                         }
-                        let (width, height, pixels) = match send(engine, f, whole(65535, alpha))? {
-                            Some(l) => (l.width, l.height, Pixels::Leaving(l)),
+                        let planes = match takes {
+                            Some(p) => send(engine, f, Kept::Planes(p))?,
+                            None => None,
+                        };
+                        let sent = match planes {
+                            Some(l) => Some(Pixels::Planes(l)),
+                            None => {
+                                // One that is too large for it is so every time.
+                                takes = None;
+                                send(engine, f, whole(65535, alpha))?.map(Pixels::Leaving)
+                            }
+                        };
+                        let (width, height, pixels) = match sent {
+                            Some(p) => (c.settings.width, c.settings.height, p),
                             None => {
                                 let (w, h, px) = draw(engine, f)?;
                                 (w, h, Pixels::Here(sixteen(&px, alpha)))

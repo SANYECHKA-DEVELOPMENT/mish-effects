@@ -430,6 +430,9 @@ pub struct Engine {
     effects: effects::EffectPipes,
     /// For frames on their way to a file.
     spare: Spare,
+    /// For frames of footage on their way to the graphics card.
+    uploads: Spare,
+    planes: Option<leaving::PlanesPipe>,
     /// Keep every intermediate composite in the cache (on by default).
     pub cache_prefixes: bool,
     pub stats: Stats,
@@ -671,6 +674,8 @@ impl Engine {
             vector,
             effects,
             spare: Spare::default(),
+            uploads: Spare::default(),
+            planes: None,
             pipes: HashMap::new(),
             converts: HashMap::new(),
             pool: Pool::default(),

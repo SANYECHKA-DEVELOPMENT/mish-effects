@@ -362,6 +362,44 @@ pub struct TiledPlan {
     pub pieces: Vec<(Piece, Arc<CompPlan>)>,
 }
 
+impl CompPlan {
+    /// The frames of footage that it shows, by item and time in the file.
+    pub fn footage(&self) -> Vec<(Id, f64)> {
+        let mut out = Vec::new();
+        footage_of(&self.ops, &mut out);
+        out
+    }
+}
+
+fn footage_of(ops: &[LayerPlan], out: &mut Vec<(Id, f64)>) {
+    let effects = |e: &EffectsPlan, out: &mut Vec<(Id, f64)>| {
+        let maps = e.steps.iter().filter_map(|s| s.map.as_ref());
+        for c in e.input.iter().chain(maps.map(|m| &m.comp)) {
+            footage_of(&c.ops, out);
+        }
+    };
+    for op in ops {
+        match &op.source {
+            SourcePlan::Footage(f) => out.push((f.item, f.seconds)),
+            SourcePlan::Comp(c) => footage_of(&c.ops, out),
+            SourcePlan::Tiled(t) => {
+                for (_, c) in &t.pieces {
+                    footage_of(&c.ops, out);
+                }
+            }
+            SourcePlan::Group(ops) => footage_of(ops, out),
+            SourcePlan::Effects(e) => effects(e, out),
+            SourcePlan::Solid { .. } | SourcePlan::Shapes(_) => {}
+        }
+        if let Some(e) = &op.effects {
+            effects(e, out);
+        }
+        if let Some(m) = &op.matte {
+            footage_of(std::slice::from_ref(m), out);
+        }
+    }
+}
+
 impl TiledPlan {
     pub fn work(&self) -> f64 {
         self.pieces.iter().map(|(_, c)| c.work() + c.pixels()).sum()

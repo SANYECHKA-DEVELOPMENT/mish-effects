@@ -7,6 +7,7 @@
 //! for finding out the format and for messages to the user.
 
 use crate::frame::{ColorDesc, FrameDesc};
+use crate::planar::Planar;
 use crate::sandbox::Hold;
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
@@ -66,11 +67,14 @@ pub enum Request {
         path: String,
         settings: EncodeSettings,
     },
-    /// The next video frame: RGBA, 16 bits per channel, straight alpha, in shared memory.
+    /// The next video frame, in shared memory: RGBA, 16 bits per channel, straight alpha, or with
+    /// `planar` what [`Response::EncodeStarted`] asked for.
     EncodeVideo {
         id: u32,
         width: u32,
         height: u32,
+        #[serde(default)]
+        planar: bool,
     },
     /// The next `count` interleaved stereo `f32` samples, in shared memory.
     EncodeAudio {
@@ -113,6 +117,9 @@ pub enum Response {
         /// The encoders actually used, e.g. `h264_videotoolbox` or `libx264`.
         video: Option<String>,
         audio: Option<String>,
+        /// How the encoder takes its pictures, if they may come that way.
+        #[serde(default)]
+        takes: Option<Planar>,
     },
     Error {
         kind: ErrorKind,

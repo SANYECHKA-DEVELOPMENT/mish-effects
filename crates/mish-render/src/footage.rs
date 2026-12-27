@@ -12,11 +12,11 @@ use crate::engine::{Image, Media, Pixels, Planes};
 use mish_core::project::{Footage, ItemKind};
 use mish_core::{Id, Project};
 use mish_media::client::{Handle, MediaClient, OpenOptions};
-use mish_media::proto::MediaInfo;
+use mish_media::proto::{MediaInfo, VideoInfo};
 use mish_media::source::{self, Pick};
 use std::collections::{HashMap, VecDeque};
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// Decoded frames kept for reuse (a few: a proxy scaled up takes 16 bytes a pixel).
 const KEEP: usize = 6;
@@ -34,12 +34,23 @@ struct Entry {
 struct Inner {
     client: MediaClient,
     items: HashMap<Id, Entry>,
-    frames: VecDeque<((Id, Pick), Arc<Image>)>,
     hardware: bool,
 }
 
+/// What can be taken while another thread waits for the helper.
+#[derive(Default)]
+struct Ready {
+    /// How many are kept, if more than [`KEEP`].
+    most: usize,
+    frames: VecDeque<((Id, Pick), Arc<Image>)>,
+    /// How an open file is read.
+    files: HashMap<Id, (VideoInfo, Footage)>,
+}
+
 pub struct FootageMedia {
+    /// Whoever has both takes this one first.
     inner: Mutex<Inner>,
+    ready: Mutex<Ready>,
 }
 
 impl std::fmt::Debug for FootageMedia {
@@ -59,15 +70,45 @@ fn same_file(a: &Footage, b: &Footage) -> bool {
     source_path(a) == source_path(b) && a.sequence == b.sequence && a.use_proxy == b.use_proxy
 }
 
+impl Ready {
+    fn forget(&mut self, item: Id) {
+        self.frames.retain(|((i, _), _)| *i != item);
+        self.files.remove(&item);
+    }
+
+    fn frame(&self, item: Id, seconds: f64) -> Option<Arc<Image>> {
+        let (video, footage) = self.files.get(&item)?;
+        let pick = source::pick(video, footage, seconds);
+        let mut all = self.frames.iter();
+        all.find(|(k, _)| *k == (item, pick))
+            .map(|(_, i)| i.clone())
+    }
+
+    fn keep(&mut self, key: (Id, Pick), img: Arc<Image>) {
+        self.frames.push_back((key, img));
+        let bytes =
+            |all: &VecDeque<(_, Arc<Image>)>| all.iter().map(|(_, i)| i.bytes()).sum::<u64>();
+        while self.frames.len() > KEEP.max(self.most)
+            || self.frames.len() > 1 && bytes(&self.frames) > KEEP_BYTES
+        {
+            self.frames.pop_front();
+        }
+    }
+}
+
 impl FootageMedia {
+    fn ready(&self) -> MutexGuard<'_, Ready> {
+        self.ready.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     pub fn new(client: MediaClient) -> FootageMedia {
         FootageMedia {
             inner: Mutex::new(Inner {
                 client,
                 items: HashMap::new(),
-                frames: VecDeque::new(),
                 hardware: true,
             }),
+            ready: Mutex::default(),
         }
     }
 
@@ -85,6 +126,7 @@ impl FootageMedia {
             return;
         };
         let inner = &mut *g;
+        let mut ready = self.ready();
         let current: HashMap<Id, &Footage> = project
             .items
             .iter()
@@ -107,13 +149,13 @@ impl FootageMedia {
             {
                 inner.client.close(h);
             }
-            inner.frames.retain(|((i, _), _)| *i != id);
+            ready.forget(id);
         }
         for (id, f) in current {
             if let Some(e) = inner.items.get_mut(&id) {
                 if e.footage != *f {
                     // Same file, new interpretation: cached pictures may be wrong.
-                    inner.frames.retain(|((i, _), _)| *i != id);
+                    ready.forget(id);
                 }
                 e.footage = f.clone();
             } else {
@@ -140,9 +182,13 @@ impl FootageMedia {
 
     /// Forget decoded frames (memory pressure, tests).
     pub fn clear_cache(&self) {
-        if let Ok(mut g) = self.inner.lock() {
-            g.frames.clear();
-        }
+        self.ready().frames.clear();
+    }
+
+    /// Keep so many decoded frames, for somebody who asks for them before they are needed. The
+    /// limit of memory stays.
+    pub fn keep_at_least(&self, frames: usize) {
+        self.ready().most = frames;
     }
 
     /// How many times the helper had to be restarted.
@@ -243,6 +289,9 @@ fn fitted(img: Image, target: Option<(u32, u32)>) -> Option<Image> {
 
 impl Media for FootageMedia {
     fn frame(&self, item: Id, seconds: f64) -> Option<Arc<Image>> {
+        if let Some(img) = self.ready().frame(item, seconds) {
+            return Some(img);
+        }
         let mut g = self.inner.lock().ok()?;
         let inner = &mut *g;
         open(inner, item);
@@ -250,8 +299,14 @@ impl Media for FootageMedia {
         let (h, info) = e.opened.as_ref()?;
         let video = info.video.as_ref()?;
         let pick = source::pick(video, &e.footage, seconds);
-        if let Some((_, img)) = inner.frames.iter().find(|(k, _)| *k == (item, pick)) {
-            return Some(img.clone());
+        {
+            // Another thread may have asked for it meanwhile.
+            let mut ready = self.ready();
+            let file = (video.clone(), e.footage.clone());
+            ready.files.insert(item, file);
+            if let Some(img) = ready.frame(item, seconds) {
+                return Some(img);
+            }
         }
         let h = *h;
         let rotation = video.rotation;
@@ -283,14 +338,7 @@ impl Media for FootageMedia {
         if let Some(e) = inner.items.get_mut(&item) {
             e.error = None;
         }
-        inner.frames.push_back(((item, pick), img.clone()));
-        let bytes =
-            |all: &VecDeque<(_, Arc<Image>)>| all.iter().map(|(_, i)| i.bytes()).sum::<u64>();
-        while inner.frames.len() > KEEP
-            || inner.frames.len() > 1 && bytes(&inner.frames) > KEEP_BYTES
-        {
-            inner.frames.pop_front();
-        }
+        self.ready().keep((item, pick), img.clone());
         Some(img)
     }
 }

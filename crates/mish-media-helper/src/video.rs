@@ -740,6 +740,10 @@ impl Movie {
         }
     }
 
+    // TODO(TopNots): a 4K frame of a hardware decoder is copied four times on its way, each time
+    // into new memory: from the graphics card, from NV12 to planes, into `Canonical`, and into
+    // shared memory. That is most of the 20 to 30 ms it takes, and the slowest step of an export of
+    // 4K footage. Memory that is used again, and NV12 taken as it is, would save most of it.
     /// Downloads (hardware) and canonicalizes a decoded picture.
     fn finish(&mut self, di: usize, f: &ff::frame::Video) -> Result<Frame, Fail> {
         let on_device = hw::is_hw_frame(f);

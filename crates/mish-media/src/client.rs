@@ -9,6 +9,7 @@
 
 use crate::frame::FrameDesc;
 use crate::launch;
+use crate::planar::Planar;
 use crate::proto::{
     EncodeSettings, ErrorKind, MediaInfo, PROTOCOL, Request, Response, WRITES, read_msg,
 };
@@ -687,11 +688,17 @@ impl MediaClient {
         };
         let t = self.timeouts.open;
         match self.exchange(&req, None, t)? {
-            Response::EncodeStarted { id, video, audio } => Ok(Encoder {
+            Response::EncodeStarted {
+                id,
+                video,
+                audio,
+                takes,
+            } => Ok(Encoder {
                 id,
                 pid: self.pid(),
                 video,
                 audio,
+                takes,
             }),
             other => Err(self.unexpected(other)),
         }
@@ -746,13 +753,39 @@ impl MediaClient {
         height: u32,
         fill: impl FnOnce(&mut [u8]) -> Result<(), E>,
     ) -> Result<(), E> {
+        let len = u64::from(width) * u64::from(height) * 8;
+        self.send_picture(e, [width, height], false, len, fill)
+    }
+
+    /// The same with a picture as [`Encoder::takes`] says.
+    pub fn encode_planes<E: From<MediaError>>(
+        &mut self,
+        e: &Encoder,
+        width: u32,
+        height: u32,
+        fill: impl FnOnce(&mut [u8]) -> Result<(), E>,
+    ) -> Result<(), E> {
+        let takes = e.takes.ok_or(MediaError::BadHandle)?;
+        let len = takes.len(width, height) as u64;
+        self.send_picture(e, [width, height], true, len, fill)
+    }
+
+    fn send_picture<E: From<MediaError>>(
+        &mut self,
+        e: &Encoder,
+        [width, height]: [u32; 2],
+        planar: bool,
+        len: u64,
+        fill: impl FnOnce(&mut [u8]) -> Result<(), E>,
+    ) -> Result<(), E> {
         self.encoder_alive(e)?;
-        fill(self.shm_for(u64::from(width) * u64::from(height) * 8)?)?;
+        fill(self.shm_for(len)?)?;
         let t = self.timeouts.decode;
         let req = Request::EncodeVideo {
             id: e.id,
             width,
             height,
+            planar,
         };
         match self.exchange(&req, None, t)? {
             Response::Done => Ok(()),
@@ -793,4 +826,7 @@ pub struct Encoder {
     /// Encoders the helper picked.
     pub video: Option<String>,
     pub audio: Option<String>,
+    /// How it takes pictures, if the graphics card can make them for it:
+    /// [`MediaClient::encode_planes`].
+    pub takes: Option<Planar>,
 }

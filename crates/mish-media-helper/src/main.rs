@@ -123,6 +123,7 @@ impl State {
                             id,
                             video: m.video_name.clone(),
                             audio: m.audio_name.clone(),
+                            takes: m.takes(),
                         };
                         self.encoders.insert(id, m);
                         r
@@ -130,15 +131,33 @@ impl State {
                     Err(f) => fail(ErrorKind::Encode, f),
                 }
             }
-            Request::EncodeVideo { id, width, height } => {
-                let len = (width as usize * height as usize).saturating_mul(8);
+            Request::EncodeVideo {
+                id,
+                width,
+                height,
+                planar,
+            } => {
                 let (Some(m), Some(shm)) = (self.encoders.get_mut(&id), self.shm.as_ref()) else {
                     return error(ErrorKind::BadRequest, "unknown encoder or no shared memory");
+                };
+                // Of another size it is refused before its bytes are counted.
+                if !m.is_of(width, height) {
+                    return error(ErrorKind::BadRequest, "frame size differs from the movie");
+                }
+                let len = match m.takes().filter(|_| planar) {
+                    Some(p) => p.len(width, height),
+                    None => width as usize * height as usize * 8,
                 };
                 if len > shm.bytes().len() {
                     return error(ErrorKind::BadRequest, "frame is larger than shared memory");
                 }
-                match m.video(width, height, &shm.bytes()[..len]) {
+                let bytes = &shm.bytes()[..len];
+                let done = if planar {
+                    m.planes(bytes)
+                } else {
+                    m.video(width, height, bytes)
+                };
+                match done {
                     Ok(()) => Response::Done,
                     Err(f) => fail(ErrorKind::Encode, f),
                 }

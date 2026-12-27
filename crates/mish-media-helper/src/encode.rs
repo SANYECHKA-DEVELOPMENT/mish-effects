@@ -12,6 +12,7 @@ use crate::video::Fail;
 use ff::ffi;
 use ff::format::Pixel;
 use ffmpeg_next as ff;
+use mish_media::planar::Planar;
 use mish_media::proto::{AudioCodec, AudioEncode, EncodeSettings, VideoCodec, VideoEncode};
 use std::path::Path;
 
@@ -25,6 +26,27 @@ struct VEnc {
     next_pts: i64,
     width: u32,
     height: u32,
+}
+
+impl VEnc {
+    /// An encoder may keep a reference to the last frame instead of copying it (Intel QSV does
+    /// for some sizes) and read it later: give it a buffer of its own.
+    fn own_buffer(&mut self) -> Result<(), Fail> {
+        // SAFETY: `dst` is a valid frame with allocated buffers.
+        #[allow(unsafe_code)]
+        let r = unsafe { ffi::av_frame_make_writable(self.dst.as_mut_ptr()) };
+        if r < 0 {
+            return Err(Fail::new("could not get a writable frame for the encoder"));
+        }
+        Ok(())
+    }
+
+    fn send(&mut self, out: &mut ff::format::context::Output) -> Result<(), Fail> {
+        self.dst.set_pts(Some(self.next_pts));
+        self.next_pts += 1;
+        self.enc.send_frame(&self.dst)?;
+        drain_video(out, self)
+    }
 }
 
 struct AEnc {
@@ -169,6 +191,42 @@ impl Movie {
         })
     }
 
+    /// How the encoder takes its pictures, if whoever sends them can make them so.
+    pub fn takes(&self) -> Option<Planar> {
+        match self.video.as_ref()?.dst.format() {
+            Pixel::YUV420P => Some(Planar::Yuv420),
+            Pixel::NV12 => Some(Planar::Nv12),
+            Pixel::YUV422P10LE => Some(Planar::Yuv422Ten),
+            Pixel::YUVA444P10LE => Some(Planar::Yuva444Ten),
+            _ => None,
+        }
+    }
+
+    pub fn is_of(&self, width: u32, height: u32) -> bool {
+        let video = self.video.as_ref();
+        video.is_some_and(|v| (v.width, v.height) == (width, height))
+    }
+
+    /// One frame as [`Movie::takes`] says.
+    pub fn planes(&mut self, bytes: &[u8]) -> Result<(), Fail> {
+        let takes = self.takes();
+        let (Some(v), Some(takes)) = (self.video.as_mut(), takes) else {
+            return Err(Fail::new("this movie takes no such pictures"));
+        };
+        if bytes.len() < takes.len(v.width, v.height) {
+            return Err(Fail::new("frame data is short"));
+        }
+        v.own_buffer()?;
+        for (i, p) in takes.planes(v.width, v.height).into_iter().enumerate() {
+            let stride = v.dst.stride(i);
+            let to = v.dst.data_mut(i).chunks_mut(stride);
+            for (to, from) in to.zip(bytes[p.at..].chunks(p.stride)).take(p.rows) {
+                to[..p.row].copy_from_slice(&from[..p.row]);
+            }
+        }
+        v.send(&mut self.out)
+    }
+
     /// One frame of 16-bit RGBA (little-endian), straight alpha.
     pub fn video(&mut self, width: u32, height: u32, rgba: &[u8]) -> Result<(), Fail> {
         let v = self
@@ -187,19 +245,9 @@ impl Movie {
         for y in 0..height as usize {
             data[y * stride..y * stride + row].copy_from_slice(&rgba[y * row..(y + 1) * row]);
         }
-        // An encoder may keep a reference to the last frame instead of copying it (Intel
-        // QSV does for some sizes) and read it later: give it a buffer of its own.
-        // SAFETY: `dst` is a valid frame with allocated buffers.
-        #[allow(unsafe_code)]
-        let r = unsafe { ffi::av_frame_make_writable(v.dst.as_mut_ptr()) };
-        if r < 0 {
-            return Err(Fail::new("could not get a writable frame for the encoder"));
-        }
+        v.own_buffer()?;
         v.scaler.run(&v.src, &mut v.dst)?;
-        v.dst.set_pts(Some(v.next_pts));
-        v.next_pts += 1;
-        v.enc.send_frame(&v.dst)?;
-        drain_video(&mut self.out, v)
+        v.send(&mut self.out)
     }
 
     /// Interleaved stereo samples.

@@ -3,6 +3,7 @@
 #![allow(dead_code)]
 
 use mish_media::frame::{ColorDesc, Family, packed};
+use mish_media::planar::Planar;
 use mish_media::proto::*;
 use mish_media::sandbox::Hold;
 
@@ -69,6 +70,7 @@ pub fn responses() -> Vec<Response> {
             id: 1,
             video: Some("libx264".into()),
             audio: Some("aac".into()),
+            takes: Some(Planar::Nv12),
         },
         Response::Error {
             kind: ErrorKind::OutOfRange,
@@ -129,6 +131,7 @@ pub fn requests() -> Vec<Request> {
             id: 1,
             width: 64,
             height: 36,
+            planar: true,
         },
         Request::EncodeAudio { id: 1, count: 1024 },
         Request::EncodeFinish { id: 1 },

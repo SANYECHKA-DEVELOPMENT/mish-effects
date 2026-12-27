@@ -315,6 +315,113 @@ impl Gpu {
 /// system several milliseconds.
 pub type Spare = Arc<Mutex<Vec<wgpu::Buffer>>>;
 
+/// More than these are not kept, whatever their sizes are.
+const SPARE: usize = 12;
+
+fn used(spare: &Spare, len: u64) -> Option<wgpu::Buffer> {
+    let mut all = spare.lock().unwrap_or_else(PoisonError::into_inner);
+    let at = all.iter().position(|b| b.size() == len)?;
+    Some(all.remove(at))
+}
+
+/// For the next one of its size. The one that waits longest has to go.
+fn give_back(spare: &Spare, buffer: wgpu::Buffer) {
+    let mut all = spare.lock().unwrap_or_else(PoisonError::into_inner);
+    if all.len() >= SPARE {
+        all.remove(0);
+    }
+    all.push(buffer);
+}
+
+/// A plane of a picture that goes to a texture: where it is in the bytes, and how far its rows are
+/// apart.
+#[derive(Debug)]
+pub struct Upload<'a> {
+    pub to: &'a wgpu::Texture,
+    pub bytes: &'a [u8],
+    pub stride: usize,
+}
+
+impl Gpu {
+    /// Copy planes to their textures, before all commands that are submitted later. The buffers
+    /// between are used again: `write_texture` takes new memory each time, and for a 4K frame the
+    /// system needs longer to give it than the copy takes. False if this device cannot do that, or
+    /// if there is too little in `bytes`; then nothing was copied.
+    pub fn upload(&self, planes: &[Upload<'_>], spare: &Spare) -> bool {
+        const ROW: usize = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as usize;
+        if self.submitter.is_some() || self.is_lost() {
+            return false;
+        }
+        // Where each begins, the length of its rows, and how far those are apart in between.
+        let mut places = Vec::with_capacity(planes.len());
+        let mut len = 0;
+        for p in planes {
+            let size = p.to.size();
+            let Some(bytes) = p.to.format().block_copy_size(None) else {
+                return false;
+            };
+            let row = size.width as usize * bytes as usize;
+            let rows = size.height as usize;
+            let there = p.stride * rows.saturating_sub(1) + row;
+            if row == 0 || rows == 0 || p.stride < row || p.bytes.len() < there {
+                return false;
+            }
+            let padded = row.next_multiple_of(ROW);
+            places.push((len, row, padded));
+            len += padded * rows;
+        }
+        if len == 0 || len as u64 > self.device.limits().max_buffer_size {
+            return false;
+        }
+        let buffer = used(spare, len as u64).unwrap_or_else(|| {
+            self.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("upload"),
+                size: len as u64,
+                usage: wgpu::BufferUsages::MAP_WRITE | wgpu::BufferUsages::COPY_SRC,
+                mapped_at_creation: true,
+            })
+        });
+        let Ok(mut mapped) = buffer.get_mapped_range_mut(..) else {
+            return false;
+        };
+        for (p, (at, row, padded)) in planes.iter().zip(&places) {
+            for (i, from) in p.bytes.chunks(p.stride).enumerate() {
+                if i == p.to.height() as usize {
+                    break;
+                }
+                let at = at + i * padded;
+                mapped.slice(at..at + row).copy_from_slice(&from[..*row]);
+            }
+        }
+        drop(mapped);
+        buffer.unmap();
+        let mut enc = self.device.create_command_encoder(&Default::default());
+        for (p, (at, _, padded)) in planes.iter().zip(&places) {
+            enc.copy_buffer_to_texture(
+                wgpu::TexelCopyBufferInfo {
+                    buffer: &buffer,
+                    layout: wgpu::TexelCopyBufferLayout {
+                        offset: *at as u64,
+                        bytes_per_row: Some(*padded as u32),
+                        rows_per_image: Some(p.to.height()),
+                    },
+                },
+                p.to.as_image_copy(),
+                p.to.size(),
+            );
+        }
+        self.queue.submit([enc.finish()]);
+        // It can be written to again once the graphics card has read it.
+        let (own, spare) = (buffer.clone(), spare.clone());
+        buffer.map_async(wgpu::MapMode::Write, .., move |r| {
+            if r.is_ok() {
+                give_back(&spare, own);
+            }
+        });
+        true
+    }
+}
+
 /// A picture on its way from the graphics card. Whoever made it can go on, and another thread
 /// takes it when it is there.
 #[derive(Debug)]
@@ -353,19 +460,7 @@ impl Gpu {
         if self.submitter.is_some() || len == 0 || len > self.device.limits().max_buffer_size {
             return Ok(None);
         }
-        let used = {
-            let mut all = spare.lock().unwrap_or_else(PoisonError::into_inner);
-            all.retain(|b| b.size() == len);
-            all.pop()
-        };
-        let buffer = used.unwrap_or_else(|| {
-            self.device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some("reading"),
-                size: len,
-                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-                mapped_at_creation: false,
-            })
-        });
+        let buffer = self.buffer_to_read(len, spare);
         let mut enc = self.device.create_command_encoder(&Default::default());
         enc.copy_texture_to_buffer(
             texture.as_image_copy(),
@@ -382,12 +477,59 @@ impl Gpu {
                 ..size
             },
         );
+        Ok(Some(self.read_after(
+            enc,
+            buffer,
+            spare,
+            [row, padded, rows],
+        )))
+    }
+
+    /// The same with the first `len` bytes of a buffer, a multiple of four. `enc` has the commands
+    /// that fill it.
+    pub fn start_reading_buffer(
+        &self,
+        mut enc: wgpu::CommandEncoder,
+        from: &wgpu::Buffer,
+        len: u64,
+        spare: &Spare,
+    ) -> Result<Option<Reading>, GpuError> {
+        if self.is_lost() {
+            return Err(GpuError::Lost);
+        }
+        if self.submitter.is_some() || len == 0 || len > self.device.limits().max_buffer_size {
+            return Ok(None);
+        }
+        let buffer = self.buffer_to_read(len, spare);
+        enc.copy_buffer_to_buffer(from, 0, &buffer, 0, len);
+        let len = len as usize;
+        Ok(Some(self.read_after(enc, buffer, spare, [len, len, 1])))
+    }
+
+    fn buffer_to_read(&self, len: u64, spare: &Spare) -> wgpu::Buffer {
+        used(spare, len).unwrap_or_else(|| {
+            self.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("reading"),
+                size: len,
+                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                mapped_at_creation: false,
+            })
+        })
+    }
+
+    fn read_after(
+        &self,
+        enc: wgpu::CommandEncoder,
+        buffer: wgpu::Buffer,
+        spare: &Spare,
+        [row, padded, rows]: [usize; 3],
+    ) -> Reading {
         let after = self.queue.submit([enc.finish()]);
         let (tx, mapped) = mpsc::channel();
         buffer.map_async(wgpu::MapMode::Read, .., move |r| {
             let _ = tx.send(r);
         });
-        Ok(Some(Reading {
+        Reading {
             device: self.device.clone(),
             lost: self.lost.clone(),
             after,
@@ -397,7 +539,7 @@ impl Gpu {
             row,
             padded,
             rows,
-        }))
+        }
     }
 }
 
@@ -437,8 +579,7 @@ impl Reading {
         }
         drop(mapped);
         self.buffer.unmap();
-        let mut spare = self.spare.lock().unwrap_or_else(PoisonError::into_inner);
-        spare.push(self.buffer.clone());
+        give_back(&self.spare, self.buffer.clone());
         Ok(())
     }
 }

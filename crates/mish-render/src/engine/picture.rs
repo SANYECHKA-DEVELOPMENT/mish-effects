@@ -10,6 +10,7 @@ use super::{Engine, Held, Layouts, Look, RenderError, Run, full_view, level_view
 use crate::plan::{FootagePlan, Key, LayerPlan};
 use crate::window::Window;
 use mish_core::project::AlphaMode;
+use mish_gpu::Upload;
 use mish_media::frame::{Decoding, Family, FrameDesc};
 use mish_media::source::{self, Field};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -434,21 +435,33 @@ impl Engine {
             // Floats by their bits.
             _ => wgpu::TextureFormat::R32Uint,
         };
-        let mut views = Vec::with_capacity(4);
+        let mut textures = Vec::with_capacity(4);
         for p in &desc.planes {
-            let t = d.create_texture(&texture(p.width, p.height, format));
-            self.gpu.queue.write_texture(
-                t.as_image_copy(),
-                planes.data.get(p.offset as usize..)?,
-                wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(u32::try_from(p.stride).ok()?),
-                    rows_per_image: None,
-                },
-                t.size(),
-            );
-            views.push(full_view(&t));
+            textures.push(d.create_texture(&texture(p.width, p.height, format)));
         }
+        let mut uploads = Vec::with_capacity(4);
+        for (to, p) in textures.iter().zip(&desc.planes) {
+            uploads.push(Upload {
+                to,
+                bytes: planes.data.get(p.offset as usize..)?,
+                stride: p.stride as usize,
+            });
+        }
+        if !self.gpu.upload(&uploads, &self.uploads) {
+            for u in &uploads {
+                self.gpu.queue.write_texture(
+                    u.to.as_image_copy(),
+                    u.bytes,
+                    wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some(u32::try_from(u.stride).ok()?),
+                        rows_per_image: None,
+                    },
+                    u.to.size(),
+                );
+            }
+        }
+        let views: Vec<_> = textures.iter().map(full_view).collect();
         // Of the whole frame: what a file does not say is guessed from its size.
         let how = Decoding::of(&planes.desc);
         let u = PlanesU {

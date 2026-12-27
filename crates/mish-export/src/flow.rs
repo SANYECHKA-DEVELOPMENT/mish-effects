@@ -4,8 +4,9 @@
 
 use crate::part::Part;
 use crate::report::{self, ExportError};
+use mish_core::{Id, Project};
 use mish_media::client::{Encoder, MediaClient};
-use mish_render::Leaving;
+use mish_render::{FootageMedia, Leaving, Media, RenderSettings};
 use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 use std::sync::{Mutex, PoisonError};
@@ -23,9 +24,42 @@ pub fn writers() -> usize {
     std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(2).clamp(1, 8))
 }
 
+/// Frames of footage are decoded so many frames before they are drawn.
+pub const AHEAD: i64 = 2;
+
+/// Has the footage of the frames that are named decoded, so that whoever draws finds it ready.
+pub fn footage(
+    project: &Project,
+    comp: Id,
+    settings: &RenderSettings,
+    media: &FootageMedia,
+    frames: Receiver<i64>,
+) {
+    let Some(c) = project.comp(comp) else { return };
+    let mut kept = 0;
+    for f in frames {
+        let t = c.settings.frame_rate.frame_to_time(f);
+        // What is wrong with it is said when it is drawn.
+        let Ok(plan) = mish_render::plan(project, comp, t, settings) else {
+            continue;
+        };
+        let all = plan.footage();
+        let wanted = all.len() * (AHEAD as usize + 2);
+        if wanted > kept {
+            kept = wanted;
+            media.keep_at_least(kept);
+        }
+        for (item, seconds) in all {
+            let _ = media.frame(item, seconds);
+        }
+    }
+}
+
 /// The pixels of a frame, 16 bits a channel.
 pub enum Pixels {
     Leaving(Leaving),
+    /// As the encoder takes them.
+    Planes(Leaving),
     /// Of one that is too large for the graphics card to give at once.
     Here(Vec<u16>),
 }
@@ -47,6 +81,9 @@ pub fn movie(
     for s in steps {
         match s.pixels {
             Pixels::Leaving(l) => client.encode_video_with(&enc, s.width, s.height, |to| {
+                l.finish(to).map_err(ExportError::from)
+            })?,
+            Pixels::Planes(l) => client.encode_planes(&enc, s.width, s.height, |to| {
                 l.finish(to).map_err(ExportError::from)
             })?,
             Pixels::Here(px) => client.encode_video(&enc, s.width, s.height, &px)?,

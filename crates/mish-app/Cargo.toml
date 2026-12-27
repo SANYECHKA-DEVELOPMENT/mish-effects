@@ -29,7 +29,8 @@ mish-media = { workspace = true }
 eframe = { workspace = true }
 egui = { workspace = true }
 egui_dock = { workspace = true }
-image = { workspace = true }
+# JPEG and WebP for the picture behind the panels.
+image = { workspace = true, features = ["jpeg", "webp"] }
 resvg = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

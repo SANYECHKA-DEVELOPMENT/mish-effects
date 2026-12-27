@@ -2254,10 +2254,13 @@ dependencies = [
  "bytemuck",
  "byteorder-lite",
  "exr",
+ "image-webp",
  "moxcms",
  "num-traits",
  "png",
  "tiff",
+ "zune-core",
+ "zune-jpeg",
 ]
 
 [[package]]

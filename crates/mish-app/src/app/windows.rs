@@ -49,6 +49,7 @@ impl MishApp {
                 let v = self.viewer.as_ref();
                 let now = v.map(crate::viewer::Viewer::cache).unwrap_or_default();
                 let mut clear = false;
+                st.picture_problem = self.backdrop.problem();
                 let (s, most) = (&mut self.settings, self.most_scale);
                 let o = crate::settings_window::show(ctx, st, s, most, &now, &mut clear);
                 if clear && let Some(v) = v {

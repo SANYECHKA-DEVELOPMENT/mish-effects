@@ -97,6 +97,7 @@ dialog-import-folder-title = 폴더 가져오기
 dialog-export-title = 컴포지션 내보내기
 dialog-filter-project = MISH 프로젝트
 dialog-filter-media = 비디오, 이미지 및 오디오 파일
+dialog-filter-picture = 그림
 dialog-filter-all = 모든 파일
 
 unit-seconds = {" "}초

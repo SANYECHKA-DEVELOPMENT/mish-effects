@@ -1790,6 +1790,22 @@ fn pictures_of_windows_and_dialogs() {
 #[ignore = "writes pictures to look at, into the folder MISH_LOOK"]
 fn pictures_of_themes() {
     let camera = Camera::new();
+    // `MISH_LOOK_PICTURE` is the user's own one.
+    if let Some(file) = std::env::var_os("MISH_LOOK_PICTURE") {
+        let mut h = window(LARGE, camera.lang, "text", Some(Theme::Graphite), "");
+        h.state_mut().settings.backdrop.file = Some(file.to_string_lossy().into_owned());
+        for (t, strength) in [(Theme::Graphite, 0.7), (Theme::Light, 1.0)] {
+            h.state_mut().settings.theme = t;
+            h.state_mut().settings.backdrop.strength = strength;
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            h.run_steps(8);
+            camera.take(&mut h, &format!("own-picture-{}", t.key()));
+        }
+        h.state_mut().dialog = Dialog::Settings(State::at(Page::Look));
+        h.run_steps(20);
+        camera.take(&mut h, "own-picture-settings");
+        return;
+    }
     for t in Theme::all().filter(|t| t.decor().is_some()) {
         let mut h = window(LARGE, camera.lang, "text", Some(t), "");
         camera.take(&mut h, &format!("theme-{}", t.key()));

@@ -417,6 +417,7 @@ pub fn show(ui: &mut Ui, st: &mut TimelineState, mut cx: Ctx<'_>) {
             p.panel,
         );
     }
+    crate::backdrop::paint(&painter, full);
     if !st.graph.on {
         let below = (body.top() + content_h - st.scroll).max(body.top());
         widgets::person(ui, time.with_min_y(below.min(time.bottom())));

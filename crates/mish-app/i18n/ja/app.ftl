@@ -97,6 +97,7 @@ dialog-import-folder-title = フォルダーを読み込む
 dialog-export-title = コンポジションを書き出す
 dialog-filter-project = MISH プロジェクト
 dialog-filter-media = ビデオ、画像、オーディオのファイル
+dialog-filter-picture = 画像
 dialog-filter-all = すべてのファイル
 
 unit-seconds = {" "}秒

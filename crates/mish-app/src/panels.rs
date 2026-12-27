@@ -281,6 +281,9 @@ impl TabViewer for Panels<'_> {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, tab: &mut Panel) {
+        // Also under the edge that keeps the content off the sides.
+        let body = ui.max_rect().expand(8.0).intersect(ui.clip_rect());
+        crate::backdrop::paint(ui.painter(), body);
         let no_comp = tr("empty-no-comp");
         // One can be chosen only if there is one.
         let comps = self.session.is_some_and(|s| {

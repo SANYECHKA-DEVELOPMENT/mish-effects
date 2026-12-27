@@ -75,6 +75,81 @@ fn the_size_of_the_text_is_chosen_from_a_list_and_kept() {
     );
 }
 
+/// A picture of the user's own is chosen, seen behind the panels and not behind the composition,
+/// made fainter, and taken away; and one that is gone says so.
+#[test]
+fn a_picture_of_the_users_own_is_behind_the_panels() {
+    let dir = super::scenario::Folder::new("mish-own-picture");
+    let file = dir.join("mine.png");
+    let red = image::RgbaImage::from_pixel(64, 40, image::Rgba([220, 40, 40, 255]));
+    red.save(&file).expect("written");
+    let mut h = window();
+    let page = crate::settings_window::State::at(crate::settings_window::Page::Look);
+    h.state_mut().dialog = crate::dialogs::Dialog::Settings(page);
+    h.run_steps(10);
+    let name = "Own picture in the background";
+    let press = |h: &mut egui_kittest::Harness<'_, _>, name: &str| {
+        h.get_by_role_and_label(Role::Button, name).scroll_to_me();
+        h.run_steps(20);
+        h.get_by_role_and_label(Role::Button, name).click();
+        h.run_steps(4);
+    };
+    // How strongly it is painted, for each place that it is in: it has a texture of its own,
+    // the last one that was made.
+    let painted = |h: &egui_kittest::Harness<'_, _>| -> Vec<u8> {
+        let textures = h.ctx.tex_manager();
+        let textures = textures.read();
+        let own = textures.allocated().find(|(_, m)| m.name == "backdrop");
+        let Some(own) = own.map(|(id, _)| *id) else {
+            return Vec::new();
+        };
+        let tint = |s: &egui::epaint::ClippedShape| match &s.shape {
+            egui::Shape::Mesh(m) if m.texture_id == own => Some(m.vertices[0].color.a()),
+            egui::Shape::Rect(r) => {
+                let brush = r.brush.as_ref()?;
+                (brush.fill_texture_id == own).then_some(r.fill.a())
+            }
+            _ => None,
+        };
+        h.output().shapes.iter().filter_map(tint).collect()
+    };
+    let wait = |h: &mut egui_kittest::Harness<'_, _>| {
+        for _ in 0..200 {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            h.run_steps(1);
+        }
+    };
+    assert_eq!(painted(&h), [0; 0]);
+    crate::files::CHOSEN.set(Some(file.clone()));
+    press(&mut h, name);
+    wait(&mut h);
+    let own = h.state().settings.backdrop.clone();
+    assert_eq!(own.file.as_deref(), file.to_str());
+    let with = painted(&h);
+    assert!(with.len() > 4, "in every panel: {with:?}");
+
+    h.state_mut().settings.backdrop.strength = crate::backdrop::LEAST;
+    h.run_steps(2);
+    let fainter = painted(&h);
+    assert_eq!(fainter.len(), with.len());
+    assert!(fainter.iter().max() < with.iter().min(), "{fainter:?}");
+
+    let mut store = Store::default();
+    eframe::App::save(h.state_mut(), &mut store);
+    assert_eq!(Settings::load(&store).backdrop, h.state().settings.backdrop);
+
+    press(&mut h, "Take the picture away");
+    assert_eq!(h.state().settings.backdrop.file, None);
+    assert_eq!(painted(&h), [0; 0]);
+
+    let gone = dir.join("gone.png").to_string_lossy().into_owned();
+    h.state_mut().settings.backdrop.file = Some(gone);
+    wait(&mut h);
+    let why = "It cannot be shown: the file or folder was not found";
+    assert!(h.query_by_label(why).is_some(), "it says why");
+    assert_eq!(painted(&h), [0; 0]);
+}
+
 /// The other tests read the window in English, so nothing is chosen here.
 #[test]
 fn every_language_is_in_the_list_under_its_own_name() {

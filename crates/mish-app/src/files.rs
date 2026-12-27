@@ -82,6 +82,20 @@ pub fn pick_media() -> Vec<PathBuf> {
         .unwrap_or_default()
 }
 
+/// A picture for the background of the window.
+#[cfg(not(test))]
+pub fn pick_picture() -> Option<PathBuf> {
+    rfd::FileDialog::new()
+        .set_title(tr("settings-picture"))
+        .add_filter(tr("dialog-filter-picture"), &["png", "jpg", "jpeg", "webp"])
+        .pick_file()
+}
+
+#[cfg(test)]
+pub fn pick_picture() -> Option<PathBuf> {
+    CHOSEN.take()
+}
+
 /// A file with a colour table to use in place of `old`, looked for where that one is.
 #[cfg(not(test))]
 pub fn pick_table(old: &str) -> Option<PathBuf> {

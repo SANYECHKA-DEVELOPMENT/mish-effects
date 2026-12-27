@@ -103,6 +103,7 @@ dialog-import-folder-title = استيراد مجلد
 dialog-export-title = تصدير التركيب
 dialog-filter-project = مشروع MISH
 dialog-filter-media = ملفات فيديو وصور وصوت
+dialog-filter-picture = صور
 dialog-filter-all = كل الملفات
 
 unit-seconds = {" "}ث

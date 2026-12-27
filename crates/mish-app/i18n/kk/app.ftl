@@ -97,6 +97,7 @@ dialog-import-folder-title = Қалтаны импорттау
 dialog-export-title = Композицияны экспорттау
 dialog-filter-project = MISH жобасы
 dialog-filter-media = Бейне, сурет және дыбыс файлдары
+dialog-filter-picture = Суреттер
 dialog-filter-all = Барлық файлдар
 
 unit-seconds = {" "}с

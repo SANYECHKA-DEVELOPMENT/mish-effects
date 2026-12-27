@@ -115,6 +115,7 @@ dialog-import-folder-title = Importa una cartella
 dialog-export-title = Esporta la composizione
 dialog-filter-project = Progetto MISH
 dialog-filter-media = File video, immagine e audio
+dialog-filter-picture = Immagini
 dialog-filter-all = Tutti i file
 
 unit-seconds = {" "}s

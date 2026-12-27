@@ -97,6 +97,7 @@ dialog-import-folder-title = फ़ोल्डर आयात करें
 dialog-export-title = कंपोज़िशन निर्यात करें
 dialog-filter-project = MISH प्रोजेक्ट
 dialog-filter-media = वीडियो, चित्र और ऑडियो फ़ाइलें
+dialog-filter-picture = तस्वीरें
 dialog-filter-all = सभी फ़ाइलें
 
 unit-seconds = {" "}से.

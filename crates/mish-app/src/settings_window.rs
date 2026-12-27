@@ -131,6 +131,8 @@ pub struct State {
     themes: Option<usize>,
     /// The scale that is being dragged.
     scale: Option<f32>,
+    /// Why the picture that was chosen is not there.
+    pub picture_problem: Option<String>,
     /// For this language.
     fonts: Option<(Lang, Offer)>,
 }
@@ -574,6 +576,46 @@ fn look(ui: &mut Ui, st: &mut State, s: &mut Settings) {
         ui.spacing_mut().item_spacing = Vec2::new(8.0, 6.0);
         theme_choice(ui, s, &groups[shown].1, true);
         ui.add_space(2.0);
+    });
+    group(ui, |ui, rows| {
+        let own = &mut s.backdrop;
+        let failed = |why: &String| trf("settings-picture-failed", &[("why", why.into())]);
+        let problem = st.picture_problem.as_ref().map(failed);
+        let about = About {
+            name: tr("settings-picture"),
+            does: tr("settings-picture-hint"),
+            now: problem.as_deref().unwrap_or_default(),
+            ..About::default()
+        };
+        let file = own.file.as_deref().map(std::path::Path::new);
+        let file = file.and_then(|f| f.file_name()?.to_str());
+        let shown = file.unwrap_or(tr("settings-picture-choose")).to_owned();
+        rows.place(ui, about, FIELD, Sense::hover(), |ui, width| {
+            if wide_button(ui, None, &shown, about.name, width)
+                && let Some(file) = crate::files::pick_picture()
+            {
+                own.file = Some(file.to_string_lossy().into_owned());
+            }
+        });
+        if own.file.is_none() {
+            return;
+        }
+        let name = tr("settings-picture-strength");
+        rows.row(ui, name, tr("settings-picture-strength-hint"), |ui, _| {
+            // Seen while it is dragged: nothing moves by that.
+            let mut held = None;
+            let range = [crate::backdrop::LEAST, 1.0];
+            percent(ui, name, &mut held, &mut own.strength, range);
+            if let Some(v) = held {
+                own.strength = v;
+            }
+        });
+        let name = tr("settings-picture-off");
+        rows.row(ui, name, tr("settings-picture-off-hint"), |ui, width| {
+            if wide_button(ui, None, tr("settings-picture-off-do"), name, width) {
+                own.file = None;
+            }
+        });
     });
     group(ui, |ui, rows| {
         let name = tr("settings-surround");

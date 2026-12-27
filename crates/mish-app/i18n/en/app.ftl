@@ -122,6 +122,7 @@ dialog-import-folder-title = Import a folder
 dialog-export-title = Export the composition
 dialog-filter-project = MISH project
 dialog-filter-media = Video, image and audio files
+dialog-filter-picture = Pictures
 dialog-filter-all = All files
 
 unit-seconds = {" "}s

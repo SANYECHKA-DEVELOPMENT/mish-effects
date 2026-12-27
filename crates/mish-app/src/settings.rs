@@ -244,6 +244,8 @@ pub struct Settings {
     pub scroll_bars: bool,
     pub tips: Tips,
     pub surround: Surround,
+    /// A picture behind the panels.
+    pub backdrop: crate::backdrop::Own,
     /// Start with the project that was open last.
     pub reopen: bool,
     pub last_project: Option<String>,
@@ -275,6 +277,7 @@ impl Default for Settings {
             scroll_bars: false,
             tips: Tips::default(),
             surround: Surround::default(),
+            backdrop: Default::default(),
             reopen: false,
             last_project: None,
             shortcuts: BTreeMap::new(),
@@ -351,6 +354,10 @@ impl Settings {
         }
         if let Some(v) = field("surround").and_then(|v| serde_json::from_value(v).ok()) {
             s.surround = v;
+        }
+        if let Some(v) = field("backdrop") {
+            let own = serde_json::from_value::<crate::backdrop::Own>(v);
+            s.backdrop = own.unwrap_or_default().checked();
         }
         if let Some(v) = field("last_project") {
             s.last_project = serde_json::from_value(v).unwrap_or(None);

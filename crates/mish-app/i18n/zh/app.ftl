@@ -97,6 +97,7 @@ dialog-import-folder-title = 导入文件夹
 dialog-export-title = 导出合成
 dialog-filter-project = MISH 项目
 dialog-filter-media = 视频、图像和音频文件
+dialog-filter-picture = 图片
 dialog-filter-all = 所有文件
 
 unit-seconds = {" "}秒

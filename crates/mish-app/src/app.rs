@@ -167,6 +167,7 @@ pub struct MishApp {
     left_behind: Vec<Session>,
     /// They are still to be shown to the user.
     offer_left: bool,
+    backdrop: crate::backdrop::Backdrop,
     /// See [`Launch::asked`].
     asked: Option<mpsc::Receiver<PathBuf>>,
 }
@@ -457,6 +458,7 @@ impl MishApp {
             after_save: None,
             left_behind: Vec::new(),
             offer_left: false,
+            backdrop: Default::default(),
             asked: launch.asked,
         };
         if shown == Some(Panel::Expression) {
@@ -572,6 +574,9 @@ impl eframe::App for MishApp {
         }
         self.poll_jobs();
         self.poll_save();
+        let palette = self.theme().palette();
+        self.backdrop
+            .follow(&ctx, &self.settings.backdrop, &palette);
         self.updates.poll();
         self.queue.poll();
         self.follow_playback(&ctx);

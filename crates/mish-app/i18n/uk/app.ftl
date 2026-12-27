@@ -102,6 +102,7 @@ dialog-import-folder-title = Імпорт папки
 dialog-export-title = Експорт композиції
 dialog-filter-project = Проєкт MISH
 dialog-filter-media = Відео, зображення та звук
+dialog-filter-picture = Картинки
 dialog-filter-all = Усі файли
 
 unit-seconds = {" "}с

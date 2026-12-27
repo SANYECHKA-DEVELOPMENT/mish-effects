@@ -1969,7 +1969,9 @@ fn the_tracker_has_room_for_its_words_in_every_language() {
     for lang in Lang::ALL {
         for (size, [scale, letters]) in NARROW {
             let look = dir.is_some().then_some(Theme::Graphite);
-            let mut h = window(size + vec2(0.0, 500.0), lang, "effects", look, "");
+            // High enough for all of the panel, also where the letters of a language are missing
+            // and wide squares stand for them.
+            let mut h = window(size + vec2(0.0, 900.0), lang, "effects", look, "");
             enlarge(&mut h, scale, letters);
             h.state_mut().show_panel(Panel::Tracker, true);
             h.run_steps(6);

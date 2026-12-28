@@ -184,21 +184,21 @@ fn fit(width: f32, len: i64) -> f32 {
     ((width - 2.0 * MARGIN) / len as f32).max(0.005)
 }
 
-/// The composition, and the layers and keyframes that begin before it or end after it, in
-/// frames.
+/// What there is to be seen, in frames: the composition, and keyframes outside it, which are there
+/// when it was longer once. A layer that begins before it or goes on after its end does not count:
+/// there is nothing of it to be seen, and it is taken at the ends of the composition.
 fn extent(comp: &Comp, len: i64) -> [f64; 2] {
     let fr = comp.settings.frame_rate;
-    let all = comp.layers.values();
-    let [first, last] = all.fold([0, len], |ends, l| {
-        // The keys of a property are in order: its first and last one tell.
-        let keys = l.props.walk().into_iter().flat_map(|(_, p)| {
+    let keys = comp.layers.values().flat_map(|l| {
+        l.props.walk().into_iter().flat_map(move |(_, p)| {
+            // They are in order: the first and the last one tell.
             let ends = [p.keys.front(), p.keys.last()];
             ends.into_iter().flatten().map(|k| comp_time(l, k.time))
-        });
-        let all = keys.chain([l.in_point, l.out_point]);
-        all.map(|t| fr.time_to_frame(t))
-            .fold(ends, |[a, b], f| [a.min(f), b.max(f)])
+        })
     });
+    let [first, last] = keys
+        .map(|t| fr.time_to_frame(t))
+        .fold([0, len], |[a, b], f| [a.min(f), b.max(f)]);
     [first as f64, last as f64]
 }
 

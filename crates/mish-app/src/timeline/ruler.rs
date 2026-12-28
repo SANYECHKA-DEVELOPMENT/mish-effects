@@ -294,7 +294,11 @@ pub(super) fn navigator(ui: &mut Ui, st: &mut TimelineState, geo: &Geo, comp: &C
     // The part on screen.
     let a = nav.left() + st.start as f32 * k;
     let b = nav.left() + (geo.frame_at(geo.time.right()) as f32) * k;
-    let window = Rect::from_min_max(pos2(a, nav.top() + 1.0), pos2(b, nav.bottom() - 1.0));
+    // In the strip also at its ends, where the view goes a little beyond the composition, or to a
+    // keyframe outside it.
+    let left = a.clamp(nav.left(), nav.right() - 4.0);
+    let right = b.clamp(left + 4.0, nav.right());
+    let window = Rect::from_x_y_ranges(left..=right, nav.y_range().shrink(1.0));
     painter.rect_stroke(
         window,
         CornerRadius::same(2),

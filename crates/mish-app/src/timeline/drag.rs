@@ -57,6 +57,29 @@ const HASTE: f32 = 3.0;
 /// screen, is taken for one that is so far beyond the time area.
 const STOPPED: f32 = 80.0;
 
+/// How much of a layer stays in view when it is dragged out of the composition, in points.
+const STAYS: f32 = 24.0;
+
+/// How many frames a bar, or an end of it, can be moved to the left and to the right: of a layer
+/// at least `keep` frames stay in the composition, and an end stays within it. What is outside
+/// already may come back in.
+fn bounds(
+    fr: FrameRate,
+    (from, to, _): (Time, Time, Time),
+    part: BarPart,
+    len: i64,
+    keep: i64,
+) -> [i64; 2] {
+    let (from, to) = (fr.time_to_frame(from), fr.time_to_frame(to));
+    let keep = keep.min(to - from).min(len).max(1);
+    let [least, most] = match part {
+        BarPart::Move => [keep - to, len - keep - from],
+        BarPart::In => [-from, len - keep - from],
+        BarPart::Out => [keep - to, len - to],
+    };
+    [least.min(0), most.max(0)]
+}
+
 /// The candidate closest to `x` within `limit`, if any.
 pub fn snap_to(x: f64, candidates: &[f64], limit: f64) -> Option<f64> {
     candidates
@@ -243,12 +266,22 @@ pub(super) fn drags(
                     delta += d.round() as i64;
                 }
             }
+            // So much of each layer stays in the composition that it can be taken again.
+            let keep = f64::from(STAYS / geo.ppf).ceil().max(1.0) as i64;
+            let room = |was: &(Time, Time, Time)| bounds(fr, *was, *part, len, keep);
+            if *part == BarPart::Move {
+                // All of them stop where the first one has to.
+                for [least, most] in orig.iter().map(|(_, was)| room(was)) {
+                    delta = delta.clamp(least, most);
+                }
+            }
             if delta != *last {
                 *last = delta;
                 let commands = orig.iter().filter_map(|(id, was)| {
                     let l = cx.comp.layers.get(id)?;
+                    let [least, most] = room(was);
                     let (in_point, out_point, start_time) =
-                        keyboard::retimed(fr, *was, *part, delta);
+                        keyboard::retimed(fr, *was, *part, delta.clamp(least, most));
                     Some(Command::SetTiming {
                         at: cx.at(*id),
                         in_point,

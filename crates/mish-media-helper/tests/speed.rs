@@ -55,3 +55,35 @@ fn how_long_a_4k_frame_takes() {
         }
     }
 }
+
+#[test]
+#[ignore = "a measurement"]
+fn how_long_a_large_still_takes() {
+    if !have_ffmpeg() {
+        return;
+    }
+    let file = dir("media-speed").join("large.png");
+    if !file.exists() {
+        let noise = "testsrc2=s=20000x10000:r=1:d=1,noise=alls=8:all_seed=1";
+        let mut a = s(&["-f", "lavfi", "-i", noise]);
+        a.extend(s(&["-frames:v", "1", "-pix_fmt", "rgb24"]));
+        a.push(file.to_string_lossy().into_owned());
+        ffmpeg(&a);
+    }
+    for _ in 0..3 {
+        let mut c = client();
+        let how = OpenOptions {
+            sequence: None,
+            hardware: false,
+        };
+        let start = Instant::now();
+        let (h, _) = c.open(&file, how).expect("opens");
+        let opened = start.elapsed();
+        c.video(h, 0, |_, _| ()).expect("the picture");
+        println!(
+            "20 000 x 10 000 of PNG: open in {:.2} s, shown after {:.2}",
+            opened.as_secs_f64(),
+            start.elapsed().as_secs_f64()
+        );
+    }
+}

@@ -16,6 +16,7 @@ use crate::source::Source;
 use ff::ffi;
 use ff::format::context::Input;
 use ffmpeg_next as ff;
+use mish_core::frames::is_picture;
 use mish_media::frame::ColorDesc;
 use mish_media::proto::{FieldOrder, VideoInfo};
 use std::collections::{HashMap, VecDeque};
@@ -154,6 +155,22 @@ struct Dec {
     eof_sent: bool,
     scaler: Option<(ff::format::Pixel, u32, u32, ff::software::scaling::Context)>,
     pool: hw::Pool,
+}
+
+impl Dec {
+    fn new(input: Input, stream: usize, hardware: bool) -> Result<Dec, Fail> {
+        let (decoder, hw) = new_decoder(&input, stream, hardware)?;
+        Ok(Dec {
+            input,
+            decoder,
+            hw,
+            last: None,
+            used: 0,
+            eof_sent: false,
+            scaler: None,
+            pool: hw::Pool::default(),
+        })
+    }
 }
 
 fn find_stream(input: &Input) -> Option<usize> {
@@ -349,6 +366,49 @@ fn timing(pts: &[i64], tb: ff::Rational, guess: ff::Rational) -> ([u32; 2], Opti
     }
 }
 
+/// What is known of a video stream before its pictures are.
+fn stream_info(
+    codec: ff::codec::Id,
+    [width, height]: [i32; 2],
+    sar: ffi::AVRational,
+    field_order: ffi::AVFieldOrder,
+    rotation: u16,
+) -> VideoInfo {
+    VideoInfo {
+        codec: codec_name(codec),
+        width: width.max(0) as u32,
+        height: height.max(0) as u32,
+        sample_aspect: if sar.num > 0 && sar.den > 0 {
+            [sar.num as u32, sar.den as u32]
+        } else {
+            [1, 1]
+        },
+        frames: 0,
+        rate: [0, 0],
+        times: None,
+        still: false,
+        pix_fmt: String::new(),
+        bits: 8,
+        alpha: false,
+        color: ColorDesc::default(),
+        field_order: match field_order {
+            ffi::AVFieldOrder::AV_FIELD_PROGRESSIVE => FieldOrder::Progressive,
+            ffi::AVFieldOrder::AV_FIELD_TT | ffi::AVFieldOrder::AV_FIELD_TB => FieldOrder::TopFirst,
+            ffi::AVFieldOrder::AV_FIELD_BB | ffi::AVFieldOrder::AV_FIELD_BT => {
+                FieldOrder::BottomFirst
+            }
+            _ => FieldOrder::Unknown,
+        },
+        rotation,
+        hardware: None,
+    }
+}
+
+/// Whether files of this container hold one picture.
+fn holds_a_picture(container: &str) -> bool {
+    container.ends_with("_pipe") || container == "image2"
+}
+
 pub struct Movie {
     /// Key of this movie's frames in the shared cache.
     id: u32,
@@ -361,6 +421,10 @@ pub struct Movie {
     last_request: Option<u64>,
     /// A picture really came from the hardware decoder.
     hw_used: bool,
+    /// Its inputs need no look into the pictures: it is a still, and all is known of it.
+    undecoded: bool,
+    /// FFmpeg's name of the container.
+    pub container: String,
     pub info: VideoInfo,
     /// Presentation time of frame 0 in seconds of the container clock.
     pub origin: f64,
@@ -369,6 +433,87 @@ pub struct Movie {
 impl Movie {
     /// `None` when the file has no video stream.
     pub fn open(source: &Source, hardware: bool) -> Result<Option<Movie>, Fail> {
+        if is_picture(source.path())
+            && let Some(m) = Movie::open_still(source, hardware)
+        {
+            return Ok(Some(m));
+        }
+        Movie::open_any(source, hardware)
+    }
+
+    /// A still, from decoding it once. `None` when it is something else or does not decode:
+    /// `open_any` finds out what it is, or what is wrong with it.
+    fn open_still(source: &Source, hardware: bool) -> Option<Movie> {
+        let mut input = source.undecoded().ok()?;
+        let container = input.format().name().to_owned();
+        if !holds_a_picture(&container) {
+            return None;
+        }
+        let stream = find_stream(&input)?;
+        let st = input.stream(stream)?;
+        let tb = st.time_base();
+        let codec = st.parameters().id();
+        let rotation = rotation_of(&input, stream);
+        discard_others(&mut input, stream);
+        let mut m = Movie {
+            id: next_movie_id(),
+            source: source.clone(),
+            stream,
+            hardware,
+            index: Index {
+                pts: Vec::new(),
+                keys: Vec::new(),
+            },
+            decs: vec![Dec::new(input, stream, hardware).ok()?],
+            clock: 0,
+            last_request: Some(0),
+            hw_used: false,
+            undecoded: true,
+            container,
+            info: stream_info(
+                codec,
+                [0, 0],
+                ffi::AVRational { num: 0, den: 1 },
+                ffi::AVFieldOrder::AV_FIELD_UNKNOWN,
+                rotation,
+            ),
+            origin: 0.0,
+        };
+        let mut pic = ff::frame::Video::empty();
+        let ts = loop {
+            if !m.next_picture(0, &mut pic).ok()? {
+                return None;
+            }
+            if let Some(ts) = pic.timestamp().or(pic.pts()) {
+                break ts;
+            }
+        };
+        // SAFETY: reading plain fields of an open decoder, which knows them from the picture.
+        #[allow(unsafe_code)]
+        let (size, sar, field_order) = unsafe {
+            let c = &*m.decs[0].decoder.as_ptr();
+            ([c.width, c.height], c.sample_aspect_ratio, c.field_order)
+        };
+        m.info = stream_info(codec, size, sar, field_order, rotation);
+        m.info.frames = 1;
+        m.info.still = true;
+        m.index.pts.push(ts);
+        m.index.keys.push(ts);
+        m.origin = ts as f64 * f64::from(tb);
+        let first = m.finish(0, &pic).ok()?;
+        cache().put((m.id, 0), first.clone());
+        m.describe(&first);
+        // It has no other picture to give, and holds the memory of this one.
+        m.decs.clear();
+        Some(m)
+    }
+
+    /// Whether the file is a picture and nothing else, so there is no sound to look for.
+    pub fn is_picture(&self) -> bool {
+        holds_a_picture(&self.container)
+    }
+
+    fn open_any(source: &Source, hardware: bool) -> Result<Option<Movie>, Fail> {
         let mut input = source.input()?;
         let Some(stream) = find_stream(&input) else {
             return Ok(None);
@@ -395,42 +540,13 @@ impl Movie {
             return Err(Fail::new("the video stream has no pictures"));
         }
         // Phones put a second, smaller picture behind the photo. The file is the first.
-        let picture = container.ends_with("_pipe") || container == "image2";
+        let picture = holds_a_picture(&container);
         if picture {
             pts.truncate(1);
             keys.retain(|k| *k <= pts[0]);
         }
         let guess = if guess.numerator() > 0 { guess } else { rguess };
-        let info = VideoInfo {
-            codec: codec_name(codec),
-            width: width.max(0) as u32,
-            height: height.max(0) as u32,
-            sample_aspect: if sar.num > 0 && sar.den > 0 {
-                [sar.num as u32, sar.den as u32]
-            } else {
-                [1, 1]
-            },
-            frames: 0,
-            rate: [0, 0],
-            times: None,
-            still: false,
-            pix_fmt: String::new(),
-            bits: 8,
-            alpha: false,
-            color: ColorDesc::default(),
-            field_order: match field_order {
-                ffi::AVFieldOrder::AV_FIELD_PROGRESSIVE => FieldOrder::Progressive,
-                ffi::AVFieldOrder::AV_FIELD_TT | ffi::AVFieldOrder::AV_FIELD_TB => {
-                    FieldOrder::TopFirst
-                }
-                ffi::AVFieldOrder::AV_FIELD_BB | ffi::AVFieldOrder::AV_FIELD_BT => {
-                    FieldOrder::BottomFirst
-                }
-                _ => FieldOrder::Unknown,
-            },
-            rotation,
-            hardware: None,
-        };
+        let info = stream_info(codec, [width, height], sar, field_order, rotation);
         let first_pts = pts[0];
         let mut m = Movie {
             id: next_movie_id(),
@@ -445,6 +561,8 @@ impl Movie {
             clock: 0,
             last_request: None,
             hw_used: false,
+            undecoded: false,
+            container,
             info,
             origin: 0.0,
         };
@@ -460,7 +578,7 @@ impl Movie {
             }
         }
         let (rate, times) = timing(&m.index.pts, tb, guess);
-        let still = m.index.pts.len() == 1 && (picture || container == "gif");
+        let still = m.index.pts.len() == 1 && (picture || m.container == "gif");
         m.origin = m.index.pts[0] as f64 * f64::from(tb);
         m.info.frames = m.index.pts.len() as u64;
         m.info.rate = if still { [0, 0] } else { rate };
@@ -468,23 +586,25 @@ impl Movie {
         m.info.still = still;
         // Decode the first picture: proves the file decodes and tells its real format.
         let first = m.frame(0)?;
-        m.info.pix_fmt = first.desc.pix_fmt.clone();
-        m.info.bits = first.desc.bits;
-        m.info.alpha = first.desc.alpha;
-        m.info.color = first.desc.color;
-        // Report the device only when it decoded: FFmpeg falls back to software by
-        // itself when the device cannot start.
-        m.info.hardware = if m.hw_used && m.hardware {
-            m.decs.first().and_then(|d| d.hw).map(str::to_owned)
-        } else {
-            None
-        };
+        m.describe(&first);
         Ok(Some(m))
     }
 
-    // TODO(TopNots): opening a still decodes it six times: every input that is opened looks
-    // into its streams, here it is decoded for its time, then for its format, and its sound is
-    // looked for. 20 000 × 10 000 pixels of PNG take 10 s instead of 3.
+    /// What only the first picture tells.
+    fn describe(&mut self, first: &Canonical) {
+        self.info.pix_fmt = first.desc.pix_fmt.clone();
+        self.info.bits = first.desc.bits;
+        self.info.alpha = first.desc.alpha;
+        self.info.color = first.desc.color;
+        // Report the device only when it decoded: FFmpeg falls back to software by
+        // itself when the device cannot start.
+        self.info.hardware = if self.hw_used && self.hardware {
+            self.decs.first().and_then(|d| d.hw).map(str::to_owned)
+        } else {
+            None
+        };
+    }
+
     /// Timestamp of the first picture decoding from the start produces. Falls back to
     /// software decoding if the hardware decoder produces nothing.
     fn first_decodable(&mut self) -> Result<i64, Fail> {
@@ -516,19 +636,13 @@ impl Movie {
     }
 
     fn new_dec(&mut self) -> Result<Dec, Fail> {
-        let mut input = self.source.input()?;
+        let mut input = if self.undecoded {
+            self.source.undecoded()?
+        } else {
+            self.source.input()?
+        };
         discard_others(&mut input, self.stream);
-        let (decoder, hw) = new_decoder(&input, self.stream, self.hardware)?;
-        Ok(Dec {
-            input,
-            decoder,
-            hw,
-            last: None,
-            used: 0,
-            eof_sent: false,
-            scaler: None,
-            pool: hw::Pool::default(),
-        })
+        Dec::new(input, self.stream, self.hardware)
     }
 
     pub fn frame(&mut self, n: u64) -> Result<Frame, Fail> {
@@ -673,7 +787,11 @@ impl Movie {
         let mut bad = 0u32;
         loop {
             match d.decoder.receive_frame(out) {
-                Ok(()) => return Ok(true),
+                Ok(()) => {
+                    #[cfg(test)]
+                    crate::source::decodes::add();
+                    return Ok(true);
+                }
                 Err(ff::Error::Eof) => return Ok(false),
                 Err(_) if d.eof_sent => {
                     bad += 1;
@@ -1070,6 +1188,123 @@ mod tests {
             assert!(skips.frame(n).unwrap().packed() == played[n as usize].packed());
         }
         assert_eq!(skips.decs.len(), 1, "a second decoder was started");
+    }
+
+    /// Runs `ffmpeg` for one file of these tests. `None` where there is no `ffmpeg`.
+    fn made(name: &str, args: &[&str]) -> Option<PathBuf> {
+        let out = std::env::current_exe().unwrap().with_file_name(name);
+        let run = std::process::Command::new("ffmpeg")
+            .args(["-y", "-v", "error", "-f", "lavfi", "-i"])
+            .arg("testsrc2=s=322x242:r=25:d=1")
+            .args(args)
+            .arg(&out)
+            .status();
+        if run.is_ok_and(|s| s.success()) {
+            return Some(out);
+        }
+        assert!(
+            std::env::var("MISH_REQUIRE_FFMPEG").as_deref() != Ok("1"),
+            "ffmpeg is missing"
+        );
+        None
+    }
+
+    /// Without FFmpeg's look into it a still is the same still, down to the last bit.
+    #[test]
+    fn a_still_decoded_once_is_the_one_ffmpeg_looked_into() {
+        const TURNED: usize = 5;
+        ff::init().unwrap();
+        for (i, (ext, pix, more)) in [
+            ("png", "rgb24", ""),
+            (
+                "png",
+                "rgba64be",
+                "-color_trc iec61966-2-1 -color_primaries bt709",
+            ),
+            ("png", "gray", "-vf setsar=4/3"),
+            ("png", "pal8", ""),
+            ("jpg", "yuvj420p", "-vf setsar=16/15"),
+            ("jpg", "yuvj444p", ""),
+            ("tif", "rgb48le", ""),
+            ("tiff", "yuv422p", ""),
+            ("bmp", "bgr24", ""),
+            ("dpx", "gbrp10be", ""),
+            ("exr", "gbrapf32le", ""),
+            ("webp", "yuva420p", ""),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut args = vec!["-frames:v", "1", "-pix_fmt", pix];
+            args.extend(more.split_whitespace());
+            let Some(path) = made(&format!("alike-{i}.{ext}"), &args) else {
+                return;
+            };
+            if i == TURNED {
+                // A phone held upright says so behind the first two bytes of the photo.
+                let mut bytes = std::fs::read(&path).unwrap();
+                let turned = b"\xff\xe1\0\x22Exif\0\0MM\0\x2a\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0";
+                bytes.splice(2..2, turned.iter().copied());
+                std::fs::write(&path, bytes).unwrap();
+            }
+            let source = Source::at(&path);
+            let mut once = Movie::open_still(&source, false).expect(ext);
+            let mut any = Movie::open_any(&source, false).unwrap().expect(ext);
+            assert_eq!(once.info, any.info, "{ext} {pix}");
+            assert_eq!(once.origin, any.origin, "{ext} {pix}");
+            assert_eq!(once.container, any.container, "{ext} {pix}");
+            let want = any.frame(0).unwrap();
+            let got = once.frame(0).unwrap();
+            assert_eq!(got.desc, want.desc, "{ext} {pix}");
+            assert!(got.packed() == want.packed(), "{ext} {pix}");
+            // Another file took its place in the cache: it is decoded again, once.
+            cache().forget(once.id);
+            crate::source::decodes::take();
+            let again = once.frame(0).unwrap();
+            assert_eq!(crate::source::decodes::take(), 1, "{ext} {pix}");
+            assert_eq!(again.desc, want.desc, "{ext} {pix}");
+            assert!(again.packed() == want.packed(), "{ext} {pix}");
+        }
+    }
+
+    /// The name only says what to try first.
+    #[test]
+    fn a_name_of_a_picture_does_not_make_one() {
+        ff::init().unwrap();
+        let Some(clip) = made("film.mp4", &["-c:v", "mpeg4"]) else {
+            return;
+        };
+        let film = clip.with_file_name("film.png");
+        std::fs::copy(&clip, &film).unwrap();
+        let m = Movie::open(&Source::at(&film), false).unwrap().unwrap();
+        assert_eq!((m.info.frames, m.info.still), (25, false));
+        assert!(!m.is_picture());
+
+        let photo = made("photo.png", &["-frames:v", "1"]).unwrap();
+        let bytes = std::fs::read(&photo).unwrap();
+        let plain = photo.with_file_name("photo.dat");
+        std::fs::write(&plain, &bytes).unwrap();
+        let m = Movie::open(&Source::at(&plain), false).unwrap().unwrap();
+        assert!(m.info.still && m.is_picture());
+
+        // Damaged ones say what they said before, or open as they did.
+        for (name, bytes) in [
+            ("empty.png", &[][..]),
+            ("head.png", &bytes[..60]),
+            ("half.png", &bytes[..bytes.len() / 2]),
+        ] {
+            let path = photo.with_file_name(name);
+            std::fs::write(&path, bytes).unwrap();
+            let source = Source::at(&path);
+            let tell = |r: Result<Option<Movie>, Fail>| {
+                r.map(|m| m.map(|m| m.info.clone())).map_err(|e| e.message)
+            };
+            assert_eq!(
+                tell(Movie::open(&source, false)),
+                tell(Movie::open_any(&source, false)),
+                "{name}"
+            );
+        }
     }
 
     fn rate(r: [u32; 2]) -> f64 {

@@ -244,7 +244,11 @@ impl State {
             let origin = movie.as_ref().map(|m| m.origin);
             let mut warnings = Vec::new();
             // A sound track that cannot be decoded does not take the pictures with it.
-            let audio = match audio::Track::open(&source, origin) {
+            let sound = match &movie {
+                Some(m) if m.is_picture() => Ok(None),
+                _ => audio::Track::open(&source, origin),
+            };
+            let audio = match sound {
                 Ok(a) => a,
                 Err(e) if movie.is_some() => {
                     warnings.push(format!("the sound cannot be decoded: {}", e.message));
@@ -261,10 +265,13 @@ impl State {
             if movie.is_none() && audio.is_none() {
                 return Err(Fail::new("the file has no pictures and no sound"));
             }
-            let container = source
-                .input()
-                .map(|i| i.format().name().to_owned())
-                .unwrap_or_default();
+            let container = match &movie {
+                Some(m) => m.container.clone(),
+                None => source
+                    .input()
+                    .map(|i| i.format().name().to_owned())
+                    .unwrap_or_default(),
+            };
             let vdur = movie.as_ref().map_or(0.0, |m| {
                 let v = &m.info;
                 if v.still {
@@ -442,6 +449,69 @@ fn main() -> ExitCode {
         let resp = state.handle(req, file);
         if write_msg(&mut output, &resp).is_err() {
             return ExitCode::FAILURE;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use source::decodes;
+
+    fn state() -> State {
+        State {
+            writes: false,
+            hold: Hold::Free("a test".into()),
+            shm: None,
+            files: HashMap::new(),
+            encoders: HashMap::new(),
+            next: 0,
+        }
+    }
+
+    /// A picture made by `ffmpeg`, or nothing where there is none.
+    fn picture(name: &str, more: &[&str]) -> Option<std::path::PathBuf> {
+        let out = std::env::current_exe().unwrap().with_file_name(name);
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-y", "-v", "error", "-f", "lavfi", "-i"])
+            .arg("testsrc2=s=320x240:r=1:d=1")
+            .args(["-frames:v", "1"])
+            .args(more)
+            .arg(&out)
+            .status();
+        if made.is_ok_and(|s| s.success()) {
+            return Some(out);
+        }
+        assert!(
+            std::env::var("MISH_REQUIRE_FFMPEG").as_deref() != Ok("1"),
+            "ffmpeg is missing"
+        );
+        None
+    }
+
+    /// 20 000 × 10 000 pixels of PNG take seconds each time.
+    #[test]
+    fn a_still_is_decoded_once() {
+        ff::init().unwrap();
+        for ext in ["png", "jpg", "tif", "bmp", "dpx", "exr"] {
+            let more: &[&str] = if ext == "exr" {
+                &["-pix_fmt", "gbrpf32le"]
+            } else {
+                &[]
+            };
+            let Some(path) = picture(&format!("once.{ext}"), more) else {
+                return;
+            };
+            let mut s = state();
+            decodes::take();
+            let (id, info) = s
+                .open(&path, File::open(&path).ok(), None, false)
+                .expect(ext);
+            assert!(info.video.expect(ext).still, "{ext}");
+            assert_eq!(decodes::take(), 1, "{ext} was opened");
+            let movie = s.files.get_mut(&id).and_then(|f| f.movie.as_mut());
+            movie.expect(ext).frame(0).expect(ext);
+            assert_eq!(decodes::take(), 0, "{ext} was shown");
         }
     }
 }

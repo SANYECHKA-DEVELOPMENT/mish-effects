@@ -297,7 +297,8 @@ impl MishApp {
         // The language first: windows opened from the command line use it.
         i18n::set_lang(launch.lang.unwrap_or_else(|| settings.effective_language()));
         let theme = launch.theme.unwrap_or(settings.theme);
-        theme::install_fonts(&cc.egui_ctx, i18n::lang(), &settings.letters, theme);
+        let faces = theme.faces().filter(|_| settings.theme_look);
+        theme::install_fonts(&cc.egui_ctx, i18n::lang(), &settings.letters, faces);
         let keymap = Keymap::with_overrides(&settings.shortcuts);
         let active_comp = launch.session.as_ref().and_then(|s| {
             let p = s.doc.project();
@@ -530,14 +531,16 @@ impl MishApp {
         );
         i18n::set_lang(lang);
         let theme = self.theme_override.unwrap_or(s.theme);
+        let faces_in = |s: &Settings| theme.faces().filter(|_| s.theme_look);
+        let faces = faces_in(s);
         if theme::fonts_of(was) != theme::fonts_of(lang)
-            || was != lang && theme.faces().is_some()
+            || was != lang && faces.is_some()
             || old.as_ref().is_some_and(|o| o.letters != s.letters)
             || old
                 .as_ref()
-                .is_some_and(|o| o.theme.faces() != theme.faces())
+                .is_some_and(|o| o.theme.faces() != s.theme.faces() || faces_in(o) != faces)
         {
-            theme::install_fonts(ctx, lang, &s.letters, theme);
+            theme::install_fonts(ctx, lang, &s.letters, faces);
         }
         theme::apply(ctx, theme, s);
         // A picture of the window shows it at rest.
@@ -593,7 +596,7 @@ impl eframe::App for MishApp {
         self.backdrop.follow(
             &ctx,
             &self.settings.backdrop,
-            theme.picture(),
+            theme.picture().filter(|_| self.settings.theme_look),
             &theme.palette(),
         );
         self.updates.poll();

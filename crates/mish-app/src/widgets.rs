@@ -887,7 +887,7 @@ mod tests {
         use crate::i18n::{Lang, tr_in};
         let ctx = egui::Context::default();
         let letters = crate::settings::Settings::default().letters;
-        crate::theme::install_fonts(&ctx, Lang::En, &letters, crate::theme::Theme::Graphite);
+        crate::theme::install_fonts(&ctx, Lang::En, &letters, None);
         let mut seen = 0;
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
             for lang in [Lang::En, Lang::Ru, Lang::Zh] {
@@ -918,7 +918,7 @@ mod tests {
             for (place, bg) in [("panel", p.panel), ("bar", p.base), ("menu", p.raised)] {
                 for pointer in [false, true] {
                     let ctx = egui::Context::default();
-                    install_fonts(&ctx, crate::i18n::Lang::En, &settings.letters, t);
+                    install_fonts(&ctx, crate::i18n::Lang::En, &settings.letters, t.faces());
                     let mut shapes = Vec::new();
                     // Where they are is known from the frame before.
                     for _ in 0..3 {
@@ -972,7 +972,7 @@ mod tests {
             let p = t.palette();
             for pointer in [false, true] {
                 let ctx = egui::Context::default();
-                install_fonts(&ctx, crate::i18n::Lang::En, &settings.letters, t);
+                install_fonts(&ctx, crate::i18n::Lang::En, &settings.letters, t.faces());
                 let mut shapes = Vec::new();
                 for _ in 0..3 {
                     let mut input = egui::RawInput::default();

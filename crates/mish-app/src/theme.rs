@@ -18,6 +18,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use crate::i18n::Lang;
 use crate::settings::{Letters, Settings, Surround};
+use faces::Faces;
 
 mod decor;
 mod faces;
@@ -554,7 +555,7 @@ const fn gray(v: u8) -> Color32 {
 }
 
 /// Every colour the interface uses. Panels draw only from here.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Palette {
     /// Dark text on light panels.
     pub light: bool,
@@ -761,7 +762,7 @@ pub fn add_system_fonts(ctx: &egui::Context) {
 ///
 /// The size of the text is a property of the fonts here, so everything that is written follows
 /// it, in whatever size it asks for, and nothing else does.
-pub fn install_fonts(ctx: &egui::Context, lang: Lang, letters: &Letters, theme: Theme) {
+pub fn install_fonts(ctx: &egui::Context, lang: Lang, letters: &Letters, faces: Option<Faces>) {
     text_size(ctx).store(letters.size.to_bits(), Ordering::Relaxed);
     let mut fonts = FontDefinitions::default();
     let face = |bytes: &'static [u8]| Arc::new(FontData::from_static(bytes));
@@ -808,8 +809,7 @@ pub fn install_fonts(ctx: &egui::Context, lang: Lang, letters: &Letters, theme: 
         let usual: Vec<String> = usual.collect();
         let usual: Vec<&str> = usual.iter().map(String::as_str).collect();
         // Those that are like the letters of the theme go first.
-        let mood = theme
-            .faces()
+        let mood = faces
             .filter(|_| face != "plex-mono" && letters.font.is_none())
             .map(|f| f.text.mood);
         let like = mood.map_or(&[][..], |m| m.fonts(lang));
@@ -848,7 +848,7 @@ pub fn install_fonts(ctx: &egui::Context, lang: Lang, letters: &Letters, theme: 
         }
     }
     if letters.font.is_none()
-        && let Some(faces) = theme.faces()
+        && let Some(faces) = faces
     {
         for (slot, face, bold) in [
             ("plex-sans", faces.text, false),

@@ -266,7 +266,7 @@ mod tests {
     /// The letters of the names and of the rest, and how high a line of each is.
     fn lines(lang: Lang, letters: &Letters, theme: Theme) -> Vec<(String, f32)> {
         let ctx = Context::default();
-        install_fonts(&ctx, lang, letters, theme);
+        install_fonts(&ctx, lang, letters, theme.faces());
         let mut got = Vec::new();
         let mut out = ctx.run_ui(Default::default(), |ui| {
             ui.fonts_mut(|f| {

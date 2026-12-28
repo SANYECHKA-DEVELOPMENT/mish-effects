@@ -157,7 +157,7 @@ pub(super) const JAPAN: Palette = Palette {
     line: rgb(0xE9DBDB),
     text: rgb(0x190306),
     text_dim: rgb(0x5D4C4E),
-    text_faint: rgb(0x95888A),
+    text_faint: rgb(0x766769),
     row_alt: rgb(0xF9F1F1),
     accent: rgb(0xA11029),
     selected: faint(0xA11029),

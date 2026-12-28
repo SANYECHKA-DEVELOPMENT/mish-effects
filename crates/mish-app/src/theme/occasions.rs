@@ -397,7 +397,7 @@ pub(super) const SAFETY_PIN: Palette = Palette {
     line: rgb(0x5A1414),
     text: rgb(0xF7F1E3),
     text_dim: rgb(0xC5B4A7),
-    text_faint: rgb(0x8F7C73),
+    text_faint: rgb(0xA39288),
     row_alt: rgb(0x190D0D),
     accent: rgb(0xFFD400),
     selected: faint(0xFFD400),

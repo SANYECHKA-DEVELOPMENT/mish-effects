@@ -76,7 +76,7 @@ fn slot() -> egui::Id {
 enum Of {
     File(String),
     /// Of the theme with these colours, which it is brought in line with.
-    Theme(&'static [u8], [Color32; 3]),
+    Theme(&'static [u8], Palette),
 }
 
 /// The picture that the settings name, or that of the theme, read in the background.
@@ -91,15 +91,12 @@ impl Backdrop {
     pub fn follow(&mut self, ctx: &Context, own: &Own, theme: Option<&'static [u8]>, p: &Palette) {
         let of = match &own.file {
             Some(f) => Some(Of::File(f.clone())),
-            None => theme.map(|t| Of::Theme(t, [p.panel, p.text, p.text_dim])),
+            None => theme.map(|t| Of::Theme(t, *p)),
         };
         if self.of != of {
             self.load = of.as_ref().map(|of| match of.clone() {
                 Of::File(f) => start(ctx, move || read(Path::new(&f))),
-                Of::Theme(bytes, _) => {
-                    let p = *p;
-                    start(ctx, move || of_theme(bytes, &p))
-                }
+                Of::Theme(bytes, p) => start(ctx, move || of_theme(bytes, &p)),
             });
             self.of = of;
         }
@@ -234,7 +231,9 @@ fn furthest(p: &Palette) -> [u8; 3] {
         let [r, g, b] = at(*far);
         let under = Color32::from_rgb(r, g, b);
         let rest = [p.text_dim, p.accent, p.warn, p.error];
-        contrast(p.text, under) >= 7.0 && rest.iter().all(|c| contrast(*c, under) >= 4.5)
+        contrast(p.text, under) >= 7.0
+            && rest.iter().all(|c| contrast(*c, under) >= 4.5)
+            && contrast(p.text_faint, under) >= 3.0
     };
     at((0..=255).take_while(read).last().unwrap_or(0))
 }
@@ -341,6 +340,8 @@ mod tests {
                 for over in [p.text_dim, p.accent, p.warn, p.error] {
                     assert!(contrast(over, *c) >= 4.5, "{t:?} {over:?} on {c:?}");
                 }
+                // The names of parts of a panel.
+                assert!(contrast(p.text_faint, *c) >= 3.0, "{t:?} faint on {c:?}");
             }
             let most = colours.iter().map(|c| contrast(*c, p.panel));
             let most = most.fold(1.0, f64::max);

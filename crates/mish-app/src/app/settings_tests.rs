@@ -150,6 +150,43 @@ fn a_picture_of_the_users_own_is_behind_the_panels() {
     assert_eq!(painted(&h), [0; 0]);
 }
 
+/// The letters and the picture of a theme come with it and can be left out, and nothing else in
+/// the settings is touched by either.
+#[test]
+fn a_theme_can_be_had_for_its_colours_alone() {
+    let mut h = window();
+    let page = crate::settings_window::State::at(crate::settings_window::Page::Look);
+    h.state_mut().dialog = crate::dialogs::Dialog::Settings(page);
+    let name = "Letters and picture of the theme";
+    let look = |h: &mut egui_kittest::Harness<'_, _>| {
+        for _ in 0..200 {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            h.run_steps(1);
+        }
+        let fonts = h.ctx.fonts(|f| f.definitions().font_data.clone());
+        let letters = fonts.keys().any(|k| k.starts_with("theme"));
+        let textures = h.ctx.tex_manager();
+        let textures = textures.read();
+        let picture = textures.allocated().any(|(_, m)| m.name == "backdrop");
+        let mut switches = h.query_all_by_role_and_label(Role::Switch, name);
+        (letters, picture, switches.next().is_some())
+    };
+    assert_eq!(look(&mut h), (false, false, false), "nothing to choose");
+    let before = h.state().settings.clone();
+    h.state_mut().settings.theme = Theme::Japan;
+    assert_eq!(look(&mut h), (true, true, true));
+    h.get_by_role_and_label(Role::Switch, name).scroll_to_me();
+    h.run_steps(20);
+    h.get_by_role_and_label(Role::Switch, name).click();
+    assert_eq!(look(&mut h), (false, false, true));
+    assert!(!h.state().settings.theme_look);
+    h.get_by_role_and_label(Role::Switch, name).click();
+    assert_eq!(look(&mut h), (true, true, true));
+    h.state_mut().settings.theme = before.theme;
+    assert_eq!(look(&mut h), (false, false, false));
+    assert_eq!(h.state().settings, before);
+}
+
 /// The other tests read the window in English, so nothing is chosen here.
 #[test]
 fn every_language_is_in_the_list_under_its_own_name() {

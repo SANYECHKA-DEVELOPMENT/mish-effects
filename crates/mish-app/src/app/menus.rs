@@ -237,6 +237,17 @@ impl MishApp {
                     clicked = clicked.or(self.menu_item(ui, Action::NextKey));
                     clicked = clicked.or(self.menu_item(ui, Action::KeysEarlier));
                     clicked = clicked.or(self.menu_item(ui, Action::KeysLater));
+                    ui.separator();
+                    clicked = clicked.or(self.menu_item(ui, Action::KeyHere));
+                    ui.menu_button(tr("menu-select-keys"), |ui| {
+                        widgets::menu_frame(ui, 260.0);
+                        for a in crate::timeline::SELECT_KEYS {
+                            clicked = clicked.or(self.menu_item(ui, a));
+                        }
+                    });
+                    for a in crate::timeline::ASSIST_KEYS {
+                        clicked = clicked.or(self.menu_item(ui, a));
+                    }
                 });
                 ui.menu_button(tr("menu-view"), |ui| {
                     widgets::menu_frame(ui, 280.0);

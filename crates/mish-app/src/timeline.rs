@@ -26,6 +26,7 @@ use mish_core::{Id, Layer, Project, Time};
 use std::collections::{BTreeSet, HashSet};
 
 mod arrange;
+mod assist;
 mod bars;
 mod columns;
 mod drag;
@@ -33,11 +34,16 @@ mod easing;
 mod graph;
 mod groups;
 mod items;
+#[cfg(test)]
+mod key_tests;
 mod keyboard;
 mod markers;
 mod menus;
+mod moving;
+mod reach;
 mod rows;
 mod ruler;
+mod steps;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -45,11 +51,15 @@ mod ui_tests;
 mod wave;
 
 use arrange::{Rename, check_rename, name_ui};
+pub use assist::{Assist, More, assist, key_here, key_places, select_more};
 pub use bars::label_color;
 use bars::{bar_ui, keys_ui};
 pub use columns::{has_picture, motion_blur_command, offers, switch_command};
 use drag::{BarPart, Drag, drags};
-pub use easing::{Interpolation, PathKey, has_path_keys, interpolation_command, path_key_command};
+pub use easing::{
+    ASSIST_KEYS, Interpolation, PathKey, SELECT_KEYS, has_path_keys, interpolation_command,
+    path_key_command,
+};
 pub use graph::GraphState;
 use groups::key_name;
 pub use groups::{What, all_props, groups};
@@ -62,6 +72,7 @@ pub use rows::{RowKind, rows, visible_range};
 use ruler::label_room;
 pub use ruler::tick_step;
 use ruler::{header_list, navigator, ruler_ui};
+use steps::steps_ui;
 
 /// Height of the ruler with the work area and markers.
 const RULER: f32 = 36.0;
@@ -71,8 +82,10 @@ const NAV: f32 = 18.0;
 const LIST: f32 = 420.0;
 /// Room before the first frame and after the last one, in points.
 const MARGIN: f32 = 12.0;
-/// Pointer distance, in points, within which a drag snaps.
+/// Pointer distance, in points, within which a drag snaps, and the same with Shift, which asks
+/// for it.
 const SNAP: f32 = 8.0;
+const SNAP_ASKED: f32 = 12.0;
 /// Grab width of a bar's ends for trimming.
 const EDGE: f32 = 6.0;
 
@@ -429,7 +442,12 @@ pub fn show(ui: &mut Ui, st: &mut TimelineState, mut cx: Ctx<'_>) {
         &mut cx,
         Rect::from_min_max(header.min, pos2(list.right(), header.bottom())),
     );
-    ruler_ui(ui, st, &geo, &mut cx, len);
+    ruler_ui(ui, st, &geo, &mut cx, len, &rows);
+
+    // Under everything in the rows, so that they are what is clicked and dragged.
+    if !st.graph.on {
+        reach::ground(ui, st, &geo, &cx);
+    }
 
     // The rows in view, clipped to the body.
     let (first, count) = visible_range(rows.len(), st.scroll, body.height());

@@ -3,6 +3,7 @@
 //! and from keyframe to keyframe, moving keyframes, and moving or trimming layers to the
 //! current time.
 
+use super::moving::{MOVED, Span, placed, with_selected_keys};
 use super::*;
 
 /// How a layer meets the current time.
@@ -68,150 +69,20 @@ pub fn key_frame(comp: &Comp, st: &TimelineState, frame: i64, forward: bool) -> 
     }
 }
 
-/// Every property with a selected key, as it is now. Those of locked layers stay out of it: one
-/// of them would have the whole change refused, also for the others.
-pub(super) fn with_selected_keys(
-    comp: &Comp,
-    keys: &BTreeSet<KeyRef>,
-) -> Vec<(Id, Vec<String>, Property)> {
-    let mut out: Vec<(Id, Vec<String>, Property)> = Vec::new();
-    for r in keys {
-        if out.iter().any(|(a, b, _)| *a == r.layer && *b == r.path) {
-            continue;
-        }
-        let layer = comp.layers.get(&r.layer).filter(|l| !l.switches.lock);
-        if let Some(p) = layer.and_then(|l| l.props.get(&r.path)) {
-            out.push((r.layer, r.path.clone(), p.clone()));
-        }
-    }
-    out
-}
-
-/// The times from which the picked keys of a property move; none for those that stay.
-fn origins(prop: &Property, picked: impl Fn(Time) -> bool) -> Vec<Option<Time>> {
-    let all = prop.keys.iter().all(|k| picked(k.time));
-    let times = mish_anim::key_times(prop);
-    let from = |(k, reached): (&mish_core::Keyframe, Time)| {
-        let own = if k.roving && !all { reached } else { k.time };
-        picked(k.time).then_some(own)
-    };
-    prop.keys.iter().zip(times).map(from).collect()
-}
-
-/// How far the keys `picked` can go of `delta` frames: none leaves the composition. One that is
-/// outside already may come nearer, but goes no farther.
-pub(super) fn within(
-    comp: &Comp,
-    orig: &[(Id, Vec<String>, Property)],
-    picked: &BTreeSet<KeyRef>,
-    delta: i64,
-) -> i64 {
-    let fr = comp.settings.frame_rate;
-    let last = (comp.settings.duration_frames() - 1).max(0);
-    let mut ends: Option<[i64; 2]> = None;
-    for (layer, path, prop) in orig {
-        let Some(l) = comp.layers.get(layer) else {
-            continue;
-        };
-        let picked = |t: Time| {
-            let own = |r: &&KeyRef| r.layer == *layer && &r.path == path && r.time == t;
-            picked.iter().any(|r| own(&r))
-        };
-        for from in origins(prop, picked).into_iter().flatten() {
-            let f = fr.time_to_frame(comp_time(l, from));
-            let [a, b] = ends.unwrap_or([f, f]);
-            ends = Some([a.min(f), b.max(f)]);
-        }
-    }
-    let Some([first, end]) = ends else {
-        return delta;
-    };
-    delta.clamp((-first).min(0), (last - end).max(0))
-}
-
-/// The command that moves the keys `picked` in `orig` by `delta` frames. Moved keys land
-/// on top of others at the same time, as in a paste.
-pub(super) fn moved_keys(
-    comp_id: Id,
-    comp: &Comp,
-    orig: &[(Id, Vec<String>, Property)],
-    picked: &BTreeSet<KeyRef>,
-    delta: i64,
-) -> Option<Command> {
-    let fr = comp.settings.frame_rate;
-    let mut commands = Vec::new();
-    for (layer, path, prop) in orig {
-        let Some(l) = comp.layers.get(layer) else {
-            continue;
-        };
-        let picked = |t: Time| {
-            picked
-                .iter()
-                .any(|r| r.layer == *layer && &r.path == path && r.time == t)
-        };
-        let mut next = prop.clone();
-        mish_core::vector::retain(&mut next.keys, |k| !picked(k.time));
-        for (mut k, from) in prop.keys.iter().cloned().zip(origins(prop, picked)) {
-            let Some(from) = from else { continue };
-            // A roving keyframe has no time of its own; moved without the others, it gets
-            // the one at which it was reached.
-            k.roving &= prop.keys.iter().all(|k| picked(k.time));
-            k.time = shift_key(l, from, delta, fr);
-            next.set_key(k);
-        }
-        commands.push(Command::SetProperty {
-            at: LayerRef {
-                comp: comp_id,
-                layer: *layer,
-            },
-            path: path.clone(),
-            prop: next,
-        });
-    }
-    (!commands.is_empty()).then(|| Command::Batch {
-        label: "cmd-move-keyframes".into(),
-        commands,
-    })
-}
-
-/// The selected keys after those `picked` in `orig` moved by `delta` frames: they stay
-/// selected.
-pub(super) fn follow_keys(
-    comp: &Comp,
-    keys: &BTreeSet<KeyRef>,
-    orig: &[(Id, Vec<String>, Property)],
-    picked: &BTreeSet<KeyRef>,
-    delta: i64,
-) -> BTreeSet<KeyRef> {
-    let fr = comp.settings.frame_rate;
-    let moved = |r: &KeyRef| {
-        let l = comp.layers.get(&r.layer).filter(|_| picked.contains(r))?;
-        let same = |(l, p, _): &&(Id, Vec<String>, Property)| *l == r.layer && *p == r.path;
-        let (_, _, prop) = orig.iter().find(same)?;
-        let of = |t| KeyRef {
-            time: t,
-            ..r.clone()
-        };
-        let from = origins(prop, |t| picked.contains(&of(t)));
-        let from = from.get(prop.key_at(r.time)?).copied().flatten()?;
-        Some(of(shift_key(l, from, delta, fr)))
-    };
-    keys.iter()
-        .map(|r| moved(r).unwrap_or_else(|| r.clone()))
-        .collect()
-}
-
 /// Move the selected keyframes by `delta` frames.
 pub fn nudge_keys(comp_id: Id, comp: &Comp, st: &mut TimelineState, delta: i64) -> Option<Command> {
     let mut keys = st.keys.clone();
     keys.retain(|r| comp.layers.get(&r.layer).is_some_and(|l| !l.switches.lock));
     let orig = with_selected_keys(comp, &keys);
-    let delta = within(comp, &orig, &keys, delta);
+    let delta = Span::of(comp, &orig, &keys)?.within(comp, delta);
     if delta == 0 {
         return None;
     }
-    let command = moved_keys(comp_id, comp, &orig, &keys, delta)?;
-    st.keys = follow_keys(comp, &st.keys, &orig, &keys, delta);
+    let (command, now) = placed(comp_id, comp, &orig, &keys, MOVED, false, |g| {
+        (g.frame + delta, g.key())
+    })?;
+    st.keys.retain(|r| !keys.contains(r));
+    st.keys.extend(now);
     Some(command)
 }
 

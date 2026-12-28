@@ -329,6 +329,18 @@ actions! {
     NextKey = "key.next", Anim, "action-next-key";
     KeysEarlier = "key.earlier", Anim, "action-keys-earlier";
     KeysLater = "key.later", Anim, "action-keys-later";
+    KeysEarlier10 = "key.earlier-10", Anim, "action-keys-earlier-10";
+    KeysLater10 = "key.later-10", Anim, "action-keys-later-10";
+    KeyHere = "key.here", Anim, "action-key-here";
+    KeysReverse = "key.reverse", Anim, "action-keys-reverse";
+    KeysBack = "key.there-and-back", Anim, "action-keys-back";
+    KeysEven = "key.even", Anim, "action-keys-even";
+    StaggerMore = "key.stagger-more", Anim, "action-stagger-more";
+    StaggerLess = "key.stagger-less", Anim, "action-stagger-less";
+    KeysAll = "key.select-all", Anim, "action-keys-all";
+    KeysBefore = "key.select-before", Anim, "action-keys-before";
+    KeysAfter = "key.select-after", Anim, "action-keys-after";
+    KeysEqual = "key.select-equal", Anim, "action-keys-equal";
     Undo = "edit.undo", Edit, "action-undo";
     Redo = "edit.redo", Edit, "action-redo";
     Cut = "edit.cut", Edit, "action-cut";
@@ -515,11 +527,25 @@ impl Action {
             | Action::HideShy
             | Action::CompMotionBlur => keys![],
             // Arrows step a frame; with the primary key they go to a keyframe, with Alt
-            // they take the selected ones along.
+            // they take the selected ones along, with Shift as well by ten. With the primary
+            // key and Shift each layer's go a frame farther than those of the one above.
             Action::PrevKey => keys![Chord::primary(ArrowLeft)],
             Action::NextKey => keys![Chord::primary(ArrowRight)],
             Action::KeysEarlier => keys![Chord::key(ArrowLeft).alt()],
             Action::KeysLater => keys![Chord::key(ArrowRight).alt()],
+            Action::KeysEarlier10 => keys![Chord::key(ArrowLeft).alt().shift()],
+            Action::KeysLater10 => keys![Chord::key(ArrowRight).alt().shift()],
+            Action::StaggerLess => keys![Chord::primary(ArrowLeft).shift()],
+            Action::StaggerMore => keys![Chord::primary(ArrowRight).shift()],
+            // K for a keyframe here, R for reverse as with layers, with Shift there and back.
+            Action::KeyHere => keys![Chord::key(K)],
+            Action::KeysReverse => keys![Chord::key(R).alt()],
+            Action::KeysBack => keys![Chord::key(R).alt().shift()],
+            Action::KeysEven
+            | Action::KeysAll
+            | Action::KeysBefore
+            | Action::KeysAfter
+            | Action::KeysEqual => keys![],
             // Keyframes: E eases (Shift into the key, Alt out of it, both for a strong
             // ease); L linear, with Alt auto; H hold.
             Action::KeyEase => keys![Chord::key(E)],
@@ -619,6 +645,10 @@ impl Action {
                 | Action::NextMarker
                 | Action::KeysEarlier
                 | Action::KeysLater
+                | Action::KeysEarlier10
+                | Action::KeysLater10
+                | Action::StaggerMore
+                | Action::StaggerLess
         )
     }
 }

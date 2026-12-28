@@ -147,6 +147,18 @@ fails when it is out of date.
 | Next Keyframe | `⌘→` | `Ctrl+→` |
 | Move Keyframes a Frame Earlier | `⌥←` | `Alt+←` |
 | Move Keyframes a Frame Later | `⌥→` | `Alt+→` |
+| Move Keyframes 10 Frames Earlier | `⌥⇧←` | `Shift+Alt+←` |
+| Move Keyframes 10 Frames Later | `⌥⇧→` | `Shift+Alt+→` |
+| Keyframe Here | `K` | `K` |
+| Reverse Keyframes | `⌥R` | `Alt+R` |
+| There and Back | `⌥⇧R` | `Shift+Alt+R` |
+| Space Keyframes Evenly |  |  |
+| Stagger a Frame More | `⇧⌘→` | `Ctrl+Shift+→` |
+| Stagger a Frame Less | `⇧⌘←` | `Ctrl+Shift+←` |
+| All of the Property |  |  |
+| Everything up to These |  |  |
+| Everything from These On |  |  |
+| Those with the Same Value |  |  |
 
 ### View
 

@@ -90,6 +90,17 @@ impl MishApp {
             Action::PrevKey | Action::NextKey => self.go_to_key(a == Action::NextKey),
             Action::KeysEarlier => self.nudge_keys(-1),
             Action::KeysLater => self.nudge_keys(1),
+            Action::KeysEarlier10 => self.nudge_keys(-10),
+            Action::KeysLater10 => self.nudge_keys(10),
+            Action::KeyHere => self.key_here(),
+            Action::KeysReverse
+            | Action::KeysBack
+            | Action::KeysEven
+            | Action::StaggerMore
+            | Action::StaggerLess => self.assist_keys(a),
+            Action::KeysAll | Action::KeysBefore | Action::KeysAfter | Action::KeysEqual => {
+                self.select_more_keys(a);
+            }
             Action::NextPanel | Action::PrevPanel => self.step_panel(a == Action::NextPanel),
             Action::KeyEase
             | Action::KeyEaseIn
@@ -286,6 +297,7 @@ impl MishApp {
             | Action::AutoOrient => self.can_change_time(a),
             Action::KeyPathLinear | Action::KeyPathAuto | Action::KeyRoving => self.has_path_keys(),
             Action::BakeExpressions => self.can_bake(),
+            Action::KeyHere => self.can_key_here(),
             Action::OpenLayer => self.can_open_layer(),
             Action::ReplaceSource => self.can_replace(),
             Action::Undo => s.is_some_and(|s| s.doc.can_undo()),
@@ -340,6 +352,17 @@ impl MishApp {
             | Action::KeyAuto
             | Action::KeysEarlier
             | Action::KeysLater
+            | Action::KeysEarlier10
+            | Action::KeysLater10
+            | Action::KeysReverse
+            | Action::KeysBack
+            | Action::KeysEven
+            | Action::StaggerMore
+            | Action::StaggerLess
+            | Action::KeysAll
+            | Action::KeysBefore
+            | Action::KeysAfter
+            | Action::KeysEqual
             | Action::KeyHold => self
                 .active_comp
                 .and_then(|id| self.timelines.get(&id))

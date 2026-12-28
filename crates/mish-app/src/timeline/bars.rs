@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The time side of a row: a layer's bar and a property's keyframes.
 
+use super::moving::Pull;
 use super::*;
 
 /// Label colours, by the layer's label index (0 = none). Muted so text stays readable.
@@ -252,11 +253,12 @@ pub(super) fn keys_ui(
                 }
                 st.keys.insert(r.clone());
             }
-            let orig = keyboard::with_selected_keys(cx.comp, &st.keys);
             st.drag = Some(Drag::Keys {
                 from: geo.frame_at(q.x),
-                last: 0,
-                orig,
+                grab: fr.time_to_frame(comp_time(l, reached)),
+                last: (Pull::Move(0), false),
+                orig: moving::with_selected_keys(cx.comp, &st.keys),
+                picked: st.keys.clone(),
                 gesture: Gesture::fresh(),
             });
         }

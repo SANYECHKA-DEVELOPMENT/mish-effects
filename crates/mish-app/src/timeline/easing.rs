@@ -30,7 +30,9 @@ pub fn interpolation_command(
     let strong = Ease::new(0.0, 0.75);
     let mut commands = Vec::new();
     for k in keys {
-        let Some(prop) = comp.layers.get(&k.layer).and_then(|l| l.props.get(&k.path)) else {
+        // One of a locked layer would have the whole change refused.
+        let layer = comp.layers.get(&k.layer).filter(|l| !l.switches.lock);
+        let Some(prop) = layer.and_then(|l| l.props.get(&k.path)) else {
             continue;
         };
         let Some(i) = prop.key_at(k.time) else {
@@ -179,6 +181,21 @@ pub fn path_key_command(
     })
 }
 
+/// What selects more keyframes, and what is done with the selected ones as a whole.
+pub const SELECT_KEYS: [Action; 4] = [
+    Action::KeysAll,
+    Action::KeysBefore,
+    Action::KeysAfter,
+    Action::KeysEqual,
+];
+pub const ASSIST_KEYS: [Action; 5] = [
+    Action::KeysReverse,
+    Action::KeysBack,
+    Action::KeysEven,
+    Action::StaggerMore,
+    Action::StaggerLess,
+];
+
 /// The menu of a keyframe, for all selected ones.
 pub(super) fn key_menu(ui: &mut Ui, st: &TimelineState, cx: &mut Ctx<'_>) {
     widgets::menu_frame(ui, 260.0);
@@ -210,6 +227,12 @@ pub(super) fn key_menu(ui: &mut Ui, st: &TimelineState, cx: &mut Ctx<'_>) {
             item(ui, a);
         }
     }
+    ui.separator();
+    ui.menu_button(tr("menu-select-keys"), |ui| {
+        widgets::menu_frame(ui, 260.0);
+        SELECT_KEYS.into_iter().for_each(|a| item(ui, a));
+    });
+    ASSIST_KEYS.into_iter().for_each(|a| item(ui, a));
     ui.separator();
     for a in [Action::Cut, Action::Copy, Action::Delete] {
         item(ui, a);

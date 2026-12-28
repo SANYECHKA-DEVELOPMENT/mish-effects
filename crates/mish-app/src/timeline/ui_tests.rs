@@ -9,20 +9,20 @@ use mish_core::time::FLICKS_PER_SECOND;
 use mish_core::value::Value;
 use mish_core::{Doc, Project};
 
-const COMP: Id = Id(100);
+pub(super) const COMP: Id = Id(100);
 
-struct World {
-    doc: Doc,
-    st: TimelineState,
-    frame: i64,
+pub(super) struct World {
+    pub doc: Doc,
+    pub st: TimelineState,
+    pub frame: i64,
     /// Where the timeline was laid out, for the test to aim at.
-    area: Rect,
+    pub area: Rect,
     run: Option<Action>,
     columns: crate::settings::Columns,
     waves: crate::waveforms::Waveforms,
 }
 
-fn world(layers: usize) -> World {
+pub(super) fn world(layers: usize) -> World {
     let mut doc = Doc::new(Project::new());
     doc.apply(Command::AddComp {
         id: COMP,
@@ -69,7 +69,7 @@ fn world(layers: usize) -> World {
     }
 }
 
-fn harness(w: World) -> Harness<'static, World> {
+pub(super) fn harness(w: World) -> Harness<'static, World> {
     Harness::builder()
         .with_size(Vec2::new(1180.0, 420.0))
         // As fast as a screen, for double clicks.
@@ -114,7 +114,7 @@ fn harness(w: World) -> Harness<'static, World> {
 }
 
 /// The x of a frame and the y of a row, from the same geometry `show` uses.
-fn aim(w: &World, frame: f64, row: usize) -> egui::Pos2 {
+pub(super) fn aim(w: &World, frame: f64, row: usize) -> egui::Pos2 {
     let a = w.area;
     let list_w = columns::layout(a.width(), &w.columns).width;
     let left = a.left() + list_w + 1.0;
@@ -124,7 +124,7 @@ fn aim(w: &World, frame: f64, row: usize) -> egui::Pos2 {
     pos2(x, y)
 }
 
-fn drag(h: &mut Harness<'_, World>, from: egui::Pos2, to: egui::Pos2) {
+pub(super) fn drag(h: &mut Harness<'_, World>, from: egui::Pos2, to: egui::Pos2) {
     h.hover_at(from);
     h.step();
     h.drag_at(from);
@@ -173,7 +173,7 @@ fn order(w: &World) -> Vec<u64> {
     c.order.iter().map(|id| id.0).collect()
 }
 
-fn lock(w: &mut World, id: u64) {
+pub(super) fn lock(w: &mut World, id: u64) {
     w.doc
         .apply(Command::SetSwitch {
             at: LayerRef {
@@ -431,14 +431,14 @@ fn solids(layers: usize) -> World {
     w
 }
 
-fn at(id: u64) -> LayerRef {
+pub(super) fn at(id: u64) -> LayerRef {
     LayerRef {
         comp: COMP,
         layer: Id(id),
     }
 }
 
-fn layer(h: &Harness<'_, World>, id: u64) -> Layer {
+pub(super) fn layer(h: &Harness<'_, World>, id: u64) -> Layer {
     let c = h.state().doc.project().comp(COMP).expect("comp");
     c.layers[&Id(id)].clone()
 }
@@ -1069,11 +1069,11 @@ fn graph_world() -> World {
     w
 }
 
-fn opacity() -> Vec<String> {
+pub(super) fn opacity() -> Vec<String> {
     path(&[props::TRANSFORM, props::OPACITY])
 }
 
-fn key_at(frame: i64) -> KeyRef {
+pub(super) fn key_at(frame: i64) -> KeyRef {
     KeyRef {
         layer: Id(1),
         path: opacity(),
@@ -1398,7 +1398,7 @@ fn the_view_goes_along_with_what_plays() {
 
 /// Layers with everything that can be pulled at: keys on three of them, markers, one that
 /// begins late and one that is locked; the first two are open.
-fn busy_world() -> World {
+pub(super) fn busy_world() -> World {
     let mut w = world(5);
     let fr = FrameRate::FPS_25;
     let at = |layer: u64| LayerRef {

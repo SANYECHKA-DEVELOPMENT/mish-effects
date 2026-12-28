@@ -613,21 +613,24 @@ pub(super) fn add_ui(
     }
 }
 
-/// Keyframes of what is in a closed mask or shape, as small marks.
-pub(super) fn marks(ui: &Ui, geo: &Geo, cx: &Ctx<'_>, row: &Row<'_>, item: Item, time: Rect) {
-    let inside: BTreeSet<Item> = match item {
+/// A mask or a shape and everything in it.
+pub(super) fn inside(l: &Layer, item: Item) -> BTreeSet<Item> {
+    match item {
         Item::Mask(_) | Item::Effect(_) => [item].into(),
-        Item::Animator(id) => match drawing::animator(row.l, id) {
+        Item::Animator(id) => match drawing::animator(l, id) {
             Some(a) => a.ids().map(Item::Animator).collect(),
             None => [item].into(),
         },
         Item::Shape(id) => {
-            let all = find(&row.l.shapes, id)
-                .map(|s| s.walk())
-                .unwrap_or_default();
+            let all = find(&l.shapes, id).map(|s| s.walk()).unwrap_or_default();
             all.iter().map(|s| Item::Shape(s.id)).collect()
         }
-    };
+    }
+}
+
+/// Keyframes of what is in a closed mask or shape, as small marks.
+pub(super) fn marks(ui: &Ui, geo: &Geo, cx: &Ctx<'_>, row: &Row<'_>, item: Item, time: Rect) {
+    let inside = inside(row.l, item);
     let own = row.props.iter().filter(|(_, path)| {
         let of = Item::of(path);
         of.is_some_and(|i| inside.contains(&i))

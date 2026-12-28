@@ -298,8 +298,19 @@ pub(super) fn row_ui(
                 resp.widget_info(|| {
                     egui::WidgetInfo::selected(egui::Role::Row, true, prop_selected, tr(key))
                 });
+                if resp.hovered() {
+                    widgets::explain(ui.ctx(), "hint-property");
+                }
                 if resp.clicked() {
                     select_prop(st, row.layer, ppath, ui.input(|i| i.modifiers));
+                }
+                if resp.double_clicked() {
+                    let all = prop.keys.iter().map(|k| KeyRef {
+                        layer: row.layer,
+                        path: ppath.clone(),
+                        time: k.time,
+                    });
+                    st.keys = all.collect();
                 }
                 if cut {
                     resp.on_hover_text(tr(key));
@@ -365,6 +376,9 @@ pub(super) fn row_ui(
             if resp.clicked() {
                 let cmd = crate::properties::stopwatch(cx.at(row.layer), ppath, prop, tau, value);
                 cx.edits.push((cmd, None));
+            }
+            if prop.is_animated() {
+                steps_ui(ui, st, cx, list, (row.layer, l), (key, ppath, prop));
             }
             if !st.graph.on {
                 keys_ui(ui, st, geo, cx, row.layer, l, ppath, prop, time);

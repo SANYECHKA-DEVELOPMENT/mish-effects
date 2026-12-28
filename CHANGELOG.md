@@ -2,6 +2,12 @@
 
 ## Next
 
+- Keyframes on the timeline are larger, and their form says what they do: each side is a point where the value goes evenly, a curve where it is eased and a wall where it is held. Selected ones have a second outline, a line runs from one to the next, and close ones share the room between them.
+- A drag over the rows of the timeline draws a rectangle that selects keyframes, also those on closed layers; with Shift it adds them. A double click on the name of a property selects all of its keyframes, and a menu selects those before, after or with the same value.
+- With Shift the playhead, keyframes, layers, markers and the work area stick to keyframes and markers in view. With Alt the selected keyframes are stretched in proportion, with the speeds of their curves, and with Ctrl or ⌘ a copy goes and they stay. A tag at the pointer says the time and how far or how much.
+- Rows with keyframes have steps to the one before and the one after, and a button that sets one here or takes it away, K for all that is selected. A keyframe set in the middle of a movement does not change it.
+- Selected keyframes can be reversed (Alt+R), played there and back (Shift+Alt+R), spaced evenly, moved by ten frames, and staggered: each layer a frame later than the one above it with every press of Ctrl+Shift+→ or ⌘⇧→.
+- The view of the timeline ends where the composition does, and a layer cannot be dragged out of it any more.
 - Themes have letters and a picture of their own, starting with Japan, Ukraine and Safety pin: Hokusai's Great Wave, an evening by Kuindzhi and the drawing of a patent from 1880 lie behind the panels, toned so that everything is read as before. The letters fit all fourteen languages, numbers keep theirs, and a font or a picture chosen in the settings goes first.
 
 ## 0.1.0, December 2026

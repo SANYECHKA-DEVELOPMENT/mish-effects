@@ -126,7 +126,6 @@ pub(super) fn row_ui(
         depth: row.depth,
         r,
         list,
-        props: own,
     };
     match row.kind {
         RowKind::Layer => {
@@ -213,7 +212,8 @@ pub(super) fn row_ui(
             }
             crate::expressions::whip::target(ui, list, cx.at(row.layer), None, None);
             if !st.graph.on {
-                bar_ui(ui, st, geo, cx, row.layer, l, time, rows, own);
+                bar_ui(ui, st, geo, cx, row.layer, l, time, rows);
+                reach::marks(ui, st, geo, cx.comp, (row, l, own), time, p.text);
             }
         }
         RowKind::Group(name) => {
@@ -252,8 +252,8 @@ pub(super) fn row_ui(
         }
         RowKind::Item(item) => {
             items::item_ui(ui, st, cx, &parts, item);
-            if !st.graph.on && !st.open.contains(&(row.layer, item)) {
-                items::marks(ui, geo, cx, &parts, item, time);
+            if !st.graph.on {
+                reach::marks(ui, st, geo, cx.comp, (row, l, own), time, p.text_dim);
             }
         }
         RowKind::Wave(channel) => {
@@ -298,8 +298,19 @@ pub(super) fn row_ui(
                 resp.widget_info(|| {
                     egui::WidgetInfo::selected(egui::Role::Row, true, prop_selected, tr(key))
                 });
+                if resp.hovered() {
+                    widgets::explain(ui.ctx(), "hint-property");
+                }
                 if resp.clicked() {
                     select_prop(st, row.layer, ppath, ui.input(|i| i.modifiers));
+                }
+                if resp.double_clicked() {
+                    let all = prop.keys.iter().map(|k| KeyRef {
+                        layer: row.layer,
+                        path: ppath.clone(),
+                        time: k.time,
+                    });
+                    st.keys = all.collect();
                 }
                 if cut {
                     resp.on_hover_text(tr(key));
@@ -363,8 +374,13 @@ pub(super) fn row_ui(
                 },
             );
             if resp.clicked() {
+                // Without its keyframes none of them is selected.
+                st.keys.retain(|r| r.layer != row.layer || r.path != *ppath);
                 let cmd = crate::properties::stopwatch(cx.at(row.layer), ppath, prop, tau, value);
                 cx.edits.push((cmd, None));
+            }
+            if prop.is_animated() {
+                steps_ui(ui, st, cx, list, (row.layer, l), (key, ppath, prop));
             }
             if !st.graph.on {
                 keys_ui(ui, st, geo, cx, row.layer, l, ppath, prop, time);

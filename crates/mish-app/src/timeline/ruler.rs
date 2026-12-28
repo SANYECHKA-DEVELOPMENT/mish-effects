@@ -159,7 +159,14 @@ pub fn tick_step(px_per_frame: f32, fps: i64, room: f32) -> i64 {
     .unwrap_or(3600 * fps)
 }
 
-pub(super) fn ruler_ui(ui: &mut Ui, st: &mut TimelineState, geo: &Geo, cx: &mut Ctx<'_>, len: i64) {
+pub(super) fn ruler_ui(
+    ui: &mut Ui,
+    st: &mut TimelineState,
+    geo: &Geo,
+    cx: &mut Ctx<'_>,
+    len: i64,
+    rows: &[RowItem],
+) {
     let p = widgets::palette(ui);
     let fr = cx.fr();
     let ruler = geo.ruler;
@@ -263,7 +270,14 @@ pub(super) fn ruler_ui(ui: &mut Ui, st: &mut TimelineState, geo: &Geo, cx: &mut 
         // Never out of view, not even by the half of a frame that rounding adds: at an edge it
         // stays at the last one that is seen, and the view goes along.
         let [first, last] = [ruler.left(), ruler.right()].map(|x| geo.frame_at(x));
-        let at = geo.frame_at(q.x.clamp(ruler.left(), ruler.right()));
+        let mut at = geo.frame_at(q.x.clamp(ruler.left(), ruler.right()));
+        if ui.input(|i| i.modifiers.shift) {
+            let none = |_| false;
+            let mut points = reach::ends(cx.comp, len, &none, reach::work_area(cx.comp));
+            points.extend(reach::sticky(st, geo, cx.comp, rows, &none, None));
+            let limit = f64::from(SNAP_ASKED / geo.ppf);
+            at = drag::snap_to(at, &points, limit).unwrap_or(at);
+        }
         let frame = at.round().min(last.floor()).max(first.ceil());
         *cx.frame = (frame as i64).clamp(0, (len - 1).max(0));
     }
@@ -294,7 +308,11 @@ pub(super) fn navigator(ui: &mut Ui, st: &mut TimelineState, geo: &Geo, comp: &C
     // The part on screen.
     let a = nav.left() + st.start as f32 * k;
     let b = nav.left() + (geo.frame_at(geo.time.right()) as f32) * k;
-    let window = Rect::from_min_max(pos2(a, nav.top() + 1.0), pos2(b, nav.bottom() - 1.0));
+    // In the strip also at its ends, where the view goes a little beyond the composition, or to a
+    // keyframe outside it.
+    let left = a.clamp(nav.left(), nav.right() - 4.0);
+    let right = b.clamp(left + 4.0, nav.right());
+    let window = Rect::from_x_y_ranges(left..=right, nav.y_range().shrink(1.0));
     painter.rect_stroke(
         window,
         CornerRadius::same(2),

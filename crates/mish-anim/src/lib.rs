@@ -9,6 +9,7 @@ pub mod arrange;
 pub mod curve;
 pub mod drawing;
 pub mod eval;
+pub mod keys;
 pub mod nesting;
 pub mod ops;
 pub mod parenting;

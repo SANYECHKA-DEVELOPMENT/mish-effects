@@ -112,6 +112,70 @@ impl MishApp {
         }
     }
 
+    /// Do something with the selected keyframes as a whole. A stagger that goes on is one step
+    /// to undo.
+    pub(super) fn assist_keys(&mut self, a: Action) {
+        use crate::timeline::Assist;
+        let how = match a {
+            Action::KeysReverse => Assist::Reverse,
+            Action::KeysBack => Assist::Back,
+            Action::KeysEven => Assist::Even,
+            Action::StaggerMore => Assist::Stagger(1),
+            _ => Assist::Stagger(-1),
+        };
+        let Some((id, c, st)) = self.on_timeline() else {
+            return;
+        };
+        let before = st.keys.clone();
+        let Some(command) = crate::timeline::assist(id, c, st, how) else {
+            return;
+        };
+        let after = st.keys.clone();
+        let mut gesture = None;
+        if matches!(how, Assist::Stagger(_)) {
+            let same = self.moving(&Moved::Keys(before));
+            self.nudge = Some((Moved::Keys(after), same));
+            gesture = Some(same);
+        }
+        if let Some(s) = &mut self.session {
+            s.apply_in(command, gesture);
+        }
+    }
+
+    pub(super) fn select_more_keys(&mut self, a: Action) {
+        use crate::timeline::More;
+        let what = match a {
+            Action::KeysAll => More::All,
+            Action::KeysBefore => More::Before,
+            Action::KeysAfter => More::After,
+            _ => More::Equal,
+        };
+        if let Some((_, c, st)) = self.on_timeline() {
+            crate::timeline::select_more(c, st, what);
+        }
+    }
+
+    pub(super) fn can_key_here(&self) -> bool {
+        let found = self.active_comp.and_then(|id| {
+            let c = self.session.as_ref()?.doc.project().comp(id)?;
+            Some((c, self.timelines.get(&id)?))
+        });
+        found.is_some_and(|(c, st)| !crate::timeline::key_places(c, st).is_empty())
+    }
+
+    /// A keyframe at the current time for what is selected, or none there any more.
+    pub(super) fn key_here(&mut self) {
+        let now = self.active_comp.and_then(|id| self.times.get(&id).copied());
+        let Some((id, c, st)) = self.on_timeline() else {
+            return;
+        };
+        let places = crate::timeline::key_places(c, st);
+        let command = crate::timeline::key_here(id, c, st, &places, now.unwrap_or(0));
+        if let (Some(cmd), Some(s)) = (command, &mut self.session) {
+            s.apply_in(cmd, None);
+        }
+    }
+
     /// Move or trim the selected layers to the current time.
     pub(super) fn retime(&mut self, a: Action) {
         use crate::timeline::Retime;

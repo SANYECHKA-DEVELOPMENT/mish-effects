@@ -27,6 +27,15 @@ fn list(comp: &Comp, owner: Owner) -> Vec<(Marker, Time)> {
     }
 }
 
+/// The frames of all markers, without those of layers that `gone` names.
+pub(super) fn frames(comp: &Comp, gone: &dyn Fn(Id) -> bool) -> Vec<f64> {
+    let fr = comp.settings.frame_rate;
+    let layers = comp.layers.keys().filter(|id| !gone(**id));
+    let owners = layers.map(|id| Owner::Layer(*id)).chain([Owner::Comp]);
+    let all = owners.flat_map(|o| list(comp, o));
+    all.map(|(_, t)| fr.time_to_frame(t) as f64).collect()
+}
+
 fn set_markers(comp_id: Id, owner: Owner, markers: Vec<Marker>) -> Command {
     match owner {
         Owner::Comp => Command::SetCompMarkers {
@@ -143,8 +152,13 @@ pub(super) struct MarkerDrag {
 }
 
 impl MarkerDrag {
+    /// Where it is now.
+    pub fn frame(&self) -> i64 {
+        self.last
+    }
+
     /// The marker under the pointer at frame `to`, which `snap` may pull somewhere.
-    pub fn go(&mut self, cx: &mut Ctx<'_>, to: f64, snap: impl Fn(f64) -> Option<f64>) {
+    pub fn go(&mut self, cx: &mut Ctx<'_>, to: f64, snap: impl FnOnce(f64) -> Option<f64>) {
         let to = self.at as f64 + to - self.from;
         let frame = snap(to).unwrap_or(to).round() as i64;
         if frame == self.last {

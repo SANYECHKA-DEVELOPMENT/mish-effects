@@ -2,6 +2,7 @@
 //! Drags in the timeline: each change of position is a command, all of one drag are one
 //! undo step.
 
+use super::moving::{Pull, Span, placed};
 use super::*;
 
 #[derive(Clone, Debug)]
@@ -24,12 +25,18 @@ pub(super) enum Drag {
         last: i64,
         gesture: Gesture,
     },
+    /// Moving, stretching or copying the keyframes `picked`: `grab` is the frame of the one
+    /// under the pointer, `last` what was done with them last and whether they were copied.
     Keys {
         from: f64,
-        last: i64,
+        grab: i64,
+        last: (Pull, bool),
         orig: Vec<(Id, Vec<String>, Property)>,
+        picked: BTreeSet<KeyRef>,
         gesture: Gesture,
     },
+    /// Selecting keyframes in a rectangle.
+    Marquee(reach::Marquee),
     WorkArea {
         end: bool,
         gesture: Gesture,
@@ -56,6 +63,29 @@ const HASTE: f32 = 3.0;
 /// A pointer at the edge of the window, which cannot go farther if that is the edge of the
 /// screen, is taken for one that is so far beyond the time area.
 const STOPPED: f32 = 80.0;
+
+/// How much of a layer stays in view when it is dragged out of the composition, in points.
+const STAYS: f32 = 24.0;
+
+/// How many frames a bar, or an end of it, can be moved to the left and to the right: of a layer
+/// at least `keep` frames stay in the composition, and an end stays within it. What is outside
+/// already may come back in.
+fn bounds(
+    fr: FrameRate,
+    (from, to, _): (Time, Time, Time),
+    part: BarPart,
+    len: i64,
+    keep: i64,
+) -> [i64; 2] {
+    let (from, to) = (fr.time_to_frame(from), fr.time_to_frame(to));
+    let keep = keep.min(to - from).min(len).max(1);
+    let [least, most] = match part {
+        BarPart::Move => [keep - to, len - keep - from],
+        BarPart::In => [-from, len - keep - from],
+        BarPart::Out => [keep - to, len - to],
+    };
+    [least.min(0), most.max(0)]
+}
 
 /// The candidate closest to `x` within `limit`, if any.
 pub fn snap_to(x: f64, candidates: &[f64], limit: f64) -> Option<f64> {
@@ -133,27 +163,18 @@ pub(super) fn drags(
     };
     let fr = cx.fr();
     let frame_now = geo.frame_at(q.x);
-    // Snap to what lines up: the playhead, the ends of every layer, the work area.
-    let limit = f64::from(SNAP / geo.ppf);
-    let snapping = st.snap != ui.input(|i| i.modifiers.command);
-    let snap_points = |skip: &[(Id, (Time, Time, Time))]| -> Vec<f64> {
-        let mut v = vec![*cx.frame as f64, 0.0, len as f64];
-        for (id, l) in &cx.comp.layers {
-            if !skip.iter().any(|(s, _)| s == id) {
-                v.push(fr.time_to_frame(l.in_point) as f64);
-                v.push(fr.time_to_frame(l.out_point) as f64);
-            }
-        }
-        v.push(fr.time_to_frame(cx.comp.work_area[0]) as f64);
-        v.push(fr.time_to_frame(cx.comp.work_area[1]) as f64);
-        v
-    };
+    // Snap to what lines up: the playhead, the ends of every layer, the work area. Shift asks
+    // for it, and for keyframes and markers as well.
+    let keys = ui.input(|i| i.modifiers);
+    let limit = f64::from(if keys.shift { SNAP_ASKED } else { SNAP } / geo.ppf);
+    let snapping = st.snap != keys.command || keys.shift;
+    let comp = cx.comp;
+    let none = |_| false;
+    let area = reach::work_area(comp);
+    // What it stuck to, for a line there.
+    let mut stuck = None;
     if !down {
         match &drag {
-            // Released: moved keys stay selected at their new times.
-            Drag::Keys { last, orig, .. } => {
-                st.keys = keyboard::follow_keys(cx.comp, &st.keys, orig, &st.keys, *last);
-            }
             Drag::Order => arrange::order_drop(st, geo, cx, q.y, rows),
             Drag::Items { layer, item } => {
                 items::items_drag(ui, st, geo, cx, rows, (*layer, *item), q.y, true);
@@ -169,6 +190,7 @@ pub(super) fn drags(
             | Drag::Bar { .. }
             | Drag::WorkArea { .. }
             | Drag::Marker(_)
+            | Drag::Marquee(_)
     );
     if in_time {
         // What is dropped at a place has to be able to stay close to the edge.
@@ -193,7 +215,14 @@ pub(super) fn drags(
             items::items_drag(ui, st, geo, cx, rows, (*layer, *item), q.y, false);
         }
         Drag::WorkArea { end, gesture } => {
-            let f = frame_now.round().clamp(0.0, len as f64) as i64;
+            let mut to = frame_now;
+            if keys.shift {
+                let mut points = reach::ends(comp, len, &none, [*cx.frame]);
+                points.extend(reach::sticky(st, geo, comp, rows, &none, None));
+                stuck = snap_to(to, &points, limit);
+                to = stuck.unwrap_or(to);
+            }
+            let f = to.round().clamp(0.0, len as f64) as i64;
             let wa = cx.comp.work_area;
             let (a0, b0) = (fr.time_to_frame(wa[0]), fr.time_to_frame(wa[1]));
             let (a, b) = if *end {
@@ -225,7 +254,14 @@ pub(super) fn drags(
             let mut delta = (frame_now - *from).round() as i64;
             let (fi, fo) = (fr.time_to_frame(in0), fr.time_to_frame(out0));
             if snapping {
-                let pts = snap_points(orig);
+                let own = |id: Id| orig.iter().any(|(o, _)| *o == id);
+                let more = [*cx.frame, area[0], area[1]];
+                let mut pts = reach::ends(comp, len, &own, more);
+                if keys.shift {
+                    // What is in them goes with them only if all of it moves.
+                    let gone = |id: Id| *part == BarPart::Move && own(id);
+                    pts.extend(reach::sticky(st, geo, comp, rows, &gone, None));
+                }
                 let ends: &[i64] = match part {
                     BarPart::Move => &[fi, fo],
                     BarPart::In => &[fi],
@@ -236,19 +272,32 @@ pub(super) fn drags(
                     .iter()
                     .filter_map(|e| {
                         let x = (e + delta) as f64;
-                        snap_to(x, &pts, limit).map(|s| (s - x, *e))
+                        snap_to(x, &pts, limit).map(|s| (s - x, s))
                     })
                     .min_by(|a, b| a.0.abs().total_cmp(&b.0.abs()));
-                if let Some((d, _)) = best {
+                if let Some((d, at)) = best {
                     delta += d.round() as i64;
+                    stuck = keys.shift.then_some(at);
                 }
+            }
+            // So much of each layer stays in the composition that it can be taken again.
+            let keep = f64::from(STAYS / geo.ppf).ceil().max(1.0) as i64;
+            let room = |was: &(Time, Time, Time)| bounds(fr, *was, *part, len, keep);
+            if *part == BarPart::Move {
+                // All of them stop where the first one has to.
+                let wanted = delta;
+                for [least, most] in orig.iter().map(|(_, was)| room(was)) {
+                    delta = delta.clamp(least, most);
+                }
+                stuck = stuck.filter(|_| delta == wanted);
             }
             if delta != *last {
                 *last = delta;
                 let commands = orig.iter().filter_map(|(id, was)| {
                     let l = cx.comp.layers.get(id)?;
+                    let [least, most] = room(was);
                     let (in_point, out_point, start_time) =
-                        keyboard::retimed(fr, *was, *part, delta);
+                        keyboard::retimed(fr, *was, *part, delta.clamp(least, most));
                     Some(Command::SetTiming {
                         at: cx.at(*id),
                         in_point,
@@ -266,22 +315,73 @@ pub(super) fn drags(
         }
         Drag::Keys {
             from,
+            grab,
             last,
             orig,
+            picked,
             gesture,
         } => {
-            let delta = (frame_now - *from).round() as i64;
-            let delta = keyboard::within(cx.comp, orig, &st.keys, delta);
-            if delta != *last {
-                *last = delta;
-                let command = keyboard::moved_keys(cx.comp_id, cx.comp, orig, &st.keys, delta);
-                cx.edits.extend(command.map(|c| (c, Some(*gesture))));
+            let mut to = *grab + (frame_now - *from).round() as i64;
+            if keys.shift {
+                let mut points = reach::ends(comp, len, &none, [*cx.frame, area[0], area[1]]);
+                let moving = Some((orig.as_slice(), &*picked));
+                points.extend(reach::sticky(st, geo, comp, rows, &none, moving));
+                stuck = snap_to(*grab as f64 + frame_now - *from, &points, limit);
+                to = stuck.map_or(to, |f| f as i64);
+            }
+            if let Some(span) = Span::of(comp, orig, picked) {
+                let pull = Pull::new(comp, span, *grab, to, keys.alt);
+                let copy = keys.command && pull != Pull::Move(0);
+                if (pull, copy) != *last {
+                    *last = (pull, copy);
+                    let there = placed(cx.comp_id, comp, orig, picked, pull.label(), copy, |g| {
+                        (pull.frame(g.frame), pull.key(g))
+                    });
+                    if let Some((command, now)) = there {
+                        cx.edits.push((command, Some(*gesture)));
+                        // Those of a locked layer stay where they are, and selected.
+                        let held = |r: &&KeyRef| {
+                            let l = comp.layers.get(&r.layer);
+                            l.is_none_or(|l| l.switches.lock)
+                        };
+                        st.keys = picked.iter().filter(held).cloned().chain(now).collect();
+                    }
+                }
+                let at = pull.frame(*grab);
+                stuck = stuck.filter(|f| *f == at as f64);
+                let start = cx.comp.settings.first_frame();
+                let time = ruler::short_time(at + start, fr);
+                let what = match pull {
+                    Pull::Move(delta) => format!("{delta:+}"),
+                    Pull::Stretch { by, .. } => format!("{:.0} %", by * 100.0),
+                };
+                reach::show_tag(ui, geo, q, format!("{time}  {what}"));
+            }
+            widgets::explain(ui.ctx(), "hint-key");
+            if keys.command {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::Copy);
+            } else if keys.alt {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+            }
+        }
+        Drag::Marquee(m) => {
+            if !m.go(ui, st, geo, comp, q, rows) {
+                return;
             }
         }
         Drag::Marker(m) => {
-            let points = snap_points(&[]);
+            let mut points = reach::ends(comp, len, &none, [*cx.frame, area[0], area[1]]);
+            if keys.shift {
+                points.extend(reach::sticky(st, geo, comp, rows, &none, None));
+                // The markers are the last ones, and this one is among them.
+                if let Some(own) = points.iter().rposition(|f| *f == m.frame() as f64) {
+                    points.swap_remove(own);
+                }
+            }
             m.go(cx, frame_now, |f| {
-                snapping.then(|| snap_to(f, &points, limit)).flatten()
+                let to = snapping.then(|| snap_to(f, &points, limit)).flatten();
+                stuck = to.filter(|_| keys.shift);
+                to
             });
         }
         Drag::Navigator { grab } => {
@@ -289,6 +389,9 @@ pub(super) fn drags(
             st.start = f64::from(q.x - geo.nav.left()) * k - *grab;
             st.hold(geo.time.width(), extent(cx.comp, len));
         }
+    }
+    if let Some(f) = stuck {
+        reach::show_line(ui, geo, f);
     }
     st.drag = Some(drag);
 }

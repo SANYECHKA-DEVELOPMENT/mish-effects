@@ -683,7 +683,7 @@ fn selection_box(
                 anchor,
                 from,
                 last: 1.0,
-                orig: super::keyboard::with_selected_keys(cx.comp, &sel),
+                orig: super::moving::with_selected_keys(cx.comp, &sel),
                 sel,
                 dims: dims.clone(),
                 gesture: Gesture::fresh(),
@@ -775,7 +775,7 @@ fn keys(
                 st.graph.drag = Some(GDrag::Keys {
                     at: q,
                     last: (0, 0.0),
-                    orig: super::keyboard::with_selected_keys(cx.comp, &sel),
+                    orig: super::moving::with_selected_keys(cx.comp, &sel),
                     sel,
                     grabbed: (c.layer, c.path.clone(), c.dim),
                     gesture: Gesture::fresh(),
@@ -901,7 +901,8 @@ fn drags(
                 }
             }
             let df = f64::from(dx / plot.geo.ppf).round() as i64;
-            let df = super::keyboard::within(comp, orig, sel, df);
+            let span = super::moving::Span::of(comp, orig, sel);
+            let df = span.map_or(0, |s| s.within(comp, df));
             let dv = if speed {
                 0.0
             } else {

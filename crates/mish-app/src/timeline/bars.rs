@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The time side of a row: a layer's bar and a property's keyframes.
 
+use super::moving::Pull;
 use super::*;
 
 /// Label colours, by the layer's label index (0 = none). Muted so text stays readable.
@@ -31,7 +32,6 @@ pub(super) fn bar_ui(
     l: &Layer,
     row: Rect,
     rows: &[RowItem],
-    own: &[groups::Named],
 ) {
     let selected = st.selected.contains(&id);
     let p = widgets::palette(ui);
@@ -58,23 +58,22 @@ pub(super) fn bar_ui(
             egui::StrokeKind::Inside,
         );
     }
-    // Keys of a collapsed layer, as small marks on its bar.
-    if !st.expanded.contains(&id) {
-        for (_, ppath) in own {
-            if let Some(prop) = l.props.get(ppath) {
-                for k in &prop.keys {
-                    let x = geo.x_of(fr.time_to_frame(comp_time(l, k.time)) as f64);
-                    painter.circle_filled(pos2(x, row.center().y), 2.0, p.text);
-                }
-            }
-        }
-    }
     let over = clip.intersect(bar.expand2(Vec2::new(5.0, 2.0)));
     if l.switches.lock || bar.width() <= 0.0 {
         markers_ui(ui, st, geo, cx, Owner::Layer(id), bar.top(), over);
         return;
     }
-    // Ends trim, the middle moves.
+    // Ends trim, the middle moves. An end outside the composition, which is out of view, is taken
+    // where the composition ends.
+    let len = cx.comp.settings.duration_frames();
+    let inside = [fi.max(0), fo.min(len)];
+    let bar = match inside[0] < inside[1] {
+        true => Rect::from_x_y_ranges(
+            geo.x_of(inside[0] as f64)..=geo.x_of(inside[1] as f64),
+            bar.y_range(),
+        ),
+        false => bar,
+    };
     let edge = EDGE.min(bar.width() / 3.0);
     let parts = [
         (
@@ -127,7 +126,13 @@ pub(super) fn bar_ui(
             // The other selected layers come along.
             let chosen = st.selected.iter().filter_map(|id| {
                 let l = cx.comp.layers.get(id).filter(|l| !l.switches.lock)?;
-                Some((*id, (l.in_point, l.out_point, l.start_time)))
+                let (mut from, mut to) = (l.in_point, l.out_point);
+                match part {
+                    BarPart::In => from = from.max(Time::ZERO),
+                    BarPart::Out => to = to.min(fr.frame_to_time(len)),
+                    BarPart::Move => {}
+                }
+                Some((*id, (from, to, l.start_time)))
             });
             st.drag = Some(Drag::Bar {
                 layer: id,
@@ -161,8 +166,13 @@ pub(super) fn keys_ui(
     let cy = row.center().y;
     // A roving keyframe stands where the motion reaches it.
     let times = mish_anim::key_times(prop);
-    for (k, reached) in prop.keys.iter().zip(times) {
-        let x = geo.x_of(fr.time_to_frame(comp_time(l, reached)) as f64);
+    let place = |t: &Time| geo.x_of(fr.time_to_frame(comp_time(l, *t)) as f64);
+    let xs: Vec<f32> = times.iter().map(place).collect();
+    for (n, (from, to)) in prop.keys.iter().zip(prop.keys.iter().skip(1)).enumerate() {
+        key_mark::way(&painter, [xs[n], xs[n + 1]], cy, from, to, &p);
+    }
+    for (n, k) in prop.keys.iter().enumerate() {
+        let x = xs[n];
         if x < clip.left() - 8.0 || x > clip.right() + 8.0 {
             continue;
         }
@@ -172,31 +182,7 @@ pub(super) fn keys_ui(
             time: k.time,
         };
         let on = st.keys.contains(&r);
-        let c = if on { p.accent } else { p.text_dim };
-        let shape = match (k.in_interp, k.out_interp) {
-            _ if k.roving => egui::Shape::circle_filled(pos2(x, cy), 3.0, c),
-            (_, mish_core::property::Interp::Hold) => egui::Shape::rect_filled(
-                Rect::from_center_size(pos2(x, cy), Vec2::splat(8.0)),
-                CornerRadius::same(1),
-                c,
-            ),
-            // Eased keys: an hourglass, rounded on the eased side.
-            (mish_core::property::Interp::Bezier, _) | (_, mish_core::property::Interp::Bezier) => {
-                egui::Shape::circle_filled(pos2(x, cy), 5.0, c)
-            }
-            _ => egui::Shape::convex_polygon(
-                vec![
-                    pos2(x, cy - 5.5),
-                    pos2(x + 5.5, cy),
-                    pos2(x, cy + 5.5),
-                    pos2(x - 5.5, cy),
-                ],
-                c,
-                Stroke::new(1.0, p.base),
-            ),
-        };
-        painter.add(shape);
-        let hit = Rect::from_center_size(pos2(x, cy), Vec2::splat(12.0)).intersect(clip);
+        let hit = key_mark::reach(&xs, n, row).intersect(clip);
         if hit.width() <= 0.0 {
             continue;
         }
@@ -205,9 +191,15 @@ pub(super) fn keys_ui(
             egui::Id::unique(("tl-key", cx.comp_id, id, ppath.join("/"), k.time.0)),
             Sense::click_and_drag(),
         );
-        if resp.hovered() || resp.dragged() {
+        let now = key_mark::Now {
+            selected: on,
+            held: resp.hovered() || resp.dragged(),
+        };
+        if now.held {
             widgets::explain(ui.ctx(), "hint-key");
         }
+        let kind = key_mark::Kind::of(k);
+        key_mark::paint(&painter, pos2(x, cy), kind, now, key_mark::gap(&xs, n), &p);
         let frame_no = fr.time_to_frame(comp_time(l, k.time));
         resp.widget_info(|| {
             egui::WidgetInfo::selected(
@@ -252,11 +244,12 @@ pub(super) fn keys_ui(
                 }
                 st.keys.insert(r.clone());
             }
-            let orig = keyboard::with_selected_keys(cx.comp, &st.keys);
             st.drag = Some(Drag::Keys {
                 from: geo.frame_at(q.x),
-                last: 0,
-                orig,
+                grab: fr.time_to_frame(comp_time(l, times[n])),
+                last: (Pull::Move(0), false),
+                orig: moving::with_selected_keys(cx.comp, &st.keys),
+                picked: st.keys.clone(),
                 gesture: Gesture::fresh(),
             });
         }

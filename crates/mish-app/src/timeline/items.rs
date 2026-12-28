@@ -138,8 +138,6 @@ pub(super) struct Row<'a> {
     pub depth: usize,
     pub r: Rect,
     pub list: Rect,
-    /// The properties of the layer.
-    pub props: &'a [Named],
 }
 
 impl Row<'_> {
@@ -613,32 +611,17 @@ pub(super) fn add_ui(
     }
 }
 
-/// Keyframes of what is in a closed mask or shape, as small marks.
-pub(super) fn marks(ui: &Ui, geo: &Geo, cx: &Ctx<'_>, row: &Row<'_>, item: Item, time: Rect) {
-    let inside: BTreeSet<Item> = match item {
+/// A mask or a shape and everything in it.
+pub(super) fn inside(l: &Layer, item: Item) -> BTreeSet<Item> {
+    match item {
         Item::Mask(_) | Item::Effect(_) => [item].into(),
-        Item::Animator(id) => match drawing::animator(row.l, id) {
+        Item::Animator(id) => match drawing::animator(l, id) {
             Some(a) => a.ids().map(Item::Animator).collect(),
             None => [item].into(),
         },
         Item::Shape(id) => {
-            let all = find(&row.l.shapes, id)
-                .map(|s| s.walk())
-                .unwrap_or_default();
+            let all = find(&l.shapes, id).map(|s| s.walk()).unwrap_or_default();
             all.iter().map(|s| Item::Shape(s.id)).collect()
-        }
-    };
-    let own = row.props.iter().filter(|(_, path)| {
-        let of = Item::of(path);
-        of.is_some_and(|i| inside.contains(&i))
-    });
-    let color = widgets::palette(ui).text_faint;
-    let painter = ui.painter().with_clip_rect(row.r.intersect(time));
-    for prop in own.filter_map(|(_, path)| row.l.props.get(path)) {
-        for k in &prop.keys {
-            let frame = cx.fr().time_to_frame(comp_time(row.l, k.time));
-            let at = pos2(geo.x_of(frame as f64), row.r.center().y);
-            painter.circle_filled(at, 2.0, color);
         }
     }
 }

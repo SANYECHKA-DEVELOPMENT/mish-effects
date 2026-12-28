@@ -264,7 +264,7 @@ fn point(v: &Value) -> V3 {
 }
 
 /// Spatial tangents of key `i`, with spatial auto-Bezier resolved (Catmull-Rom style).
-fn tangents(prop: &Property, i: usize) -> (V3, V3) {
+pub(crate) fn tangents(prop: &Property, i: usize) -> (V3, V3) {
     let k = &prop.keys[i];
     if !k.spatial_auto {
         return (k.spatial_in, k.spatial_out);

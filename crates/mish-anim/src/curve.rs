@@ -54,6 +54,43 @@ pub fn segment_speed(v0: f64, v1: f64, dur: f64, t: f64, out: Side, inn: Side) -
     (segment(v0, v1, dur, b, out, inn) - segment(v0, v1, dur, a, out, inn)) / (b - a)
 }
 
+/// The segment cut in two at `t`: the eases out of its start and into the cut, out of the cut
+/// and into its end. Both parts together go exactly as the whole did.
+pub fn split(v0: f64, v1: f64, dur: f64, t: f64, out: Side, inn: Side) -> [Ease; 4] {
+    let straight = (v1 - v0) / dur;
+    let handle = |s: Side| match s.interp {
+        Interp::Bezier => (s.ease.clamped_influence(), s.ease.speed),
+        _ => (1.0 / 3.0, straight),
+    };
+    let ((i0, s0), (i1, s1)) = (handle(out), handle(inn));
+    let p = [
+        [0.0, v0],
+        [i0 * dur, v0 + s0 * i0 * dur],
+        [dur - i1 * dur, v1 - s1 * i1 * dur],
+        [dur, v1],
+    ];
+    let u = solve_x(p[1][0], p[2][0], dur, t);
+    let mix = |a: [f64; 2], b: [f64; 2]| [0, 1].map(|j| a[j] + (b[j] - a[j]) * u);
+    let [a, b, c] = [mix(p[0], p[1]), mix(p[1], p[2]), mix(p[2], p[3])];
+    let (d, e) = (mix(a, b), mix(b, c));
+    let cut = mix(d, e);
+    let rest = dur - t;
+    // Both handles of the cut lie on one line. The longer one tells its slope better.
+    let (l, r) = (cut[0] - d[0], e[0] - cut[0]);
+    let slope = match l >= r {
+        true => (cut[1] - d[1]) / l,
+        false => (e[1] - cut[1]) / r,
+    };
+    let speed = if slope.is_finite() { slope } else { 0.0 };
+    let ease = |speed: f64, part: f64| Ease::new(speed, part.clamp(Ease::MIN_INFLUENCE, 1.0));
+    [
+        ease(s0, a[0] / t),
+        ease(speed, l / t),
+        ease(speed, r / rest),
+        ease(s1, (dur - c[0]) / rest),
+    ]
+}
+
 fn bezier(p0: f64, p1: f64, p2: f64, p3: f64, u: f64) -> f64 {
     let m = 1.0 - u;
     m * m * m * p0 + 3.0 * m * m * u * p1 + 3.0 * m * u * u * p2 + u * u * u * p3

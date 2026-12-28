@@ -10,10 +10,7 @@ use crate::theme::{self, Theme};
 use crate::widgets;
 use crate::widgets::Marks as _;
 use crate::workspace::{Preset, Workspace, Workspaces};
-use egui::{CornerRadius, FontFamily, FontId, Vec2};
-
-/// The sign of the program before the menus.
-const SIGN: f32 = 20.0;
+use egui::{CornerRadius, Vec2};
 
 /// The room of the undo, redo and save buttons.
 const BUTTONS: f32 = 3.0 * 28.0 + 2.0 * 2.0 + 8.0;
@@ -23,10 +20,6 @@ const SEARCH: f32 = 28.0 + 2.0 + 8.0;
 
 /// And of the line before the name of the project.
 const LINE: f32 = 12.0 + 1.0 + 12.0 + 2.0 * 4.0;
-
-fn menus_slot() -> egui::Id {
-    egui::Id::unique("title-bar-menus")
-}
 
 impl MishApp {
     /// The name of the open project, as much of it as there is room for, and a dot if it is
@@ -59,11 +52,11 @@ impl MishApp {
         }
     }
 
-    /// Brand, menus, the open file and the undo, redo and save buttons.
+    /// Menus, the open file and the undo, redo and save buttons. The program's sign and name are not
+    /// here: the system has them in the title of the window, right above.
     pub(super) fn title_bar(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         let p = self.theme().palette();
-        let logo = self.logo(&ctx);
         let mut clicked = None;
         let mut effect = None;
         let decor = self.theme().decor();
@@ -74,25 +67,6 @@ impl MishApp {
         }
         ui.horizontal_centered(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            // First the name goes if there is no room for it with the menus and the buttons, then
-            // the sign. How wide the menus are is known from the last frame.
-            let menus: f32 = ui.data(|d| d.get_temp(menus_slot())).unwrap_or_default();
-            let buttons = self.session.as_ref().map_or(0.0, |_| BUTTONS);
-            if SIGN + 8.0 + menus + buttons <= ui.available_width() {
-                ui.add(egui::Image::new(&logo).fit_to_exact_size(Vec2::splat(SIGN)));
-                ui.add_space(4.0);
-            }
-            let font = FontId::new(13.0, FontFamily::Name(theme::SEMIBOLD.into()));
-            let name = egui::RichText::new(tr("app-name")).font(font.clone());
-            let long = ui
-                .painter()
-                .layout_no_wrap(tr("app-name").into(), font, p.text);
-            // The name of the project says more.
-            let project = self.session.as_ref().map_or(0.0, |_| BUTTONS + LINE + 80.0);
-            if long.size().x + 12.0 + menus + project <= ui.available_width() {
-                ui.label(name.color(p.text));
-                ui.add_space(12.0);
-            }
             egui::MenuBar::new().ui(ui, |ui| {
                 ui.menu_button(tr("menu-file"), |ui| {
                     widgets::menu_frame(ui, 240.0);
@@ -323,12 +297,6 @@ impl MishApp {
                 });
                 // The bar itself is as wide as the window.
                 let (row, menus) = (ui.max_rect(), ui.cursor().left());
-                let wide = menus - row.left();
-                let before = ui.data_mut(|d| d.get_temp::<f32>(menus_slot()));
-                if before != Some(wide) {
-                    ui.data_mut(|d| d.insert_temp(menus_slot(), wide));
-                    ui.request_repaint();
-                }
                 // Whoever does not know where a command is looks for it by its name. Where the
                 // window is narrow the name of the project comes first.
                 let left = row.right() - menus - BUTTONS;

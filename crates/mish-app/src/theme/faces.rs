@@ -327,7 +327,7 @@ impl Face {
 mod tests {
     use super::*;
     use crate::settings::Letters;
-    use crate::theme::{fonts_of, install_fonts};
+    use crate::theme::{STRONG, fonts_of, install_fonts};
     use egui::{Context, FontDefinitions, FontFamily, FontId};
     use std::collections::BTreeSet;
 
@@ -431,6 +431,27 @@ mod tests {
         });
         out.textures_delta.clear();
         got
+    }
+
+    /// The chosen name in a list is in the font of the names beside it, in every theme: that of
+    /// titles may be handwriting, and nobody could read a long name in it.
+    #[test]
+    fn names_in_lists_are_not_in_the_font_of_titles() {
+        for (t, faces) in dressed() {
+            for lang in [Lang::En, Lang::Kk, Lang::Ar, Lang::Ja] {
+                let ctx = Context::default();
+                install_fonts(&ctx, lang, &Letters::default(), t.faces());
+                let mut out = ctx.run_ui(Default::default(), |ui| {
+                    let all = ui.fonts_mut(|f| f.definitions().clone());
+                    let first = &all.families[&FontFamily::Name(STRONG.into())][0];
+                    let own = faces.text.in_language(lang).with_usual_lines(true);
+                    let there: &[u8] = (*all.font_data[first].font).as_ref();
+                    let same = there == own;
+                    assert!(same, "{t:?}, {lang:?}: {first}");
+                });
+                out.textures_delta.clear();
+            }
+        }
     }
 
     /// Nothing in the window moves up or down with the letters of a theme, and numbers keep theirs.

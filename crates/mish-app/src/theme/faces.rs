@@ -18,9 +18,11 @@ pub struct Face {
     /// So that its small letters are about as high as those of the usual font.
     pub scale: f32,
     pub mood: Mood,
-    /// The one for Kazakh, if this one lacks some of its letters: a word in two fonts is worse than
-    /// another font. All of them have the letters of the other languages in Latin and Cyrillic.
-    pub kazakh: Option<&'static Face>,
+    /// Another one for some languages. Kazakh, if this one lacks some of its letters: a word in two
+    /// fonts is worse than another font. Arabic, if this one has its letters: they are to come
+    /// from the system, for `i18n::rtl` has put the words in the order that is right for those.
+    /// All of them have the letters of the other languages in Latin and Cyrillic.
+    pub but: &'static [(Lang, &'static Face)],
 }
 
 /// What a font is like. Languages in other scripts are written in one of the system that is like it.
@@ -104,7 +106,7 @@ static KURALE: Face = Face {
     axis: false,
     scale: 1.08,
     mood: Mood::Serif,
-    kazakh: None,
+    but: &[],
 };
 static PHILOSOPHER: Face = Face {
     name: "Philosopher",
@@ -113,7 +115,7 @@ static PHILOSOPHER: Face = Face {
     axis: false,
     scale: 1.1,
     mood: Mood::Serif,
-    kazakh: None,
+    but: &[],
 };
 static UNDERDOG: Face = Face {
     name: "Underdog",
@@ -122,7 +124,7 @@ static UNDERDOG: Face = Face {
     axis: false,
     scale: 1.0,
     mood: Mood::Poster,
-    kazakh: Some(&OSWALD),
+    but: &[(Lang::Kk, &OSWALD)],
 };
 static OSWALD: Face = Face {
     name: "Oswald",
@@ -131,7 +133,7 @@ static OSWALD: Face = Face {
     axis: true,
     scale: 0.9,
     mood: Mood::Poster,
-    kazakh: None,
+    but: &[],
 };
 static RUSSO: Face = Face {
     name: "Russo One",
@@ -140,7 +142,88 @@ static RUSSO: Face = Face {
     axis: false,
     scale: 0.96,
     mood: Mood::Poster,
-    kazakh: Some(&OSWALD),
+    but: &[(Lang::Kk, &OSWALD)],
+};
+static ALICE: Face = Face {
+    name: "Alice",
+    regular: face!("Alice-Regular"),
+    bold: None,
+    axis: false,
+    scale: 1.1,
+    mood: Mood::Serif,
+    but: &[],
+};
+static CAVEAT: Face = Face {
+    name: "Caveat",
+    regular: face!("Caveat"),
+    bold: None,
+    axis: true,
+    scale: 1.25,
+    mood: Mood::Serif,
+    but: &[],
+};
+static EL_MESSIRI: Face = Face {
+    name: "El Messiri",
+    regular: face!("ElMessiri"),
+    bold: None,
+    axis: true,
+    scale: 1.05,
+    mood: Mood::Serif,
+    but: &[(Lang::Kk, &PHILOSOPHER), (Lang::Ar, &PHILOSOPHER)],
+};
+static FORUM: Face = Face {
+    name: "Forum",
+    regular: face!("Forum-Regular"),
+    bold: None,
+    axis: false,
+    scale: 1.18,
+    mood: Mood::Serif,
+    but: &[],
+};
+static GABRIELA: Face = Face {
+    name: "Gabriela",
+    regular: face!("Gabriela-Regular"),
+    bold: None,
+    axis: false,
+    scale: 1.0,
+    mood: Mood::Serif,
+    but: &[],
+};
+static KELLY_SLAB: Face = Face {
+    name: "Kelly Slab",
+    regular: face!("KellySlab-Regular"),
+    bold: None,
+    axis: false,
+    scale: 1.05,
+    mood: Mood::Poster,
+    but: &[(Lang::Kk, &OSWALD)],
+};
+static LOBSTER: Face = Face {
+    name: "Lobster",
+    regular: face!("Lobster-Regular"),
+    bold: None,
+    axis: false,
+    scale: 1.05,
+    mood: Mood::Serif,
+    but: &[],
+};
+static PODKOVA: Face = Face {
+    name: "Podkova",
+    regular: face!("Podkova"),
+    bold: None,
+    axis: true,
+    scale: 1.12,
+    mood: Mood::Serif,
+    but: &[],
+};
+static YESEVA: Face = Face {
+    name: "Yeseva One",
+    regular: face!("YesevaOne-Regular"),
+    bold: None,
+    axis: false,
+    scale: 0.96,
+    mood: Mood::Serif,
+    but: &[],
 };
 
 impl Theme {
@@ -151,8 +234,34 @@ impl Theme {
             text: face,
         };
         Some(match self {
-            Theme::Japan => both(&KURALE),
+            Theme::NewYear => Faces {
+                title: &LOBSTER,
+                text: &ALICE,
+            },
+            Theme::LunarNewYear => Faces {
+                title: &YESEVA,
+                text: &KURALE,
+            },
+            Theme::Valentine => Faces {
+                title: &CAVEAT,
+                text: &GABRIELA,
+            },
+            Theme::Serbia => both(&PODKOVA),
+            Theme::Mimosa => Faces {
+                title: &CAVEAT,
+                text: &ALICE,
+            },
+            Theme::Pakistan => both(&EL_MESSIRI),
+            Theme::India => Faces {
+                title: &FORUM,
+                text: &PHILOSOPHER,
+            },
             Theme::Ukraine => both(&PHILOSOPHER),
+            Theme::Halloween => Faces {
+                title: &KELLY_SLAB,
+                text: &UNDERDOG,
+            },
+            Theme::Japan => both(&KURALE),
             Theme::SafetyPin => Faces {
                 title: &RUSSO,
                 text: &UNDERDOG,
@@ -209,7 +318,8 @@ impl Face {
 
     /// The one a language is written in.
     pub fn in_language(&'static self, lang: Lang) -> &'static Face {
-        self.kazakh.filter(|_| lang == Lang::Kk).unwrap_or(self)
+        let other = self.but.iter().find(|(l, _)| *l == lang);
+        other.map_or(self, |(_, face)| face)
     }
 }
 
@@ -258,6 +368,48 @@ mod tests {
                         });
                         out.textures_delta.clear();
                     }
+                }
+            }
+        }
+    }
+
+    /// A word in another script is in one font as well: that of the theme has all letters of the
+    /// language, or none and they come from the system. Of Arabic it has none, or its words would
+    /// be in the wrong order.
+    #[test]
+    fn a_font_of_a_theme_has_all_letters_of_another_script_or_none() {
+        for (t, faces) in dressed() {
+            for lang in Lang::ALL.into_iter().filter(|l| !fonts_of(*l).is_empty()) {
+                let letters: BTreeSet<char> = lang
+                    .sources()
+                    .iter()
+                    .flat_map(|(_, source)| source.chars())
+                    .chain(lang.native_name().chars())
+                    .filter(|c| c.is_alphabetic() && *c > '\u{52f}')
+                    .collect();
+                for face in [faces.title, faces.text] {
+                    let face = face.in_language(lang);
+                    let mut only = FontDefinitions::empty();
+                    let font = egui::FontData::from_owned(face.with_usual_lines(false));
+                    only.font_data.insert("it".into(), font.into());
+                    for family in [FontFamily::Proportional, FontFamily::Monospace] {
+                        only.families.insert(family, vec!["it".into()]);
+                    }
+                    let ctx = Context::default();
+                    ctx.set_fonts(only);
+                    let mut out = ctx.run_ui(Default::default(), |ui| {
+                        let id = FontId::proportional(13.0);
+                        let has = |c: &&char| ui.fonts_mut(|f| f.has_glyph(&id, **c));
+                        let there = letters.iter().filter(has).count();
+                        let all = there == letters.len() && lang != Lang::Ar;
+                        let of = letters.len();
+                        let name = face.name;
+                        assert!(
+                            there == 0 || all,
+                            "{t:?}: {name} has {there} of {of}, {lang:?}"
+                        );
+                    });
+                    out.textures_delta.clear();
                 }
             }
         }

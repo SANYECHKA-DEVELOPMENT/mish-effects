@@ -11,6 +11,7 @@ effects-category-generate = Generate
 effects-category-key = Keying
 effects-category-noise = Noise & Grain
 effects-category-stylize = Stylize
+effects-category-time = Time
 effects-category-transition = Transitions
 
 effects-search = Search effects and presets
@@ -760,3 +761,31 @@ effect-matte_edge-sides = Leave the Sides of the Layer
 effect-matte_edge-view = Show
 effect-matte_edge-view-result = Result
 effect-matte_edge-view-matte = Matte
+
+# Echoes come after the layer, or before it if the seconds are negative.
+effect-echo = Echo
+effect-echo-delay = Seconds Between Echoes
+effect-echo-count = Number of Echoes
+effect-echo-strength = Strength of the First
+effect-echo-fade = Each Is Weaker By
+effect-echo-mode = How They Are Laid
+effect-echo-mode-behind = Behind the Layer
+effect-echo-mode-in_front = In Front of the Layer
+effect-echo-mode-add = Added
+effect-echo-mode-screen = Screen
+effect-echo-mode-lighter = The Lighter One
+effect-echo-mode-darker = The Darker One
+effect-echo-mode-average = Average
+
+# Choppy movement: fewer pictures a second than the composition has.
+effect-posterize_time = Posterize Time
+effect-posterize_time-rate = Pictures a Second
+
+effect-time_displacement = Time Displacement
+effect-time_displacement-map = Map Layer (None: This One)
+effect-time_displacement-place = Map Placement
+effect-time_displacement-place-stretched = Stretched over the Layer
+effect-time_displacement-place-in_place = In Its Place
+effect-time_displacement-time = Seconds for Black and White
+effect-time_displacement-steps = Moments a Second
+effect-time_displacement-mix = Blend Between Moments

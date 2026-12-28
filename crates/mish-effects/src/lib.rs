@@ -27,6 +27,7 @@ mod noise;
 #[cfg(any(test, feature = "probe"))]
 mod probe;
 mod shader;
+mod time;
 mod tint;
 mod values;
 mod warp;
@@ -37,11 +38,11 @@ pub use live::{replace_shader, shader_text, shader_version};
 #[cfg(any(test, feature = "probe"))]
 pub use probe::PROBE;
 pub use shader::{FxU, INPUTS, InputU, param_block, wgsl, wgsl_with};
-pub use values::{Picture, Values};
+pub use values::{Clock, Picture, Values};
 
-use mish_core::Id;
 use mish_core::property::{PropGroup, Property};
 use mish_core::value::{BezierPath, Value, ValueKind};
+use mish_core::{Id, Time};
 
 /// The effects there are, by category and name.
 pub static ALL: &[&Description] = &[
@@ -110,6 +111,9 @@ pub static ALL: &[&Description] = &[
     &noise::FRACTAL_NOISE,
     &light::DROP_SHADOW,
     &light::GLOW,
+    &time::ECHO,
+    &time::POSTERIZE_TIME,
+    &time::TIME_DISPLACEMENT,
     &wipes::GRADIENT,
     &wipes::LINEAR,
     &wipes::RADIAL,
@@ -140,6 +144,8 @@ pub enum Category {
     Key,
     Noise,
     Stylize,
+    /// They read other moments of the layer.
+    Time,
     Transition,
 }
 
@@ -156,6 +162,7 @@ impl Category {
             Category::Key => "key",
             Category::Noise => "noise",
             Category::Stylize => "stylize",
+            Category::Time => "time",
             Category::Transition => "transition",
         }
     }
@@ -366,6 +373,10 @@ pub enum Input {
     Layer,
     /// What an earlier pass made, by its number.
     Pass(usize),
+    /// What [`Input::Source`] is at another time of the composition: the layer with its masks and
+    /// the effects above this one, or all that is below an adjustment layer. Nothing while the
+    /// layer is not there. Which moments a pass reads must not depend on the [`Picture`].
+    Moment(Time),
 }
 
 /// A round brush that goes along the masks of the layer, whether they cut it or not. Lengths are in
@@ -452,6 +463,23 @@ pub struct Description {
     /// What to run, the last one giving the result. The values are in pixels of the picture.
     /// Nothing if the effect changes nothing with these values, whatever the picture is.
     pub passes: fn(&Values, &Picture) -> Vec<Pass>,
+}
+
+/// The moments that an effect with these values reads, each once.
+pub fn moments(v: &Values) -> Vec<Time> {
+    let one = Picture {
+        size: [1; 2],
+        scale: v.scale(),
+    };
+    let mut out = Vec::new();
+    for i in (v.of().passes)(v, &one).iter().flat_map(|p| &p.inputs) {
+        if let Input::Moment(t) = i
+            && !out.contains(t)
+        {
+            out.push(*t);
+        }
+    }
+    out
 }
 
 /// For [`Description::covers`] and [`Description::reads`] of an effect that looks at no other

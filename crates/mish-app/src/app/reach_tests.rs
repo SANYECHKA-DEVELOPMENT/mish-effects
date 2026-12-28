@@ -96,6 +96,7 @@ fn every_switch_has_a_key_and_a_control() {
         Switch::Adjustment,
         Switch::Collapse,
         Switch::MotionBlur,
+        Switch::FrameBlend,
         Switch::Guide,
     ] {
         assert!(has(s), "{s:?}");

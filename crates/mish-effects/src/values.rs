@@ -2,8 +2,8 @@
 //! The values that the parameters of an effect have at one moment.
 
 use crate::{Area, Description, Param, ParamKind, Unit, curve};
-use mish_core::Id;
 use mish_core::value::Value;
+use mish_core::{Id, Time};
 use std::path::{Path, PathBuf};
 
 /// Colours are kept in what a half can hold, places in what an `f32` still counts by
@@ -22,6 +22,26 @@ pub struct Picture {
     pub scale: [f64; 2],
 }
 
+/// When it is, in the composition of the layer: for effects that read another moment.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Clock {
+    pub now: Time,
+    /// The layer is there from the first of these on, and gone at the second.
+    pub span: [Time; 2],
+    /// How long a frame of the composition is.
+    pub frame: Time,
+}
+
+impl Default for Clock {
+    fn default() -> Clock {
+        Clock {
+            now: Time(0),
+            span: [Time(i64::MIN), Time(i64::MAX)],
+            frame: Time(mish_core::time::FLICKS_PER_SECOND / 30),
+        }
+    }
+}
+
 /// Every parameter has one, within its range and finite.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Values {
@@ -37,6 +57,8 @@ pub struct Values {
     /// What the layer fills in its own pixels, and the way from there to the picture.
     area: Area,
     map: [f64; 6],
+    clock: Clock,
+    effect: Option<Id>,
 }
 
 /// How many places a parameter takes.
@@ -130,7 +152,26 @@ impl Values {
             scale: [1.0; 2],
             area: [0.0, 0.0, size[0], size[1]],
             map: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0],
+            clock: Clock::default(),
+            effect: None,
         }
+    }
+
+    /// Says when it is, and which effect of the layer has these values.
+    #[must_use]
+    pub fn at(mut self, clock: Clock, effect: Option<Id>) -> Values {
+        self.clock = clock;
+        self.effect = effect;
+        self
+    }
+
+    pub fn clock(&self) -> Clock {
+        self.clock
+    }
+
+    /// The effect that has these values, if [`Values::at`] was told.
+    pub fn effect(&self) -> Option<Id> {
+        self.effect
     }
 
     /// Says what the layer fills in its own pixels, if it does not begin at its origin.

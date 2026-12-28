@@ -7,6 +7,7 @@ use super::{
 };
 use crate::effects::{EffectsPlan, Pixels, Step, size_of};
 use mish_color::Conversion;
+use mish_core::Time;
 use mish_effects::{Description, FxU, INPUTS, Input, InputU, param_block, wgsl};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -75,10 +76,17 @@ impl Engine {
                 None => None,
             };
             let next = self.effect(step, now.tex(), from, map.as_ref(), format, run);
-            self.release(std::mem::replace(&mut now, next));
             if let Some((t, _)) = map {
                 self.release(t);
             }
+            let next = match next {
+                Ok(next) => next,
+                Err(e) => {
+                    self.release(now);
+                    return Err(e);
+                }
+            };
+            self.release(std::mem::replace(&mut now, next));
             from = step.rect;
         }
         if mips && mip_levels(now.tex().width(), now.tex().height()) > 1 {
@@ -142,7 +150,7 @@ impl Engine {
         map: Option<&(Held, [f64; 6])>,
         format: wgpu::TextureFormat,
         run: &mut Run<'_>,
-    ) -> Held {
+    ) -> Result<Held, RenderError> {
         let d = step.values.of();
         let params = self.uniform("effect parameters", &param_block(&step.values));
         let size = size_of(step.rect);
@@ -168,6 +176,28 @@ impl Engine {
                 made.push(Some((self.brushed(s, [w, h], shrink, run), shrink)));
                 continue;
             }
+            // Other moments are drawn when a pass reads them, and are not kept for longer: there
+            // may be dozens. The cache has them as long as there is room.
+            let mut moments: Vec<(Time, Held)> = Vec::new();
+            for input in &p.inputs {
+                let Input::Moment(t) = input else {
+                    continue;
+                };
+                let own = step.moments.iter().find(|(of, _)| of == t);
+                let Some((_, comp)) = own.filter(|_| moments.iter().all(|(of, _)| of != t)) else {
+                    continue;
+                };
+                match self.render_comp(comp, run) {
+                    Ok(tex) => moments.push((*t, tex)),
+                    Err(e) => {
+                        let made = made.into_iter().flatten().map(|(t, _)| t);
+                        for t in made.chain(moments.into_iter().map(|(_, t)| t)) {
+                            self.release(t);
+                        }
+                        return Err(e);
+                    }
+                }
+            }
             let [corner, across, down] = step.values.layer().map(|p| p.map(|v| v as f32));
             let mut u = FxU {
                 size: size.map(|n| n as f32),
@@ -187,10 +217,16 @@ impl Engine {
             let mut views = Vec::new();
             for (at, input) in u.inputs.iter_mut().zip(&p.inputs) {
                 let t = match input {
-                    Input::Source => {
+                    Input::Source | Input::Moment(_) => {
                         at.scale = [1.0; 2];
                         at.offset = [0, 1].map(|i| (step.rect[i] - from[i]) as f32);
-                        source
+                        match input {
+                            Input::Moment(t) => {
+                                let own = moments.iter().find(|(of, _)| of == t);
+                                own.map_or(&self.dummy, |(_, tex)| tex.tex())
+                            }
+                            _ => source,
+                        }
                     }
                     Input::Layer => map.map_or(&self.dummy, |(t, _)| t.tex()),
                     Input::Pass(n) => match made.get(*n).and_then(Option::as_ref) {
@@ -243,6 +279,9 @@ impl Engine {
                 wgpu::Color::TRANSPARENT,
             );
             made.push(Some((Held::Pooled(out), shrink)));
+            for (_, t) in moments {
+                self.release(t);
+            }
             self.release_read(&mut made, &step.passes, i);
         }
         let last = made.pop().flatten();
@@ -250,7 +289,7 @@ impl Engine {
             self.release(t);
         }
         // The plan has no steps without passes.
-        last.map_or_else(|| Held::Shared(source.clone()), |(t, _)| t)
+        Ok(last.map_or_else(|| Held::Shared(source.clone()), |(t, _)| t))
     }
 
     /// Gives back what passes made that none after pass `i` reads: an effect of many would hold

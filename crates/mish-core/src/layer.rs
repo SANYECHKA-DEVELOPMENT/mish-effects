@@ -90,6 +90,8 @@ pub enum Switch {
     Collapse,
     MotionBlur,
     Guide,
+    /// Video that is slower or faster than it was shot mixes the frames it lies between.
+    FrameBlend,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -104,6 +106,9 @@ pub struct Switches {
     pub collapse: bool,
     pub motion_blur: bool,
     pub guide: bool,
+    /// Added in schema 18.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub frame_blend: bool,
 }
 
 impl Default for Switches {
@@ -119,6 +124,7 @@ impl Default for Switches {
             collapse: false,
             motion_blur: false,
             guide: false,
+            frame_blend: false,
         }
     }
 }
@@ -136,6 +142,7 @@ impl Switches {
             Switch::Collapse => self.collapse,
             Switch::MotionBlur => self.motion_blur,
             Switch::Guide => self.guide,
+            Switch::FrameBlend => self.frame_blend,
         }
     }
 
@@ -151,6 +158,7 @@ impl Switches {
             Switch::Collapse => &mut self.collapse,
             Switch::MotionBlur => &mut self.motion_blur,
             Switch::Guide => &mut self.guide,
+            Switch::FrameBlend => &mut self.frame_blend,
         };
         *f = on;
     }

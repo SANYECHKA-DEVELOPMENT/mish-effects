@@ -7,7 +7,7 @@
 //! rely on. Building a plan touches no GPU, so it is tested without one.
 
 use crate::blend::{BlendMode, BlendParams};
-use crate::effects::{self, Chain, EffectsPlan, MapPlan, Space, Step};
+use crate::effects::{self, Chain, EffectsPlan, MapPlan, Moments, Space, Step};
 use crate::vector::{self, MaskPlan, Place, ShapePlan};
 use crate::window::{LARGEST, Piece, Window};
 use mish_anim::eval::value_at;
@@ -16,10 +16,10 @@ use mish_anim::transform::{Mat4, transform_at, world_matrix};
 use mish_color::Conversion;
 use mish_core::effect::Effect;
 use mish_core::layer::{LayerKind, MatteMode, props};
-use mish_core::project::{AlphaMode, BitDepth, ItemKind};
+use mish_core::project::{AlphaMode, BitDepth, FieldMode, Footage, ItemKind};
 use mish_core::property::PropNode;
 use mish_core::value::Value;
-use mish_core::{Comp, Id, Layer, Project, Time};
+use mish_core::{Comp, FrameRate, Id, Layer, Project, Time};
 use mish_expr::Evaluator;
 use mish_vector::kurbo::{Affine as Map, Point, Rect};
 use std::borrow::Cow;
@@ -363,39 +363,63 @@ pub struct TiledPlan {
 }
 
 impl CompPlan {
-    /// The frames of footage that it shows, by item and time in the file.
+    /// The frames of footage that it shows, by item and time in the file, each once.
     pub fn footage(&self) -> Vec<(Id, f64)> {
-        let mut out = Vec::new();
-        footage_of(&self.ops, &mut out);
-        out
+        let mut out = FootageOf::default();
+        out.comp(self);
+        out.all
     }
 }
 
-fn footage_of(ops: &[LayerPlan], out: &mut Vec<(Id, f64)>) {
-    let effects = |e: &EffectsPlan, out: &mut Vec<(Id, f64)>| {
+/// Gathers frames of footage. Many layers may share a composition, and effects that read other
+/// moments share most of them: each is gone through once, or it would take for ever.
+#[derive(Default)]
+struct FootageOf {
+    all: Vec<(Id, f64)>,
+    frames: HashSet<(Id, u64)>,
+    comps: HashSet<u64>,
+}
+
+impl FootageOf {
+    fn comp(&mut self, c: &CompPlan) {
+        if self.comps.insert(c.key) {
+            self.layers(&c.ops);
+        }
+    }
+
+    fn effects(&mut self, e: &EffectsPlan) {
         let maps = e.steps.iter().filter_map(|s| s.map.as_ref());
-        for c in e.input.iter().chain(maps.map(|m| &m.comp)) {
-            footage_of(&c.ops, out);
+        let moments = e.steps.iter().flat_map(|s| &s.moments).map(|(_, c)| c);
+        let others = maps.map(|m| &m.comp).chain(moments);
+        for c in e.input.iter().chain(others) {
+            self.comp(c);
         }
-    };
-    for op in ops {
-        match &op.source {
-            SourcePlan::Footage(f) => out.push((f.item, f.seconds)),
-            SourcePlan::Comp(c) => footage_of(&c.ops, out),
-            SourcePlan::Tiled(t) => {
-                for (_, c) in &t.pieces {
-                    footage_of(&c.ops, out);
+    }
+
+    fn layers(&mut self, ops: &[LayerPlan]) {
+        for op in ops {
+            match &op.source {
+                SourcePlan::Footage(f) => {
+                    if self.frames.insert((f.item, f.seconds.to_bits())) {
+                        self.all.push((f.item, f.seconds));
+                    }
                 }
+                SourcePlan::Comp(c) => self.comp(c),
+                SourcePlan::Tiled(t) => {
+                    for (_, c) in &t.pieces {
+                        self.comp(c);
+                    }
+                }
+                SourcePlan::Group(ops) => self.layers(ops),
+                SourcePlan::Effects(e) => self.effects(e),
+                SourcePlan::Solid { .. } | SourcePlan::Shapes(_) => {}
             }
-            SourcePlan::Group(ops) => footage_of(ops, out),
-            SourcePlan::Effects(e) => effects(e, out),
-            SourcePlan::Solid { .. } | SourcePlan::Shapes(_) => {}
-        }
-        if let Some(e) = &op.effects {
-            effects(e, out);
-        }
-        if let Some(m) = &op.matte {
-            footage_of(std::slice::from_ref(m), out);
+            if let Some(e) = &op.effects {
+                self.effects(e);
+            }
+            if let Some(m) = &op.matte {
+                self.layers(std::slice::from_ref(m));
+            }
         }
     }
 }
@@ -666,9 +690,38 @@ struct Frame {
     blur: Blur,
     /// It is one of several pictures made while the shutter is open.
     moment: bool,
+    /// What is under all layers. None in a collapsed composition, where layers of others are.
+    ground: Option<[f64; 4]>,
+}
+
+impl Shutter {
+    fn moved(self, by: i64) -> Shutter {
+        Shutter {
+            t: Time(self.t.0.saturating_add(by)),
+            ..self
+        }
+    }
 }
 
 impl Frame {
+    /// The same at another time of the composition.
+    fn at(&self, t: Time) -> Frame {
+        let by = t.0.saturating_sub(self.now.t.0);
+        let moved = |o: &Outer| Outer {
+            t: Time(o.t.0.saturating_add(by)),
+            ..*o
+        };
+        Frame {
+            now: moved(&self.now),
+            blur: match &self.blur {
+                Blur::None => Blur::None,
+                Blur::Shutter(s) => Blur::Shutter(s.moved(by)),
+                Blur::Samples(all) => Blur::Samples(all.iter().map(moved).collect()),
+            },
+            ..self.clone()
+        }
+    }
+
     /// All that tells it from others.
     fn key(&self, k: &mut Key) {
         let one = |k: &mut Key, o: &Outer| {
@@ -749,6 +802,9 @@ struct Ctx<'a> {
     plain: RefCell<HashMap<(Id, Time), Comp>>,
     /// Layers planned for the effects of others, and how many levels are in them.
     maps: RefCell<HashMap<u64, Read>>,
+    /// What the layers whose effects read other moments fill then. A picture of any size has the
+    /// same.
+    fills: RefCell<HashMap<Filled, Option<effects::Bounds>>>,
     /// Which layers the effects of a layer read, by composition and time.
     readers: RefCell<HashMap<(Id, Time), Readers>>,
 }
@@ -756,6 +812,9 @@ struct Ctx<'a> {
 /// The plan of a layer for the effects of others, if there is anything of it, and how many levels
 /// are in it.
 type Read = (Option<Arc<CompPlan>>, usize);
+
+/// A layer of a composition with some of its effects, and when.
+type Filled = (Id, Id, Vec<Id>, Time);
 
 /// Which layers the effects of a layer read.
 type Readers = HashMap<Id, Vec<Id>>;
@@ -845,6 +904,7 @@ fn plan_with(
         expressions: expressions.map(RefCell::new),
         plain: RefCell::default(),
         maps: RefCell::default(),
+        fills: RefCell::default(),
         readers: RefCell::default(),
     };
     plan_comp(&ctx, (comp, t, settings.region, None), true, 0)
@@ -1029,6 +1089,7 @@ fn plan_rect(
         },
         blur: shutter_of(ctx, comp, t, part).map_or(Blur::None, Blur::Shutter),
         moment: part.is_some(),
+        ground: Some(background),
     };
     let ops = plan_layers(ctx, (id, comp), &frame, depth)?;
     Ok(ctx.comp(id, [width, height], background, ops))
@@ -1488,14 +1549,278 @@ fn area_of_layer(project: &Project, layer: &Layer, tau: Time, aspect: f64) -> Op
 /// The effects of a layer that do something, with their values in pixels of the layer.
 fn effects_of(
     ctx: &Ctx<'_>,
+    comp: &Comp,
     layer: &Layer,
-    tau: Time,
+    t: Time,
     area: Option<Rect>,
 ) -> Vec<mish_effects::Values> {
-    let area = area.map(|a| [a.x0, a.y0, a.x1, a.y1]);
+    let area = area.map(sides_of);
+    let tau = layer_time(layer, t);
+    let rate = comp.settings.frame_rate;
+    let clock = mish_effects::Clock {
+        now: t,
+        span: [layer.in_point, layer.out_point],
+        frame: Time(rate.frame_to_time(1).0 - rate.frame_to_time(0).0),
+    };
     // All spaces that can be chosen to work in count light.
     let linear = !matches!(ctx.color, WorkingColor::Unmanaged { linear: false });
-    effects::active(layer, tau, area, |c| working_color(ctx, c), linear)
+    effects::active(layer, tau, area, |c| working_color(ctx, c), linear, clock)
+}
+
+fn sides_of(a: Rect) -> effects::Bounds {
+    [a.x0, a.y0, a.x1, a.y1]
+}
+
+/// Leaves of the effects of `layer` those above `effect` that are in `all`.
+fn only_above(layer: &mut Layer, effect: Id, all: &Layer) {
+    let above = layer.effects.iter().take_while(|e| e.id != effect);
+    let kept = above.filter(|e| all.effects.iter().any(|o| o.id == e.id));
+    layer.effects = kept.cloned().collect();
+}
+
+/// What a layer with its effects fills at the time `t`, in its own pixels, if that is known. An
+/// effect may read a moment when a text was longer or a blur wider.
+fn filled(
+    ctx: &Ctx<'_>,
+    here: Id,
+    (id, layer): (Id, &Layer),
+    t: Time,
+    aspect: f64,
+) -> Result<Option<effects::Bounds>, PlanError> {
+    let effects = layer.effects.iter().map(|e| e.id).collect();
+    let place = (here, id, effects, t);
+    if let Some(a) = ctx.fills.borrow().get(&place) {
+        return Ok(*a);
+    }
+    let comp = ctx.at(here, t)?;
+    let Some(now) = comp.layers.get(&id).filter(|l| is_active(l, t)) else {
+        return Ok(Some([0.0; 4]));
+    };
+    let mut now = now.clone();
+    now.effects = now
+        .effects
+        .into_iter()
+        .filter(|e| layer.effects.iter().any(|o| o.id == e.id))
+        .collect();
+    let own = area_of_layer(ctx.project, &now, layer_time(&now, t), aspect);
+    let mut area = own.map(sides_of);
+    for v in effects_of(ctx, &comp, &now, t, own) {
+        let more = filled_before(ctx, here, (id, &now), &v, aspect)?;
+        area = area.map(|a| (v.of().covers)(&v, more.map_or(a, |b| mish_effects::union(a, b))));
+    }
+    ctx.fills.borrow_mut().insert(place, area);
+    Ok(area)
+}
+
+/// What the input of the effect `v` fills at the other moments that it reads.
+fn filled_before(
+    ctx: &Ctx<'_>,
+    here: Id,
+    (id, layer): (Id, &Layer),
+    v: &mish_effects::Values,
+    aspect: f64,
+) -> Result<Option<effects::Bounds>, PlanError> {
+    let mut all: Option<effects::Bounds> = None;
+    let times = mish_effects::moments(v);
+    let (Some(effect), false) = (v.effect(), times.is_empty()) else {
+        return Ok(None);
+    };
+    let mut above = layer.clone();
+    only_above(&mut above, effect, layer);
+    for t in times {
+        // Nowhere to be seen it adds nothing.
+        let own = filled(ctx, here, (id, &above), t, aspect)?;
+        let own = own.filter(|a| a[0] < a[2] && a[1] < a[3]);
+        all = match (all, own) {
+            (Some(a), Some(b)) => Some(mish_effects::union(a, b)),
+            (a, b) => a.or(b),
+        };
+    }
+    Ok(all)
+}
+
+/// The other moments that the effects of layer `id` read. `at` gives what the effect `Id` gets at a
+/// time, on the pixels of this place.
+fn moments_of(
+    ctx: &Ctx<'_>,
+    chain: &Chain,
+    mut at: impl FnMut(Id, Time, effects::Pixels) -> Result<Option<Arc<CompPlan>>, PlanError>,
+) -> Result<Vec<Moments>, PlanError> {
+    let mut out = Vec::new();
+    for (v, rect) in chain.values().iter().zip(chain.inputs()) {
+        let mut own = Vec::new();
+        for t in mish_effects::moments(v) {
+            ctx.layers.set(ctx.layers.get() + 1);
+            if ctx.layers.get() > MAX_LAYERS {
+                return Err(PlanError::TooManyLayers);
+            }
+            let Some(effect) = v.effect() else {
+                continue;
+            };
+            own.extend(at(effect, t, *rect)?.map(|c| (t, c)));
+        }
+        out.push(own);
+    }
+    Ok(out)
+}
+
+/// Plans what is asked for once for a `key`: effects that read effects that read other moments
+/// would be planned without end.
+fn planned_once(
+    ctx: &Ctx<'_>,
+    key: u64,
+    depth: usize,
+    make: impl FnOnce() -> Result<Option<Arc<CompPlan>>, PlanError>,
+) -> Result<Option<Arc<CompPlan>>, PlanError> {
+    ctx.enter(depth)?;
+    let known = ctx.maps.borrow().get(&key).cloned();
+    if let Some((comp, levels)) = known {
+        // As in `nested_comp`.
+        ctx.enter(depth + levels)?;
+        return Ok(comp);
+    }
+    let outside = ctx.deepest.replace(depth);
+    let comp = make()?;
+    let levels = ctx.deepest.get() - depth;
+    ctx.deepest.set(outside.max(depth + levels));
+    ctx.maps.borrow_mut().insert(key, (comp.clone(), levels));
+    Ok(comp)
+}
+
+/// Layer `id` at another time `t`, with the effects above `effect`, on the pixels of `rect`. `now` is
+/// its place there.
+#[allow(clippy::too_many_arguments)]
+fn plan_moment(
+    ctx: &Ctx<'_>,
+    (id, layer): (Id, &Layer),
+    per: &Motion<'_>,
+    (effect, t): (Id, Time),
+    now: Affine,
+    opacity: f64,
+    rect: effects::Pixels,
+    depth: usize,
+    (f, comp_par): (f64, f64),
+) -> Result<Option<Arc<CompPlan>>, PlanError> {
+    let comp = &*ctx.at(per.at.0, t)?;
+    let Some(then) = comp.layers.get(&id).filter(|l| is_active(l, t)) else {
+        return Ok(None);
+    };
+    let mut then = then.clone();
+    then.switches.adjustment = false;
+    only_above(&mut then, effect, layer);
+    let size = effects::size_of(rect);
+    let frame = per.frame.at(t);
+    let mut k = Key::new();
+    k.str("moment");
+    k.u64(per.at.0.0);
+    k.u64(id.0);
+    for e in &then.effects {
+        k.u64(e.id.0);
+    }
+    k.f64s(&now);
+    k.f64s(&[opacity]);
+    for v in rect {
+        k.u64(v as u64);
+    }
+    frame.key(&mut k);
+    planned_once(ctx, k.finish(), depth, || {
+        let now = (now, opacity, t);
+        let motion = Motion {
+            at: (per.at.0, comp),
+            frame: &frame,
+            now,
+            all: vec![now],
+            moment: per.moment,
+        };
+        let plain = ctx.plain([rect[0], rect[1]].map(|v| v as i32 as u32));
+        let ops = plan_layer_body(
+            ctx, id, &then, &motion, plain, None, depth, f, comp_par, size,
+        )?;
+        Ok((!ops.is_empty()).then(|| Arc::new(ctx.comp(id, size, [0.0; 4], ops))))
+    })
+}
+
+/// All that is below the adjustment layer `id` at another time `t`, with its effects above `effect`,
+/// on the pixels of `rect`.
+fn plan_moment_below(
+    ctx: &Ctx<'_>,
+    (id, layer): (Id, &Layer),
+    per: &Motion<'_>,
+    (effect, t): (Id, Time),
+    corner: [i64; 2],
+    rect: effects::Pixels,
+    depth: usize,
+) -> Result<Option<Arc<CompPlan>>, PlanError> {
+    let comp = &*ctx.at(per.at.0, t)?;
+    let then = comp.layers.get(&id).filter(|l| is_active(l, t));
+    let (Some(then), Some(ground)) = (then, per.frame.ground) else {
+        return Ok(None);
+    };
+    let mut then = then.clone();
+    only_above(&mut then, effect, layer);
+    let size = effects::size_of(rect);
+    let start = [rect[0], rect[1]];
+    let by = moved([0, 1].map(|i| (corner[i] - start[i]) as f64));
+    let mut frame = per.frame.at(t);
+    frame.now = Outer {
+        to_render: compose(&by, &frame.now.to_render),
+        origin: start.map(|v| v as i32 as u32),
+        view: size,
+        ..frame.now
+    };
+    let mut k = Key::new();
+    k.str("below");
+    k.u64(per.at.0.0);
+    k.u64(id.0);
+    for e in &then.effects {
+        k.u64(e.id.0);
+    }
+    frame.key(&mut k);
+    k.f64s(&per.now.0);
+    // What is there looks around itself, too, and not after this layer but beside it.
+    let around = ctx.reach.replace(0.0);
+    let made = planned_once(ctx, k.finish(), depth, || {
+        let mut ops = Vec::new();
+        let below = drawn_layers(ctx, comp, t).take_while(|(l, _)| *l != id);
+        for (l, own) in below {
+            for mut op in plan_layer(ctx, (per.at.0, comp), l, own, &frame, depth)? {
+                op.row = l;
+                ops.push(op);
+            }
+        }
+        let below = Arc::new(ctx.comp(per.at.0, size, ground, ops));
+        if then.effects.is_empty() {
+            return Ok(Some(below));
+        }
+        let now = (compose(&by, &per.now.0), 1.0, t);
+        let motion = Motion {
+            at: (per.at.0, comp),
+            frame: &frame,
+            now,
+            all: vec![now],
+            moment: per.moment,
+        };
+        let Some(e) = plan_adjustment(ctx, (id, &then), &motion, start, None, size, depth)? else {
+            return Ok(Some(below));
+        };
+        let to = e.steps.last().map_or(e.from, |s| s.rect);
+        let mut op = LayerPlan {
+            key: 0,
+            layer: id,
+            row: id,
+            source: SourcePlan::Effects(Box::new(e.over(below))),
+            samples: in_place(to, start),
+            masks: None,
+            adjustment: false,
+            effects: None,
+            blend: ctx.plain(start.map(|v| v as i32 as u32)),
+            matte: None,
+        };
+        op.rekey();
+        Ok(Some(Arc::new(ctx.comp(id, size, [0.0; 4], vec![op]))))
+    });
+    ctx.reach.set(ctx.reach.get().max(around));
+    made
 }
 
 /// The pictures of other layers that the effects of layer `id` read. `area` is what that one
@@ -1690,9 +2015,14 @@ fn plan_with_effects(
     let tau = layer_time(layer, center);
     let aspect = aspect_of(ctx, layer, comp_par);
     let area = area_of_layer(ctx.project, layer, tau, aspect);
-    let values = effects_of(ctx, layer, tau, area);
+    let values = effects_of(ctx, per.at.1, layer, center, area);
     if values.is_empty() {
         return Ok(None);
+    }
+    let mut also = Vec::new();
+    for v in &values {
+        let own = (id, layer);
+        also.push(filled_before(ctx, per.at.0, own, v, aspect)?);
     }
     let largest = ctx.settings.largest;
     let corner = corner_of(&blend);
@@ -1708,6 +2038,7 @@ fn plan_with_effects(
         let seen = [x, y, x + i64::from(view[0]), y + i64::from(view[1])];
         Chain::new(
             &values,
+            &[],
             Space::Frame(map),
             None,
             effects::area_of(seen),
@@ -1736,14 +2067,24 @@ fn plan_with_effects(
         };
         let fills = area.map(|a| [a.x0, a.y0, a.x1, a.y1]);
         let seen = [seen.x0, seen.y0, seen.x1, seen.y1];
-        Chain::new(&values, Space::Own(scale), fills, seen, largest)
+        Chain::new(&values, &also, Space::Own(scale), fills, seen, largest)
     };
-    let Some(chain) = chain else {
+    let Some(mut chain) = chain else {
         return Ok(Some(Vec::new()));
     };
     // The layer alone, on the picture for the first effect.
+    let unread = chain.without_unread();
     let (from, to) = (chain.from(), chain.to());
     let start = [from[0], from[1]];
+    // Its place on a picture whose corner is at `start`.
+    let own_place = |start: [i64; 2]| {
+        if collapsed {
+            let m = moved([0, 1].map(|i| (corner[i] - start[i]) as f64));
+            (compose(&m, &per.now.0), per.now.1)
+        } else {
+            (compose(&moved(start.map(|v| -(v as f64))), &chain.map), 1.0)
+        }
+    };
     let inner = if collapsed {
         let m = moved([0, 1].map(|i| (corner[i] - start[i]) as f64));
         let to = |(p, o, t): &Placed| (compose(&m, p), *o, *t);
@@ -1755,8 +2096,8 @@ fn plan_with_effects(
             moment: per.moment,
         }
     } else {
-        let m = moved(start.map(|v| -(v as f64)));
-        let now = (compose(&m, &chain.map), 1.0, center);
+        let (map, opacity) = own_place(start);
+        let now = (map, opacity, center);
         Motion {
             at: per.at,
             frame: per.frame,
@@ -1767,9 +2108,13 @@ fn plan_with_effects(
     };
     let size = effects::size_of(from);
     let plain = ctx.plain(start.map(|v| v as i32 as u32));
-    let ops = plan_layer_alone(
-        ctx, id, layer, &inner, plain, None, depth, f, comp_par, size,
-    )?;
+    let ops = if unread {
+        Vec::new()
+    } else {
+        plan_layer_alone(
+            ctx, id, layer, &inner, plain, None, depth, f, comp_par, size,
+        )?
+    };
     let samples = if collapsed {
         in_place(to, corner)
     } else {
@@ -1786,13 +2131,23 @@ fn plan_with_effects(
     }
     let input = Arc::new(ctx.comp(id, size, [0.0; 4], ops));
     let maps = maps_of(ctx, id, per, &chain, area, depth)?;
+    let moments = moments_of(ctx, &chain, |effect, t, rect| {
+        let (map, opacity) = own_place([rect[0], rect[1]]);
+        let (of, deeper) = ((effect, t), depth + 1);
+        let own = (id, layer);
+        plan_moment(ctx, own, per, of, map, opacity, rect, deeper, (f, comp_par))
+    })?;
     let mut p = LayerPlan {
         key: 0,
         layer: id,
         row: id,
-        source: SourcePlan::Effects(Box::new(chain.plan(Some(input), from, maps, |b| {
-            vector::mask_paths(layer, tau, b.mask)
-        }))),
+        source: SourcePlan::Effects(Box::new(chain.plan(
+            Some(input),
+            from,
+            maps,
+            moments,
+            |b| vector::mask_paths(layer, tau, b.mask),
+        ))),
         samples,
         masks: None,
         adjustment: false,
@@ -1836,7 +2191,12 @@ fn plan_adjustment(
 ) -> Result<Option<Box<EffectsPlan>>, PlanError> {
     let (m, _, center) = &per.now;
     let tau = layer_time(layer, *center);
-    let values = effects_of(ctx, layer, tau, area);
+    let mut values = effects_of(ctx, per.at.1, layer, *center, area);
+    if per.frame.ground.is_none() {
+        // NOTE: below a layer of a collapsed composition are also those of the ones around it, which
+        // are not known here at another time.
+        values.retain(|v| mish_effects::moments(v).is_empty());
+    }
     if values.is_empty() {
         return Ok(None);
     }
@@ -1844,14 +2204,32 @@ fn plan_adjustment(
     let [x, y] = corner;
     let frame = [x, y, x + i64::from(view[0]), y + i64::from(view[1])];
     let seen = effects::area_of(frame);
-    let Some(chain) = Chain::new(&values, Space::Below(map), None, seen, ctx.settings.largest)
-    else {
+    let Some(chain) = Chain::new(
+        &values,
+        &[],
+        Space::Below(map),
+        None,
+        seen,
+        ctx.settings.largest,
+    ) else {
         return Ok(None);
     };
     ctx.reach.set(ctx.reach.get() + chain.reach);
     let maps = maps_of(ctx, id, per, &chain, area, depth)?;
+    let moments = moments_of(ctx, &chain, |effect, t, rect| {
+        // The first effect gets the frame as it is.
+        let rect = if Some(effect) == values.first().and_then(|v| v.effect()) {
+            frame
+        } else {
+            rect
+        };
+        let (own, of) = ((id, layer), (effect, t));
+        plan_moment_below(ctx, own, per, of, corner, rect, depth + 1)
+    })?;
     let masks = |b: &mish_effects::Brush| vector::mask_paths(layer, tau, b.mask);
-    Ok(Some(Box::new(chain.plan(None, frame, maps, masks))))
+    Ok(Some(Box::new(
+        chain.plan(None, frame, maps, moments, masks),
+    )))
 }
 
 /// A nested composition that moves while things move in it, drawn at several times while the
@@ -2043,6 +2421,7 @@ fn plan_layer_alone(
                     now: within(ctx, of, &per.now, stretch, &to),
                     blur: Blur::Samples(all.collect()),
                     moment: per.moment,
+                    ground: None,
                 };
                 let now = ctx.at(*item, inner.now.t)?;
                 let children = plan_layers(ctx, (*item, &now), &inner, depth + 1)?;
@@ -2101,21 +2480,31 @@ fn plan_layer_alone(
                 (WorkingColor::Unmanaged { linear: true }, _) => (None, true),
                 _ => (None, false),
             };
-            (
-                SourcePlan::Footage(FootagePlan {
-                    item: *item,
-                    reading: {
-                        let mut k = Key::new();
-                        k.str(&format!("{fp:?}"));
-                        k.finish()
-                    },
-                    seconds: source_seconds(layer, center),
-                    alpha: fp.alpha,
-                    conversion,
-                    linearize,
-                }),
-                1.0,
-            )
+            let reading = {
+                let mut k = Key::new();
+                k.str(&format!("{fp:?}"));
+                k.finish()
+            };
+            let at = |seconds| FootagePlan {
+                item: *item,
+                reading,
+                seconds,
+                alpha: fp.alpha,
+                conversion: conversion.clone(),
+                linearize,
+            };
+            let mixed = if layer.switches.frame_blend {
+                mixed_frames(layer, fp, center, per.at.1.settings.frame_rate)
+            } else {
+                Vec::new()
+            };
+            match &fp.meta {
+                Some(m) if !mixed.is_empty() => {
+                    let frames = mixed.into_iter().map(|(s, part)| (at(s), part));
+                    plan_mixed(ctx, id, [m.width, m.height], frames)
+                }
+                _ => (SourcePlan::Footage(at(source_seconds(layer, center))), 1.0),
+            }
         }
         LayerKind::Text { .. } => {
             let linear = matches!(ctx.color, WorkingColor::Unmanaged { linear: true });
@@ -2208,6 +2597,89 @@ fn plan_layer_alone(
     };
     p.rekey();
     Ok(vec![p])
+}
+
+/// Frames of a sped up video that are mixed at most.
+const MIXED: usize = 8;
+
+/// The frames that a video whose frames are blended shows at `t`, by their middle in seconds of
+/// the file, and how much of each. Nothing if it is one frame alone.
+fn mixed_frames(layer: &Layer, f: &Footage, t: Time, comp: FrameRate) -> Vec<(f64, f64)> {
+    let Some(m) = f.meta.as_ref().filter(|m| !m.still && m.frames > 1) else {
+        return Vec::new();
+    };
+    // NOTE: of a file whose frames take different times only the mean rate is known here. There
+    // two that are the same may be mixed, which is no worse than one of them.
+    let rate = f.frame_rate.unwrap_or(m.frame_rate).as_f64();
+    let rate = if f.fields == FieldMode::Off {
+        rate
+    } else {
+        2.0 * rate
+    };
+    let at = |t: Time| source_seconds(layer, t) * rate;
+    let frame = comp.frame_to_time(1).0 - comp.frame_to_time(0).0;
+    let (now, next) = (at(t), at(Time(t.0.saturating_add(frame))));
+    let step = (next - now).abs();
+    if !(now.is_finite() && step.is_finite() && rate > 0.0) {
+        return Vec::new();
+    }
+    let middle = |n: f64| (n + 0.5) / rate;
+    // Up to there the two around it are still nearly all.
+    if step >= 1.5 {
+        // All that goes by until the next frame. Those before the beginning are not there.
+        let count = (step.round() as usize).clamp(2, MIXED);
+        let way = (next - now) / count as f64;
+        let of = |i: usize| middle((now + way * i as f64 + 1e-3).floor().max(0.0));
+        return (0..count).map(|i| (of(i), 1.0 / count as f64)).collect();
+    }
+    let first = (now + 1e-3).floor();
+    let part = now - first;
+    if part < 2e-3 || first < 0.0 {
+        return Vec::new();
+    }
+    vec![(middle(first), 1.0 - part), (middle(first + 1.0), part)]
+}
+
+/// Frames of a video of `size` laid together, each with its part, and how large a pixel of that is
+/// in the video.
+fn plan_mixed(
+    ctx: &Ctx<'_>,
+    id: Id,
+    size: [u32; 2],
+    frames: impl Iterator<Item = (FootagePlan, f64)>,
+) -> (SourcePlan, f64) {
+    let long = f64::from(size[0].max(size[1]).max(1));
+    let k = (f64::from(ctx.settings.largest) / long).min(1.0);
+    let size = size.map(|v| ((f64::from(v) * k).round() as u32).max(1));
+    let mut ops = Vec::new();
+    for (frame, part) in frames {
+        let mut op = LayerPlan {
+            key: 0,
+            layer: id,
+            row: id,
+            source: SourcePlan::Footage(frame),
+            samples: samples_of(&[(AFFINE_ID, part, Time(0))], [k, k]),
+            masks: None,
+            adjustment: false,
+            effects: None,
+            blend: BlendParams::new(BlendMode::AlphaAdd),
+            matte: None,
+        };
+        op.blend.clamp = false;
+        op.blend.quantize8 = false;
+        op.rekey();
+        ops.push(op);
+    }
+    let mut key = Key::new();
+    key.str("mixed");
+    for op in &ops {
+        key.u64(op.key);
+    }
+    key.u64(size[0].into());
+    key.u64(size[1].into());
+    // Parts of eight bits would each be rounded.
+    let sum = CompPlan::new(key.finish(), id, size, [0.0; 4], ops, Depth::ThirtyTwo);
+    (SourcePlan::Comp(Arc::new(sum)), 1.0 / k)
 }
 
 impl LayerPlan {

@@ -357,6 +357,7 @@ pub(super) fn drags(
                 };
                 reach::show_tag(ui, geo, q, format!("{time}  {what}"));
             }
+            widgets::explain(ui.ctx(), "hint-key");
             if keys.command {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::Copy);
             } else if keys.alt {

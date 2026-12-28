@@ -374,6 +374,8 @@ pub(super) fn row_ui(
                 },
             );
             if resp.clicked() {
+                // Without its keyframes none of them is selected.
+                st.keys.retain(|r| r.layer != row.layer || r.path != *ppath);
                 let cmd = crate::properties::stopwatch(cx.at(row.layer), ppath, prop, tau, value);
                 cx.edits.push((cmd, None));
             }

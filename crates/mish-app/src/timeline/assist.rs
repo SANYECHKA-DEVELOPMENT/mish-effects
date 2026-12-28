@@ -90,7 +90,10 @@ pub fn assist(comp_id: Id, comp: &Comp, st: &mut TimelineState, how: Assist) -> 
     Some(command)
 }
 
-fn batch(comp: Id, label: &str, props: Vec<(Id, Vec<String>, Property)>) -> Command {
+/// A property as it will be, with its layer and path.
+type Placed = (Id, Vec<String>, Property);
+
+fn batch(comp: Id, label: &str, props: Vec<Placed>) -> Command {
     let set = |(layer, path, prop)| Command::SetProperty {
         at: LayerRef { comp, layer },
         path,
@@ -108,7 +111,7 @@ fn there_and_back(
     orig: &Orig,
     picked: &BTreeSet<KeyRef>,
     span: Span,
-) -> (Vec<(Id, Vec<String>, Property)>, BTreeSet<KeyRef>) {
+) -> (Vec<Placed>, BTreeSet<KeyRef>) {
     let fr = comp.settings.frame_rate;
     let (mut out, mut now) = (Vec::new(), picked.clone());
     each(comp, orig, picked, |l, going| {

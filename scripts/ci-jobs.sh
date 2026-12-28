@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# How the jobs of a run ended, for ci-retry.sh and ci-may-promote.sh, which read this file.
+# How the jobs of a run ended, for ci-retry.sh and ci-passed.sh, which read this file.
 # Needs GH_TOKEN, GITHUB_REPOSITORY, RUN_ID and ATTEMPT.
 # shellcheck shell=bash
 

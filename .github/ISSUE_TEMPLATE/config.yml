@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security hole · Уязвимость
+    url: https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/security/advisories/new
+    about: Please report it privately. Пожалуйста, не пишите о ней открыто.

@@ -2,7 +2,7 @@
 
 The work is ordered by releases. Each release is a program someone can use for a kind of work they could not do with the one before, and it closes when every line of its "Done when" is proven by a test, a reference image, a measurement or a screenshot. Feature status is in [PARITY.md](PARITY.md); the feature target is After Effects 27.0.
 
-Rewritten on 22 December 2026. The first roadmap had 17 phases, one subsystem after another. A review of the whole code showed where that led: the engine blends, mattes, nests, parents and manages colour, while the window reached 17 of the project's 33 commands and 2 of a layer's 10 switches. Phase 4 looked nearly finished, and nobody could have finished a job with it. So releases now cut through all layers, from the model to the button, and two kinds of work run side by side.
+Cut anew on 28 December 2026, after 0.1.0: it held most of what 0.2 to 0.5 were to bring, so the numbers begin again after it. Tasks are in [Issues](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues), each release is a [milestone](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/milestones) there, and that is where to see how far it is.
 
 ## Rules
 
@@ -14,90 +14,48 @@ Rewritten on 22 December 2026. The first roadmap had 17 phases, one subsystem af
 
 ## Where we are
 
-**0.1.0, December 2026, is the first release.** It has what 0.1 asks for below, and a good part of what comes after it is in there already: the cache and rendering ahead, shapes and masks (0.2), effects and operations on paths (0.3), text animators and expressions (0.4), and of 0.5 distortion, keying, the point tracker, stabilisation and masks that follow. Which of it is whole and which in part is in [PARITY.md](PARITY.md).
+**0.1.0, December 2026, is the first release.** It has layers and keyframes, shapes and masks, text with animators, expressions, more than fifty effects, keying, the point tracker, stabilisation and masks that follow, a cache and rendering ahead, sound and export. Which of it is whole and which in part is in [PARITY.md](PARITY.md).
 
-Still open for it: nothing has been compared with After Effects, and nobody has installed it on a clean Windows 10.
+Still open: nothing has been compared with After Effects, and nobody has installed it on a clean Windows 10.
 
 ## Releases
 
-| Release | For whom it is enough | Contents | Was phase |
-|---|---|---|---|
-| **0.1 A first film** | someone who cuts, titles and animates a short film | everything the engine already does, in the window; autosave | rest of 4, debts of 1 and 3 |
-| **0.2 Smooth** | the same, on real footage and long compositions | cache, background rendering, benchmarks; masks and basic shapes | 5, first half of 6 |
-| **0.3 Look** | motion design with colour and glow | effect framework, first wave of effects; all shape operations | 9 (base, wave A), 6 |
-| **0.4 Type and logic** | titles, lower thirds, templates | text animators, 12 writing systems; expressions | 7, 8 |
-| **0.5 Compositing** | keying and cleaning up shots | keying, mattes, distortion, time effects, paint, rotoscoping, point tracking, stabilisation | 9 (waves B, C), 6 (rest), 11 (first half) |
-| **0.6 Moving in, handing over** | people who come from After Effects, and studios | project migration, SVG, PSD, Lottie, every output format, HDR, render in the background | 12, 13 |
-| **0.7 Space** | 3D titles and product shots | classic and advanced 3D, per-character 3D | 10, rest of 7 |
-| **0.8 Rich** | effects-heavy work | simulation, stylising, layer styles, sound effects, puppet, planar and camera tracking, object selection | 9 (waves D, E, F), 6 (puppet), 11 (rest) |
-| **0.9 Open** | plugin authors, pipelines | OpenFX host, WGSL and WASM plugins, scripting, automation server | 14, rest of 8 |
-| **1.0** | everyone | accuracy, speed, robustness, signed installers, documentation | 15, 16 |
+| Release | For whom it is enough | Contents |
+|---|---|---|
+| **0.1.0** | someone who cuts, titles, animates and keys a short film | the first release |
+| **0.1.x** | those who have it | what people report |
+| **0.2 Compositing** | cleaning up shots | warps on a mesh, paint, clone and eraser, rotoscoping, time effects, grain |
+| **0.3 Moving in, handing over** | people who come from After Effects, and studios | project migration, SVG, PSD, Lottie, every output format, HDR, render in the background |
+| **0.4 Space** | 3D titles and product shots | classic and advanced 3D, per-character 3D |
+| **0.5 Rich** | effects-heavy work | simulation, stylising, layer styles, sound effects, puppet, planar and camera tracking, object selection |
+| **0.6 Open** | plugin authors, pipelines | OpenFX host, WGSL and WASM plugins, scripting, automation server |
+| **1.0** | everyone | accuracy, speed, robustness, signed installers, documentation |
 
-### 0.1 A first film
+### 0.2 Compositing
 
-- **Layers:** duplicate, copy, cut and paste (layers and keyframes), change the order by dragging and from the keyboard, move several at once, rename in place, null and adjustment layers, precompose, replace the source, colour labels.
-- **Timeline:** every switch the engine honours (video, sound, solo, shy, lock, motion blur, adjustment, collapse, guide), blending mode, track matte, parent; all property groups (text, sound, time remap), not only the transform; time stretch, reverse, freeze, separate dimensions; markers.
-- **Project:** folders, moving, renaming and removing items, search; importing folders and image sequences found by themselves; interpret footage, replace, find missing files, proxies, collect files; project settings with bit depth and colour management.
-- **Safety:** autosave with a history, recovery of projects never saved, one project open in two windows noticed.
-- **Playback:** loops without a gap, survives a lost sound device, follows changed footage.
+What is left of it after 0.1.0: Bezier and mesh warps and a brush that pushes the picture; brush, clone and eraser with strokes that have keyframes; rotoscoping; echo, posterize time and other effects that read another moment; optical flow; grain, taken away, added and matched; Cryptomatte; sound as a picture; rolling shutter.
 
-Done when:
-- the scenario passes: import footage and an image sequence, build two compositions, precompose, matte, blend, parent, animate, add sound with keyframed levels, save, export, open again;
-- every command of the model can be given from the window, and a test compares the two lists;
-- the program killed at any moment, also before the first save, loses no more than the last second of work;
-- installers put it in the menu of three systems and remove it cleanly (automatic on macOS, Ubuntu, Debian, Fedora and Windows);
-- the README shows it as it is.
+Done when: every effect has a reference image, a NaN test and a 4K timing; a green-screen shot goes from footage to a finished composite in the scenario.
 
-### 0.2 Smooth
-
-- **Cache:** video memory, main memory, disk, each with a limit; eviction by the cost of drawing again; kept between runs; shown in the timeline.
-- **Rendering ahead:** several frames at once, around the playhead and when idle; lower resolution while dragging.
-- **Fast path for footage:** YUV to RGB in a shader, hardware frames to the GPU without a copy, no upload of a still on every frame.
-- **Measuring:** time per layer in the timeline, ten benchmark scenes, `cargo xtask bench`, CI stops a slowdown of over 10 %.
-- **Vector base:** paths, pen, rectangle, ellipse, polygon, star, fill, stroke, gradients; masks with every mode, feather, expansion, opacity and animated paths.
-
-Done when: the preview budgets of [ARCHITECTURE.md](ARCHITECTURE.md) are met and recorded in [BENCH.md](BENCH.md); two hours of random editing stay within the memory limits; editing the top layer draws only it again; a reference image and a degenerate-path test for each shape and mask mode; an animated mask in 4K within budget.
-
-### 0.3 Look
-
-- **Effect framework:** one description gives the parameters, controls, keyframes, documentation and tests; passes, layer bounds, reduced resolution; shaders reload while running; Effect Controls and Effects & Presets panels; presets.
-- **Wave A:** blurs, sharpen, curves, levels, hue and saturation, exposure, tint, tritone, photo filter, colour balance, LUT, glow, shadow, fill, gradients, fractal noise, transform, motion tile, mirror, offset, wipes.
-- **Shape operations:** trim, repeater, round corners, offset, zig-zag, pucker and bloat, twist, wiggle, merge, taper and dashes.
-
-Done when: every effect has a reference image, a NaN test and a 4K timing; 10 000 runs with random parameters without a crash; every shape operation has a reference image.
-
-### 0.4 Type and logic
-
-- **Text:** paragraph boxes, system fonts and fallback, right-to-left, Indic, Chinese and Japanese, emoji, vertical text, OpenType features, variable fonts with animated axes, per-character styles, animators and selectors, text on a path, text to shapes.
-- **Expressions:** the familiar object model, sandbox with time and memory limits, dependency graph, fast path for common forms, editor, pick-whip, controls, baking to keyframes.
-
-Done when: references for 12 writing systems; 2000 characters with three animators within budget; an endless loop stops at the limit and the window does not notice; 1000 `wiggle` within budget; 50 public examples give the right results.
-
-### 0.5 Compositing
-
-Waves B (keying, spill, mattes, channels, displacement, warps, lens, grain, Cryptomatte) and C (echo, posterize time, optical flow, pixel motion blur, strokes, lightning, cells, sound spectrum) of the effects; brush, clone and eraser; rotoscoping; point tracker, mask tracker and stabilisation.
-
-Done when: the conditions of 0.3 for each effect; point tracker error under 0.2 px on synthetic footage; a green-screen shot goes from footage to a finished composite in the scenario.
-
-### 0.6 Moving in, handing over
+### 0.3 Moving in, handing over
 
 After Effects projects through an export script that runs there, then `.aep` and `.aepx` directly; an honest report of what came over; SVG as shapes, PSD with layers, AI, Lottie both ways, OTIO or FCPXML. Output templates and several outputs per job, pause and resume, HEVC 10-bit, AV1, VP9 with alpha, every ProRes, DNxHR, GIF, APNG, WebP, multilayer EXR, HDR10 and HLG; rendering in a separate process and on several machines; several sound tracks.
 
 Done when: 20 projects migrate with a report that matches; every output passes `ffprobe` and opens in two players; a killed render goes on; no damaged import crashes the program.
 
-### 0.7 Space
+### 0.4 Space
 
 3D layers, cameras, lights, shadows, depth of field; glTF and OBJ with animation, PBR, HDRI, extrusion, primitives; gizmos and several views; depth, normal and ID passes; per-character 3D.
 
 Done when: scenes match on three GPU backends; the Khronos glTF samples render correctly; 3D, 2D and adjustment layers interleave as they should.
 
-### 0.8 Rich
+### 0.5 Rich
 
 Waves D (particles, rain, snow, water, shatter), E (cartoon, glitch, halftone, pixel sorting and others) and F (nine layer styles, VR, sound effects); puppet; planar, face and camera tracking; object selection with a local model; content-aware fill.
 
-Done when: the conditions of 0.3 for each effect; frame 500 of a simulation is the same reached by playing and by jumping; the camera solver restores a known path within tolerance.
+Done when: the conditions of 0.2 for each effect; frame 500 of a simulation is the same reached by playing and by jumping; the camera solver restores a known path within tolerance.
 
-### 0.9 Open
+### 0.6 Open
 
 OpenFX host in its own process, WGSL and WASM plugins with limits and permissions, a template and three examples; project scripts, console, own panels, essential graphics; automation server, off by default and local only.
 
@@ -113,18 +71,18 @@ Done when: no open crashes; all budgets met; a clean machine of each system inst
 
 | Debt | From | Release |
 |---|---|---|
-| Saving on the interface's thread | review | 0.1 |
-| Playback opens device and files on every loop | review | 0.1 |
-| Plan of a composition used many times grows without limit | review | 0.2 |
-| Mip levels of odd and one-pixel sides | review | 0.2, with new reference images |
-| Images larger than the GPU's texture limit | [ADR 008](adr/008-render-graph-blending-color.md) | 0.2 |
-| Adaptive motion blur samples, nested compositions under motion blur | ADR 008 | 0.3 |
-| Export writes over the old file from the first frame | review | 0.1 |
-| Only one of several sound tracks | ADR 009 | 0.6 |
-| VAAPI encoding, VP9 alpha | ADR 009 | 0.6 |
-| Hardware decoding on D3D11VA, VAAPI and CUDA never tried by hand | ADR 009 | 0.2 |
-| Nothing compared with After Effects yet: 0 rows | [FIDELITY.md](FIDELITY.md) | from 0.2 on, as soon as someone with After Effects runs the script |
-| Source files over 800 lines (timeline, engine, window) | review | 0.1, before the work in them starts |
+| Saving on the interface's thread | review | check before 0.2 |
+| Playback opens device and files on every loop | review | check before 0.2 |
+| Plan of a composition used many times grows without limit | review | check before 0.2 |
+| Mip levels of odd and one-pixel sides | review | check before 0.2 |
+| Images larger than the GPU's texture limit | [ADR 008](adr/008-render-graph-blending-color.md) | check before 0.2 |
+| Adaptive motion blur samples, nested compositions under motion blur | ADR 008 | check before 0.2 |
+| Export writes over the old file from the first frame | review | check before 0.2 |
+| Only one of several sound tracks | ADR 009 | 0.3 |
+| VAAPI encoding, VP9 alpha | ADR 009 | 0.3 |
+| Hardware decoding on D3D11VA, VAAPI and CUDA never tried by hand | ADR 009 | check before 0.2 |
+| Nothing compared with After Effects yet: 0 rows | [FIDELITY.md](FIDELITY.md) | as soon as someone with After Effects runs the script |
+| Source files over 800 lines (timeline, engine, window) | review | check before 0.2 |
 
 ## Tracks, and where help is wanted
 

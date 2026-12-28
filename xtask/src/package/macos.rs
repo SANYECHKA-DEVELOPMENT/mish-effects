@@ -124,7 +124,16 @@ pub fn package(job: &Job) -> Result<Vec<PathBuf>> {
         &"-ov",
         &dmg,
     ];
-    tool("hdiutil", &dmg_args)?;
+    // On a busy machine something still looks at the files, and it says "Resource busy". That
+    // passes.
+    let mut made = tool("hdiutil", &dmg_args);
+    for _ in 0..4 {
+        let Err(why) = &made else { break };
+        println!("package: once more: {why}");
+        std::thread::sleep(std::time::Duration::from_secs(15));
+        made = tool("hdiutil", &dmg_args);
+    }
+    made?;
     println!(
         "package: {} libraries inside, runs on macOS {}.{} and later",
         real.len(),

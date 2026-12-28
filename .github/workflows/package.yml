@@ -4,8 +4,8 @@
 name: package
 
 on:
-  push:
-    branches: ["dev/**"]
+  pull_request:
+    branches: [main]
     paths:
       - packaging/**
       - xtask/src/package.rs
@@ -31,31 +31,19 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # What is in `main` already was packaged on its way there.
+  # What is in `main` has passed on every system.
   start:
-    name: Anything new
+    name: Where from
     runs-on: ubuntu-24.04
-    outputs:
-      new: ${{ steps.look.outputs.new }}
     steps:
-      # What is in `main` has passed on every system.
       - name: A release is made from main
         if: inputs.release && github.ref != 'refs/heads/main'
         run: |
           echo "::error::choose the branch main to make a release"
           exit 1
 
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Compare with main
-        id: look
-        run: scripts/ci-compare-main.sh
-
   macos:
     needs: start
-    if: needs.start.outputs.new == 'true'
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -101,7 +89,6 @@ jobs:
 
   windows:
     needs: start
-    if: needs.start.outputs.new == 'true'
     name: Windows x64
     runs-on: windows-2025
     timeout-minutes: 60
@@ -151,7 +138,6 @@ jobs:
 
   linux:
     needs: start
-    if: needs.start.outputs.new == 'true'
     name: Linux x64
     # The oldest one there is: what is built here runs with its glibc and newer ones.
     runs-on: ubuntu-22.04

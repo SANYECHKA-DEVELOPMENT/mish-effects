@@ -48,17 +48,72 @@ impl Source {
 
     /// Open it from its beginning.
     pub fn input(&self) -> Result<Input, Fail> {
+        #[cfg(test)]
+        decodes::add();
+        self.open(ff::Dictionary::new())
+    }
+
+    /// Open it from its beginning without a look into its pictures. FFmpeg decodes one of them
+    /// to tell their size and format, and of a large still that takes as long as all the rest:
+    /// what it says about them here is empty until a decoder has had them.
+    pub fn undecoded(&self) -> Result<Input, Fail> {
+        let mut options = ff::Dictionary::new();
+        // No decoder has this name.
+        options.set("codec_whitelist", "none");
+        // It complains of every decoder it may not use.
+        let level = ff::log::get_level();
+        ff::log::set_level(ff::log::Level::Quiet);
+        let input = self.open(options);
+        if let Ok(level) = level {
+            ff::log::set_level(level);
+        }
+        #[cfg(test)]
+        if input.as_ref().is_ok_and(decodes::looked_into) {
+            decodes::add();
+        }
+        input
+    }
+
+    fn open(&self, mut options: ff::Dictionary<'_>) -> Result<Input, Fail> {
         let cursor = Cursor {
             file: self.file.clone(),
             at: 0,
         };
-        let mut options = ff::Dictionary::new();
         // No protocol has this name, so whatever the file points at stays closed.
         options.set("protocol_whitelist", "none");
         let name = self.path.to_string_lossy();
         StreamIo::from_read_seek_with_capacity(cursor, BUFFER)
             .and_then(|io| ff::format::input_from_stream(io, Some(&name), Some(options)))
             .map_err(|e| Fail::new(format!("{}: {e}", self.path.display())))
+    }
+}
+
+/// How often a picture was decoded on this thread, for tests: FFmpeg does it once in every
+/// input it looks into, and we do it for every picture we take.
+#[cfg(test)]
+pub mod decodes {
+    use super::Input;
+    use std::cell::Cell;
+
+    thread_local!(static COUNT: Cell<u32> = const { Cell::new(0) });
+
+    pub fn add() {
+        COUNT.set(COUNT.get() + 1);
+    }
+
+    /// Whether FFmpeg knows the format of a picture in it, which only a decoder tells.
+    pub fn looked_into(input: &Input) -> bool {
+        input.streams().any(|s| {
+            // SAFETY: reading a plain field of a valid stream's parameters.
+            #[allow(unsafe_code)]
+            let format = unsafe { (*s.parameters().as_ptr()).format };
+            format != -1
+        })
+    }
+
+    /// The count since it was last asked for.
+    pub fn take() -> u32 {
+        COUNT.replace(0)
     }
 }
 

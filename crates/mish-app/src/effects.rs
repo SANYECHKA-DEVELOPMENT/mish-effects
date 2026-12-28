@@ -112,7 +112,11 @@ pub fn format(p: &Param) -> Format {
                 Unit::Degrees | Unit::Turns => "°",
                 Unit::Pixels => " px",
             };
-            let f = Format::plain((to - from) / 200.0).suffix(suffix);
+            let mut f = Format::plain((to - from) / 200.0).suffix(suffix);
+            // Parts of a second: tenths would be too coarse.
+            if unit == Unit::None && to - from <= 4.0 {
+                f.decimals = 2;
+            }
             f.range(min, max)
         }
         ParamKind::Angle { .. } => Format::plain(1.0).suffix("°"),

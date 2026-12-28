@@ -44,6 +44,7 @@ action-toggle-lock = Заблокировать или разблокирова�
 action-toggle-shy = Скромный
 action-toggle-collapse = Свёртка трансформаций
 action-toggle-motion-blur = Размытие движения слоя
+action-toggle-frame-blend = Смешивание кадров
 action-toggle-adjustment = Корректирующий слой
 action-toggle-guide = Направляющий слой
 action-hide-shy = Скрыть скромные слои

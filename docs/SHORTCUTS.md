@@ -123,6 +123,7 @@ fails when it is out of date.
 | Shy |  |  |
 | Collapse Transformations |  |  |
 | Motion Blur |  |  |
+| Frame Blending |  |  |
 | Adjustment Layer |  |  |
 | Guide Layer |  |  |
 

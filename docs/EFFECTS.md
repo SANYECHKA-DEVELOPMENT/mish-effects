@@ -817,6 +817,40 @@ In projects: `glow`.
 | Mode | `mode` | Add, Screen | Add |
 | Glow Only | `only` | on, off | off |
 
+## Time
+
+### Echo (Эхо)
+
+In projects: `echo`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Seconds Between Echoes | `delay` | -10 to 10 | 0.08 |
+| Number of Echoes | `count` | 0 to 64 | 6 |
+| Strength of the First | `strength` | 0 to 100 % | 70 % |
+| Each Is Weaker By | `fade` | 0 to 100 % | 30 % |
+| How They Are Laid | `mode` | Behind the Layer, In Front of the Layer, Added, Screen, The Lighter One, The Darker One, Average | Behind the Layer |
+
+### Posterize Time (Рваное движение)
+
+In projects: `posterize_time`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Pictures a Second | `rate` | 0.1 to 240 | 12 |
+
+### Time Displacement (Смещение во времени)
+
+In projects: `time_displacement`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Map Layer (None: This One) | `map` | a layer of the composition | none |
+| Map Placement | `place` | Stretched over the Layer, In Its Place | Stretched over the Layer |
+| Seconds for Black and White | `time` | -10 to 10 | 0.5 |
+| Moments a Second | `steps` | 1 to 60 | 25 |
+| Blend Between Moments | `mix` | on, off | off |
+
 ## Transitions
 
 ### Gradient Wipe (Градиентная шторка)

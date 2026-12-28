@@ -97,6 +97,7 @@ icons! {
     Model => "model",
     More => "more",
     MotionBlur => "motion-blur",
+    FrameBlend => "frame-blend",
     Null => "null",
     OpMerge => "op-merge",
     OpOffset => "op-offset",

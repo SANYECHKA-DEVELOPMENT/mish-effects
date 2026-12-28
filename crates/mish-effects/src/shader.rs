@@ -319,7 +319,12 @@ mod tests {
                 _ => p.default_value([1920.0, 1080.0]),
             })
         };
-        Values::new(d, [1920.0, 1080.0], get, |c| c)
+        // Not at the beginning, where time has no steps behind it.
+        let clock = crate::Clock {
+            now: mish_core::Time(mish_core::time::FLICKS_PER_SECOND * 3 / 7),
+            ..Default::default()
+        };
+        Values::new(d, [1920.0, 1080.0], get, |c| c).at(clock, None)
     }
 
     #[test]

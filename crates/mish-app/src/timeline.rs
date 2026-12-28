@@ -68,7 +68,7 @@ const RULER: f32 = 36.0;
 /// Height of the navigator under the rows.
 const NAV: f32 = 18.0;
 /// Least width of the layer list left of the time area, if there is room.
-const LIST: f32 = 420.0;
+const LIST: f32 = 440.0;
 /// Room before the first frame and after the last one, in points.
 const MARGIN: f32 = 12.0;
 /// Pointer distance, in points, within which a drag snaps.

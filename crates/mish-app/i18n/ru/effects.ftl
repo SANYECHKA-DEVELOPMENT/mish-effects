@@ -11,6 +11,7 @@ effects-category-generate = Генерация
 effects-category-key = Кеинг
 effects-category-noise = Шум и зерно
 effects-category-stylize = Стилизация
+effects-category-time = Время
 effects-category-transition = Переходы
 
 effects-search = Поиск эффектов и пресетов
@@ -761,3 +762,31 @@ effect-matte_edge-sides = Не трогать края слоя
 effect-matte_edge-view = Показывать
 effect-matte_edge-view-result = Результат
 effect-matte_edge-view-matte = Мат
+
+# Эхо идёт за слоем, а при отрицательных секундах перед ним.
+effect-echo = Эхо
+effect-echo-delay = Секунд между повторами
+effect-echo-count = Повторов
+effect-echo-strength = Сила первого
+effect-echo-fade = Каждый слабее на
+effect-echo-mode = Как складывать
+effect-echo-mode-behind = Позади слоя
+effect-echo-mode-in_front = Поверх слоя
+effect-echo-mode-add = Сложение
+effect-echo-mode-screen = Экран
+effect-echo-mode-lighter = Что светлее
+effect-echo-mode-darker = Что темнее
+effect-echo-mode-average = Среднее
+
+# Рваное движение: картинок в секунду меньше, чем в композиции.
+effect-posterize_time = Рваное движение
+effect-posterize_time-rate = Картинок в секунду
+
+effect-time_displacement = Смещение во времени
+effect-time_displacement-map = Слой-карта (нет: этот же)
+effect-time_displacement-place = Положение карты
+effect-time_displacement-place-stretched = Растянуть на слой
+effect-time_displacement-place-in_place = На своём месте
+effect-time_displacement-time = Секунд у чёрного и белого
+effect-time_displacement-steps = Моментов в секунду
+effect-time_displacement-mix = Смешивать соседние

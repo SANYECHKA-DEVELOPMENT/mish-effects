@@ -345,7 +345,7 @@ fn schema_1_is_read_with_defaults() {
     assert!(!c.settings.motion_blur.enabled);
     assert!(c.layers.values().all(|l| l.blend_mode == mish_core::layer::BlendMode::Normal && l.track_matte.is_none()));
     let again = to_bytes(&p, Path::new("/")).expect("encode");
-    assert!(String::from_utf8_lossy(&again).starts_with("{\n  \"schema\": 17,"));
+    assert!(String::from_utf8_lossy(&again).starts_with("{\n  \"schema\": 18,"));
 }
 
 #[test]
@@ -369,14 +369,14 @@ fn schema_2_footage_gets_the_new_fields() {
     assert!(f.meta.is_none());
     let again = to_bytes(&p, base).expect("encode");
     let text = String::from_utf8_lossy(&again);
-    assert!(text.starts_with("{\n  \"schema\": 17,"));
+    assert!(text.starts_with("{\n  \"schema\": 18,"));
     assert!(text.contains("\"path\": \"media/plate.mov\""), "{text}");
 }
 
 #[test]
 fn schema_3_has_no_guides_and_schema_4_keeps_them() {
     let text = include_str!("../../../examples/hello.mish").replacen(
-        "\"schema\": 17,",
+        "\"schema\": 18,",
         "\"schema\": 3,",
         1,
     );
@@ -423,17 +423,43 @@ fn older_schemas_are_read_and_newer_ones_refused() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/shapes.mish");
     let text = std::fs::read_to_string(&path).expect("read");
     let base = mish_project::base_dir(&path);
-    for schema in 5..=16 {
-        let old = text.replacen("\"schema\": 17", &format!("\"schema\": {schema}"), 1);
+    for schema in 5..=17 {
+        let old = text.replacen("\"schema\": 18", &format!("\"schema\": {schema}"), 1);
         assert_ne!(old, text);
         let p = from_bytes(old.as_bytes(), &base).expect("an older one loads");
         assert_eq!(p, load(&path).expect("today's loads"));
     }
-    let newer = text.replacen("\"schema\": 17", "\"schema\": 18", 1);
+    let newer = text.replacen("\"schema\": 18", "\"schema\": 19", 1);
     assert!(matches!(
         from_bytes(newer.as_bytes(), &base),
-        Err(LoadError::NewerSchema { found: 18 })
+        Err(LoadError::NewerSchema { found: 19 })
     ));
+}
+
+#[test]
+fn schema_18_keeps_the_switch_that_blends_frames() {
+    use mish_core::layer::Switch;
+    use mish_core::{Command, LayerRef};
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/effects.mish");
+    let base = mish_project::base_dir(&path);
+    let old = std::fs::read_to_string(&path).expect("read");
+    let old = old.replacen("\"schema\": 18", "\"schema\": 17", 1);
+    let mut doc = Doc::new(from_bytes(old.as_bytes(), &base).expect("schema 17 loads"));
+    let (comp, _, c) = doc
+        .project()
+        .comps()
+        .find(|(_, _, c)| !c.layers.is_empty())
+        .expect("comp");
+    let layer = *c.layers.keys().next().expect("layer");
+    assert!(!c.layers[&layer].switches.frame_blend);
+    doc.apply(Command::SetSwitch {
+        at: LayerRef { comp, layer },
+        switch: Switch::FrameBlend,
+        on: true,
+    })
+    .expect("switched");
+    let bytes = to_bytes(doc.project(), &base).expect("encode");
+    assert_eq!(&from_bytes(&bytes, &base).expect("decode"), doc.project());
 }
 
 #[test]
@@ -776,7 +802,7 @@ fn schema_13_keeps_how_letters_are_set() {
     use mish_core::property::path;
     use mish_core::{Command, Keyframe, Property, Time};
     let now = include_str!("../../../examples/text.mish");
-    let older = now.replacen("\"schema\": 17", "\"schema\": 12", 1);
+    let older = now.replacen("\"schema\": 18", "\"schema\": 12", 1);
     let load = |text: &str| from_bytes(text.as_bytes(), Path::new("/"));
     let p = load(now).expect("loads");
     assert_eq!(load(&older).expect("schema 12"), p);

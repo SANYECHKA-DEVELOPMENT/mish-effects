@@ -146,6 +146,7 @@ switch-solo = Solo: only soloed layers are shown and heard
 switch-shy = Shy: the button above hides such layers from the list
 switch-collapse = Collapse: layers inside keep their quality and blend with those outside
 switch-motion-blur = Motion blur
+switch-frame-blend = Frame blending: slowed down or sped up video moves smoothly
 switch-adjustment = Adjustment layer: changes what is below it instead of covering it
 switch-guide = Guide layer: seen here, left out of exports
 switch-lock = Lock

@@ -11,8 +11,8 @@ use crate::plan::{CompPlan, Key, compose, invert};
 use crate::window::LARGEST;
 use mish_anim::eval::value_at;
 use mish_core::effect::Effect;
-use mish_core::{Layer, Time};
-use mish_effects::{Area, Brush, Input, Pass, Picture, Values};
+use mish_core::{Id, Layer, Time};
+use mish_effects::{Area, Brush, Clock, Input, Pass, Picture, Values};
 use mish_vector::kurbo::BezPath;
 use std::sync::Arc;
 
@@ -27,6 +27,8 @@ const SIGHT: f64 = 256.0;
 /// Farther than any picture.
 const FAR: f64 = 1e9;
 const EVERYWHERE: Area = [-FAR, -FAR, FAR, FAR];
+
+pub(crate) use mish_effects::Area as Bounds;
 
 /// Whole pixels: left, top, right and bottom.
 pub type Pixels = [i64; 4];
@@ -64,13 +66,19 @@ pub struct Step {
     pub passes: Vec<Pass>,
     /// What [`Input::Layer`] is. None if there is nothing of it at this time.
     pub map: Option<MapPlan>,
+    /// What each [`Input::Moment`] is, as large as the input and in the same place. One that is not
+    /// here has nothing.
+    pub moments: Vec<(Time, Arc<CompPlan>)>,
     /// What the pass with a [`Brush`] draws.
     pub stroke: Option<Stroke>,
 }
 
+/// The other moments that an effect reads.
+pub(crate) type Moments = Vec<(Time, Arc<CompPlan>)>;
+
 impl Step {
     /// If this effect reads another layer.
-    pub(crate) fn reads_layer(values: &Values) -> Option<mish_core::Id> {
+    pub(crate) fn reads_layer(values: &Values) -> Option<Id> {
         let place = mish_effects::PLACE.id;
         values
             .other()
@@ -150,6 +158,7 @@ pub(crate) fn active(
     area: Option<Area>,
     color: impl Fn([f64; 3]) -> [f64; 3],
     linear: bool,
+    clock: Clock,
 ) -> Vec<Values> {
     // Places on a layer are counted from its origin.
     let size = area.map_or([0.0; 2], |a| [a[2].max(0.0), a[3].max(0.0)]);
@@ -165,6 +174,7 @@ pub(crate) fn active(
             p.map(|p| value_at(p, tau))
         };
         let v = Values::new(d, size, get, &color).in_light(linear).on(area);
+        let v = v.at(clock, Some(e.id));
         let one = Picture {
             size: size.map(|n| n.clamp(1.0, f64::from(LARGEST)) as u32),
             scale: [1.0; 2],
@@ -192,11 +202,22 @@ impl Rects {
 }
 
 /// `values` are in pixels of the picture, `area` is what the input fills, `seen` what is
-/// wanted of the result. No picture leaves `bound`. `None` if nothing is to be seen.
-fn rects(values: &[Values], area: Area, seen: Area, bound: Area, below: bool) -> Option<Rects> {
+/// wanted of the result. No picture leaves `bound`. `also` is what the input of each effect fills
+/// at the other moments that it reads. `None` if nothing is to be seen.
+fn rects(
+    values: &[Values],
+    also: &[Option<Area>],
+    area: Area,
+    seen: Area,
+    bound: Area,
+    below: bool,
+) -> Option<Rects> {
     let mut areas = vec![area];
-    for v in values {
-        areas.push((v.of().covers)(v, areas[areas.len() - 1]));
+    for (i, v) in values.iter().enumerate() {
+        if let Some(more) = also.get(i).copied().flatten() {
+            areas[i] = join(areas[i], more);
+        }
+        areas.push((v.of().covers)(v, areas[i]));
     }
     // An adjustment layer gives a picture as large as the frame, whatever is in it.
     let end = if below {
@@ -257,9 +278,11 @@ pub(crate) enum Space {
 
 impl Chain {
     /// `area`: what the layer fills in its own pixels, if that is known. `seen`: what is in
-    /// sight, in pixels of the layer for [`Space::Own`], else in those of the frame.
+    /// sight, in pixels of the layer for [`Space::Own`], else in those of the frame. `also`: what
+    /// the input of each effect fills at the other moments that it reads, like `area`.
     pub fn new(
         values: &[Values],
+        also: &[Option<Area>],
         space: Space,
         area: Option<Area>,
         seen: Area,
@@ -279,7 +302,9 @@ impl Chain {
                     [0, 1, 2, 3].map(|i| (a[i] * k[i]).clamp(-FAR, FAR))
                 };
                 let area = area.map_or(EVERYWHERE, to);
-                let r = rects(&on(map), area, in_sight(to(seen)), EVERYWHERE, false)?;
+                let also: Vec<_> = also.iter().map(|a| a.map(to)).collect();
+                let sight = in_sight(to(seen));
+                let r = rects(&on(map), &also, area, sight, EVERYWHERE, false)?;
                 if r.fit(largest) {
                     return Some(Chain {
                         map,
@@ -299,7 +324,7 @@ impl Chain {
         };
         let values_there = on(map);
         let largest = near(largest, [seen[2] - seen[0], seen[3] - seen[1]]);
-        let r = rects(&values_there, EVERYWHERE, seen, EVERYWHERE, below)?;
+        let r = rects(&values_there, &[], EVERYWHERE, seen, EVERYWHERE, below)?;
         let r = if r.fit(largest) {
             r
         } else {
@@ -307,7 +332,7 @@ impl Chain {
             let room =
                 |i: usize| ((f64::from(largest) - (seen[i + 2] - seen[i])) / 2.0 - 16.0).max(0.0);
             let bound = mish_effects::grown(seen, [room(0), room(1)]);
-            rects(&values_there, EVERYWHERE, seen, bound, below)?
+            rects(&values_there, &[], EVERYWHERE, seen, bound, below)?
         };
         Some(Chain {
             map,
@@ -322,6 +347,33 @@ impl Chain {
         &self.values
     }
 
+    /// Leaves out what no later effect reads: one that shows another moment alone does not need
+    /// this one, and its picture stays the same as long as that moment does. Says if the input of
+    /// the first effect that is left is not needed either.
+    pub fn without_unread(&mut self) -> bool {
+        let one = Picture {
+            size: [1; 2],
+            scale: [1.0; 2],
+        };
+        let unread = |v: &Values| {
+            let passes = (v.of().passes)(v, &one);
+            let mut all = passes.iter().flat_map(|p| &p.inputs);
+            let moments = all.clone().any(|i| matches!(i, Input::Moment(_)));
+            moments && !all.any(|i| *i == Input::Source)
+        };
+        let Some(first) = self.values.iter().rposition(unread) else {
+            return false;
+        };
+        self.values.drain(..first);
+        self.rects.drain(..first);
+        true
+    }
+
+    /// Where the input of each effect lies.
+    pub fn inputs(&self) -> &[Pixels] {
+        &self.rects[..self.values.len()]
+    }
+
     /// Where the input has to be drawn.
     pub fn from(&self) -> Pixels {
         self.rects[0]
@@ -333,13 +385,14 @@ impl Chain {
     }
 
     /// `from` is where the input lies, if it is not where it was asked for. `maps` are the other
-    /// layers that the effects read, one for each effect. `masks` are the paths that a brush goes
-    /// along.
+    /// layers that the effects read, one for each effect, and `moments` the other moments of what
+    /// each gets. `masks` are the paths that a brush goes along.
     pub fn plan(
         self,
         input: Option<Arc<CompPlan>>,
         from: Pixels,
         maps: Vec<Option<MapPlan>>,
+        moments: Vec<Moments>,
         masks: impl Fn(&Brush) -> Vec<BezPath>,
     ) -> EffectsPlan {
         let mut k = Key::new();
@@ -353,7 +406,9 @@ impl Chain {
         place(&mut k, from);
         let mut steps = Vec::new();
         let maps = maps.into_iter().chain(std::iter::repeat(None));
-        for ((v, rect), other) in self.values.iter().zip(&self.rects[1..]).zip(maps) {
+        let moments = moments.into_iter().chain(std::iter::repeat(Vec::new()));
+        let others = maps.zip(moments);
+        for ((v, rect), (other, moments)) in self.values.iter().zip(&self.rects[1..]).zip(others) {
             let mut map = self.map;
             map[2] -= rect[0] as f64;
             map[5] -= rect[1] as f64;
@@ -398,16 +453,25 @@ impl Chain {
             if let Some(s) = &stroke {
                 s.key(&mut k);
             }
+            // What they show, not when: a layer that stands still is the same at all times.
+            let shown = |t: &Time| {
+                let own = moments.iter().find(|(of, _)| of == t);
+                own.map_or(0, |(_, c)| c.key)
+            };
             for p in &passes {
                 k.str(p.entry);
                 k.u64(p.table.into());
                 k.u64(p.shrink.into());
                 k.f64s(&p.numbers.map(f64::from));
                 for i in &p.inputs {
+                    if let Input::Moment(t) = i {
+                        k.u64(shown(t));
+                    }
                     k.u64(match i {
                         Input::Source => 0,
                         Input::Pass(n) => *n as u64 + 1,
                         Input::Layer => u64::MAX,
+                        Input::Moment(_) => u64::MAX - 1,
                     });
                 }
             }
@@ -418,6 +482,7 @@ impl Chain {
                 origin,
                 passes,
                 map: other,
+                moments,
                 stroke,
             });
         }
@@ -431,6 +496,19 @@ impl Chain {
 }
 
 impl EffectsPlan {
+    /// The same effects over this picture, for those of an adjustment layer.
+    pub(crate) fn over(self, input: Arc<CompPlan>) -> EffectsPlan {
+        let mut k = Key::new();
+        k.str("over");
+        k.u64(self.key);
+        k.u64(input.key);
+        EffectsPlan {
+            key: k.finish(),
+            input: Some(input),
+            ..self
+        }
+    }
+
     /// See [`CompPlan::work`].
     pub fn work(&self) -> f64 {
         let own: f64 = self.steps.iter().map(Step::work).sum();
@@ -446,6 +524,7 @@ impl Step {
             p.work * px[0] * px[1] / (shrink * shrink)
         };
         let own: f64 = self.passes.iter().map(one).sum();
-        own + self.map.as_ref().map_or(0.0, |m| m.comp.work())
+        let moments: f64 = self.moments.iter().map(|(_, c)| c.work()).sum();
+        own + moments + self.map.as_ref().map_or(0.0, |m| m.comp.work())
     }
 }

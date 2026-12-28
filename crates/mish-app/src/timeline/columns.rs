@@ -22,7 +22,7 @@ const FIRST: [SwitchCell; 4] = [
 ];
 
 /// After the name.
-const SECOND: [SwitchCell; 5] = [
+const SECOND: [SwitchCell; 6] = [
     (Switch::Shy, Icon::Shy, Icon::Shy, "switch-shy"),
     (
         Switch::Collapse,
@@ -35,6 +35,12 @@ const SECOND: [SwitchCell; 5] = [
         Icon::MotionBlur,
         Icon::MotionBlur,
         "switch-motion-blur",
+    ),
+    (
+        Switch::FrameBlend,
+        Icon::FrameBlend,
+        Icon::FrameBlend,
+        "switch-frame-blend",
     ),
     (
         Switch::Adjustment,
@@ -139,6 +145,17 @@ pub fn offers(project: &Project, l: &Layer, s: Switch) -> bool {
         Switch::Solo | Switch::Lock | Switch::Shy => true,
         Switch::Collapse => matches!(l.kind, LayerKind::Comp { .. }),
         Switch::MotionBlur | Switch::Adjustment | Switch::Guide => picture,
+        // Compositions are drawn at any time there is, and a still is always the same.
+        Switch::FrameBlend => match &l.kind {
+            LayerKind::Footage { item } => match project.items.get(item).map(|i| &i.kind) {
+                Some(ItemKind::Footage(f)) => {
+                    let meta = f.meta.as_ref();
+                    meta.is_some_and(|m| m.has_video && !m.still && m.frames > 1)
+                }
+                _ => false,
+            },
+            _ => false,
+        },
         // There is no 3D yet.
         Switch::ThreeD => false,
     }

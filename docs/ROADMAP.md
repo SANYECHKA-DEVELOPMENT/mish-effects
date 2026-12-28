@@ -2,7 +2,7 @@
 
 The work is ordered by releases. Each release is a program someone can use for a kind of work they could not do with the one before, and it closes when every line of its "Done when" is proven by a test, a reference image, a measurement or a screenshot. Feature status is in [PARITY.md](PARITY.md); the feature target is After Effects 27.0.
 
-Cut anew on 28 December 2026, after 0.1.0: it held most of what 0.2 to 0.5 were to bring, so the numbers begin again after it. Tasks are in [Issues](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues), each release is a [milestone](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/milestones) there, and that is where to see how far it is.
+Cut anew on 28 December 2026, after 0.1.0: it held most of what 0.2 to 0.5 were to bring, so the numbers begin again after it. Tasks are in [Issues](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues), each release is a [milestone](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/milestones) there, and that is where to see how far it is. Every row of the parity table that is not done belongs to a task of one release.
 
 ## Rules
 
@@ -33,19 +33,19 @@ Still open: nothing has been compared with After Effects, and nobody has install
 
 ### 0.2 Compositing
 
-What is left of it after 0.1.0: Bezier and mesh warps and a brush that pushes the picture; brush, clone and eraser with strokes that have keyframes; rotoscoping; echo, posterize time and other effects that read another moment; optical flow; grain, taken away, added and matched; Cryptomatte; sound as a picture; rolling shutter.
+What is left of it after 0.1.0: Bezier and mesh warps and a brush that pushes the picture; brush, clone and eraser with strokes that have keyframes; rotoscoping; echo, posterize time and other effects that read another moment; optical flow; grain, taken away, added and matched; Cryptomatte; sound as a picture; rolling shutter. Also what an everyday grade and clean-up still miss: the rest of the colour effects and one for a whole grade with a histogram, blurs, distortions, generated pictures and transitions, masks from letters, and the time each effect takes.
 
 Done when: every effect has a reference image, a NaN test and a 4K timing; a green-screen shot goes from footage to a finished composite in the scenario.
 
 ### 0.3 Moving in, handing over
 
-After Effects projects through an export script that runs there, then `.aep` and `.aepx` directly; an honest report of what came over; SVG as shapes, PSD with layers, AI, Lottie both ways, OTIO or FCPXML. Output templates and several outputs per job, pause and resume, HEVC 10-bit, AV1, VP9 with alpha, every ProRes, DNxHR, GIF, APNG, WebP, multilayer EXR, HDR10 and HLG; rendering in a separate process and on several machines; several sound tracks.
+After Effects projects through an export script that runs there, then `.aep` and `.aepx` directly; an honest report of what came over; SVG as shapes, PSD with layers, AI, Lottie both ways, OTIO or FCPXML. Output templates and several outputs per job, pause and resume, HEVC 10-bit, AV1, VP9 with alpha, every ProRes, DNxHR, GIF, APNG, WebP, multilayer EXR, HDR10 and HLG; rendering in a separate process and on several machines; several sound tracks. Also what those who come from there look for: assistants for keyframes, the rest of the graph editor, a chart of compositions, panels in windows of their own, proxies made by the program, ready animations of text, data for expressions.
 
 Done when: 20 projects migrate with a report that matches; every output passes `ffprobe` and opens in two players; a killed render goes on; no damaged import crashes the program.
 
 ### 0.4 Space
 
-3D layers, cameras, lights, shadows, depth of field; glTF and OBJ with animation, PBR, HDRI, extrusion, primitives; gizmos and several views; depth, normal and ID passes; per-character 3D.
+3D layers, cameras, lights, shadows, depth of field; glTF and OBJ with animation, PBR, HDRI, extrusion, primitives; handles and several views; depth, normal and ID passes; per-character 3D.
 
 Done when: scenes match on three GPU backends; the Khronos glTF samples render correctly; 3D, 2D and adjustment layers interleave as they should.
 

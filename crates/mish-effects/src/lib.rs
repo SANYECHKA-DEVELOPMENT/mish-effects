@@ -17,6 +17,7 @@ mod color;
 mod control;
 mod curve;
 mod draw;
+mod flow;
 mod generate;
 mod key;
 mod light;
@@ -34,6 +35,9 @@ mod warp;
 mod wipes;
 
 pub use curve::POINTS;
+#[cfg(any(test, feature = "probe"))]
+pub use flow::SHOWN;
+pub use flow::{BETWEEN, NEXT};
 pub use live::{replace_shader, shader_text, shader_version};
 #[cfg(any(test, feature = "probe"))]
 pub use probe::PROBE;
@@ -112,6 +116,7 @@ pub static ALL: &[&Description] = &[
     &light::DROP_SHADOW,
     &light::GLOW,
     &time::ECHO,
+    &flow::MOTION,
     &time::POSTERIZE_TIME,
     &time::TIME_DISPLACEMENT,
     &wipes::GRADIENT,
@@ -124,6 +129,10 @@ pub fn find(kind: &str) -> Option<&'static Description> {
     #[cfg(any(test, feature = "probe"))]
     if kind == PROBE.id {
         return Some(&PROBE);
+    }
+    #[cfg(any(test, feature = "probe"))]
+    if kind == SHOWN.id {
+        return Some(&SHOWN);
     }
     ALL.iter().find(|d| d.id == kind).copied()
 }
@@ -404,7 +413,7 @@ pub struct Pass {
     /// What it reads, [`INPUTS`] at most: `texel0`, `at0` for the first and so on, `soft0` for
     /// one that is smaller, so that its pixels do not show, `map0` for [`Input::Layer`].
     pub inputs: Vec<Input>,
-    /// Its picture is this many times smaller each way: 1, 2, 4, 8 or 16. The last one must
+    /// Its picture is this many times smaller each way: a power of two, 64 at most. The last one must
     /// have 1.
     pub shrink: u32,
     /// Numbers for this pass alone, `fx.numbers`: a direction, a step.

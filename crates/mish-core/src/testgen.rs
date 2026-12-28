@@ -723,6 +723,7 @@ pub fn command(p: &Project, rng: &mut Rng) -> Command {
         Switch::MotionBlur,
         Switch::Guide,
         Switch::FrameBlend,
+        Switch::FrameMotion,
     ];
     if rng.chance(20) {
         return drawing(p, rng, at, layer);

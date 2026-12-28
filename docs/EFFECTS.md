@@ -831,6 +831,14 @@ In projects: `echo`.
 | Each Is Weaker By | `fade` | 0 to 100 % | 30 % |
 | How They Are Laid | `mode` | Behind the Layer, In Front of the Layer, Added, Screen, The Lighter One, The Darker One, Average | Behind the Layer |
 
+### Motion Blur from the Picture (Размытие движения по картинке)
+
+In projects: `motion_trail`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Shutter Angle | `shutter` | 0 to 720° | 180° |
+
 ### Posterize Time (Рваное движение)
 
 In projects: `posterize_time`.

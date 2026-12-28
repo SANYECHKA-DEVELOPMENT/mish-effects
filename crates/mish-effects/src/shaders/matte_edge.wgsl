@@ -28,6 +28,33 @@ fn read(p: vec2<f32>, on: bool) -> vec4<f32> {
     return at0(q);
 }
 
+// How much of the picture is cut off along the side of the layer that `p` lies beyond, no farther
+// than `reach` pixels from it.
+// NOTE: only sums in the loop. When it also went to the layer and back at each place, a Mac with
+// Intel gave another value here, as if it read some hundredths of a pixel farther along.
+fn cut_near(p: vec2<f32>, reach: vec2<f32>) -> f32 {
+    let q = on_layer(p);
+    let half = 0.5 / max(vec2<f32>(length(fx.across), length(fx.down)), vec2<f32>(1.0));
+    let kept = clamp(q, half, 1.0 - half);
+    let upright = q.x < 0.0 || q.x > 1.0;
+    let side = select(fx.across, fx.down, upright);
+    // One over its length, made exact by a step of Newton.
+    let square = max(dot(side, side), 1e-12);
+    var over = 1.0 / sqrt(square);
+    over = over * (1.5 - 0.5 * square * over * over);
+    let long = square * over;
+    let way = side * over;
+    let start = from_layer(select(vec2<f32>(0.0, kept.y), vec2<f32>(kept.x, 0.0), upright));
+    let middle = select(q.x, q.y, upright) * long;
+    let end = max(long - 0.5, 0.5);
+    let far = dot(way * way, reach);
+    var cut = 0.0;
+    for (var i = -16; i <= 16; i = i + 1) {
+        cut = max(cut, at0(start + way * clamp(middle + far * f32(i) / 16.0, 0.5, end)).a);
+    }
+    return clamp(cut, 0.0, 1.0);
+}
+
 struct Found {
     most: f32,
     least: f32,
@@ -120,14 +147,7 @@ fn fs_matte_edge(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let beside = any(q < vec2<f32>(0.0)) || any(q > vec2<f32>(1.0));
     if (param.sides == 1u && beside) {
         // Nothing comes out where the picture is only cut, there or close by along this side.
-        let reach = abs(param.shift) + param.softness + 1.0;
-        let along = select(fx.across, fx.down, q.x < 0.0 || q.x > 1.0);
-        let step = along / max(length(along), 1e-6) * reach / 16.0;
-        var cut = 0.0;
-        for (var i = -16; i <= 16; i = i + 1) {
-            cut = max(cut, at0(on_it(p + step * f32(i))).a);
-        }
-        a = a * (1.0 - clamp(cut, 0.0, 1.0));
+        a = a * (1.0 - cut_near(p, abs(param.shift) + param.softness + 1.0));
     }
     if (param.view == 1u) {
         return covering(from_screen(vec3<f32>(a)), select(1.0, 0.0, beside));

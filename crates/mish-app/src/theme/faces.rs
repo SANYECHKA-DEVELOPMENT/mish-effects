@@ -252,6 +252,24 @@ static TENOR: Face = Face {
     mood: Mood::Serif,
     but: &[(Lang::Kk, &PHILOSOPHER)],
 };
+static COMFORTAA: Face = Face {
+    name: "Comfortaa",
+    regular: face!("Comfortaa"),
+    bold: None,
+    axis: true,
+    scale: 0.88,
+    mood: Mood::Serif,
+    but: &[],
+};
+static RUSLAN: Face = Face {
+    name: "Ruslan Display",
+    regular: face!("RuslanDisplay-Regular"),
+    bold: None,
+    axis: false,
+    scale: 0.92,
+    mood: Mood::Serif,
+    but: &[(Lang::Kk, &LOBSTER)],
+};
 
 impl Theme {
     /// The letters that go with it. None are those of the program.
@@ -304,6 +322,24 @@ impl Theme {
                 text: &TENOR,
             },
             Theme::Italy => both(&FORUM),
+            Theme::Brazil => both(&COMFORTAA),
+            Theme::China => Faces {
+                title: &KURALE,
+                text: &ALICE,
+            },
+            Theme::Korea => both(&TENOR),
+            Theme::Russia => Faces {
+                title: &RUSLAN,
+                text: &PODKOVA,
+            },
+            Theme::UkraineSteppe => Faces {
+                title: &KURALE,
+                text: &PHILOSOPHER,
+            },
+            Theme::Usa => Faces {
+                title: &OSWALD,
+                text: &PODKOVA,
+            },
             Theme::SafetyPin => Faces {
                 title: &RUSSO,
                 text: &UNDERDOG,

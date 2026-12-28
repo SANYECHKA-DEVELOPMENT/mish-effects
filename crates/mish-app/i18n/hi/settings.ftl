@@ -62,7 +62,7 @@ settings-tips-late = डेढ़ सेकंड बाद
 settings-reopen = पिछला प्रोजेक्ट खोलें
 settings-reopen-hint = फ़ाइल खोजे बिना आप वहीं से आगे बढ़ते हैं जहाँ रुके थे।
 status-scale = इंटरफ़ेस का आकार { $n } %
-settings-edit-shortcuts = बदलें…
+settings-edit-shortcuts = बदलें
 settings-versions = प्रोजेक्ट के पुराने संस्करण
 settings-versions-every = { $n ->
         [0] सिर्फ़ सहेजते समय

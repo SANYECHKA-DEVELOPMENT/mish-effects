@@ -62,7 +62,7 @@ settings-tips-late = Tras un segundo y medio
 settings-reopen = Abrir el último proyecto
 settings-reopen-hint = Continúa donde lo dejó, sin buscar el archivo.
 status-scale = Escala de la interfaz { $n } %
-settings-edit-shortcuts = Editar…
+settings-edit-shortcuts = Editar
 settings-versions = Versiones anteriores de los proyectos
 settings-versions-every = { $n ->
         [0] Solo al guardar

@@ -62,7 +62,7 @@ settings-tips-late = 一秒半后
 settings-reopen = 打开上次的项目
 settings-reopen-hint = 从上次停下的地方继续，不必再找文件。
 status-scale = 界面缩放 { $n } %
-settings-edit-shortcuts = 编辑…
+settings-edit-shortcuts = 编辑
 settings-versions = 项目的较早版本
 settings-versions-every = { $n ->
         [0] 仅在保存时

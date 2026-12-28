@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! The letters of a theme: a font that goes with it, for the names of panels and for the rest. They
+//! The letters of a theme: a font that goes with it, for titles and for the rest. They
 //! come with the program, under the Open Font License (`assets/fonts/themes`). Numbers and timecode
 //! are not among them: those keep the width of their figures, or they would jump. A font that was
 //! chosen in the settings goes first, and is not changed by a theme.
@@ -88,7 +88,7 @@ impl Mood {
 /// What a theme is written in.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Faces {
-    /// The names of panels, and what leads a row.
+    /// The titles of dialogs and of pages in the settings.
     pub title: &'static Face,
     pub text: &'static Face,
 }

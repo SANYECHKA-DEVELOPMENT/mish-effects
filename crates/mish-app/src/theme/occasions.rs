@@ -17,12 +17,12 @@ pub(super) const NEW_YEAR: Palette = Palette {
     line: rgb(0x1D382D),
     text: rgb(0xF3EFE0),
     text_dim: rgb(0xB9C7B4),
-    text_faint: rgb(0x849887),
+    text_faint: rgb(0x8EA091),
     row_alt: rgb(0x132A21),
     accent: rgb(0xE8B84A),
     selected: faint(0xE8B84A),
     warn: rgb(0xF2D27A),
-    error: rgb(0xFF988A),
+    error: rgb(0xFFA79C),
     main: rgb(0xE8B84A),
     ..DARK
 };
@@ -76,14 +76,14 @@ pub(super) const HALLOWEEN: Palette = Palette {
     pressed: rgb(0x3B2B4D),
     line: rgb(0x271C33),
     text: rgb(0xF6E9DA),
-    text_dim: rgb(0xBCA9C9),
-    text_faint: rgb(0x9181A3),
+    text_dim: rgb(0xBDABCA),
+    text_faint: rgb(0x998AA9),
     row_alt: rgb(0x1B1325),
-    accent: rgb(0xFF8A1F),
-    selected: faint(0xFF8A1F),
+    accent: rgb(0xFF983A),
+    selected: faint(0xFF983A),
     warn: rgb(0xF5D04A),
-    error: rgb(0xFF8378),
-    main: rgb(0xFF8A1F),
+    error: rgb(0xFF938A),
+    main: rgb(0xFF983A),
     ..DARK
 };
 

@@ -16,6 +16,8 @@ MISH Effects распространяется под GPL-3.0-only (файл `LIC
 | ureq, rustls, rustls-platform-verifier | MIT OR Apache-2.0 (rustls ещё ISC) | проверка обновлений по HTTPS |
 | aws-lc-rs, aws-lc-sys (AWS-LC) | ISC, Apache-2.0, MIT, BSD-3-Clause | шифрование соединения для проверки обновлений |
 | IBM Plex Sans, IBM Plex Mono (`assets/fonts`) | OFL-1.1, текст лицензии в `assets/fonts/OFL.txt` | шрифты интерфейса, буквы надписи |
+| Шрифты тем (`assets/fonts/themes`): Kurale, Philosopher, Russo One, Underdog, Oswald | OFL-1.1, текст и авторы в файле `<имя>-OFL.txt` рядом с каждым | буквы интерфейса в темах; файлы не изменены (имена «Russo» и «Underdog» зарезервированы) |
+| Картинки тем (`assets/themes/pictures`): Кацусика Хокусай, «Большая волна в Канагаве»; Архип Куинджи, «Вечер на Украине»; чертёж к патенту США № 226 460, «Safety-Pin», 1880 | общественное достояние; источник, автор и что изменено у каждой в `SOURCES.md` рядом | фон панелей в темах |
 | Урезанные Noto Sans (арабский, иврит, деванагари, бенгальский, тамильский, тайский), M PLUS 1p, ZCOOL XiaoWei, Gowun Dodum (`crates/mish-render/tests/scripts`) | OFL-1.1, текст и авторы в `OFL.txt` рядом | только тесты, в установщики не входят |
 | imbl, imbl-sized-chunks | MPL-2.0+ | модель проекта (неизменяемые коллекции для undo) |
 

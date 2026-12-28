@@ -1,0 +1,315 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The letters of a theme: a font that goes with it, for the names of panels and for the rest. They
+//! come with the program, under the Open Font License (`assets/fonts/themes`). Numbers and timecode
+//! are not among them: those keep the width of their figures, or they would jump. A font that was
+//! chosen in the settings goes first, and is not changed by a theme.
+
+use super::Theme;
+use crate::i18n::Lang;
+
+/// A font of the program, in one or two weights.
+#[derive(Debug, PartialEq)]
+pub struct Face {
+    pub name: &'static str,
+    pub regular: &'static [u8],
+    pub bold: Option<&'static [u8]>,
+    /// It is in one file with all its weights.
+    pub axis: bool,
+    /// So that its small letters are about as high as those of the usual font.
+    pub scale: f32,
+    pub mood: Mood,
+    /// The one for Kazakh, if this one lacks some of its letters: a word in two fonts is worse than
+    /// another font. All of them have the letters of the other languages in Latin and Cyrillic.
+    pub kazakh: Option<&'static Face>,
+}
+
+/// What a font is like. Languages in other scripts are written in one of the system that is like it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Mood {
+    /// Like a book.
+    Serif,
+    /// Hard, like a poster.
+    Poster,
+}
+
+impl Mood {
+    /// Those of macOS, Windows and Linux for a language that Plex has no letters for: the first that
+    /// is there is used, and without any the usual one of the language.
+    pub fn fonts(self, lang: Lang) -> &'static [&'static str] {
+        match (self, lang) {
+            (Mood::Serif, Lang::Zh) => &[
+                "Songti SC",
+                "SimSun",
+                "Noto Serif CJK SC",
+                "Noto Serif SC",
+                "Source Han Serif SC",
+            ],
+            (Mood::Serif, Lang::Ja) => &[
+                "Hiragino Mincho ProN",
+                "Yu Mincho",
+                "Noto Serif CJK JP",
+                "Noto Serif JP",
+                "Source Han Serif JP",
+            ],
+            (Mood::Serif, Lang::Ko) => &[
+                "AppleMyungjo",
+                "Batang",
+                "Noto Serif CJK KR",
+                "Noto Serif KR",
+                "NanumMyeongjo",
+            ],
+            (Mood::Serif, Lang::Hi) => &["Devanagari MT", "Kokila", "Noto Serif Devanagari"],
+            (Mood::Serif, Lang::Ar) => &[
+                "Al Nile",
+                "Traditional Arabic",
+                "Amiri",
+                "Noto Naskh Arabic",
+            ],
+            (Mood::Poster, Lang::Zh) => &["Heiti SC", "SimHei"],
+            (Mood::Poster, Lang::Ja) => &["Hiragino Kaku Gothic StdN", "BIZ UDPGothic"],
+            (Mood::Poster, Lang::Ko) => &["Black Han Sans", "Gulim"],
+            (Mood::Poster, Lang::Hi) => &["Shree Devanagari 714", "Aparajita"],
+            (Mood::Poster, Lang::Ar) => &["Diwan Kufi", "Andalus", "Noto Kufi Arabic"],
+            _ => &[],
+        }
+    }
+
+    /// How much larger those are written: Arabic letters of books are small for their size.
+    pub fn scale(self, lang: Lang) -> f32 {
+        match (self, lang) {
+            (Mood::Serif, Lang::Ar) => 1.2,
+            _ => 1.0,
+        }
+    }
+}
+
+/// What a theme is written in.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Faces {
+    /// The names of panels, and what leads a row.
+    pub title: &'static Face,
+    pub text: &'static Face,
+}
+
+macro_rules! face {
+    ($file:literal) => {
+        include_bytes!(concat!("../../../../assets/fonts/themes/", $file, ".ttf"))
+    };
+}
+
+static KURALE: Face = Face {
+    name: "Kurale",
+    regular: face!("Kurale-Regular"),
+    bold: None,
+    axis: false,
+    scale: 1.08,
+    mood: Mood::Serif,
+    kazakh: None,
+};
+static PHILOSOPHER: Face = Face {
+    name: "Philosopher",
+    regular: face!("Philosopher-Regular"),
+    bold: Some(face!("Philosopher-Bold")),
+    axis: false,
+    scale: 1.1,
+    mood: Mood::Serif,
+    kazakh: None,
+};
+static UNDERDOG: Face = Face {
+    name: "Underdog",
+    regular: face!("Underdog-Regular"),
+    bold: None,
+    axis: false,
+    scale: 1.0,
+    mood: Mood::Poster,
+    kazakh: Some(&OSWALD),
+};
+static OSWALD: Face = Face {
+    name: "Oswald",
+    regular: face!("Oswald"),
+    bold: None,
+    axis: true,
+    scale: 0.9,
+    mood: Mood::Poster,
+    kazakh: None,
+};
+static RUSSO: Face = Face {
+    name: "Russo One",
+    regular: face!("RussoOne-Regular"),
+    bold: None,
+    axis: false,
+    scale: 0.96,
+    mood: Mood::Poster,
+    kazakh: Some(&OSWALD),
+};
+
+impl Theme {
+    /// The letters that go with it. None are those of the program.
+    pub fn faces(self) -> Option<Faces> {
+        let both = |face| Faces {
+            title: face,
+            text: face,
+        };
+        Some(match self {
+            Theme::Japan => both(&KURALE),
+            Theme::Ukraine => both(&PHILOSOPHER),
+            Theme::SafetyPin => Faces {
+                title: &RUSSO,
+                text: &UNDERDOG,
+            },
+            _ => return None,
+        })
+    }
+}
+
+/// How far the usual font goes above and below the line, in parts of its size.
+const LINE: [f32; 2] = [1.025, 0.275];
+
+impl Face {
+    /// The font with lines as high as those of the usual one, so that nothing moves up or down with
+    /// another theme. Only this copy in memory is changed.
+    pub fn with_usual_lines(&self, bold: bool) -> Vec<u8> {
+        let mut font = self.bold.filter(|_| bold).unwrap_or(self.regular).to_vec();
+        let word = |b: &[u8], at: usize| -> Option<usize> {
+            let b = b.get(at..at + 2)?;
+            Some(usize::from(u16::from_be_bytes([b[0], b[1]])))
+        };
+        let table = |b: &[u8], tag: &[u8; 4]| -> Option<usize> {
+            (0..word(b, 4)?).find_map(|n| {
+                let entry = b.get(12 + 16 * n..28 + 16 * n)?;
+                let at = u32::from_be_bytes(entry[8..12].try_into().ok()?);
+                (&entry[..4] == tag).then_some(at as usize)
+            })
+        };
+        let tables = [b"head", b"hhea", b"OS/2"].map(|t| table(&font, t));
+        let [Some(head), Some(lines), Some(os2)] = tables else {
+            return font;
+        };
+        let Some(em) = word(&font, head + 18) else {
+            return font;
+        };
+        let [up, down] = LINE.map(|v| (v / self.scale * em as f32).round() as i16);
+        // For the line, for the system, and what Windows asks for, which counts down as well.
+        for (at, value) in [
+            (lines + 4, up),
+            (lines + 6, -down),
+            (lines + 8, 0),
+            (os2 + 68, up),
+            (os2 + 70, -down),
+            (os2 + 72, 0),
+            (os2 + 74, up),
+            (os2 + 76, down),
+        ] {
+            if let Some(place) = font.get_mut(at..at + 2) {
+                place.copy_from_slice(&value.to_be_bytes());
+            }
+        }
+        font
+    }
+
+    /// The one a language is written in.
+    pub fn in_language(&'static self, lang: Lang) -> &'static Face {
+        self.kazakh.filter(|_| lang == Lang::Kk).unwrap_or(self)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings::Letters;
+    use crate::theme::{fonts_of, install_fonts};
+    use egui::{Context, FontDefinitions, FontFamily, FontId};
+    use std::collections::BTreeSet;
+
+    fn dressed() -> impl Iterator<Item = (Theme, Faces)> {
+        Theme::all().filter_map(|t| Some((t, t.faces()?)))
+    }
+
+    /// Words are in one font: that of a theme has every letter of the languages in Latin and
+    /// Cyrillic, or there is another one for the language.
+    #[test]
+    fn a_font_of_a_theme_has_all_letters_of_a_language() {
+        for (t, faces) in dressed() {
+            for lang in Lang::ALL.into_iter().filter(|l| fonts_of(*l).is_empty()) {
+                let letters: BTreeSet<char> = lang
+                    .sources()
+                    .iter()
+                    .flat_map(|(_, source)| source.chars())
+                    .chain(lang.native_name().chars())
+                    .filter(|c| c.is_alphabetic())
+                    .collect();
+                for face in [faces.title, faces.text] {
+                    let face = face.in_language(lang);
+                    for bold in [false, true] {
+                        let mut only = FontDefinitions::empty();
+                        let font = egui::FontData::from_owned(face.with_usual_lines(bold));
+                        only.font_data.insert("it".into(), font.into());
+                        for family in [FontFamily::Proportional, FontFamily::Monospace] {
+                            only.families.insert(family, vec!["it".into()]);
+                        }
+                        let ctx = Context::default();
+                        ctx.set_fonts(only);
+                        let mut out = ctx.run_ui(Default::default(), |ui| {
+                            let id = FontId::proportional(13.0);
+                            for c in &letters {
+                                let has = ui.fonts_mut(|f| f.has_glyph(&id, *c));
+                                assert!(has, "{t:?}: {} has no {c:?} of {lang:?}", face.name);
+                            }
+                        });
+                        out.textures_delta.clear();
+                    }
+                }
+            }
+        }
+    }
+
+    /// The letters of the names and of the rest, and how high a line of each is.
+    fn lines(lang: Lang, letters: &Letters, theme: Theme) -> Vec<(String, f32)> {
+        let ctx = Context::default();
+        install_fonts(&ctx, lang, letters, theme);
+        let mut got = Vec::new();
+        let mut out = ctx.run_ui(Default::default(), |ui| {
+            ui.fonts_mut(|f| {
+                let all = f.definitions().families.clone();
+                for (family, fonts) in all {
+                    let high = f.row_height(&FontId::new(13.0, family));
+                    got.push((fonts[0].clone(), high));
+                }
+            });
+        });
+        out.textures_delta.clear();
+        got
+    }
+
+    /// Nothing in the window moves up or down with the letters of a theme, and numbers keep theirs.
+    #[test]
+    fn lines_are_as_high_in_every_theme() {
+        let usual = lines(Lang::En, &Letters::default(), Theme::Graphite);
+        for (t, _) in dressed() {
+            for lang in [Lang::En, Lang::Kk] {
+                let got = lines(lang, &Letters::default(), t);
+                assert_eq!(got.len(), usual.len());
+                assert!(got.iter().any(|(name, _)| name.starts_with("theme-")));
+                for ((name, high), (was, usual)) in got.iter().zip(&usual) {
+                    assert!((high - usual).abs() < 0.6, "{t:?} {name}: {high}, {usual}");
+                    assert!(!was.contains("mono") || name == was, "{t:?}: {name}");
+                }
+            }
+        }
+    }
+
+    /// A font from the settings goes before that of any theme.
+    #[test]
+    fn a_font_that_was_chosen_stays_in_every_theme() {
+        let families = mish_text::families();
+        let Some(own) = families.first() else { return };
+        let letters = Letters {
+            font: Some(own.to_string()),
+            ..Letters::default()
+        };
+        let usual = lines(Lang::En, &letters, Theme::Graphite);
+        for (t, _) in dressed() {
+            assert_eq!(lines(Lang::En, &letters, t), usual, "{t:?}");
+        }
+    }
+}

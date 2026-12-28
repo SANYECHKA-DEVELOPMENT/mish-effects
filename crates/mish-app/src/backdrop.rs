@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! A picture of the user's own behind the panels, as large as the window. It is a file on this
-//! computer that only the settings name: nothing of it is in a project or in what is rendered,
-//! and around the composition everything stays grey.
+//! A picture behind the panels, as large as the window: the one of the theme, or one of the user's
+//! own. That is a file on this computer that only the settings name. Nothing of either is in a
+//! project or in what is rendered, and around the composition everything stays grey.
 
 use crate::i18n::tr;
 use crate::theme::{Palette, contrast};
@@ -9,7 +9,7 @@ use crate::why::why;
 use egui::{Color32, ColorImage, Context, Painter, Pos2, Rect, TextureHandle, TextureOptions};
 use serde::{Deserialize, Serialize};
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -71,19 +71,37 @@ fn slot() -> egui::Id {
     egui::Id::unique("mish-backdrop")
 }
 
-/// The picture that the settings name, read in the background.
+/// Which one it is.
+#[derive(Clone, Debug, PartialEq)]
+enum Of {
+    File(String),
+    /// Of the theme with these colours, which it is brought in line with.
+    Theme(&'static [u8], [Color32; 3]),
+}
+
+/// The picture that the settings name, or that of the theme, read in the background.
 #[derive(Default)]
 pub struct Backdrop {
-    of: Option<String>,
+    of: Option<Of>,
     load: Option<Load>,
 }
 
 impl Backdrop {
     /// Once in a frame, before the panels.
-    pub fn follow(&mut self, ctx: &Context, own: &Own, p: &Palette) {
-        if self.of != own.file {
-            self.of.clone_from(&own.file);
-            self.load = own.file.as_deref().map(|f| start(ctx, f.into()));
+    pub fn follow(&mut self, ctx: &Context, own: &Own, theme: Option<&'static [u8]>, p: &Palette) {
+        let of = match &own.file {
+            Some(f) => Some(Of::File(f.clone())),
+            None => theme.map(|t| Of::Theme(t, [p.panel, p.text, p.text_dim])),
+        };
+        if self.of != of {
+            self.load = of.as_ref().map(|of| match of.clone() {
+                Of::File(f) => start(ctx, move || read(Path::new(&f))),
+                Of::Theme(bytes, _) => {
+                    let p = *p;
+                    start(ctx, move || of_theme(bytes, &p))
+                }
+            });
+            self.of = of;
         }
         if let Some(Load::Reading(rx)) = &self.load {
             match rx.try_recv() {
@@ -101,7 +119,10 @@ impl Backdrop {
         let shown = match &self.load {
             Some(Load::Here(t)) => Some(Shown {
                 texture: t.clone(),
-                alpha: (own.strength * strongest(p) * 255.0).round() as u8,
+                alpha: match self.of {
+                    Some(Of::Theme(..)) => 255,
+                    _ => (own.strength * strongest(p) * 255.0).round() as u8,
+                },
             }),
             _ => None,
         };
@@ -123,11 +144,14 @@ impl Backdrop {
     }
 }
 
-fn start(ctx: &Context, file: PathBuf) -> Load {
+fn start(
+    ctx: &Context,
+    read: impl FnOnce() -> Result<ColorImage, Problem> + Send + 'static,
+) -> Load {
     let (tx, rx) = mpsc::channel();
     let ctx = ctx.clone();
     let read = move || {
-        let _ = tx.send(read(&file));
+        let _ = tx.send(read());
         ctx.request_repaint();
     };
     let thread = std::thread::Builder::new().name("backdrop".into());
@@ -159,6 +183,60 @@ fn read(file: &Path) -> Result<ColorImage, Problem> {
     let image = image.into_rgba8();
     let size = [image.width() as usize, image.height() as usize];
     Ok(ColorImage::from_rgba_unmultiplied(size, image.as_raw()))
+}
+
+/// The picture of a theme in its colours. What is darkest in it is the panel of a dark theme, and
+/// what is lightest as light as the text allows; in a light theme it is the other way around. So it
+/// goes with the theme, keeps its own colours between the two, and is read over everywhere.
+fn of_theme(bytes: &[u8], p: &Palette) -> Result<ColorImage, Problem> {
+    let image = image::load_from_memory(bytes).map_err(|_| Problem::Unreadable)?;
+    let mut image = image.into_rgba8();
+    // How far from the ground its tones go, but for a few points.
+    let from = |v: u8| if p.light { 255 - v } else { v };
+    let mut count = [0usize; 256];
+    for q in image.pixels() {
+        count[usize::from(q.0[..3].iter().map(|v| from(*v)).max().unwrap_or(0))] += 1;
+    }
+    let few = (image.width() * image.height()) as usize / 500;
+    let mut left = 0;
+    let most = (1..256usize).rev().find(|v| {
+        left += count[*v];
+        left > few
+    });
+    let most = most.unwrap_or(255) as f32;
+    let end = furthest(p);
+    for q in image.pixels_mut() {
+        for (v, (ground, end)) in q.0[..3]
+            .iter_mut()
+            .zip(p.panel.to_array().into_iter().zip(end))
+        {
+            let part = (f32::from(from(*v)) / most).min(1.0);
+            let ground = f32::from(ground);
+            *v = (ground + (f32::from(end) - ground) * part).round() as u8;
+        }
+    }
+    let size = [image.width() as usize, image.height() as usize];
+    Ok(ColorImage::from_rgba_unmultiplied(size, image.as_raw()))
+}
+
+/// The lightest colour there can be under the text of a dark theme, or the darkest under that of a
+/// light one, for everything to be read as on a panel: a grey, but nowhere on the other side of the
+/// panel. A picture of the user's own may be stronger, as it can be made fainter in the settings.
+fn furthest(p: &Palette) -> [u8; 3] {
+    let ground = p.panel.to_array();
+    let at = |far: u8| {
+        [0, 1, 2].map(|c| match p.light {
+            true => (255 - far).min(ground[c]),
+            false => far.max(ground[c]),
+        })
+    };
+    let read = |far: &u8| {
+        let [r, g, b] = at(*far);
+        let under = Color32::from_rgb(r, g, b);
+        let rest = [p.text_dim, p.accent, p.warn, p.error];
+        contrast(p.text, under) >= 7.0 && rest.iter().all(|c| contrast(*c, under) >= 4.5)
+    };
+    at((0..=255).take_while(read).last().unwrap_or(0))
 }
 
 /// How strong a picture can be for the text over it to be read, whatever is in the picture: over
@@ -197,6 +275,7 @@ pub fn paint(p: &Painter, rect: Rect) {
 mod tests {
     use super::*;
     use crate::theme::Theme;
+    use std::collections::HashSet;
 
     /// In every theme there is something to be seen of it, and the text is read over it.
     #[test]
@@ -240,5 +319,33 @@ mod tests {
             };
             assert_eq!(own.checked().strength, want, "{given}");
         }
+    }
+
+    /// Whatever is in the picture of a theme, all that is written over it is read as well as on
+    /// the panels without one. There is still something to be seen of it, and it is not large.
+    #[test]
+    fn pictures_of_themes_leave_the_text_as_it_is() {
+        let mut bytes = 0;
+        for t in Theme::all() {
+            let Some(picture) = t.picture() else { continue };
+            bytes += picture.len();
+            assert!(picture.len() < 400_000, "{t:?}: {}", picture.len());
+            let p = t.palette();
+            let shown = of_theme(picture, &p).expect("a picture");
+            let [width, height] = shown.resolution();
+            assert!((1200..=SIDE as usize).contains(&width), "{t:?}: {width}");
+            assert!(width > height, "{t:?}");
+            let colours: HashSet<Color32> = shown.pixels().iter().copied().collect();
+            for c in &colours {
+                assert!(contrast(p.text, *c) >= 7.0, "{t:?} text on {c:?}");
+                for over in [p.text_dim, p.accent, p.warn, p.error] {
+                    assert!(contrast(over, *c) >= 4.5, "{t:?} {over:?} on {c:?}");
+                }
+            }
+            let most = colours.iter().map(|c| contrast(*c, p.panel));
+            let most = most.fold(1.0, f64::max);
+            assert!(most > 1.5, "{t:?} is hardly to be seen: {most}");
+        }
+        assert!(bytes < 12_000_000, "all of them: {bytes}");
     }
 }

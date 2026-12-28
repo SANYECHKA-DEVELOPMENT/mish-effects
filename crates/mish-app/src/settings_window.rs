@@ -580,6 +580,10 @@ fn look(ui: &mut Ui, st: &mut State, s: &mut Settings) {
         }
         theme_choice(ui, s, &groups[shown].1, true);
         ui.add_space(2.0);
+        if s.theme.faces().is_some() || s.theme.picture().is_some() {
+            let (name, does) = (tr("settings-theme-look"), tr("settings-theme-look-hint"));
+            rows.switch(ui, name, does, &mut s.theme_look);
+        }
     });
     group(ui, |ui, rows| {
         let own = &mut s.backdrop;

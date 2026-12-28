@@ -1,0 +1,22 @@
+name: Something is wrong · Ошибка
+description: English or Russian, whichever you like. Можно по-русски.
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened, and what did you expect? · Что случилось и чего ждали?
+      description: What you did, step by step. A screenshot or the project file makes it much quicker.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version · Версия
+      description: In the lower right corner of the window.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: System and graphics card · Система и видеокарта
+      placeholder: Windows 11, RTX 4080
+    validations:
+      required: true

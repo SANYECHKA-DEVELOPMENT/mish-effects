@@ -10,6 +10,8 @@ settings-language-system = Жүйелік ({ $name })
 settings-language-hint = Барлық мәзір, кеңес және хабар үшін. Бірден өзгереді.
 settings-theme = Тақырып
 settings-theme-hint = Бүкіл бағдарламаның түстері. Кадрдағы сурет өзгермейді.
+settings-theme-look = Тақырыптың қаріпі мен суреті
+settings-theme-look-hint = Өшірілсе, тек түстері мен салған суреттері қалады.
 settings-scale = Интерфейс масштабы
 settings-scale-hint = Бәрі бірге: әріптер, түймелер, жолдар және белгішелер.
 settings-scale-room = Бұл терезеге { $most } %-ға дейін сыяды. Одан да үлкейту үшін терезені үлкейтіңіз.
@@ -62,7 +64,7 @@ settings-tips-late = Бір жарым секундтан кейін
 settings-reopen = Соңғы жобаны ашу
 settings-reopen-hint = Тоқтаған жеріңізден жалғастырасыз, файлды іздеудің қажеті жоқ.
 status-scale = Интерфейс масштабы { $n } %
-settings-edit-shortcuts = Өзгерту…
+settings-edit-shortcuts = Өзгерту
 settings-versions = Жобалардың бұрынғы нұсқалары
 settings-versions-every = { $n ->
         [0] Тек сақтағанда

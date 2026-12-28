@@ -15,7 +15,7 @@ const SCREEN: Param = Param::new(
 );
 
 /// The picture, or how much of each pixel is kept.
-const VIEW: Param = Param::new(
+pub(crate) const VIEW: Param = Param::new(
     "view",
     ParamKind::Menu {
         default: 0,

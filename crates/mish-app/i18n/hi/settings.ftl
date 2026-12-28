@@ -10,6 +10,8 @@ settings-language-system = सिस्टम ({ $name })
 settings-language-hint = सभी मेनू, सुझावों और संदेशों के लिए। तुरंत बदलता है।
 settings-theme = थीम
 settings-theme-hint = पूरे प्रोग्राम के रंग। तस्वीर वैसी ही रहती है।
+settings-theme-look = थीम का फ़ॉन्ट और तस्वीर
+settings-theme-look-hint = बंद करने पर थीम के सिर्फ़ रंग और चित्र रहते हैं।
 settings-scale = इंटरफ़ेस का आकार
 settings-scale-hint = सब कुछ एक साथ: अक्षर, बटन, पंक्तियाँ और आइकन।
 settings-scale-room = इस विंडो में { $most } % तक की जगह है। और बड़ा करने के लिए विंडो बड़ी करें।
@@ -62,7 +64,7 @@ settings-tips-late = डेढ़ सेकंड बाद
 settings-reopen = पिछला प्रोजेक्ट खोलें
 settings-reopen-hint = फ़ाइल खोजे बिना आप वहीं से आगे बढ़ते हैं जहाँ रुके थे।
 status-scale = इंटरफ़ेस का आकार { $n } %
-settings-edit-shortcuts = बदलें…
+settings-edit-shortcuts = बदलें
 settings-versions = प्रोजेक्ट के पुराने संस्करण
 settings-versions-every = { $n ->
         [0] सिर्फ़ सहेजते समय

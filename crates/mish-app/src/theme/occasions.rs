@@ -396,13 +396,13 @@ pub(super) const SAFETY_PIN: Palette = Palette {
     pressed: rgb(0x3E2020),
     line: rgb(0x5A1414),
     text: rgb(0xF7F1E3),
-    text_dim: rgb(0xC4B3A6),
-    text_faint: rgb(0x8F7C73),
+    text_dim: rgb(0xC5B4A7),
+    text_faint: rgb(0xA39288),
     row_alt: rgb(0x190D0D),
     accent: rgb(0xFFD400),
     selected: faint(0xFFD400),
-    warn: rgb(0xFF9F43),
-    error: rgb(0xFF7468),
+    warn: rgb(0xFFA146),
+    error: rgb(0xFC9E92),
     main: rgb(0xFFD400),
     ..DARK
 };

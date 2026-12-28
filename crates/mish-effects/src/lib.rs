@@ -12,6 +12,7 @@
 mod bend;
 mod blur;
 mod blurs;
+mod channel;
 mod color;
 mod control;
 mod curve;
@@ -20,6 +21,7 @@ mod generate;
 mod key;
 mod light;
 mod live;
+mod matte;
 mod motion;
 mod noise;
 #[cfg(any(test, feature = "probe"))]
@@ -50,6 +52,10 @@ pub static ALL: &[&Description] = &[
     &blurs::SHARPEN,
     &blurs::SPIN,
     &blurs::ZOOM,
+    &channel::CHANNELS,
+    &channel::INVERT,
+    &channel::LAYER_MATTE,
+    &channel::UNMULT,
     &color::COLOR_BALANCE,
     &color::CURVES,
     &color::EXPOSURE,
@@ -96,6 +102,8 @@ pub static ALL: &[&Description] = &[
     &key::COLOR_KEY,
     &key::DIFFERENCE_KEY,
     &key::LUMA_KEY,
+    &matte::MATTE_CLEAN,
+    &matte::MATTE_EDGE,
     &key::RANGE_KEY,
     &key::SCREEN_KEY,
     &key::SPILL,
@@ -459,6 +467,16 @@ pub fn grown(area: Area, by: [f64; 2]) -> Area {
         area[1] - by[1],
         area[2] + by[0],
         area[3] + by[1],
+    ]
+}
+
+/// The smallest area that has both in it.
+pub fn union(a: Area, b: Area) -> Area {
+    [
+        a[0].min(b[0]),
+        a[1].min(b[1]),
+        a[2].max(b[2]),
+        a[3].max(b[3]),
     ]
 }
 

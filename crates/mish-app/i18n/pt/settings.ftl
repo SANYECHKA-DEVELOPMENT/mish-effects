@@ -10,6 +10,8 @@ settings-language-system = Sistema ({ $name })
 settings-language-hint = Para todos os menus, dicas e mensagens. Muda na hora.
 settings-theme = Tema
 settings-theme-hint = Cores de todo o programa. A imagem fica como está.
+settings-theme-look = Fonte e imagem do tema
+settings-theme-look-hint = Desligado, ficam só as cores e os desenhos.
 settings-scale = Escala da interface
 settings-scale-hint = Tudo junto: letras, botões, linhas e ícones.
 settings-scale-room = Nesta janela cabe até { $most } %. Para aumentar mais, amplie a janela.
@@ -62,7 +64,7 @@ settings-tips-late = Depois de um segundo e meio
 settings-reopen = Abrir o último projeto
 settings-reopen-hint = Você continua de onde parou, sem procurar o arquivo.
 status-scale = Escala da interface { $n } %
-settings-edit-shortcuts = Editar…
+settings-edit-shortcuts = Editar
 settings-versions = Versões anteriores dos projetos
 settings-versions-every = { $n ->
         [0] Somente ao salvar

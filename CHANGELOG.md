@@ -8,6 +8,7 @@
 - Rows with keyframes have steps to the one before and the one after, and a button that sets one here or takes it away, K for all that is selected. A keyframe set in the middle of a movement does not change it.
 - Selected keyframes can be reversed (Alt+R), played there and back (Shift+Alt+R), spaced evenly, moved by ten frames, and staggered: each layer a frame later than the one above it with every press of Ctrl+Shift+→ or ⌘⇧→.
 - The view of the timeline ends where the composition does, and a layer cannot be dragged out of it any more.
+- Themes have letters and a picture of their own, starting with Japan, Ukraine and Safety pin: Hokusai's Great Wave, an evening by Kuindzhi and the drawing of a patent from 1880 lie behind the panels, toned so that everything is read as before. The letters fit all fourteen languages, numbers keep theirs, and a font or a picture chosen in the settings goes first.
 
 ## 0.1.0, December 2026
 
@@ -111,4 +112,5 @@ The first release, an alpha for macOS, Windows and Linux: layers, keyframes, mas
 - The tracker and the stroke along masks speak all fourteen languages, and the tracker's messages in Arabic are read in their order.
 - Frames of 4K films that the graphics card decodes reach the program with two copies instead of four: a 10-bit HEVC frame in 5 ms instead of 16, and its export takes a quarter less time (docs/BENCH.md).
 - Keying: a green, blue or red screen is taken away as light, so that hair, glass and shadows stay without a trace of it (docs/adr/041-keying.md); keys by a colour, a range of hues, brightness and the difference to another layer, spill removal, and a view of the matte. A pipette beside every colour takes it from the picture, for an effect from what the effect gets.
+- Mattes: the edge moves in or out by pixels and gets soft, specks go while thin hair stays, and holes are filled with the colour around them (docs/adr/042-mattes-and-channels.md); a matte from another layer, black taken away from fire and smoke, channels swapped and inverted.
 - Fixed: with the picture zoomed in, frames, handles, paths of motion and the grid were drawn over the tools and the bar under the viewer, and a handle under a tool took its click.

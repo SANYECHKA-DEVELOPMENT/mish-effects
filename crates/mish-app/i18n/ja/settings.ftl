@@ -10,6 +10,8 @@ settings-language-system = システム（{ $name }）
 settings-language-hint = すべてのメニュー、ヒント、メッセージに使われます。すぐに変わります。
 settings-theme = テーマ
 settings-theme-hint = プログラム全体の色です。画像そのものは変わりません。
+settings-theme-look = テーマのフォントと画像
+settings-theme-look-hint = オフにすると、色とイラストだけが残ります。
 settings-scale = インターフェイスの倍率
 settings-scale-hint = 文字、ボタン、行、アイコンのすべてが変わります。
 settings-scale-room = このウィンドウに収まるのは { $most } % までです。さらに大きくするには、ウィンドウを広げてください。
@@ -62,7 +64,7 @@ settings-tips-late = 1.5 秒後
 settings-reopen = 最後のプロジェクトを開く
 settings-reopen-hint = 前回の続きから始められ、ファイルを探す必要がありません。
 status-scale = インターフェイスの倍率 { $n } %
-settings-edit-shortcuts = 編集…
+settings-edit-shortcuts = 編集
 settings-versions = プロジェクトの以前のバージョン
 settings-versions-every = { $n ->
         [0] 保存時のみ

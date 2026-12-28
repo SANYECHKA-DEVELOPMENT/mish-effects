@@ -18,10 +18,13 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use crate::i18n::Lang;
 use crate::settings::{Letters, Settings, Surround};
+use faces::Faces;
 
 mod decor;
+mod faces;
 mod occasions;
 mod people;
+mod pictures;
 mod schemes;
 
 /// The brand accent (assets/brand/BRAND.md): on the image, and as the fill of the main
@@ -552,7 +555,7 @@ const fn gray(v: u8) -> Color32 {
 }
 
 /// Every colour the interface uses. Panels draw only from here.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Palette {
     /// Dark text on light panels.
     pub light: bool,
@@ -752,13 +755,14 @@ pub fn add_system_fonts(ctx: &egui::Context) {
     ctx.add_font_provider(Arc::new(find));
 }
 
-/// Load the interface fonts for a language: first the ones that were chosen. Plex covers Latin,
+/// Load the interface fonts for a language: first the ones that were chosen, or else those of the
+/// theme. Plex covers Latin,
 /// Cyrillic and Greek; behind it comes the font for the language, if that needs another one,
 /// then the default fonts of egui.
 ///
 /// The size of the text is a property of the fonts here, so everything that is written follows
 /// it, in whatever size it asks for, and nothing else does.
-pub fn install_fonts(ctx: &egui::Context, lang: Lang, letters: &Letters) {
+pub fn install_fonts(ctx: &egui::Context, lang: Lang, letters: &Letters, faces: Option<Faces>) {
     text_size(ctx).store(letters.size.to_bits(), Ordering::Relaxed);
     let mut fonts = FontDefinitions::default();
     let face = |bytes: &'static [u8]| Arc::new(FontData::from_static(bytes));
@@ -798,18 +802,31 @@ pub fn install_fonts(ctx: &egui::Context, lang: Lang, letters: &Letters) {
         ("plex-sans-medium", " Medium"),
         ("plex-sans-semibold", " SemiBold"),
     ] {
-        let names: Vec<String> = fonts_of(lang)
-            .iter()
-            .filter(|_| has_system_fonts())
-            .map(|f| format!("{f}{style}"))
-            .collect();
-        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        if !has_system_fonts() {
+            continue;
+        }
+        let usual = fonts_of(lang).iter().map(|f| format!("{f}{style}"));
+        let usual: Vec<String> = usual.collect();
+        let usual: Vec<&str> = usual.iter().map(String::as_str).collect();
+        // Those that are like the letters of the theme go first.
+        let mood = faces
+            .filter(|_| face != "plex-mono" && letters.font.is_none())
+            .map(|f| f.text.mood);
+        let like = mood.map_or(&[][..], |m| m.fonts(lang));
+        let names = [like, &usual].concat();
+        let find = |names: &[&str]| mish_text::file_for(lang.native_name(), names);
         if !names.is_empty()
-            && let Some(file) = mish_text::file_for(lang.native_name(), &names)
+            && let Some(file) = find(&names)
         {
             let name = file.name();
+            let mut font = system_font(file);
+            if let Some(mood) = mood
+                && find(&usual).is_some_and(|f| f.name() != name)
+            {
+                font.tweak.scale *= mood.scale(lang);
+            }
             own.insert(face, name.clone());
-            fonts.font_data.insert(name, Arc::new(system_font(file)));
+            fonts.font_data.insert(name, Arc::new(font));
         }
     }
     for font in fonts.font_data.values_mut() {
@@ -827,6 +844,26 @@ pub fn install_fonts(ctx: &egui::Context, lang: Lang, letters: &Letters) {
             .and_then(|f| chosen_font(f, weight, letters.size));
         if let Some((name, font)) = font {
             chosen.insert(face, name.clone());
+            fonts.font_data.insert(name, Arc::new(font));
+        }
+    }
+    if letters.font.is_none()
+        && let Some(faces) = faces
+    {
+        for (slot, face, bold) in [
+            ("plex-sans", faces.text, false),
+            ("plex-sans-medium", faces.text, false),
+            ("plex-sans-semibold", faces.title, true),
+        ] {
+            let face = face.in_language(lang);
+            let mut font = FontData::from_owned(face.with_usual_lines(bold));
+            font.tweak.scale = letters.size * face.scale;
+            if face.axis {
+                let weight = if bold { 600.0 } else { 400.0 };
+                font.tweak.coords.push(b"wght", weight);
+            }
+            let name = format!("theme-{slot}");
+            chosen.insert(slot, name.clone());
             fonts.font_data.insert(name, Arc::new(font));
         }
     }

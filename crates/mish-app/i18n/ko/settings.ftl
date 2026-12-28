@@ -10,6 +10,8 @@ settings-language-system = 시스템 ({ $name })
 settings-language-hint = 모든 메뉴, 도움말, 메시지에 쓰입니다. 바로 바뀝니다.
 settings-theme = 테마
 settings-theme-hint = 프로그램 전체의 색입니다. 이미지는 그대로입니다.
+settings-theme-look = 테마의 글꼴과 그림
+settings-theme-look-hint = 끄면 테마의 색과 장식만 남습니다.
 settings-scale = 인터페이스 배율
 settings-scale-hint = 글자, 단추, 행, 아이콘이 모두 함께 바뀝니다.
 settings-scale-room = 이 창에는 최대 { $most } %까지 들어갑니다. 더 크게 하려면 창을 키우세요.
@@ -62,7 +64,7 @@ settings-tips-late = 1.5초 후
 settings-reopen = 마지막 프로젝트 열기
 settings-reopen-hint = 파일을 찾지 않고 멈춘 곳에서 이어서 합니다.
 status-scale = 인터페이스 배율 { $n } %
-settings-edit-shortcuts = 편집…
+settings-edit-shortcuts = 편집
 settings-versions = 프로젝트의 이전 버전
 settings-versions-every = { $n ->
         [0] 저장할 때만

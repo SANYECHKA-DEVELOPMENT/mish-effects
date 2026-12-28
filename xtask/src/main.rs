@@ -52,6 +52,10 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("xtask: {e}");
+            // Seen beside the run without its log, which only opens to who has signed in.
+            if std::env::var_os("GITHUB_ACTIONS").is_some() {
+                println!("::error::{}", e.to_string().replace('\n', "%0A"));
+            }
             ExitCode::FAILURE
         }
     }

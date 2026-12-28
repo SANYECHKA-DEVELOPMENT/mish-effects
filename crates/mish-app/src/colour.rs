@@ -431,6 +431,7 @@ mod tests {
                         ui.ctx(),
                         crate::i18n::Lang::En,
                         &Default::default(),
+                        None,
                     );
                     if let Some(c) = button(ui, s.color, s.encoded) {
                         s.color = c;

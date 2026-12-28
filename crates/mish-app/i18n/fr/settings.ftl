@@ -10,6 +10,8 @@ settings-language-system = Système ({ $name })
 settings-language-hint = Pour tous les menus, infobulles et messages. Change aussitôt.
 settings-theme = Thème
 settings-theme-hint = Couleurs de tout le programme. L’image reste telle quelle.
+settings-theme-look = Police et image du thème
+settings-theme-look-hint = Sans elles, il ne reste que ses couleurs et ses dessins.
 settings-scale = Échelle de l’interface
 settings-scale-hint = Tout à la fois : lettres, boutons, lignes et icônes.
 settings-scale-room = Cette fenêtre a de la place pour { $most } % au plus. Agrandissez-la pour aller plus loin.
@@ -62,7 +64,7 @@ settings-tips-late = Après une seconde et demie
 settings-reopen = Ouvrir le dernier projet
 settings-reopen-hint = Vous reprenez là où vous en étiez, sans chercher le fichier.
 status-scale = Échelle de l’interface { $n } %
-settings-edit-shortcuts = Modifier…
+settings-edit-shortcuts = Modifier
 settings-versions = Versions antérieures des projets
 settings-versions-every = { $n ->
         [0] Seulement à l’enregistrement

@@ -10,6 +10,8 @@ settings-language-system = Системна ({ $name })
 settings-language-hint = Для всіх меню, підказок і повідомлень. Змінюється одразу.
 settings-theme = Тема
 settings-theme-hint = Кольори всієї програми. Зображення в кадрі не змінюється.
+settings-theme-look = Літери й картинка теми
+settings-theme-look-hint = Якщо вимкнути, від теми лишаться кольори й малюнки.
 settings-scale = Масштаб інтерфейсу
 settings-scale-hint = Усе разом: літери, кнопки, рядки та значки.
 settings-scale-room = У цьому вікні вміщається до { $most } %. Щоб збільшити ще, зробіть вікно більшим.
@@ -62,7 +64,7 @@ settings-tips-late = За півтори секунди
 settings-reopen = Відкривати останній проєкт
 settings-reopen-hint = Ви продовжите там, де зупинилися, і файл шукати не доведеться.
 status-scale = Масштаб інтерфейсу { $n } %
-settings-edit-shortcuts = Змінити…
+settings-edit-shortcuts = Змінити
 settings-versions = Попередні версії проєктів
 settings-versions-every = { $n ->
         [0] Лише під час збереження

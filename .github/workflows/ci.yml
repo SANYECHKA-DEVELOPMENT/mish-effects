@@ -1,16 +1,13 @@
-# Branch flow: every developer has a branch of their own, `dev/<login>`. A push to it runs CI
-# on four targets; when all pass, the same commit is fast-forwarded to `main`. So `main`
-# only ever has commits that were tested as they are, and a red branch holds up nobody
-# else. GitHub often has no machine for macOS ARM: then `main` does not wait for it, and the
-# job is tried again (scripts/ci-may-promote.sh). A branch that `main` has left behind takes it
-# in first: `git merge origin/main`.
+# One way into `main`, for everybody: a branch for one task, a pull request, the merge queue.
+# A pull request is tried on Linux, which takes minutes. The queue puts it together with what is
+# in front of it, tries that on all four systems, and moves `main` only if it passes. So `main`
+# only ever has what was tested as it is, and nobody takes in the work of others by hand.
 name: ci
 
 on:
-  push:
-    branches: ["dev/**"]
   pull_request:
     branches: [main]
+  merge_group:
   workflow_dispatch:
   # A branch sees only its own build cache and that of `main`, where nothing else runs.
   schedule:
@@ -36,24 +33,26 @@ env:
   MISH_REQUIRE_EMOJI: "1"
 
 jobs:
-  # Before the long part: is there anything to test, and could it go to `main` afterwards?
+  # Which systems: all of them, but for a pull request, which gets there with the queue.
   start:
-    name: Anything new
+    name: Systems
     runs-on: ubuntu-24.04
     outputs:
-      new: ${{ steps.look.outputs.new }}
+      systems: ${{ steps.which.outputs.systems }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Compare with main
-        id: look
-        run: scripts/ci-compare-main.sh
+      - id: which
+        env:
+          LINUX: '{ "name": "Linux x64", "os": "ubuntu-24.04", "wgpu_backend": "vulkan" }'
+          OTHERS: >-
+            { "name": "macOS ARM", "os": "macos-26", "other": "macos-15", "wgpu_backend": "metal" },
+            { "name": "macOS Intel", "os": "macos-15-intel", "wgpu_backend": "metal" },
+            { "name": "Windows x64", "os": "windows-2025", "wgpu_backend": "dx12" }
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then all="$LINUX"; else all="$LINUX, $OTHERS"; fi
+          echo "systems=[$(tr -d '\n' <<<"$all")]" >> "$GITHUB_OUTPUT"
 
   ci:
     needs: start
-    if: needs.start.outputs.new == 'true'
     # The Intel Mac takes most of an hour when its build cache is not there, as after every new
     # build of FFmpeg. The cache is saved at the end: cut off before, it would never be there.
     timeout-minutes: 90
@@ -64,11 +63,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: macOS ARM, os: macos-26, other: macos-15, wgpu_backend: metal }
-          - { name: macOS Intel, os: macos-15-intel, wgpu_backend: metal }
-          - { name: Windows x64, os: windows-2025, wgpu_backend: dx12 }
-          - { name: Linux x64, os: ubuntu-24.04, wgpu_backend: vulkan }
+        include: ${{ fromJSON(needs.start.outputs.systems) }}
     env:
       WGPU_BACKEND: ${{ matrix.wgpu_backend }}
     steps:
@@ -124,36 +119,22 @@ jobs:
           path: out/
           if-no-files-found: ignore
 
-  promote:
-    name: Fast-forward main
+  # The one check that `main` asks for. macOS ARM may be missing if GitHub had no machine for it.
+  passed:
+    name: Passed
     needs: [start, ci]
-    # Also when a job was given up: the first step looks at how each of them ended.
-    if: always() && github.event_name == 'push' && needs.start.outputs.new == 'true'
+    if: always()
     runs-on: ubuntu-24.04
     permissions:
       actions: read
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
 
-      - name: Has it passed?
-        id: jobs
+      - name: Has every system passed?
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.run_id }}
           ATTEMPT: ${{ github.run_attempt }}
-        run: scripts/ci-may-promote.sh
-
-      # `main` may have moved on while this commit was tested, or have it already.
-      - name: Compare with main
-        id: look
-        if: steps.jobs.outputs.may == 'true'
-        run: scripts/ci-compare-main.sh
-
-      - name: Push the tested commit to main (fast-forward only)
-        if: steps.look.outputs.new == 'true'
-        # A plain push (no --force) is rejected by the server unless it is a fast-forward.
-        run: git push origin "$GITHUB_SHA:refs/heads/main"
+          SYSTEMS: ${{ needs.start.outputs.systems }}
+        run: scripts/ci-passed.sh

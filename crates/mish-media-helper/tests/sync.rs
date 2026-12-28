@@ -14,6 +14,9 @@ use mish_core::project::Footage;
 use mish_media::client::OpenOptions;
 use mish_media::source;
 use std::path::PathBuf;
+use std::process::Command;
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 const MINUTES: u32 = 10;
 
@@ -84,6 +87,60 @@ fn mean_luma(d: &mish_media::FrameDesc, p: &[u8]) -> f64 {
         }
     }
     sum / f64::from(pl.width * pl.height)
+}
+
+/// What the process `pid` is at: whether it works or waits, and on a Mac in which calls.
+fn look_into(pid: u32) -> Vec<String> {
+    let pid = pid.to_string();
+    let mut asked: Vec<(&str, Vec<&str>)> = Vec::new();
+    if cfg!(unix) {
+        asked.push(("ps", vec!["-o", "stat,time,etime", "-p", &pid]));
+    }
+    if cfg!(target_os = "macos") {
+        let sample = vec![pid.as_str(), "1", "-mayDie", "-file", "/dev/stdout"];
+        asked.push(("/usr/bin/sample", sample));
+    }
+    let mut said = Vec::new();
+    for (program, args) in asked {
+        match Command::new(program).args(args).output() {
+            Ok(o) => {
+                let text = [o.stdout, o.stderr].concat();
+                let text = String::from_utf8_lossy(&text);
+                // The libraries it lists after the calls would push the calls out.
+                let calls = text.lines().take_while(|l| !l.starts_with("Binary Images"));
+                let calls = calls.map(str::trim_end).filter(|l| !l.is_empty());
+                said.extend(calls.take(70).map(str::to_owned));
+            }
+            Err(e) => said.push(format!("{program}: {e}")),
+        }
+    }
+    said
+}
+
+/// Does `work`, which waits for the process `pid`. If it takes longer than `patience`, what the
+/// process is at then comes with the result.
+fn watched<T>(pid: u32, patience: Duration, work: impl FnOnce() -> T) -> (T, Vec<String>) {
+    let (done, wait) = mpsc::channel::<()>();
+    std::thread::scope(|s| {
+        let watch = s.spawn(move || match wait.recv_timeout(patience) {
+            Err(mpsc::RecvTimeoutError::Timeout) => look_into(pid),
+            _ => Vec::new(),
+        });
+        let r = work();
+        drop(done);
+        (r, watch.join().expect("the watch"))
+    })
+}
+
+#[test]
+fn what_takes_long_is_looked_into() {
+    let me = std::process::id();
+    let (r, said) = watched(me, Duration::from_secs(60), || 1);
+    assert!(r == 1 && said.is_empty(), "{said:?}");
+    let nap = || std::thread::sleep(Duration::from_millis(300));
+    let ((), said) = watched(me, Duration::from_millis(10), nap);
+    // The heading of `ps` and its line on this process.
+    assert!(cfg!(windows) || said.len() >= 2, "{said:?}");
 }
 
 #[test]
@@ -178,18 +235,34 @@ fn ten_minutes_stay_within_half_a_frame() {
         },
     ];
     let mut c = client();
+    // It starts with the first request, and is to be known before the first film.
+    let nothing = c.open(
+        &dir("media-sync").join("nothing.mp4"),
+        OpenOptions::default(),
+    );
+    assert!(nothing.is_err());
     let mut report = Vec::new();
     for case in &cases {
+        let began = Instant::now();
         let path = make(case, opus);
-        let (h, info) = c
-            .open(
-                &path,
-                OpenOptions {
-                    sequence: None,
-                    hardware: false,
-                },
-            )
-            .expect("open");
+        // CI shows lines that begin like this when the test fails (scripts/ci-name-failures.sh).
+        println!("reached: {} made in {:.1?}", case.file, began.elapsed());
+        let began = Instant::now();
+        let how = OpenOptions {
+            sequence: None,
+            hardware: false,
+        };
+        // NOTE: twice on 2026-12-28 this ran into its 120 s on the Intel runner, with no other
+        // test beside it. It takes less than a tenth of a second elsewhere, and what the helper
+        // waited for is not known. A longer limit would hide it.
+        let pid = c.pid().expect("a helper");
+        let (opened, said) = watched(pid, Duration::from_secs(60), || c.open(&path, how));
+        println!("reached: {} opened in {:.1?}", case.file, began.elapsed());
+        for line in said {
+            println!("reached: {line}");
+        }
+        let (h, info) = opened.expect("open");
+        let began = Instant::now();
         let v = info.video.clone().expect("video");
         assert!(info.audio.is_some(), "{}: audio", case.name);
         let footage = Footage::file(path.to_string_lossy());
@@ -236,6 +309,7 @@ fn ten_minutes_stay_within_half_a_frame() {
                 half_frame * 1000.0
             );
         }
+        println!("reached: {} read in {:.1?}", case.file, began.elapsed());
         report.push(format!(
             "{}: {} flashes over {MINUTES} min, worst offset {:.3} ms ({:.3} of a frame){}",
             case.name,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Themes and languages chosen in the settings.
 
+use super::MishApp;
 use super::workspace_tests::{Store, window};
 use crate::i18n::Lang;
 use crate::settings::Settings;
@@ -158,11 +159,16 @@ fn a_theme_can_be_had_for_its_colours_alone() {
     let page = crate::settings_window::State::at(crate::settings_window::Page::Look);
     h.state_mut().dialog = crate::dialogs::Dialog::Settings(page);
     let name = "Letters and picture of the theme";
-    let look = |h: &mut egui_kittest::Harness<'_, _>| {
-        for _ in 0..200 {
+    let look = |h: &mut egui_kittest::Harness<'_, MishApp>| {
+        h.run_steps(4);
+        // As long as it takes on a computer that is busy with other things.
+        let begun = std::time::Instant::now();
+        while h.state().backdrop.is_coming() {
+            assert!(begun.elapsed().as_secs() < 30, "the picture never comes");
             std::thread::sleep(std::time::Duration::from_millis(5));
             h.run_steps(1);
         }
+        h.run_steps(4);
         let fonts = h.ctx.fonts(|f| f.definitions().font_data.clone());
         let letters = fonts.keys().any(|k| k.starts_with("theme"));
         let textures = h.ctx.tex_manager();

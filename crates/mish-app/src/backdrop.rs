@@ -131,6 +131,11 @@ impl Backdrop {
         });
     }
 
+    /// It is on its way, so the window does not look yet as it will.
+    pub fn is_coming(&self) -> bool {
+        matches!(self.load, Some(Load::Reading(_)))
+    }
+
     /// Why there is none though one was chosen, in the language of the window.
     pub fn problem(&self) -> Option<String> {
         match self.load {

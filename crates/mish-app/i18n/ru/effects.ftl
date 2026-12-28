@@ -779,6 +779,10 @@ effect-echo-mode-darker = Что темнее
 effect-echo-mode-average = Среднее
 
 # Рваное движение: картинок в секунду меньше, чем в композиции.
+# Для видео, снятого с короткой выдержкой, или рисованного.
+effect-motion_trail = Размытие движения по картинке
+effect-motion_trail-shutter = Угол затвора
+
 effect-posterize_time = Рваное движение
 effect-posterize_time-rate = Картинок в секунду
 

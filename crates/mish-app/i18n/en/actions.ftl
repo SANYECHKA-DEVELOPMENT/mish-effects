@@ -45,6 +45,7 @@ action-toggle-shy = Shy
 action-toggle-collapse = Collapse Transformations
 action-toggle-motion-blur = Motion Blur
 action-toggle-frame-blend = Frame Blending
+action-toggle-frame-motion = New Frames from Motion
 action-toggle-adjustment = Adjustment Layer
 action-toggle-guide = Guide Layer
 action-hide-shy = Hide Shy Layers

@@ -11,6 +11,7 @@ use crate::plan::{CompPlan, Key, compose, invert};
 use crate::window::LARGEST;
 use mish_anim::eval::value_at;
 use mish_core::effect::Effect;
+use mish_core::value::Value;
 use mish_core::{Id, Layer, Time};
 use mish_effects::{Area, Brush, Clock, Input, Pass, Picture, Values};
 use mish_vector::kurbo::BezPath;
@@ -493,6 +494,27 @@ impl Chain {
             steps,
         }
     }
+}
+
+/// What [`mish_effects::BETWEEN`] makes of two pictures of the same size.
+pub(crate) fn between(
+    first: Arc<CompPlan>,
+    next: Arc<CompPlan>,
+    part: f64,
+    linear: bool,
+) -> EffectsPlan {
+    let size = [first.width, first.height];
+    let get = |_: &str| Some(Value::Scalar(part));
+    let values = Values::new(&mish_effects::BETWEEN, size.map(f64::from), get, |c| c);
+    let rect = [0, 0, i64::from(size[0]), i64::from(size[1])];
+    let chain = Chain {
+        map: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0],
+        values: vec![values.in_light(linear)],
+        rects: vec![rect; 2],
+        reach: 0.0,
+    };
+    let moments = vec![vec![(mish_effects::NEXT, next)]];
+    chain.plan(Some(first), rect, Vec::new(), moments, |_| Vec::new())
 }
 
 impl EffectsPlan {

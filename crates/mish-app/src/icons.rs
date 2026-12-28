@@ -98,6 +98,7 @@ icons! {
     More => "more",
     MotionBlur => "motion-blur",
     FrameBlend => "frame-blend",
+    FrameMotion => "frame-motion",
     Null => "null",
     OpMerge => "op-merge",
     OpOffset => "op-offset",

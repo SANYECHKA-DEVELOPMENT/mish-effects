@@ -124,6 +124,7 @@ fails when it is out of date.
 | Collapse Transformations |  |  |
 | Motion Blur |  |  |
 | Frame Blending |  |  |
+| New Frames from Motion |  |  |
 | Adjustment Layer |  |  |
 | Guide Layer |  |  |
 

@@ -311,6 +311,7 @@ actions! {
     ToggleCollapse = "layer.toggle-collapse", Layer, "action-toggle-collapse";
     ToggleMotionBlur = "layer.toggle-motion-blur", Layer, "action-toggle-motion-blur";
     ToggleFrameBlend = "layer.toggle-frame-blend", Layer, "action-toggle-frame-blend";
+    ToggleFrameMotion = "layer.toggle-frame-motion", Layer, "action-toggle-frame-motion";
     ToggleAdjustment = "layer.toggle-adjustment", Layer, "action-toggle-adjustment";
     ToggleGuide = "layer.toggle-guide", Layer, "action-toggle-guide";
     KeyEase = "key.ease", Anim, "action-key-ease";
@@ -423,6 +424,7 @@ impl Action {
             Action::ToggleCollapse => Switch::Collapse,
             Action::ToggleMotionBlur => Switch::MotionBlur,
             Action::ToggleFrameBlend => Switch::FrameBlend,
+            Action::ToggleFrameMotion => Switch::FrameMotion,
             Action::ToggleAdjustment => Switch::Adjustment,
             Action::ToggleGuide => Switch::Guide,
             _ => return None,
@@ -525,6 +527,7 @@ impl Action {
             | Action::ToggleCollapse
             | Action::ToggleMotionBlur
             | Action::ToggleFrameBlend
+            | Action::ToggleFrameMotion
             | Action::ToggleAdjustment
             | Action::ToggleGuide
             | Action::HideShy

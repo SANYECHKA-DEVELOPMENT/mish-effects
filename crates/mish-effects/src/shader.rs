@@ -291,7 +291,7 @@ pub fn param_block(v: &Values) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{ALL, Category, Input, PROBE, Picture};
+    use crate::{ALL, BETWEEN, Category, Input, PROBE, Picture, SHOWN};
     use mish_core::Id;
     use mish_core::value::{BezierPath, Value};
     use wgpu::naga;
@@ -329,7 +329,7 @@ mod tests {
 
     #[test]
     fn every_shader_is_valid_and_has_its_passes() {
-        for d in ALL.iter().copied().chain([&PROBE]) {
+        for d in ALL.iter().copied().chain([&PROBE, &BETWEEN, &SHOWN]) {
             let text = format!("{COMMON}\n{}", wgsl(d));
             let module = match naga::front::wgsl::parse_str(&text) {
                 Ok(m) => m,
@@ -378,7 +378,7 @@ mod tests {
                 || module.entry_points.iter().any(|e| e.name == p.entry);
             assert!(known, "{}: no {}", d.id, p.entry);
             assert!(p.inputs.len() <= INPUTS, "{}", d.id);
-            assert!([1, 2, 4, 8, 16].contains(&p.shrink), "{}", d.id);
+            assert!((p.shrink.is_power_of_two() && p.shrink <= 64), "{}", d.id);
             let earlier = |n: &Input| !matches!(n, Input::Pass(n) if *n >= i);
             assert!(p.inputs.iter().all(earlier), "{}: {p:?}", d.id);
         }

@@ -194,6 +194,7 @@ impl MishApp {
             | Action::ToggleCollapse
             | Action::ToggleMotionBlur
             | Action::ToggleFrameBlend
+            | Action::ToggleFrameMotion
             | Action::ToggleAdjustment
             | Action::ToggleGuide => self.toggle_switch(a),
             Action::CompMotionBlur => self.toggle_motion_blur(),
@@ -340,6 +341,7 @@ impl MishApp {
             | Action::ToggleCollapse
             | Action::ToggleMotionBlur
             | Action::ToggleFrameBlend
+            | Action::ToggleFrameMotion
             | Action::ToggleAdjustment
             | Action::ToggleGuide => self.can_toggle(a),
             Action::WorkAreaLayers => self.has_selection(false),

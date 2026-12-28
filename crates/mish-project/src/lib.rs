@@ -32,9 +32,9 @@ use std::path::{Path, PathBuf};
 /// 10 expressions of properties; 11 a stroke along the letters of a text; 12 parts of a text
 /// with values of their own; 13 the case and place of letters, features and axes of fonts.
 /// 14 animators of texts; 15 texts on a path; 16 trackers of a layer; 17 values that name a
-/// mask; 18 the switch that blends frames.
-/// Schemas 1 to 17 read as 18 with defaults.
-pub const SCHEMA_VERSION: u32 = 18;
+/// mask; 18 the switch that blends frames; 19 the one that makes them from the motion.
+/// Schemas 1 to 18 read as 19 with defaults.
+pub const SCHEMA_VERSION: u32 = 19;
 
 /// Refuse project files larger than this before parsing them.
 pub const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;

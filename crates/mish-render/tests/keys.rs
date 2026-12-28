@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Keys against their formulas, worked out here a second time, in projects that keep what a
+//! Keys and effects on channels against their formulas, worked out here a second time, in projects that keep what a
 //! screen gets and in those that count light.
 
 mod common;
@@ -450,5 +450,189 @@ fn spill_is_taken_off_and_the_brightness_stays() {
             let [r, g, b] = out.map(linear_to_srgb);
             [r, g, b, c[3]]
         });
+    }
+}
+
+/// The five that a pixel can say: its channels, how opaque it is and how light it looks.
+fn said(c: [f64; 4], kind: u32) -> f64 {
+    match kind {
+        4 => light(rgb(c)),
+        i => c[i as usize],
+    }
+}
+
+#[test]
+fn channels_come_from_where_they_should() {
+    for from in [[1, 2, 0, 3], [3, 4, 10, 0], [11, 0, 0, 10], [4, 4, 4, 4]] {
+        let values = || {
+            let all = ["red", "green", "blue", "alpha"].into_iter().zip(from);
+            all.map(|(n, v)| (n, Value::Enum(v))).collect()
+        };
+        check("channels", values, |c| {
+            from.map(|k| match k {
+                10 => 1.0,
+                11 => 0.0,
+                k => said(c, k),
+            })
+        });
+    }
+    // From another layer that is smaller: beside it there is nothing.
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let other = [0.2, 0.4, 0.8, 0.5];
+    for linear in [false, true] {
+        for (place, far) in [(0, false), (1, false), (1, true)] {
+            let mut b = B::new();
+            b.depth(BitDepth::ThirtyTwo, linear, None);
+            let c = b.comp(8, 8, [0.0; 3]);
+            let at = if far { [6.0, 0.0] } else { [0.0, 0.0] };
+            let small = b.solid(c, other, 6, 8, at);
+            b.ap(Command::SetSwitch {
+                at: small,
+                switch: Switch::Visible,
+                on: false,
+            });
+            let l = b.solid(c, [0.9, 0.6, 0.3, 1.0], 8, 8, [0.0, 0.0]);
+            let values = [
+                ("red", Value::Enum(7)),
+                ("green", Value::Enum(0)),
+                ("blue", Value::Enum(9)),
+                ("alpha", Value::Enum(8)),
+                ("map", Value::Layer(Some(small.layer))),
+                ("place", Value::Enum(place)),
+            ];
+            add(&mut b, l, "channels", &values);
+            let got = see(&mut e, &b, c);
+            let want = if far {
+                [0.0; 4]
+            } else {
+                let [r, g, b] = own([other[2], 0.9, light(rgb(other))], linear);
+                [r, g, b, 1.0].map(|v| (v * other[3]) as f32)
+            };
+            assert!(close(got, want, 2e-3), "{place} {far}: {got:?}, {want:?}");
+        }
+    }
+}
+
+#[test]
+fn an_inversion_turns_channels_around() {
+    for (channel, amount) in [
+        (0, 100.0),
+        (1, 100.0),
+        (3, 40.0),
+        (4, 100.0),
+        (4, 25.0),
+        (5, 100.0),
+    ] {
+        let values = || vec![("channel", Value::Enum(channel)), ("amount", n(amount))];
+        check("invert", values, |c| {
+            let high = c[0].max(c[1]).max(c[2]);
+            let low = c[0].min(c[1]).min(c[2]);
+            [0, 1, 2, 3].map(|i| {
+                let turned = match channel {
+                    0 => i < 3,
+                    5 => false,
+                    k => i + 1 == k as usize,
+                };
+                let to = if turned {
+                    1.0 - c[i]
+                } else if channel == 5 && i < 3 {
+                    c[i] + 1.0 - high - low
+                } else {
+                    c[i]
+                };
+                c[i] + (to - c[i]) * amount / 100.0
+            })
+        });
+    }
+}
+
+#[test]
+fn a_matte_comes_from_a_layer_or_the_colours() {
+    for (channel, invert, keep) in [
+        (0, true, false),
+        (1, false, true),
+        (1, true, false),
+        (3, false, false),
+        (4, false, true),
+    ] {
+        let values = || {
+            vec![
+                ("channel", Value::Enum(channel)),
+                ("invert", Value::Enum(invert.into())),
+                ("keep_own", Value::Enum(keep.into())),
+            ]
+        };
+        check("layer_matte", values, |c| {
+            let v = match channel {
+                0 => c[3],
+                1 => light(rgb(c)) * c[3],
+                k => c[k as usize - 2] * c[3],
+            };
+            let v = if invert { 1.0 - v } else { v };
+            [c[0], c[1], c[2], if keep { c[3] * v } else { v }]
+        });
+    }
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    for (other, at, invert, part) in [
+        ([1.0, 1.0, 1.0, 0.3], 0.0, false, 0.3),
+        ([1.0, 1.0, 1.0, 0.3], 6.0, false, 0.0),
+        ([1.0, 1.0, 1.0, 0.3], 6.0, true, 1.0),
+    ] {
+        let mut b = B::new();
+        b.depth(BitDepth::ThirtyTwo, false, None);
+        let c = b.comp(8, 8, [0.0; 3]);
+        let matte = b.solid(c, other, 6, 8, [at, 0.0]);
+        b.ap(Command::SetSwitch {
+            at: matte,
+            switch: Switch::Visible,
+            on: false,
+        });
+        let l = b.solid(c, [0.9, 0.6, 0.3, 1.0], 8, 8, [0.0, 0.0]);
+        let values = [
+            ("map", Value::Layer(Some(matte.layer))),
+            ("place", Value::Enum(1)),
+            ("invert", Value::Enum(invert.into())),
+        ];
+        add(&mut b, l, "layer_matte", &values);
+        let got = see(&mut e, &b, c);
+        let want = [0.9, 0.6, 0.3, 1.0].map(|v: f64| (v * part) as f32);
+        assert!(close(got, want, 2e-3), "{at} {invert}: {got:?}, {want:?}");
+    }
+}
+
+/// Over black it is the picture that it was, and what was black is gone.
+#[test]
+fn black_goes_and_the_light_stays() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    for linear in [false, true] {
+        for color in COLORS.into_iter().chain([[2.5, 0.4, 0.1, 1.0]]) {
+            for black in [0.0, 15.0] {
+                let mut b = B::new();
+                b.depth(BitDepth::ThirtyTwo, linear, None);
+                let c = b.comp(8, 8, [0.0; 3]);
+                let l = b.solid(c, color, 8, 8, [0.0, 0.0]);
+                add(&mut b, l, "unmult", &[("black", n(black))]);
+                let got = see(&mut e, &b, c);
+                let there = own(rgb(color), linear).map(|v| v * color[3]);
+                let most = there.into_iter().fold(0.0, f64::max);
+                let shown = if linear { linear_to_srgb(most) } else { most };
+                let left = if most > 0.0 {
+                    ((shown * 100.0 - black) / (shown * (100.0 - black))).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                let want = [there[0], there[1], there[2], most.min(1.0)].map(|v| (v * left) as f32);
+                assert!(
+                    close(got, want, 3e-3),
+                    "{color:?} {black}: {got:?}, {want:?}"
+                );
+            }
+        }
     }
 }

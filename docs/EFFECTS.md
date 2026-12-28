@@ -80,6 +80,50 @@ In projects: `zoom_blur`.
 | Centre | `center` | a point | 50 %, 50 % of the layer |
 | Amount | `amount` | 0 to 200 % | 20 % |
 
+## Channels
+
+### Swap Channels (Перестановка каналов)
+
+In projects: `channels`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Red From | `red` | Red, Green, Blue, Opacity, Brightness, Red of the Other, Green of the Other, Blue of the Other, Opacity of the Other, Brightness of the Other, All, Nothing | Red |
+| Green From | `green` | Red, Green, Blue, Opacity, Brightness, Red of the Other, Green of the Other, Blue of the Other, Opacity of the Other, Brightness of the Other, All, Nothing | Green |
+| Blue From | `blue` | Red, Green, Blue, Opacity, Brightness, Red of the Other, Green of the Other, Blue of the Other, Opacity of the Other, Brightness of the Other, All, Nothing | Blue |
+| Opacity From | `alpha` | Red, Green, Blue, Opacity, Brightness, Red of the Other, Green of the Other, Blue of the Other, Opacity of the Other, Brightness of the Other, All, Nothing | Opacity |
+| Other Layer | `map` | a layer of the composition | none |
+| Place of the Layer | `place` | Stretched over the Layer, In Its Place | Stretched over the Layer |
+
+### Invert (Инверсия)
+
+In projects: `invert`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Channel | `channel` | All Colours, Red, Green, Blue, Opacity, Lightness | All Colours |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
+### Matte From a Layer (Мат из слоя)
+
+In projects: `layer_matte`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Layer (None: This One) | `map` | a layer of the composition | none |
+| Place of the Layer | `place` | Stretched over the Layer, In Its Place | Stretched over the Layer |
+| Matte From | `channel` | Opacity, Brightness, Red, Green, Blue | Opacity |
+| Other Way Round | `invert` | on, off | off |
+| Keep What Is Transparent | `keep_own` | on, off | on |
+
+### Remove Black (Удаление чёрного фона)
+
+In projects: `unmult`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Black Up To | `black` | 0 to 100 % | 0 % |
+
 ## Colour
 
 ### Colour Balance (Цветовой баланс)
@@ -655,6 +699,29 @@ In projects: `luma_key`.
 | Softness Above | `high_softness` | 0 to 100 % | 10 % |
 | Invert | `invert` | on, off | off |
 | Show | `view` | Result, What Is Kept | Result |
+
+### Clean Matte (Чистка мата)
+
+In projects: `matte_clean`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Transparent Up To | `clip_black` | 0 to 100 % | 5 % |
+| Opaque From | `clip_white` | 0 to 100 % | 95 % |
+| Remove Specks Up To | `specks` | 0 to 100 px | 4 px |
+| Fill Holes Up To | `holes` | 0 to 100 px | 4 px |
+| Show | `view` | Result, Matte | Result |
+
+### Matte Edge (Край мата)
+
+In projects: `matte_edge`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Move Edge | `shift` | -100 to 100 px | -1 px |
+| Softness | `softness` | 0 to 100 px | 0 px |
+| Leave the Sides of the Layer | `sides` | on, off | on |
+| Show | `view` | Result, Matte | Result |
 
 ### Colour Range Key (Удаление диапазона цветов)
 

@@ -64,7 +64,7 @@ settings-tips-late = Бір жарым секундтан кейін
 settings-reopen = Соңғы жобаны ашу
 settings-reopen-hint = Тоқтаған жеріңізден жалғастырасыз, файлды іздеудің қажеті жоқ.
 status-scale = Интерфейс масштабы { $n } %
-settings-edit-shortcuts = Өзгерту…
+settings-edit-shortcuts = Өзгерту
 settings-versions = Жобалардың бұрынғы нұсқалары
 settings-versions-every = { $n ->
         [0] Тек сақтағанда

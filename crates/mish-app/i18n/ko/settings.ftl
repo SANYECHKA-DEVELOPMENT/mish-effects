@@ -64,7 +64,7 @@ settings-tips-late = 1.5초 후
 settings-reopen = 마지막 프로젝트 열기
 settings-reopen-hint = 파일을 찾지 않고 멈춘 곳에서 이어서 합니다.
 status-scale = 인터페이스 배율 { $n } %
-settings-edit-shortcuts = 편집…
+settings-edit-shortcuts = 편집
 settings-versions = 프로젝트의 이전 버전
 settings-versions-every = { $n ->
         [0] 저장할 때만

@@ -64,7 +64,7 @@ settings-tips-late = 1.5 秒後
 settings-reopen = 最後のプロジェクトを開く
 settings-reopen-hint = 前回の続きから始められ、ファイルを探す必要がありません。
 status-scale = インターフェイスの倍率 { $n } %
-settings-edit-shortcuts = 編集…
+settings-edit-shortcuts = 編集
 settings-versions = プロジェクトの以前のバージョン
 settings-versions-every = { $n ->
         [0] 保存時のみ

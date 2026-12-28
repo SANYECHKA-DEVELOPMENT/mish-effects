@@ -34,6 +34,7 @@ mod easing;
 mod graph;
 mod groups;
 mod items;
+mod key_mark;
 #[cfg(test)]
 mod key_tests;
 mod keyboard;

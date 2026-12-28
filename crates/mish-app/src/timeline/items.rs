@@ -635,13 +635,13 @@ pub(super) fn marks(ui: &Ui, geo: &Geo, cx: &Ctx<'_>, row: &Row<'_>, item: Item,
         let of = Item::of(path);
         of.is_some_and(|i| inside.contains(&i))
     });
-    let color = widgets::palette(ui).text_faint;
+    let p = widgets::palette(ui);
     let painter = ui.painter().with_clip_rect(row.r.intersect(time));
     for prop in own.filter_map(|(_, path)| row.l.props.get(path)) {
         for k in &prop.keys {
             let frame = cx.fr().time_to_frame(comp_time(row.l, k.time));
             let at = pos2(geo.x_of(frame as f64), row.r.center().y);
-            painter.circle_filled(at, 2.0, color);
+            key_mark::small(&painter, at, p.text_dim, &p);
         }
     }
 }

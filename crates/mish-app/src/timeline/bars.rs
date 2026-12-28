@@ -63,7 +63,7 @@ pub(super) fn bar_ui(
         markers_ui(ui, st, geo, cx, Owner::Layer(id), bar.top(), over);
         return;
     }
-    // Ends trim, the middle moves. An end outside the composition, which is out of view, is taken
+    // Ends trim, or stretch with Alt, and the middle moves. An end outside the composition, which is out of view, is taken
     // where the composition ends.
     let len = cx.comp.settings.duration_frames();
     let inside = [fi.max(0), fo.min(len)];
@@ -132,14 +132,18 @@ pub(super) fn bar_ui(
                     BarPart::Out => to = to.min(fr.frame_to_time(len)),
                     BarPart::Move => {}
                 }
-                Some((*id, (from, to, l.start_time)))
+                Some(drag::Bar {
+                    id: *id,
+                    span: (from, to, l.start_time),
+                    layer: l.clone(),
+                })
             });
             st.drag = Some(Drag::Bar {
                 layer: id,
                 part,
                 orig: chosen.collect(),
                 from: geo.frame_at(q.x),
-                last: 0,
+                last: (0, false),
                 gesture: Gesture::fresh(),
             });
         }

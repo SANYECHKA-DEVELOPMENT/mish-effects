@@ -146,7 +146,7 @@ pub fn offers(project: &Project, l: &Layer, s: Switch) -> bool {
         Switch::Collapse => matches!(l.kind, LayerKind::Comp { .. }),
         Switch::MotionBlur | Switch::Adjustment | Switch::Guide => picture,
         // Compositions are drawn at any time there is, and a still is always the same.
-        Switch::FrameBlend => match &l.kind {
+        Switch::FrameBlend | Switch::FrameMotion => match &l.kind {
             LayerKind::Footage { item } => match project.items.get(item).map(|i| &i.kind) {
                 Some(ItemKind::Footage(f)) => {
                     let meta = f.meta.as_ref();
@@ -174,18 +174,27 @@ pub fn switch_command(
         let l = comp.layers.get(*id);
         l.is_some_and(|l| l.switches.get(switch) != on && offers(project, l, switch))
     };
-    let mut commands: Vec<Command> = layers
-        .iter()
-        .filter(changes)
-        .map(|id| Command::SetSwitch {
-            at: LayerRef {
-                comp: comp_id,
-                layer: *id,
-            },
-            switch,
-            on,
-        })
-        .collect();
+    let set = |id: &Id, switch: Switch, on: bool| {
+        let at = LayerRef {
+            comp: comp_id,
+            layer: *id,
+        };
+        Command::SetSwitch { at, switch, on }
+    };
+    let mut commands: Vec<Command> = Vec::new();
+    for id in layers.iter().filter(changes) {
+        commands.push(set(id, switch, on));
+        // Frames from the motion are a way to blend them: there is not one without the other.
+        let with = match (switch, on) {
+            (Switch::FrameBlend, false) => Switch::FrameMotion,
+            (Switch::FrameMotion, _) => Switch::FrameBlend,
+            _ => continue,
+        };
+        let own = comp.layers.get(id).map(|l| l.switches.get(with));
+        if own.is_some_and(|own| own != on) {
+            commands.push(set(id, with, on));
+        }
+    }
     if commands.is_empty() {
         return None;
     }
@@ -287,7 +296,13 @@ fn switch_ui(
         (false, false) if on_icon == off_icon => p.text_faint.gamma_multiply(0.5),
         (false, false) => p.text_faint,
     };
-    let icon = if on { on_icon } else { off_icon };
+    // The switch that blends frames has a second way to do it.
+    let motion = switch == Switch::FrameBlend && l.switches.frame_motion && on;
+    let (icon, tip) = match (on, motion) {
+        (true, true) => (Icon::FrameMotion, "switch-frame-motion"),
+        (true, false) => (on_icon, tip),
+        (false, _) => (off_icon, tip),
+    };
     icons::paint(
         ui,
         icon,
@@ -302,7 +317,12 @@ fn switch_ui(
     resp.on_hover_text(tr(tip));
     if clicked {
         let layers = about(st, id);
-        let command = switch_command(cx.comp_id, cx.project, cx.comp, &layers, switch, !on);
+        // Mixed, from the motion, and off again.
+        let (switch, to) = match (switch, on, motion) {
+            (Switch::FrameBlend, true, false) => (Switch::FrameMotion, true),
+            _ => (switch, !on),
+        };
+        let command = switch_command(cx.comp_id, cx.project, cx.comp, &layers, switch, to);
         cx.edits.extend(command.map(|c| (c, None)));
     }
 }

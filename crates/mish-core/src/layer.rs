@@ -92,6 +92,9 @@ pub enum Switch {
     Guide,
     /// Video that is slower or faster than it was shot mixes the frames it lies between.
     FrameBlend,
+    /// The new frames of such a video are made from what moves in it, and not mixed. Only with
+    /// [`Switch::FrameBlend`].
+    FrameMotion,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -109,6 +112,9 @@ pub struct Switches {
     /// Added in schema 18.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub frame_blend: bool,
+    /// Added in schema 19.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub frame_motion: bool,
 }
 
 impl Default for Switches {
@@ -125,6 +131,7 @@ impl Default for Switches {
             motion_blur: false,
             guide: false,
             frame_blend: false,
+            frame_motion: false,
         }
     }
 }
@@ -143,6 +150,7 @@ impl Switches {
             Switch::MotionBlur => self.motion_blur,
             Switch::Guide => self.guide,
             Switch::FrameBlend => self.frame_blend,
+            Switch::FrameMotion => self.frame_motion,
         }
     }
 
@@ -159,6 +167,7 @@ impl Switches {
             Switch::MotionBlur => &mut self.motion_blur,
             Switch::Guide => &mut self.guide,
             Switch::FrameBlend => &mut self.frame_blend,
+            Switch::FrameMotion => &mut self.frame_motion,
         };
         *f = on;
     }

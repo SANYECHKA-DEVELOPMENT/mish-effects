@@ -2493,15 +2493,24 @@ fn plan_layer_alone(
                 conversion: conversion.clone(),
                 linearize,
             };
-            let mixed = if layer.switches.frame_blend {
+            let (mixed, slow) = if layer.switches.frame_blend {
                 mixed_frames(layer, fp, center, per.at.1.settings.frame_rate)
             } else {
-                Vec::new()
+                (Vec::new(), false)
             };
             match &fp.meta {
                 Some(m) if !mixed.is_empty() => {
-                    let frames = mixed.into_iter().map(|(s, part)| (at(s), part));
-                    plan_mixed(ctx, id, [m.width, m.height], frames)
+                    let size = [m.width, m.height];
+                    match mixed[..] {
+                        // What goes by faster is mixed: there is no frame to be made.
+                        [(a, _), (b, part)] if layer.switches.frame_motion && slow => {
+                            plan_between(ctx, id, size, [at(a), at(b)], part)
+                        }
+                        _ => {
+                            let frames = mixed.into_iter().map(|(s, part)| (at(s), part));
+                            plan_mixed(ctx, id, size, frames)
+                        }
+                    }
                 }
                 _ => (SourcePlan::Footage(at(source_seconds(layer, center))), 1.0),
             }
@@ -2603,10 +2612,11 @@ fn plan_layer_alone(
 const MIXED: usize = 8;
 
 /// The frames that a video whose frames are blended shows at `t`, by their middle in seconds of
-/// the file, and how much of each. Nothing if it is one frame alone.
-fn mixed_frames(layer: &Layer, f: &Footage, t: Time, comp: FrameRate) -> Vec<(f64, f64)> {
+/// the file, and how much of each. Nothing if it is one frame alone. Says also if `t` lies between
+/// two frames, and not over several.
+fn mixed_frames(layer: &Layer, f: &Footage, t: Time, comp: FrameRate) -> (Vec<(f64, f64)>, bool) {
     let Some(m) = f.meta.as_ref().filter(|m| !m.still && m.frames > 1) else {
-        return Vec::new();
+        return (Vec::new(), false);
     };
     // NOTE: of a file whose frames take different times only the mean rate is known here. There
     // two that are the same may be mixed, which is no worse than one of them.
@@ -2621,7 +2631,7 @@ fn mixed_frames(layer: &Layer, f: &Footage, t: Time, comp: FrameRate) -> Vec<(f6
     let (now, next) = (at(t), at(Time(t.0.saturating_add(frame))));
     let step = (next - now).abs();
     if !(now.is_finite() && step.is_finite() && rate > 0.0) {
-        return Vec::new();
+        return (Vec::new(), false);
     }
     let middle = |n: f64| (n + 0.5) / rate;
     // Up to there the two around it are still nearly all.
@@ -2630,14 +2640,64 @@ fn mixed_frames(layer: &Layer, f: &Footage, t: Time, comp: FrameRate) -> Vec<(f6
         let count = (step.round() as usize).clamp(2, MIXED);
         let way = (next - now) / count as f64;
         let of = |i: usize| middle((now + way * i as f64 + 1e-3).floor().max(0.0));
-        return (0..count).map(|i| (of(i), 1.0 / count as f64)).collect();
+        let all = (0..count).map(|i| (of(i), 1.0 / count as f64)).collect();
+        return (all, false);
     }
     let first = (now + 1e-3).floor();
     let part = now - first;
     if part < 2e-3 || first < 0.0 {
-        return Vec::new();
+        return (Vec::new(), false);
     }
-    vec![(middle(first), 1.0 - part), (middle(first + 1.0), part)]
+    let two = vec![(middle(first), 1.0 - part), (middle(first + 1.0), part)];
+    (two, true)
+}
+
+/// How large a picture is made of a video of `size`, and how many of its pixels there are to one
+/// of the video.
+fn made_of(ctx: &Ctx<'_>, size: [u32; 2]) -> ([u32; 2], f64) {
+    let long = f64::from(size[0].max(size[1]).max(1));
+    let k = (f64::from(ctx.settings.largest) / long).min(1.0);
+    let size = size.map(|v| ((f64::from(v) * k).round() as u32).max(1));
+    (size, k)
+}
+
+/// A frame of a video in a picture of its own.
+fn frame_over(id: Id, k: f64, frame: FootagePlan, part: f64) -> LayerPlan {
+    let mut op = LayerPlan {
+        key: 0,
+        layer: id,
+        row: id,
+        source: SourcePlan::Footage(frame),
+        samples: samples_of(&[(AFFINE_ID, part, Time(0))], [k, k]),
+        masks: None,
+        adjustment: false,
+        effects: None,
+        blend: BlendParams::new(BlendMode::AlphaAdd),
+        matte: None,
+    };
+    op.blend.clamp = false;
+    op.blend.quantize8 = false;
+    op.rekey();
+    op
+}
+
+/// The frame that would be between these two, `part` of the way to the second, and how large a
+/// pixel of it is in the video.
+fn plan_between(
+    ctx: &Ctx<'_>,
+    id: Id,
+    size: [u32; 2],
+    frames: [FootagePlan; 2],
+    part: f64,
+) -> (SourcePlan, f64) {
+    let (size, k) = made_of(ctx, size);
+    let [first, next] = frames.map(|f| {
+        let ops = vec![frame_over(id, k, f, 1.0)];
+        Arc::new(ctx.comp(id, size, [0.0; 4], ops))
+    });
+    let linear = !matches!(ctx.color, WorkingColor::Unmanaged { linear: false });
+    let plan = effects::between(first, next, part, linear);
+    (SourcePlan::Effects(Box::new(plan)), 1.0 / k)
 }
 
 /// Frames of a video of `size` laid together, each with its part, and how large a pixel of that is
@@ -2648,28 +2708,8 @@ fn plan_mixed(
     size: [u32; 2],
     frames: impl Iterator<Item = (FootagePlan, f64)>,
 ) -> (SourcePlan, f64) {
-    let long = f64::from(size[0].max(size[1]).max(1));
-    let k = (f64::from(ctx.settings.largest) / long).min(1.0);
-    let size = size.map(|v| ((f64::from(v) * k).round() as u32).max(1));
-    let mut ops = Vec::new();
-    for (frame, part) in frames {
-        let mut op = LayerPlan {
-            key: 0,
-            layer: id,
-            row: id,
-            source: SourcePlan::Footage(frame),
-            samples: samples_of(&[(AFFINE_ID, part, Time(0))], [k, k]),
-            masks: None,
-            adjustment: false,
-            effects: None,
-            blend: BlendParams::new(BlendMode::AlphaAdd),
-            matte: None,
-        };
-        op.blend.clamp = false;
-        op.blend.quantize8 = false;
-        op.rekey();
-        ops.push(op);
-    }
+    let (size, k) = made_of(ctx, size);
+    let ops: Vec<_> = frames.map(|(f, part)| frame_over(id, k, f, part)).collect();
     let mut key = Key::new();
     key.str("mixed");
     for op in &ops {

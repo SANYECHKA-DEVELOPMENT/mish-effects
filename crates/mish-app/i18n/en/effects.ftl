@@ -823,6 +823,10 @@ effect-echo-mode-darker = The Darker One
 effect-echo-mode-average = Average
 
 # Choppy movement: fewer pictures a second than the composition has.
+# For film that was shot with a short exposure, or drawn.
+effect-motion_trail = Motion Blur from the Picture
+effect-motion_trail-shutter = Shutter Angle
+
 effect-posterize_time = Posterize Time
 effect-posterize_time-rate = Pictures a Second
 

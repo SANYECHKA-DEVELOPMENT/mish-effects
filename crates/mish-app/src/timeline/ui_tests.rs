@@ -69,6 +69,67 @@ pub(super) fn world(layers: usize) -> World {
     }
 }
 
+/// A click mixes the frames of a video, the next one makes them from the motion, and the third one
+/// leaves them as they were shot. Each is one step back.
+#[test]
+fn frames_are_mixed_then_made_and_then_neither() {
+    use mish_core::project::{Footage, FootageMeta};
+    let mut w = world(1);
+    let mut footage = Footage::file("/film.mov");
+    footage.meta = Some(FootageMeta {
+        width: 64,
+        height: 36,
+        frames: 50,
+        frame_rate: FrameRate::FPS_25,
+        duration: Time(2 * FLICKS_PER_SECOND),
+        has_video: true,
+        has_audio: false,
+        still: false,
+    });
+    let item = w.doc.project().peek_id();
+    for c in [
+        Command::AddFootage {
+            id: item,
+            name: "film".into(),
+            parent: None,
+            footage,
+        },
+        Command::SetLayerKind {
+            at: LayerRef {
+                comp: COMP,
+                layer: Id(1),
+            },
+            kind: LayerKind::Footage { item },
+        },
+    ] {
+        w.doc.apply(c).expect("film");
+    }
+    let mut h = harness(w);
+    h.run_steps(2);
+    let own = |h: &Harness<'_, World>| {
+        let s = h.state().doc.project().comp(COMP).expect("comp").layers[&Id(1)].switches;
+        [s.frame_blend, s.frame_motion]
+    };
+    let all = [[true, false], [true, true], [false, false]];
+    for (i, want) in all.into_iter().enumerate() {
+        // Its name says what it does now.
+        let key = if i == 2 {
+            "switch-frame-motion"
+        } else {
+            "switch-frame-blend"
+        };
+        let name = tr(key).split(':').next().unwrap_or_default().to_owned();
+        h.get_by(|n| n.label().is_some_and(|l| l.starts_with(&name)))
+            .click();
+        h.run_steps(2);
+        assert_eq!(own(&h), want);
+    }
+    for want in [[true, true], [true, false], [false, false]] {
+        h.state_mut().doc.undo();
+        assert_eq!(own(&h), want);
+    }
+}
+
 pub(super) fn harness(w: World) -> Harness<'static, World> {
     Harness::builder()
         .with_size(Vec2::new(1180.0, 420.0))

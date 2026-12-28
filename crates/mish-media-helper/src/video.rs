@@ -1204,10 +1204,23 @@ mod tests {
         }
         assert!(
             std::env::var("MISH_REQUIRE_FFMPEG").as_deref() != Ok("1"),
-            "ffmpeg is missing"
+            "ffmpeg is missing or did not make {name}"
         );
         None
     }
+
+    /// 16 × 12 pixels of WebP, colour and transparency. Not every `ffmpeg` can write it, and
+    /// every one reads it.
+    #[rustfmt::skip]
+    const WEBP: &[u8] = &[
+        82, 73, 70, 70, 120, 0, 0, 0, 87, 69, 66, 80, 86, 80, 56, 88, 10, 0, 0, 0,
+        16, 0, 0, 0, 15, 0, 0, 11, 0, 0, 65, 76, 80, 72, 36, 0, 0, 0, 1, 127,
+        32, 16, 72, 66, 216, 95, 120, 133, 136, 72, 29, 12, 2, 64, 162, 16, 75, 44, 177, 196,
+        18, 75, 44, 177, 76, 48, 64, 68, 255, 3, 148, 211, 221, 95, 86, 80, 56, 32, 46, 0,
+        0, 0, 176, 1, 0, 157, 1, 42, 16, 0, 12, 0, 3, 128, 90, 37, 160, 2, 116, 0,
+        198, 40, 54, 0, 0, 254, 244, 53, 238, 103, 82, 155, 175, 88, 160, 95, 118, 78, 178, 163,
+        53, 102, 237, 107, 50, 128, 0, 0,
+    ];
 
     /// Without FFmpeg's look into it a still is the same still, down to the last bit.
     #[test]
@@ -1237,7 +1250,14 @@ mod tests {
         {
             let mut args = vec!["-frames:v", "1", "-pix_fmt", pix];
             args.extend(more.split_whitespace());
-            let Some(path) = made(&format!("alike-{i}.{ext}"), &args) else {
+            let name = format!("alike-{i}.{ext}");
+            let path = if ext == "webp" {
+                let path = std::env::current_exe().unwrap().with_file_name(name);
+                std::fs::write(&path, WEBP).unwrap();
+                path
+            } else if let Some(path) = made(&name, &args) {
+                path
+            } else {
                 return;
             };
             if i == TURNED {

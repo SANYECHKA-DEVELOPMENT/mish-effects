@@ -4,7 +4,7 @@
 use mish_core::testgen::{Rng, command};
 use mish_core::{Doc, Project, Value};
 use mish_project::journal::{Journal, journal_path, recover};
-use mish_project::{LoadError, from_bytes, load, save, to_bytes};
+use mish_project::{LoadError, SCHEMA_VERSION, from_bytes, load, save, to_bytes};
 use proptest::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -423,16 +423,18 @@ fn older_schemas_are_read_and_newer_ones_refused() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/shapes.mish");
     let text = std::fs::read_to_string(&path).expect("read");
     let base = mish_project::base_dir(&path);
-    for schema in 5..=17 {
-        let old = text.replacen("\"schema\": 19", &format!("\"schema\": {schema}"), 1);
+    let now = format!("\"schema\": {SCHEMA_VERSION}");
+    for schema in 5..SCHEMA_VERSION {
+        let old = text.replacen(&now, &format!("\"schema\": {schema}"), 1);
         assert_ne!(old, text);
         let p = from_bytes(old.as_bytes(), &base).expect("an older one loads");
         assert_eq!(p, load(&path).expect("today's loads"));
     }
-    let newer = text.replacen("\"schema\": 19", "\"schema\": 20", 1);
+    let next = SCHEMA_VERSION + 1;
+    let newer = text.replacen(&now, &format!("\"schema\": {next}"), 1);
     assert!(matches!(
         from_bytes(newer.as_bytes(), &base),
-        Err(LoadError::NewerSchema { found: 20 })
+        Err(LoadError::NewerSchema { found }) if found == next
     ));
 }
 

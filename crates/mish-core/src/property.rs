@@ -80,6 +80,10 @@ pub struct Keyframe {
     pub spatial_out: [f64; 3],
     /// Spatial auto Bezier: tangents are derived from the neighbours.
     pub spatial_auto: bool,
+    /// Put there by following something. One that is set or changed by hand is not.
+    // Added in schema 20.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub found: bool,
 }
 
 impl Keyframe {
@@ -98,6 +102,7 @@ impl Keyframe {
             spatial_in: [0.0; 3],
             spatial_out: [0.0; 3],
             spatial_auto: false,
+            found: false,
         }
     }
 

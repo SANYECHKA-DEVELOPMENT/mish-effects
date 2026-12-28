@@ -9,6 +9,7 @@
 - Selected keyframes can be reversed (Alt+R), played there and back (Shift+Alt+R), spaced evenly, moved by ten frames, and staggered: each layer a frame later than the one above it with every press of Ctrl+Shift+→ or ⌘⇧→.
 - The view of the timeline ends where the composition does, and a layer cannot be dragged out of it any more.
 - Themes have letters and a picture of their own, starting with Japan, Ukraine and Safety pin: Hokusai's Great Wave, an evening by Kuindzhi and the drawing of a patent from 1880 lie behind the panels, toned so that everything is read as before. The letters fit all fourteen languages, numbers keep theirs, and a font or a picture chosen in the settings goes first.
+- Rotoscoping: a mask changes its shape with what it is around, by the picture inside and by the edge. A shape corrected by hand stays, and between two of those the shapes are found from both sides, so that one correction makes the frames around it right. Keyframes that were found are smaller on the timeline than those set by hand; `.mish` schema 20.
 
 ## 0.1.0, December 2026
 

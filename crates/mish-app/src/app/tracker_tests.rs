@@ -22,13 +22,13 @@ use mish_core::{Command, Id, Layer, LayerKind, LayerRef, Property, Time, Value};
 use mish_track::Lost;
 use std::time::{Duration, Instant};
 
-const SCENE: Id = Id(20);
-const FILM: Id = Id(30);
+pub(super) const SCENE: Id = Id(20);
+pub(super) const FILM: Id = Id(30);
 const MOVER: Id = Id(21);
 /// Two corners in the scene, from the null that everything in it hangs on.
 const SPOTS: [[f64; 2]; 2] = [[-90.0, -30.0], [80.0, 20.0]];
 
-fn at(f: i64) -> Time {
+pub(super) fn at(f: i64) -> Time {
     FrameRate::FPS_25.frame_to_time(f)
 }
 
@@ -140,7 +140,7 @@ fn bench() -> Bench {
     b
 }
 
-fn click(b: &mut Bench, label: &str) {
+pub(super) fn click(b: &mut Bench, label: &str) {
     // The panel is longer than the window is high.
     b.h.get_by_label(label).scroll_to_me();
     b.h.run_steps(3);
@@ -148,7 +148,7 @@ fn click(b: &mut Bench, label: &str) {
     b.h.run_steps(3);
 }
 
-fn settle(b: &mut Bench) {
+pub(super) fn settle(b: &mut Bench) {
     // Without a graphics card a frame can take seconds. It must only not stand still.
     let mut last = (b.h.state().trackers.progress(), Instant::now());
     while b.h.state().trackers.is_running() {
@@ -187,7 +187,7 @@ fn trackers(b: &Bench) -> Vec<Tracker> {
     c.layers[&FILM].trackers.iter().cloned().collect()
 }
 
-fn far(a: [f64; 2], b: [f64; 2]) -> f64 {
+pub(super) fn far(a: [f64; 2], b: [f64; 2]) -> f64 {
     (a[0] - b[0]).hypot(a[1] - b[1])
 }
 
@@ -560,9 +560,9 @@ const AROUND: [[f64; 2]; 4] = [
     [125.0, 60.0],
     [-120.0, 25.0],
 ];
-const MASK: Id = Id(70);
+pub(super) const MASK: Id = Id(70);
 
-fn film() -> LayerRef {
+pub(super) fn film() -> LayerRef {
     LayerRef {
         comp: COMP,
         layer: FILM,
@@ -574,7 +574,7 @@ fn film_layer(b: &Bench) -> &Layer {
     &s.doc.project().comp(COMP).expect("comp").layers[&FILM]
 }
 
-fn run(b: &mut Bench, c: Command) {
+pub(super) fn run(b: &mut Bench, c: Command) {
     let s = b.h.state_mut().session.as_mut().expect("session");
     assert!(s.apply_in(c, None), "refused");
     b.h.run_steps(3);
@@ -608,7 +608,7 @@ fn masked(f: i64) -> Bench {
     b
 }
 
-fn mask_path(b: &Bench) -> Property {
+pub(super) fn mask_path(b: &Bench) -> Property {
     let path = Mask::prop(MASK, props::PATH);
     film_layer(b).props.get(&path).expect("a path").clone()
 }

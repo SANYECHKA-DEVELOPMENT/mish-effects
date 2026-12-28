@@ -284,7 +284,7 @@ fn the_title_bar_has_room_for_its_buttons() {
             h.state_mut().settings.letters.size = letters;
             h.run_steps(6);
             let name = format!("{lang:?} {letters}");
-            let of = |key: &str| {
+            let of = |h: &Window, key: &str| {
                 let text = crate::i18n::tr_in(lang, key);
                 let all = h.query_all_by_role_and_label(Role::Button, text);
                 let top = all.map(|b| b.rect()).find(|r| r.top() < 40.0);
@@ -292,7 +292,7 @@ fn the_title_bar_has_room_for_its_buttons() {
             };
             let mut end = 0.0;
             for key in menus {
-                let r = of(&format!("menu-{key}"));
+                let r = of(&h, &format!("menu-{key}"));
                 assert!(r.left() >= end - 0.5, "{name}: {key} at {r}, after {end}");
                 end = r.right();
             }
@@ -306,28 +306,27 @@ fn the_title_bar_has_room_for_its_buttons() {
                 let r = t.visual_bounding_rect();
                 assert!(r.left() >= end, "{name}: the project at {r}, after {end}");
                 end = r.right();
-                let menu = of("menu-help");
+                let menu = of(&h, "menu-help");
                 assert!(off(r, menu) < 1.5, "{name}: {r} is not in line with {menu}");
             } else {
                 // Only with no room for a few letters.
-                let room = of(actions[0]).left() - end;
+                let room = of(&h, actions[0]).left() - end;
                 assert!(letters > 1.0 && room < 80.0, "{name}: no project in {room}");
             }
             for key in actions {
-                let r = of(key);
+                let r = of(&h, key);
                 assert!(r.left() >= end - 0.5, "{name}: {key} at {r}, after {end}");
                 end = r.right();
             }
             assert!(end <= SMALL.x, "{name}: {end}");
 
-            // The program's own name is there wherever there is room for it.
+            // The program's own name is in the title of the window, which the system draws right
+            // above: it is not said twice, and the menus begin where the panels do.
             h.set_size(LARGE);
             h.run_steps(4);
             let own = crate::i18n::tr_in(lang, "app-name");
-            assert!(
-                h.query_by_role_and_label(Role::Label, own).is_some(),
-                "{name}"
-            );
+            assert!(h.query_by_role_and_label(Role::Label, own).is_none());
+            assert!(of(&h, "menu-file").left() < 16.0, "{name}");
         }
     }
 }
@@ -736,12 +735,19 @@ fn drawings_of_themes_keep_off_the_title_bar() {
             Shape::Mesh(m) if m.texture_id != egui::TextureId::default() => Some(m.calc_bounds()),
             _ => None,
         });
-        // The logo is smaller, and the band along the lower edge is lower.
+        // The band along the lower edge is lower.
         let high = |r: &Rect| r.bottom() < 40.0 && r.height() > 30.0;
         pictures.filter(high).collect()
     };
-    for (size, there) in [(SMALL, false), (LARGE, true)] {
+    let largest = crate::settings::TEXT_MAX;
+    for (size, letters, there) in [
+        (SMALL, largest, false),
+        (SMALL, 1.0, true),
+        (LARGE, 1.0, true),
+    ] {
         let mut h = window(size, Lang::Ru, "effects", None, "");
+        h.state_mut().settings.letters.size = letters;
+        h.run_steps(4);
         assert_eq!(drawn(&h).len(), 0, "the usual theme has none");
         for t in Theme::all().filter(|t| t.decor().is_some()) {
             h.state_mut().settings.theme = t;

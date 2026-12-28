@@ -30,8 +30,6 @@ fn read(p: vec2<f32>, on: bool) -> vec4<f32> {
 
 // How much of the picture is cut off along the side of the layer that `p` lies beyond, no farther
 // than `reach` pixels from it.
-// NOTE: only sums in the loop. When it also went to the layer and back at each place, a Mac with
-// Intel gave another value here, as if it read some hundredths of a pixel farther along.
 fn cut_near(p: vec2<f32>, reach: vec2<f32>) -> f32 {
     let q = on_layer(p);
     let half = 0.5 / max(vec2<f32>(length(fx.across), length(fx.down)), vec2<f32>(1.0));
@@ -147,7 +145,9 @@ fn fs_matte_edge(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let beside = any(q < vec2<f32>(0.0)) || any(q > vec2<f32>(1.0));
     if (param.sides == 1u && beside) {
         // Nothing comes out where the picture is only cut, there or close by along this side.
-        a = a * (1.0 - cut_near(p, abs(param.shift) + param.softness + 1.0));
+        // One pixel for the reading between two, and one for an edge that is half there: a search that
+        // ends on such a pixel leaves a speck beyond the side.
+        a = a * (1.0 - cut_near(p, abs(param.shift) + param.softness + 2.0));
     }
     if (param.view == 1u) {
         return covering(from_screen(vec3<f32>(a)), select(1.0, 0.0, beside));

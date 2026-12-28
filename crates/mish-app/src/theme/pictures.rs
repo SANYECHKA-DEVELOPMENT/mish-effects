@@ -28,6 +28,11 @@ impl Theme {
             Theme::Ukraine => picture!("ukraine"),
             Theme::Halloween => picture!("halloween"),
             Theme::Japan => picture!("japan"),
+            Theme::Kazakhstan => picture!("kazakhstan"),
+            Theme::Germany => picture!("germany"),
+            Theme::Spain => picture!("spain"),
+            Theme::France => picture!("france"),
+            Theme::Italy => picture!("italy"),
             Theme::SafetyPin => picture!("safety-pin"),
             _ => return None,
         })

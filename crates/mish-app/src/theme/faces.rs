@@ -225,6 +225,33 @@ static YESEVA: Face = Face {
     mood: Mood::Serif,
     but: &[],
 };
+static OLD_STANDARD: Face = Face {
+    name: "Old Standard TT",
+    regular: face!("OldStandard-Regular"),
+    bold: Some(face!("OldStandard-Bold")),
+    axis: false,
+    scale: 1.14,
+    mood: Mood::Serif,
+    but: &[],
+};
+static PLAYFAIR: Face = Face {
+    name: "Playfair Display",
+    regular: face!("PlayfairDisplay"),
+    bold: None,
+    axis: true,
+    scale: 1.0,
+    mood: Mood::Serif,
+    but: &[],
+};
+static TENOR: Face = Face {
+    name: "Tenor Sans",
+    regular: face!("TenorSans-Regular"),
+    bold: None,
+    axis: false,
+    scale: 0.98,
+    mood: Mood::Serif,
+    but: &[(Lang::Kk, &PHILOSOPHER)],
+};
 
 impl Theme {
     /// The letters that go with it. None are those of the program.
@@ -262,6 +289,21 @@ impl Theme {
                 text: &UNDERDOG,
             },
             Theme::Japan => both(&KURALE),
+            Theme::Kazakhstan => Faces {
+                title: &YESEVA,
+                text: &PHILOSOPHER,
+            },
+            Theme::Germany => both(&OLD_STANDARD),
+            Theme::Spain => Faces {
+                title: &LOBSTER,
+                text: &GABRIELA,
+            },
+            // The figures of Playfair go below the line, and a nought looks like the letter.
+            Theme::France => Faces {
+                title: &PLAYFAIR,
+                text: &TENOR,
+            },
+            Theme::Italy => both(&FORUM),
             Theme::SafetyPin => Faces {
                 title: &RUSSO,
                 text: &UNDERDOG,

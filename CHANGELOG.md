@@ -9,6 +9,7 @@
 - Selected keyframes can be reversed (Alt+R), played there and back (Shift+Alt+R), spaced evenly, moved by ten frames, and staggered: each layer a frame later than the one above it with every press of Ctrl+Shift+→ or ⌘⇧→.
 - The view of the timeline ends where the composition does, and a layer cannot be dragged out of it any more.
 - Themes have letters and a picture of their own, starting with Japan, Ukraine and Safety pin: Hokusai's Great Wave, an evening by Kuindzhi and the drawing of a patent from 1880 lie behind the panels, toned so that everything is read as before. The letters fit all fourteen languages, numbers keep theirs, and a font or a picture chosen in the settings goes first.
+- The effects that came after the first release, for keys, mattes, channels, bends and time, the work with keyframes and the new frames from motion speak all fourteen languages.
 
 ## 0.1.0, December 2026
 

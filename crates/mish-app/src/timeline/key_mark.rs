@@ -84,10 +84,15 @@ pub(super) fn paint(painter: &Painter, at: Pos2, kind: Kind, now: Now, gap: f32,
     }
 }
 
-/// One of a closed layer, mask or shape: it only says that there is something.
-pub(super) fn small(painter: &Painter, at: Pos2, fill: Color32, p: &Palette) {
+/// One of a closed layer, mask or shape: it only says that there is something, and that it is
+/// selected.
+pub(super) fn small(painter: &Painter, at: Pos2, fill: Color32, selected: bool, p: &Palette) {
     let edge = Stroke::new(1.0, p.base);
-    painter.add(outline(at, SMALL, [Side::Point; 2], fill, edge));
+    let (half, fill) = match selected {
+        true => (SMALL + 1.5, p.accent),
+        false => (SMALL, fill),
+    };
+    painter.add(outline(at, half, [Side::Point; 2], fill, edge));
 }
 
 /// Between two keyframes: thicker where the value changes on the way.

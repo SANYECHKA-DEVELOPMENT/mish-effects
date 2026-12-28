@@ -138,8 +138,6 @@ pub(super) struct Row<'a> {
     pub depth: usize,
     pub r: Rect,
     pub list: Rect,
-    /// The properties of the layer.
-    pub props: &'a [Named],
 }
 
 impl Row<'_> {
@@ -624,24 +622,6 @@ pub(super) fn inside(l: &Layer, item: Item) -> BTreeSet<Item> {
         Item::Shape(id) => {
             let all = find(&l.shapes, id).map(|s| s.walk()).unwrap_or_default();
             all.iter().map(|s| Item::Shape(s.id)).collect()
-        }
-    }
-}
-
-/// Keyframes of what is in a closed mask or shape, as small marks.
-pub(super) fn marks(ui: &Ui, geo: &Geo, cx: &Ctx<'_>, row: &Row<'_>, item: Item, time: Rect) {
-    let inside = inside(row.l, item);
-    let own = row.props.iter().filter(|(_, path)| {
-        let of = Item::of(path);
-        of.is_some_and(|i| inside.contains(&i))
-    });
-    let p = widgets::palette(ui);
-    let painter = ui.painter().with_clip_rect(row.r.intersect(time));
-    for prop in own.filter_map(|(_, path)| row.l.props.get(path)) {
-        for k in &prop.keys {
-            let frame = cx.fr().time_to_frame(comp_time(row.l, k.time));
-            let at = pos2(geo.x_of(frame as f64), row.r.center().y);
-            key_mark::small(&painter, at, p.text_dim, &p);
         }
     }
 }

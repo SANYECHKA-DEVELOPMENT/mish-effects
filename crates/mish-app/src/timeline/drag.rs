@@ -285,9 +285,11 @@ pub(super) fn drags(
             let room = |was: &(Time, Time, Time)| bounds(fr, *was, *part, len, keep);
             if *part == BarPart::Move {
                 // All of them stop where the first one has to.
+                let wanted = delta;
                 for [least, most] in orig.iter().map(|(_, was)| room(was)) {
                     delta = delta.clamp(least, most);
                 }
+                stuck = stuck.filter(|_| delta == wanted);
             }
             if delta != *last {
                 *last = delta;

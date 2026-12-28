@@ -126,7 +126,6 @@ pub(super) fn row_ui(
         depth: row.depth,
         r,
         list,
-        props: own,
     };
     match row.kind {
         RowKind::Layer => {
@@ -213,7 +212,8 @@ pub(super) fn row_ui(
             }
             crate::expressions::whip::target(ui, list, cx.at(row.layer), None, None);
             if !st.graph.on {
-                bar_ui(ui, st, geo, cx, row.layer, l, time, rows, own);
+                bar_ui(ui, st, geo, cx, row.layer, l, time, rows);
+                reach::marks(ui, st, geo, cx.comp, (row, l, own), time, p.text);
             }
         }
         RowKind::Group(name) => {
@@ -252,8 +252,8 @@ pub(super) fn row_ui(
         }
         RowKind::Item(item) => {
             items::item_ui(ui, st, cx, &parts, item);
-            if !st.graph.on && !st.open.contains(&(row.layer, item)) {
-                items::marks(ui, geo, cx, &parts, item, time);
+            if !st.graph.on {
+                reach::marks(ui, st, geo, cx.comp, (row, l, own), time, p.text_dim);
             }
         }
         RowKind::Wave(channel) => {

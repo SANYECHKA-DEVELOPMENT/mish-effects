@@ -32,7 +32,6 @@ pub(super) fn bar_ui(
     l: &Layer,
     row: Rect,
     rows: &[RowItem],
-    own: &[groups::Named],
 ) {
     let selected = st.selected.contains(&id);
     let p = widgets::palette(ui);
@@ -58,18 +57,6 @@ pub(super) fn bar_ui(
             Stroke::new(1.0, p.accent),
             egui::StrokeKind::Inside,
         );
-    }
-    // Keys of a collapsed layer, as small marks on its bar: one for each frame that has some.
-    if !st.expanded.contains(&id) {
-        let props = own.iter().filter_map(|(_, path)| l.props.get(path));
-        let frames: BTreeSet<i64> = props
-            .flat_map(|p| &p.keys)
-            .map(|k| fr.time_to_frame(comp_time(l, k.time)))
-            .collect();
-        for f in frames {
-            let at = pos2(geo.x_of(f as f64), row.center().y);
-            key_mark::small(&painter, at, p.text, &p);
-        }
     }
     let over = clip.intersect(bar.expand2(Vec2::new(5.0, 2.0)));
     if l.switches.lock || bar.width() <= 0.0 {

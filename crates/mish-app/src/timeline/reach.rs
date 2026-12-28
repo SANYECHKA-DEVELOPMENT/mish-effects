@@ -4,6 +4,7 @@
 
 use super::moving::Orig;
 use super::*;
+use std::collections::BTreeMap;
 
 /// Half of what a keyframe takes on screen: a rectangle that touches it has it.
 const HALF: f32 = 5.0;
@@ -27,6 +28,34 @@ fn shown<'a>(
             own.iter().filter(of).filter_map(found).collect()
         }
         _ => Vec::new(),
+    }
+}
+
+/// The keyframes of what a row keeps closed, as small marks: one for each frame that has some.
+pub(super) fn marks(
+    ui: &Ui,
+    st: &TimelineState,
+    geo: &Geo,
+    comp: &Comp,
+    (row, l, own): (&RowItem, &Layer, &[groups::Named]),
+    area: Rect,
+    color: Color32,
+) {
+    let fr = comp.settings.frame_rate;
+    let picked = st.keys.iter().filter(|r| r.layer == row.layer);
+    let picked: HashSet<(&Vec<String>, Time)> = picked.map(|r| (&r.path, r.time)).collect();
+    let mut frames = BTreeMap::new();
+    for (path, prop) in shown(st, l, row, own) {
+        for (k, reached) in prop.keys.iter().zip(mish_anim::key_times(prop)) {
+            let on = frames.entry(fr.time_to_frame(comp_time(l, reached)));
+            *on.or_insert(false) |= picked.contains(&(path, k.time));
+        }
+    }
+    let p = widgets::palette(ui);
+    let painter = ui.painter().with_clip_rect(area.intersect(geo.time));
+    for (f, on) in frames {
+        let at = pos2(geo.x_of(f as f64), area.center().y);
+        key_mark::small(&painter, at, color, on, &p);
     }
 }
 

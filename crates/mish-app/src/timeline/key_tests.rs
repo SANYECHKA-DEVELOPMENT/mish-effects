@@ -571,3 +571,107 @@ fn a_keyframe_here_is_for_all_that_is_selected() {
         "not the locked one"
     );
 }
+
+/// In, out and stretch in percent of a layer.
+fn lasts(w: &World, id: u64) -> (i64, i64, f64) {
+    let l = layer_of(w, id);
+    let s = l.stretch;
+    let percent = f64::from(s.num) / f64::from(s.den) * 100.0;
+    (
+        FR.time_to_frame(l.in_point),
+        FR.time_to_frame(l.out_point),
+        percent.round(),
+    )
+}
+
+/// Pull an end of the bar in `row` from one frame to another, with Alt.
+fn pull_end(h: &mut Harness<'_, World>, row: usize, from: f64, to: f64) {
+    let ppf = f64::from(h.state().st.px_per_frame);
+    // Just inside the end that is there.
+    let inside = 2.0 / ppf * if from == 0.0 { 1.0 } else { -1.0 };
+    let (from, to) = (
+        aim(h.state(), from + inside, row),
+        aim(h.state(), to + inside, row),
+    );
+    drag_with(h, Modifiers::ALT, from, to);
+}
+
+#[test]
+fn with_alt_the_end_of_a_layer_stretches_it_with_its_keyframes() {
+    let mut h = harness(one(&[(0, 0.0), (10, 50.0), (40, 100.0)]));
+    h.run_steps(2);
+    let before = undo_steps(h.state());
+    // From 50 frames to 75: everything takes half as long again.
+    pull_end(&mut h, 0, 50.0, 75.0);
+    assert_eq!(lasts(h.state(), 1), (0, 75, 150.0));
+    assert_eq!(frames(&h), [0, 15, 60]);
+    assert_eq!(undo_steps(h.state()), before + 1, "one step");
+    // The other end: the out point stays, and what it had already counts.
+    pull_end(&mut h, 0, 0.0, 25.0);
+    assert_eq!(lasts(h.state(), 1), (25, 75, 100.0));
+    assert_eq!(frames(&h), [25, 35, 65]);
+    // Not out of the composition, and a frame at least.
+    pull_end(&mut h, 0, 75.0, 300.0);
+    assert_eq!(lasts(h.state(), 1), (25, 100, 150.0));
+    pull_end(&mut h, 0, 100.0, -50.0);
+    let (from, to, _) = lasts(h.state(), 1);
+    assert_eq!(from, 25);
+    assert!((26..30).contains(&to), "{to}");
+    for _ in 0..4 {
+        h.state_mut().doc.undo();
+    }
+    assert_eq!(lasts(h.state(), 1), (0, 50, 100.0));
+    assert_eq!(frames(&h), [0, 10, 40]);
+}
+
+#[test]
+fn alt_let_go_in_a_drag_trims_instead() {
+    let mut h = harness(one(&[(10, 0.0), (40, 100.0)]));
+    h.run_steps(2);
+    let before = undo_steps(h.state());
+    let ppf = f64::from(h.state().st.px_per_frame);
+    let from = aim(h.state(), 50.0 - 2.0 / ppf, 0);
+    let to = aim(h.state(), 75.0 - 2.0 / ppf, 0);
+    hold(&mut h, Modifiers::ALT);
+    h.hover_at(from);
+    h.step();
+    h.drag_at(from);
+    h.step();
+    for part in [0.5, 1.0] {
+        h.hover_at(from + (to - from) * part);
+        h.step();
+    }
+    h.step();
+    assert_eq!(lasts(h.state(), 1), (0, 75, 150.0));
+    assert_eq!(frames(&h), [15, 60]);
+    hold(&mut h, Modifiers::NONE);
+    h.step();
+    assert_eq!(lasts(h.state(), 1), (0, 75, 100.0));
+    assert_eq!(frames(&h), [10, 40]);
+    h.drop_at(to);
+    h.step();
+    assert_eq!(undo_steps(h.state()), before + 1, "one step");
+}
+
+#[test]
+fn selected_layers_are_stretched_in_the_same_proportion() {
+    let mut w = many();
+    w.st.expanded.clear();
+    w.st.selected = [Id(1), Id(2), Id(4)].into();
+    w.doc
+        .apply(Command::SetTiming {
+            at: at(2),
+            in_point: FR.frame_to_time(10),
+            out_point: FR.frame_to_time(30),
+            start_time: Time::ZERO,
+            stretch: mish_core::layer::Stretch::REVERSED,
+        })
+        .expect("timing");
+    let mut h = harness(w);
+    h.run_steps(2);
+    pull_end(&mut h, 0, 50.0, 75.0);
+    assert_eq!(lasts(h.state(), 1), (0, 75, 150.0));
+    assert_eq!(lasts(h.state(), 2), (10, 40, -150.0), "it plays backwards");
+    assert_eq!(lasts(h.state(), 3), (0, 50, 100.0), "not selected");
+    assert_eq!(lasts(h.state(), 4), (0, 50, 100.0), "locked");
+}

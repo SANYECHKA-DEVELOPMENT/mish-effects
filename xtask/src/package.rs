@@ -142,6 +142,13 @@ fn licenses(job: &Job, libs: &[PathBuf], dir: &Path) -> Result {
         &job.root.join("assets/fonts/OFL.txt"),
         &dir.join("IBM-Plex-OFL.txt"),
     )?;
+    for (font, license) in theme_fonts(&job.root)? {
+        let name = license.file_name().unwrap_or_default();
+        if !license.is_file() {
+            return Err(format!("no license found for {}", font.display()));
+        }
+        copy(&license, &dir.join("fonts").join(name))?;
+    }
     let env = libs.first().map(|l| Environment::around(l)).transpose()?;
     let env = env.flatten();
     for lib in libs {
@@ -157,6 +164,22 @@ fn licenses(job: &Job, libs: &[PathBuf], dir: &Path) -> Result {
         }
     }
     Ok(())
+}
+
+/// The fonts of the themes, each with the file of its license, which goes by its family.
+fn theme_fonts(root: &Path) -> Result<Vec<(PathBuf, PathBuf)>> {
+    let dir = root.join("assets/fonts/themes");
+    let all = std::fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let mut fonts: Vec<PathBuf> = all.flatten().map(|f| f.path()).collect();
+    fonts.retain(|f| f.extension().is_some_and(|e| e == "ttf"));
+    fonts.sort();
+    let with_license = |font: PathBuf| {
+        let name = font.file_stem().unwrap_or_default().to_string_lossy();
+        let family = name.split('-').next().unwrap_or(&name);
+        let license = dir.join(format!("{family}-OFL.txt"));
+        (font, license)
+    };
+    Ok(fonts.into_iter().map(with_license).collect())
 }
 
 fn is_license(p: &Path) -> bool {
@@ -201,4 +224,22 @@ fn files_below(dir: &Path, out: &mut Vec<PathBuf>) -> Result {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A font may only be passed on with its license.
+    #[test]
+    fn every_font_of_a_theme_has_its_license() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let fonts = theme_fonts(&root).expect("the fonts");
+        assert!(!fonts.is_empty());
+        for (font, license) in fonts {
+            let text = std::fs::read_to_string(&license).unwrap_or_default();
+            let own = text.contains("SIL OPEN FONT LICENSE Version 1.1");
+            assert!(own, "{}: {}", font.display(), license.display());
+        }
+    }
 }

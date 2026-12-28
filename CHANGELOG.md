@@ -1,5 +1,9 @@
 # Changelog
 
+## Next
+
+- Themes have letters and a picture of their own, starting with Japan, Ukraine and Safety pin: Hokusai's Great Wave, an evening by Kuindzhi and the drawing of a patent from 1880 lie behind the panels, toned so that everything is read as before. The letters fit all fourteen languages, numbers keep theirs, and a font or a picture chosen in the settings goes first.
+
 ## 0.1.0, December 2026
 
 The first release, an alpha for macOS, Windows and Linux: layers, keyframes, masks and shapes, text, effects, keying, expressions, tracking, sound and export. The list below is long because it is everything there is, in the order it was made.

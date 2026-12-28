@@ -233,6 +233,8 @@ pub struct Settings {
     /// `None` follows the system language.
     pub language: Option<Lang>,
     pub theme: Theme,
+    /// The letters and the picture of the theme are there, not only its colours.
+    pub theme_look: bool,
     /// Interface scale on top of the screen's own, 1.0 to 3.0.
     pub scale: f32,
     /// The scale the window was closed with: less than `scale` if it had no room for it.
@@ -270,6 +272,7 @@ impl Default for Settings {
         Settings {
             language: None,
             theme: Theme::Graphite,
+            theme_look: true,
             scale: 1.0,
             drawn_scale: 1.0,
             letters: Letters::default(),
@@ -341,6 +344,7 @@ impl Settings {
             s.letters = l.checked();
         }
         for (name, on) in [
+            ("theme_look", &mut s.theme_look),
             ("motion", &mut s.motion),
             ("scroll_bars", &mut s.scroll_bars),
             ("reopen", &mut s.reopen),
@@ -416,6 +420,7 @@ mod tests {
         let mut s = Settings {
             language: Some(Lang::Ru),
             theme: Theme::Black,
+            theme_look: false,
             scale: 1.5,
             drawn_scale: 1.25,
             letters: Letters {

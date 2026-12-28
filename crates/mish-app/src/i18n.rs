@@ -63,7 +63,7 @@ macro_rules! languages {
             }
 
             /// The messages, area by area.
-            fn sources(self) -> &'static [(&'static str, &'static str)] {
+            pub fn sources(self) -> &'static [(&'static str, &'static str)] {
                 match self { $(Lang::$lang => areas!($key),)* }
             }
         }
@@ -722,7 +722,7 @@ pub(crate) mod tests {
         for lang in Lang::offered() {
             let ctx = egui::Context::default();
             crate::theme::add_system_fonts(&ctx);
-            crate::theme::install_fonts(&ctx, *lang, &Default::default());
+            crate::theme::install_fonts(&ctx, *lang, &Default::default(), None);
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
                 for (key, text) in &catalog(*lang).plain {
                     for width in [f32::INFINITY, 160.0] {

@@ -163,6 +163,99 @@ fn dragging_a_bar_moves_the_layer_as_one_undo_step() {
     );
 }
 
+/// However far they are dragged, layers stay where they can be taken again, together, and an end
+/// of one stays in the composition.
+#[test]
+fn layers_are_not_dragged_out_of_the_composition() {
+    let mut w = world(3);
+    w.st.selected = [Id(1), Id(2)].into();
+    let mut h = harness(w);
+    h.run_steps(2);
+    // The second one begins later.
+    let there = aim(h.state(), 20.0, 1);
+    h.state_mut().st.selected = [Id(2)].into();
+    let later = aim(h.state(), 30.0, 1);
+    drag(&mut h, there, later);
+    let before = [1, 2].map(|id| frames(h.state(), id));
+    assert_eq!(before[1][0] - before[0][0], 10);
+    h.state_mut().st.selected = [Id(1), Id(2)].into();
+    let len = 100;
+    let seen = |w: &World, id| {
+        let [from, to, _] = frames(w, id);
+        (to.min(len) - from.max(0)) as f32 * w.st.px_per_frame
+    };
+    for far in [5000.0, -9000.0, 5000.0] {
+        let id = if far > 0.0 { 1 } else { 2 };
+        let [from, to, _] = frames(h.state(), id);
+        let middle = (from.max(0) + to.min(len)) as f64 / 2.0;
+        let at = aim(h.state(), middle, id as usize - 1);
+        drag(&mut h, at, at + Vec2::new(far, 0.0));
+        let now = [1, 2].map(|id| frames(h.state(), id));
+        assert_eq!(now[1][0] - now[0][0], 10, "they stay together");
+        let least = [1, 2].map(|id| seen(h.state(), id));
+        let least = least[0].min(least[1]);
+        let one = h.state().st.px_per_frame;
+        assert!((24.0..24.0 + one).contains(&least), "{far}: {least} points");
+    }
+    // An end by itself.
+    let mut h = harness(world(1));
+    h.run_steps(2);
+    let [_, to, _] = frames(h.state(), 1);
+    let at = aim(h.state(), to as f64, 0) - Vec2::new(3.0, 0.0);
+    drag(&mut h, at, at + Vec2::new(5000.0, 0.0));
+    assert_eq!(frames(h.state(), 1), [0, len, 0]);
+    let at = aim(h.state(), 0.0, 0) + Vec2::new(3.0, 0.0);
+    drag(&mut h, at, at - Vec2::new(5000.0, 0.0));
+    assert_eq!(frames(h.state(), 1), [0, len, 0]);
+}
+
+/// The frame around the part that is in view, in the strip below the layers, stays in the strip.
+#[test]
+fn the_navigator_stays_in_its_strip() {
+    let mut h = harness(world(1));
+    h.run_steps(2);
+    let long = Command::SetTiming {
+        at: at(1),
+        in_point: Time::ZERO,
+        out_point: Time(60 * FLICKS_PER_SECOND),
+        start_time: Time::ZERO,
+        stretch: layer(&h, 1).stretch,
+    };
+    h.state_mut().doc.apply(long).expect("longer");
+    let mid = aim(h.state(), 40.0, 0);
+    wheel(&mut h, mid, 8.0);
+    let area = h.state().area;
+    let strip = Rect::from_min_max(
+        pos2(area.right() - gaps_width(h.state()), area.bottom() - NAV),
+        area.max,
+    );
+    for x in [strip.right() + 900.0, strip.left() - 900.0] {
+        let from = strip.center();
+        drag(&mut h, from, pos2(x, from.y));
+        let frame = h.output().shapes.iter().find_map(|s| match &s.shape {
+            egui::Shape::Rect(r)
+                if r.stroke.width > 0.0 && strip.expand(2.0).contains_rect(r.rect) =>
+            {
+                Some(r.rect)
+            }
+            _ => None,
+        });
+        let frame = frame.expect("the frame is in the strip");
+        assert!(frame.width() > 4.0 && frame.width() < strip.width());
+        let edge = if x > strip.right() {
+            strip.right() - frame.right()
+        } else {
+            frame.left() - strip.left()
+        };
+        assert!(edge.abs() < 1.0, "it is at the end: {frame} in {strip}");
+    }
+}
+
+/// How wide the time area is.
+fn gaps_width(w: &World) -> f32 {
+    w.area.width() - columns::layout(w.area.width(), &w.columns).width - 1.0
+}
+
 fn frames(w: &World, id: u64) -> [i64; 3] {
     let l = &w.doc.project().comp(COMP).expect("comp").layers[&Id(id)];
     [l.in_point, l.out_point, l.start_time].map(|t| FrameRate::FPS_25.time_to_frame(t))
@@ -1310,7 +1403,8 @@ fn the_view_goes_as_far_as_there_is_something() {
         gaps(h.state())
     );
 
-    // The end of a layer that is longer than the composition can be got at.
+    // It is the same with a layer that is longer than the composition: after that there is nothing
+    // to be seen.
     let c = Command::SetTiming {
         at: at(1),
         in_point: Time::ZERO,
@@ -1321,10 +1415,17 @@ fn the_view_goes_as_far_as_there_is_something() {
     h.state_mut().doc.apply(c).expect("longer");
     h.run_steps(2);
     pan(&mut h, mid, -90_000.0);
-    let end = aim(h.state(), 300.0, 0).x;
-    let right = h.state().area.right();
-    assert!((right - end - 12.0).abs() < 0.5, "{right} {end}");
-    // And out of there all of the composition is one turn of the wheel away.
+    assert!(
+        (gaps(h.state())[1] - 12.0).abs() < 0.5,
+        "{:?}",
+        gaps(h.state())
+    );
+    // Its end is taken where the composition ends.
+    let there = aim(h.state(), 100.0, 0) - Vec2::new(3.0, 0.0);
+    let ten = 10.0 * h.state().st.px_per_frame;
+    drag(&mut h, there, there - Vec2::new(ten, 0.0));
+    assert_eq!(frames(h.state(), 1), [0, 90, 0]);
+    // And all of the composition is one turn of the wheel away.
     wheel(&mut h, mid, -60.0);
     assert!(
         (gaps(h.state())[0] - 12.0).abs() < 0.5,

@@ -76,7 +76,17 @@ pub(super) fn bar_ui(
         markers_ui(ui, st, geo, cx, Owner::Layer(id), bar.top(), over);
         return;
     }
-    // Ends trim, the middle moves.
+    // Ends trim, the middle moves. An end outside the composition, which is out of view, is taken
+    // where the composition ends.
+    let len = cx.comp.settings.duration_frames();
+    let inside = [fi.max(0), fo.min(len)];
+    let bar = match inside[0] < inside[1] {
+        true => Rect::from_x_y_ranges(
+            geo.x_of(inside[0] as f64)..=geo.x_of(inside[1] as f64),
+            bar.y_range(),
+        ),
+        false => bar,
+    };
     let edge = EDGE.min(bar.width() / 3.0);
     let parts = [
         (
@@ -129,7 +139,13 @@ pub(super) fn bar_ui(
             // The other selected layers come along.
             let chosen = st.selected.iter().filter_map(|id| {
                 let l = cx.comp.layers.get(id).filter(|l| !l.switches.lock)?;
-                Some((*id, (l.in_point, l.out_point, l.start_time)))
+                let (mut from, mut to) = (l.in_point, l.out_point);
+                match part {
+                    BarPart::In => from = from.max(Time::ZERO),
+                    BarPart::Out => to = to.min(fr.frame_to_time(len)),
+                    BarPart::Move => {}
+                }
+                Some((*id, (from, to, l.start_time)))
             });
             st.drag = Some(Drag::Bar {
                 layer: id,

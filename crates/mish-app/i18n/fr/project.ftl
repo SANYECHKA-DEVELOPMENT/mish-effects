@@ -43,7 +43,7 @@ comp-blur = Flou de mouvement
 comp-blur-on = Flouter les calques pour lesquels il est activé
 comp-blur-angle = Angle d’obturateur
 comp-blur-phase = Phase d’obturateur
-comp-blur-samples = Échantillons
+comp-blur-samples = Échantillons, au moins
 
 project-settings-title = Réglages du projet
 project-depth = Profondeur de couleur

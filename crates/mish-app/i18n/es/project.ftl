@@ -43,7 +43,7 @@ comp-blur = Desenfoque de movimiento
 comp-blur-on = Desenfocar las capas que lo tienen activado
 comp-blur-angle = Ángulo del obturador
 comp-blur-phase = Fase del obturador
-comp-blur-samples = Muestras
+comp-blur-samples = Muestras, mínimo
 
 project-settings-title = Ajustes del proyecto
 project-depth = Profundidad de color

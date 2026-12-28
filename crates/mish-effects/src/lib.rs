@@ -18,10 +18,12 @@ mod control;
 mod curve;
 mod draw;
 mod generate;
+mod grain;
 mod key;
 mod light;
 mod live;
 mod matte;
+mod median;
 mod motion;
 mod noise;
 #[cfg(any(test, feature = "probe"))]
@@ -108,7 +110,13 @@ pub static ALL: &[&Description] = &[
     &key::RANGE_KEY,
     &key::SCREEN_KEY,
     &key::SPILL,
+    &median::DUST_AND_SCRATCHES,
     &noise::FRACTAL_NOISE,
+    &grain::GRAIN,
+    &grain::MATCH_GRAIN,
+    &median::MEDIAN,
+    &grain::NOISE,
+    &grain::REMOVE_GRAIN,
     &light::DROP_SHADOW,
     &light::GLOW,
     &time::ECHO,

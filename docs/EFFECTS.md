@@ -766,6 +766,15 @@ In projects: `spill`.
 
 ## Noise & Grain
 
+### Dust & Scratches (Пыль и царапины)
+
+In projects: `dust_and_scratches`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Radius | `radius` | 0 to 200 px | 2 px |
+| Threshold | `threshold` | 0 to 100 % | 10 % |
+
 ### Fractal Noise (Фрактальный шум)
 
 In projects: `fractal_noise`.
@@ -787,6 +796,66 @@ In projects: `fractal_noise`.
 | Loop, Turns | `cycle` | 0 to 100 | 0 |
 | Random Seed | `seed` | 0 to 100000 | 0 |
 | Amount | `amount` | 0 to 100 % | 100 % |
+
+### Add Grain (Добавить зерно)
+
+In projects: `grain`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Amount | `amount` | 0 to 1000 % | 5 % |
+| Size | `size` | 0.5 to 100 | 1.5 |
+| Color | `color` | 0 to 100 % | 50 % |
+| Shadows | `shadows` | 0 to 400 % | 100 % |
+| Midtones | `midtones` | 0 to 400 % | 100 % |
+| Highlights | `highlights` | 0 to 400 % | 50 % |
+| New in Every Frame | `moves` | on, off | on |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+
+### Match Grain (Подогнать зерно)
+
+In projects: `match_grain`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Grain Like | `like` | a layer of the composition | none |
+| Position | `place` | Stretched to Fit, As in Composition | Stretched to Fit |
+| Amount | `amount` | 0 to 1000 % | 100 % |
+| Color | `color` | 0 to 400 % | 100 % |
+| New in Every Frame | `moves` | on, off | on |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+
+### Median (Медиана)
+
+In projects: `median`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Radius | `radius` | 0 to 200 px | 2 px |
+| Alpha Too | `alpha` | on, off | off |
+
+### Noise (Шум)
+
+In projects: `noise`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Amount | `amount` | 0 to 1000 % | 10 % |
+| Type | `kind` | Uniform, Gaussian | Uniform |
+| Color | `color` | on, off | on |
+| New in Every Frame | `moves` | on, off | on |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+
+### Remove Grain (Убрать зерно)
+
+In projects: `remove_grain`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Brightness Grain | `amount` | 0 to 1000 % | 100 % |
+| Color Grain | `color` | 0 to 1000 % | 100 % |
+| Use Neighboring Frames | `frames` | on, off | on |
+| View | `view` | Result, What Is Removed | Result |
 
 ## Stylize
 

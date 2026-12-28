@@ -630,6 +630,51 @@ effect-fractal_noise-cycle = Цикл, обороты
 effect-fractal_noise-seed = Случайное число
 effect-fractal_noise-amount = Сила
 
+effect-dust_and_scratches = Пыль и царапины
+effect-dust_and_scratches-radius = Радиус
+effect-dust_and_scratches-threshold = Порог
+
+effect-grain = Добавить зерно
+effect-grain-amount = Сила
+effect-grain-size = Размер
+effect-grain-color = Цветность
+effect-grain-shadows = Тени
+effect-grain-midtones = Средние тона
+effect-grain-highlights = Света
+effect-grain-moves = Новое в каждом кадре
+effect-grain-seed = Случайное число
+
+effect-match_grain = Подогнать зерно
+effect-match_grain-like = Зерно как у слоя
+effect-match_grain-place = Положение
+effect-match_grain-place-stretched = Растянуть на слой
+effect-match_grain-place-in_place = Как в композиции
+effect-match_grain-amount = Сила
+effect-match_grain-color = Цветность
+effect-match_grain-moves = Новое в каждом кадре
+effect-match_grain-seed = Случайное число
+
+effect-median = Медиана
+effect-median-radius = Радиус
+effect-median-alpha = И прозрачность
+
+effect-noise = Шум
+effect-noise-amount = Сила
+effect-noise-kind = Вид
+effect-noise-kind-even = Равномерный
+effect-noise-kind-bell = По Гауссу
+effect-noise-color = Цветной
+effect-noise-moves = Новый в каждом кадре
+effect-noise-seed = Случайное число
+
+effect-remove_grain = Убрать зерно
+effect-remove_grain-amount = Зерно яркости
+effect-remove_grain-color = Зерно цвета
+effect-remove_grain-frames = Смотреть соседние кадры
+effect-remove_grain-view = Показать
+effect-remove_grain-view-result = Результат
+effect-remove_grain-view-grain = Что убрано
+
 effects-no-layer = Нет
 effects-this-layer = Этот же слой
 effects-all-masks = Все маски

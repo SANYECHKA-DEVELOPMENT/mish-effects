@@ -629,6 +629,51 @@ effect-fractal_noise-cycle = Loop, Turns
 effect-fractal_noise-seed = Random Seed
 effect-fractal_noise-amount = Amount
 
+effect-dust_and_scratches = Dust & Scratches
+effect-dust_and_scratches-radius = Radius
+effect-dust_and_scratches-threshold = Threshold
+
+effect-grain = Add Grain
+effect-grain-amount = Amount
+effect-grain-size = Size
+effect-grain-color = Color
+effect-grain-shadows = Shadows
+effect-grain-midtones = Midtones
+effect-grain-highlights = Highlights
+effect-grain-moves = New in Every Frame
+effect-grain-seed = Random Seed
+
+effect-match_grain = Match Grain
+effect-match_grain-like = Grain Like
+effect-match_grain-place = Position
+effect-match_grain-place-stretched = Stretched to Fit
+effect-match_grain-place-in_place = As in Composition
+effect-match_grain-amount = Amount
+effect-match_grain-color = Color
+effect-match_grain-moves = New in Every Frame
+effect-match_grain-seed = Random Seed
+
+effect-median = Median
+effect-median-radius = Radius
+effect-median-alpha = Alpha Too
+
+effect-noise = Noise
+effect-noise-amount = Amount
+effect-noise-kind = Type
+effect-noise-kind-even = Uniform
+effect-noise-kind-bell = Gaussian
+effect-noise-color = Color
+effect-noise-moves = New in Every Frame
+effect-noise-seed = Random Seed
+
+effect-remove_grain = Remove Grain
+effect-remove_grain-amount = Brightness Grain
+effect-remove_grain-color = Color Grain
+effect-remove_grain-frames = Use Neighboring Frames
+effect-remove_grain-view = View
+effect-remove_grain-view-result = Result
+effect-remove_grain-view-grain = What Is Removed
+
 effects-no-layer = None
 effects-this-layer = This Layer
 effects-all-masks = All Masks

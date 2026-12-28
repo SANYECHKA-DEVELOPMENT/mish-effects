@@ -33,6 +33,7 @@ mod easing;
 mod graph;
 mod groups;
 mod items;
+mod key_mark;
 mod keyboard;
 mod markers;
 mod menus;

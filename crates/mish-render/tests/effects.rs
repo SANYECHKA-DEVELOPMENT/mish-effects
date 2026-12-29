@@ -795,3 +795,34 @@ fn time_of_effects_in_4k() {
         );
     }
 }
+
+/// A radius that is nothing in a small picture leaves it where it was, also on an adjustment layer,
+/// whose picture is larger than the frame.
+#[test]
+fn a_length_too_small_to_see_does_not_move_the_picture() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    for (kind, name) in [("median", "radius"), ("matte_edge", "softness")] {
+        let mut b = B::new();
+        let c = b.comp(48, 40, [0.1; 3]);
+        b.solid(c, [0.9, 0.2, 0.4, 1.0], 20, 12, [9.0, 7.0]);
+        let l = b.solid(c, [1.0; 4], 48, 40, [0.0; 2]);
+        switch(&mut b, l, Switch::Adjustment);
+        b.set(l, props::SCALE, Value::Vec3([0.1, 0.1, 100.0]));
+        effect(
+            &mut b,
+            l,
+            kind,
+            &[(name, Value::Scalar(4.0)), ("shift", Value::Scalar(0.0))],
+        );
+        let (_, px) = render(&mut e, b.p(), c, 0);
+        b.ap(Command::SetSwitch {
+            at: l,
+            switch: Switch::Visible,
+            on: false,
+        });
+        let (_, plain) = render(&mut e, b.p(), c, 0);
+        assert!(worst(&px, &plain) < 1e-3, "{kind}");
+    }
+}

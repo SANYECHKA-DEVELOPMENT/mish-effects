@@ -420,6 +420,11 @@ impl Chain {
             };
             let origin = [map[2], map[5]].map(|v| v.clamp(-FAR, FAR));
             let mut passes = (v.of().passes)(&values, &picture);
+            // A length may be nothing in a picture that is much smaller than the layer. The result
+            // still has to lie where it was said to.
+            if passes.is_empty() {
+                passes.push(Pass::new("fs_half"));
+            }
             let mut stroke = None;
             for p in &mut passes {
                 if let Some(b) = &p.brush {

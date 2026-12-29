@@ -354,6 +354,10 @@ mod tests {
                 let by = (d.passes)(&busy(d, Some(Id(7))), &picture);
                 assert!(by.iter().any(layer), "{} does not read it", d.id);
                 check_passes(d, &module, &by);
+                // One that is about the other layer alone does nothing without it.
+                if alone.is_empty() {
+                    continue;
+                }
             }
             let passes = alone;
             if d.category == Category::Control {

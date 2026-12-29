@@ -1,0 +1,63 @@
+# Not for main: finds out what the helper does on the Intel Mac while a film opens for minutes.
+name: look
+
+on:
+  push:
+    branches: [mac-films]
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    name: ${{ matrix.name }}
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: as it is, set: "" }
+          - { name: no madvise, set: "MallocAggressiveMadvise=0 MallocSpaceEfficient=0" }
+          - { name: one magazine, set: "MallocMaxMagazines=1" }
+    env:
+      MISH_REQUIRE_FFMPEG: "1"
+      MISH_REQUIRE_SANDBOX: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: scripts/ci-ffmpeg.sh
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ env.FFMPEG_CACHE_KEY }}
+          save-if: false
+      - run: cargo test -p mish-media-helper --test sync --no-run
+      - name: Look
+        run: |
+          mkdir -p look
+          export MISH_LOOK="$PWD/look"
+          env ${{ matrix.set }} cargo test -p mish-media-helper --test sync ten_minutes -- --nocapture > look/test.log 2>&1 || true
+      - name: Say
+        if: always()
+        run: |
+          say() { # title, text: in parts that GitHub shows whole
+            local n=0
+            while [ -n "$2" ] && [ $n -lt "$3" ]; do
+              part=${2:0:3500}; set -- "$1" "${2:3500}" "$3"; n=$((n + 1))
+              part=${part//'%'/%25}; part=${part//$'\n'/%0A}
+              echo "::notice title=$1 $n::$part"
+            done
+          }
+          say reached "$(grep -E 'reached: sync|panicked|test result|minutes|worst' look/test.log || true)" 1
+          f=$(ls look/*.sample 2>/dev/null | head -1)
+          [ -n "$f" ] || exit 0
+          # Without the insides of the allocator, which are known by now.
+          say calls "$(sed -n '/^Call graph/,/^Binary Images/p' "$f" | grep -vE 'libsystem_malloc|libsystem_kernel' | sed -E 's/ +\[0x[^]]*\]//; s/DispatchQueue.*//' )" 3
+          say top "$(sed -n '/^Sort by top of stack/,/^Binary Images/p' "$f" | head -40)" 1
+          say heap "$(head -60 "${f%.sample}.heap" || true)" 2
+          say zones "$(grep -A30 -E 'MALLOC ZONE|REGION TYPE' "${f%.sample}.vmmap" | cut -c1-150 || true)" 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look-${{ strategy.job-index }}
+          path: look/

@@ -100,6 +100,29 @@ fn look_into(pid: u32) -> Vec<String> {
         let sample = vec![pid.as_str(), "1", "-mayDie", "-file", "/dev/stdout"];
         asked.push(("/usr/bin/sample", sample));
     }
+    if let Some(dir) = std::env::var_os("MISH_LOOK").map(PathBuf::from) {
+        static LOOKS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = LOOKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        for (program, args, name) in [
+            (
+                "/usr/bin/sample",
+                vec![pid.as_str(), "3", "-mayDie"],
+                "sample",
+            ),
+            ("/usr/bin/heap", vec!["-s", pid.as_str()], "heap"),
+            ("/usr/bin/vmmap", vec!["-summary", pid.as_str()], "vmmap"),
+        ] {
+            let mut args = args;
+            if name == "sample" {
+                args.extend(["-file", "/dev/stdout"]);
+            }
+            if let Ok(o) = Command::new(program).args(args).output() {
+                let text = [o.stdout, o.stderr].concat();
+                let _ = std::fs::write(dir.join(format!("{n}.{name}")), text);
+            }
+        }
+        return vec![format!("look {n}")];
+    }
     let mut said = Vec::new();
     for (program, args) in asked {
         match Command::new(program).args(args).output() {
@@ -256,7 +279,7 @@ fn ten_minutes_stay_within_half_a_frame() {
         // test beside it. It takes less than a tenth of a second elsewhere, and what the helper
         // waited for is not known. A longer limit would hide it.
         let pid = c.pid().expect("a helper");
-        let (opened, said) = watched(pid, Duration::from_secs(60), || c.open(&path, how));
+        let (opened, said) = watched(pid, Duration::from_secs(10), || c.open(&path, how));
         println!("reached: {} opened in {:.1?}", case.file, began.elapsed());
         for line in said {
             println!("reached: {line}");

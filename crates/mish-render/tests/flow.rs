@@ -321,15 +321,33 @@ fn trail(e: &mut Engine, name: &str, film: Film) -> [f64; 2] {
     [&with, &sharp].map(|px| decibels(px, &right))
 }
 
-#[test]
-fn a_trail_is_like_an_open_shutter() {
+fn a_trail_is_like_an_open_shutter(film: usize, least: f64) {
     let Some(mut e) = engine() else {
         return;
     };
-    for ((name, film), least) in FILMS.into_iter().zip([46.0, 38.0, 40.0, 44.0]) {
-        let [with, sharp] = trail(&mut e, name, film);
-        println!("{name}: {with:.1} dB with a trail, {sharp:.1} dB without");
-        assert!(with > least, "{name}: {with}, without {sharp}");
+    let (name, film) = FILMS[film];
+    let [with, sharp] = trail(&mut e, name, film);
+    println!("{name}: {with:.1} dB with a trail, {sharp:.1} dB without");
+    assert!(with > least, "{name}: {with}, without {sharp}");
+}
+
+/// Each film is a test of its own: without a graphics card all of them take ten minutes.
+mod trail_of_film {
+    #[test]
+    fn slid() {
+        super::a_trail_is_like_an_open_shutter(0, 46.0);
+    }
+    #[test]
+    fn far() {
+        super::a_trail_is_like_an_open_shutter(1, 38.0);
+    }
+    #[test]
+    fn turned() {
+        super::a_trail_is_like_an_open_shutter(2, 40.0);
+    }
+    #[test]
+    fn passing() {
+        super::a_trail_is_like_an_open_shutter(3, 44.0);
     }
 }
 
@@ -460,34 +478,65 @@ fn upright(e: &mut Engine, film: usize, n: i64) -> [f64; 3] {
     [&made[0], &made[1], &came].map(|px| decibels(&inner(px), &inner(&right)))
 }
 
-/// What a camera took row by row is as if it had taken all of it at once.
-#[test]
-fn a_rolling_shutter_is_put_right() {
+/// What a camera took row by row is as if it had taken all of it at once: at least so alike, by the
+/// way of the camera and by those of the pixels.
+fn a_rolling_shutter_is_put_right(film: usize, least: [f64; 2]) {
     let Some(mut e) = engine() else {
         return;
     };
-    // At least, by the way of the camera and by those of the pixels.
-    let least = [
-        [53.0, 53.0],
-        [53.0, 37.0],
-        [53.0, 53.0],
-        [44.0, 44.0],
-        [23.0, 23.0],
-        [41.0, 42.0],
-        [36.0, 42.0],
-        [34.0, 23.0],
-    ];
-    for (film, least) in least.into_iter().enumerate() {
-        let [camera, pixels, came] = upright(&mut e, film, 3);
-        let what = format!(
-            "{}: {camera:.1} and {pixels:.1} dB, as it came {came:.1} dB",
-            TAKEN[film].0
-        );
-        println!("{what}");
-        assert!(camera > least[0] && pixels > least[1], "{what}");
-        assert!(camera.min(pixels) > came, "{what}");
+    let [camera, pixels, came] = upright(&mut e, film, 3);
+    let what = format!(
+        "{}: {camera:.1} and {pixels:.1} dB, as it came {came:.1} dB",
+        TAKEN[film].0
+    );
+    println!("{what}");
+    assert!(camera > least[0] && pixels > least[1], "{what}");
+    assert!(camera.min(pixels) > came, "{what}");
+}
+
+/// The films of [`TAKEN`], each a test of its own: without a graphics card all of them take more
+/// than ten minutes.
+mod put_right {
+    #[test]
+    fn slid() {
+        super::a_rolling_shutter_is_put_right(0, [53.0, 53.0]);
     }
-    // The first frame has none before it, and the last one none after it.
+    #[test]
+    fn far() {
+        super::a_rolling_shutter_is_put_right(1, [53.0, 37.0]);
+    }
+    #[test]
+    fn turned() {
+        super::a_rolling_shutter_is_put_right(2, [53.0, 53.0]);
+    }
+    #[test]
+    fn walked() {
+        super::a_rolling_shutter_is_put_right(3, [44.0, 44.0]);
+    }
+    #[test]
+    fn rattled() {
+        super::a_rolling_shutter_is_put_right(4, [23.0, 23.0]);
+    }
+    #[test]
+    fn driven() {
+        super::a_rolling_shutter_is_put_right(5, [41.0, 42.0]);
+    }
+    #[test]
+    fn passing() {
+        super::a_rolling_shutter_is_put_right(6, [36.0, 42.0]);
+    }
+    #[test]
+    fn street() {
+        super::a_rolling_shutter_is_put_right(7, [34.0, 23.0]);
+    }
+}
+
+/// The first frame has none before it, and the last one none after it.
+#[test]
+fn the_ends_of_a_film_are_put_right() {
+    let Some(mut e) = engine() else {
+        return;
+    };
     for n in [0, 19] {
         let [camera, pixels, _] = upright(&mut e, 0, n);
         assert!(camera.min(pixels) > 53.0, "{n}: {camera} and {pixels}");

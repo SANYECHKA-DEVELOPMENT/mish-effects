@@ -30,6 +30,7 @@ mod noise;
 #[cfg(any(test, feature = "probe"))]
 mod probe;
 mod shader;
+mod shutter;
 mod sound;
 mod time;
 mod tint;
@@ -92,6 +93,7 @@ pub static ALL: &[&Description] = &[
     &motion::OFFSET,
     &warp::POLAR,
     &warp::RIPPLE,
+    &shutter::ROLLING_SHUTTER,
     &warp::SPHERIZE,
     &motion::TRANSFORM,
     &warp::TURBULENT_DISPLACE,

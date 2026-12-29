@@ -370,6 +370,19 @@ effect-ripple-width = Ширина волны
 effect-ripple-height = Высота волны
 effect-ripple-phase = Фаза
 
+# Для видео с камеры, которая снимает кадр по строкам: то, что движется, наклоняется.
+effect-rolling_shutter = Исправить построчный затвор
+effect-rolling_shutter-rate = Время от первой строки до последней
+effect-rolling_shutter-scan = Последняя строка
+effect-rolling_shutter-scan-down = Внизу
+effect-rolling_shutter-scan-up = Вверху
+effect-rolling_shutter-scan-right = Справа
+effect-rolling_shutter-scan-left = Слева
+effect-rolling_shutter-method = Исправлять по
+effect-rolling_shutter-method-camera = Движению камеры
+effect-rolling_shutter-method-pixels = Движению каждой точки
+effect-rolling_shutter-fill = Заполнить края
+
 effect-spherize = Сфера
 effect-spherize-center = Центр
 effect-spherize-radius = Радиус

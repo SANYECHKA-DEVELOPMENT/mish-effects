@@ -8,7 +8,8 @@ use common::{B, engine, smooth};
 use mish_core::effect::Effect;
 use mish_core::layer::{LayerKind, Switch};
 use mish_core::project::{AlphaMode, BitDepth, Footage, FootageMeta};
-use mish_core::property::PropGroup;
+use mish_core::property::{PropGroup, Property};
+use mish_core::value::Value;
 use mish_core::{Command, FrameRate, Id, LayerRef, Time};
 use mish_render::{CancelToken, Engine, Image, Media, RenderSettings};
 use std::collections::HashMap;
@@ -320,15 +321,295 @@ fn trail(e: &mut Engine, name: &str, film: Film) -> [f64; 2] {
     [&with, &sharp].map(|px| decibels(px, &right))
 }
 
-#[test]
-fn a_trail_is_like_an_open_shutter() {
+fn a_trail_is_like_an_open_shutter(film: usize, least: f64) {
     let Some(mut e) = engine() else {
         return;
     };
-    for ((name, film), least) in FILMS.into_iter().zip([46.0, 38.0, 40.0, 44.0]) {
-        let [with, sharp] = trail(&mut e, name, film);
-        println!("{name}: {with:.1} dB with a trail, {sharp:.1} dB without");
-        assert!(with > least, "{name}: {with}, without {sharp}");
+    let (name, film) = FILMS[film];
+    let [with, sharp] = trail(&mut e, name, film);
+    println!("{name}: {with:.1} dB with a trail, {sharp:.1} dB without");
+    assert!(with > least, "{name}: {with}, without {sharp}");
+}
+
+/// Each film is a test of its own: without a graphics card all of them take ten minutes.
+mod trail_of_film {
+    #[test]
+    fn slid() {
+        super::a_trail_is_like_an_open_shutter(0, 46.0);
+    }
+    #[test]
+    fn far() {
+        super::a_trail_is_like_an_open_shutter(1, 38.0);
+    }
+    #[test]
+    fn turned() {
+        super::a_trail_is_like_an_open_shutter(2, 40.0);
+    }
+    #[test]
+    fn passing() {
+        super::a_trail_is_like_an_open_shutter(3, 44.0);
+    }
+}
+
+/// Held in the hand: it goes to and fro, and turns, at so many radians a frame.
+fn held([x, y]: At, n: f64, fast: f64) -> ([f32; 3], At) {
+    let turn = (0.8 * (0.9 * fast * n + 0.4).sin()).to_radians();
+    let by = [9.0 * (fast * n).sin(), 14.0 * (0.8 * fast * n + 1.0).sin()];
+    let d = [x - 240.0 - by[0], y - 135.0 - by[1]];
+    let (s, c) = turn.sin_cos();
+    let own = [c * d[0] + s * d[1] + 240.0, c * d[1] - s * d[0] + 135.0];
+    (spots(own, 5), [0.0; 2])
+}
+
+/// By somebody who walks: four times a second in film of 30 frames.
+fn walked(at: At, n: f64) -> ([f32; 3], At) {
+    held(at, n, 0.84)
+}
+
+/// By an engine: ten times a second. Three frames do not say how it went between them.
+fn rattled(at: At, n: f64) -> ([f32; 3], At) {
+    held(at, n, 2.1)
+}
+
+/// From a train: a picture that goes fast, and stands behind a small one that goes on its own.
+fn driven([x, y]: At, n: f64) -> ([f32; 3], At) {
+    let own = [x - 200.0 + 9.0 * n, y - 100.0];
+    if (0.0..70.0).contains(&own[0]) && (0.0..60.0).contains(&own[1]) {
+        return (spots(own, 40), [-9.0, 0.0]);
+    }
+    (spots([x + 28.0 * n, y], 9), [-28.0, 0.0])
+}
+
+/// Houses under an empty sky, from a car: what is upright has to be upright.
+/// NOTE: there is light in some of the windows. Floors that are all the same are taken for each
+/// other, and then this is not put right.
+fn street([x, y]: At, n: f64) -> ([f32; 3], At) {
+    let by = -26.0;
+    let x = x - by * n + 4000.0;
+    let (house, own) = ((x / 90.0).floor(), x.rem_euclid(90.0));
+    let high = 60.0 + 50.0 * (house * 2.3).sin().abs();
+    if y < high {
+        return ([0.45, 0.6, 0.8], [by, 0.0]);
+    }
+    let wall = 0.5 + 0.3 * (house * 1.7).sin() as f32;
+    let window = (12.0..28.0).contains(&own.rem_euclid(30.0))
+        && (10.0..32.0).contains(&(y - high).rem_euclid(45.0));
+    let floor = ((y - high) / 45.0).floor();
+    let light = (house * 12.9 + (own / 30.0).floor() * 78.2 + floor * 37.7).sin() as f32;
+    let c = if window {
+        [0.35, 0.3, 0.2].map(|v| v * (1.1 + light))
+    } else {
+        [wall, wall * 0.85, wall * 0.7]
+    };
+    (c, [by, 0.0])
+}
+
+const TAKEN: [(&str, Film); 8] = [
+    ("slid", slid),
+    ("far", far),
+    ("turned", turned),
+    ("walked", walked),
+    ("rattled", rattled),
+    ("driven", driven),
+    ("passing", passing),
+    ("street", street),
+];
+
+/// How long the camera takes from the first row to the last one, in frames.
+const ROLL: f64 = 0.6;
+
+/// One of them as a camera sees it that takes one row after the other.
+fn rolled<const I: usize>(at: At, n: f64) -> ([f32; 3], At) {
+    TAKEN[I].1(at, n + ROLL * (at[1] / f64::from(H) - 0.5))
+}
+
+const ROLLED: [Film; 8] = [
+    rolled::<0>,
+    rolled::<1>,
+    rolled::<2>,
+    rolled::<3>,
+    rolled::<4>,
+    rolled::<5>,
+    rolled::<6>,
+    rolled::<7>,
+];
+
+/// With the rolling shutter taken out, each parameter as it is said here.
+fn unrolled(name: &str, own: &[(&str, Value)]) -> (B, Id, LayerRef) {
+    let rate = FrameRate::new(RATE, 1).expect("rate");
+    let (mut b, c, at) = scene(name, &[], None, rate);
+    let mut props = PropGroup::default();
+    let rate = ("rate", Value::Scalar(100.0 * ROLL));
+    for (id, value) in [rate].iter().chain(own) {
+        props.insert(&[(*id).to_owned()], Property::new(value.clone()));
+    }
+    let id = b.p().peek_id();
+    b.ap(Command::AddEffect {
+        at,
+        index: 0,
+        effect: Effect::new(id, "rolling_shutter"),
+        props,
+    });
+    (b, c, at)
+}
+
+/// Without the edges: what is beyond them was never taken.
+fn inner(px: &[f32]) -> Vec<f32> {
+    let row = |y: u32| ((y * W + 20) * 4) as usize..((y * W + W - 20) * 4) as usize;
+    (20..H - 20).flat_map(|y| px[row(y)].to_vec()).collect()
+}
+
+/// How much frame `n` is like the picture that was there, in decibels: put right by the way of the
+/// camera, by those of the pixels, and as it came.
+fn upright(e: &mut Engine, film: usize, n: i64) -> [f64; 3] {
+    let name = TAKEN[film].0;
+    let shot = Shot::new(ROLLED[film]);
+    let t = FrameRate::new(RATE, 1).expect("rate").frame_to_time(n);
+    let right = picture(TAKEN[film].1, n as f64);
+    keep(&format!("{name}-{n}-there"), &right);
+    let made = [0, 1].map(|method| {
+        let s = unrolled(name, &[("method", Value::Enum(method))]);
+        let px = see(e, &s, &shot, t);
+        keep(&format!("{name}-{n}-{method}-upright"), &px);
+        px
+    });
+    let came = picture(ROLLED[film], n as f64);
+    keep(&format!("{name}-{n}-taken"), &came);
+    [&made[0], &made[1], &came].map(|px| decibels(&inner(px), &inner(&right)))
+}
+
+/// What a camera took row by row is as if it had taken all of it at once: at least so alike, by the
+/// way of the camera and by those of the pixels.
+fn a_rolling_shutter_is_put_right(film: usize, least: [f64; 2]) {
+    let Some(mut e) = engine() else {
+        return;
+    };
+    let [camera, pixels, came] = upright(&mut e, film, 3);
+    let what = format!(
+        "{}: {camera:.1} and {pixels:.1} dB, as it came {came:.1} dB",
+        TAKEN[film].0
+    );
+    println!("{what}");
+    assert!(camera > least[0] && pixels > least[1], "{what}");
+    assert!(camera.min(pixels) > came, "{what}");
+}
+
+/// The films of [`TAKEN`], each a test of its own: without a graphics card all of them take more
+/// than ten minutes.
+mod put_right {
+    #[test]
+    fn slid() {
+        super::a_rolling_shutter_is_put_right(0, [53.0, 53.0]);
+    }
+    #[test]
+    fn far() {
+        super::a_rolling_shutter_is_put_right(1, [53.0, 37.0]);
+    }
+    #[test]
+    fn turned() {
+        super::a_rolling_shutter_is_put_right(2, [53.0, 53.0]);
+    }
+    #[test]
+    fn walked() {
+        super::a_rolling_shutter_is_put_right(3, [44.0, 44.0]);
+    }
+    #[test]
+    fn rattled() {
+        super::a_rolling_shutter_is_put_right(4, [23.0, 23.0]);
+    }
+    #[test]
+    fn driven() {
+        super::a_rolling_shutter_is_put_right(5, [41.0, 42.0]);
+    }
+    #[test]
+    fn passing() {
+        super::a_rolling_shutter_is_put_right(6, [36.0, 42.0]);
+    }
+    #[test]
+    fn street() {
+        super::a_rolling_shutter_is_put_right(7, [34.0, 23.0]);
+    }
+}
+
+/// The first frame has none before it, and the last one none after it.
+#[test]
+fn the_ends_of_a_film_are_put_right() {
+    let Some(mut e) = engine() else {
+        return;
+    };
+    for n in [0, 19] {
+        let [camera, pixels, _] = upright(&mut e, 0, n);
+        assert!(camera.min(pixels) > 53.0, "{n}: {camera} and {pixels}");
+    }
+}
+
+/// The last row may be on any side of the picture.
+#[test]
+fn a_camera_may_be_held_any_way() {
+    fn at_side(side: u32, at: At, n: f64) -> ([f32; 3], At) {
+        let [x, y] = [at[0] / f64::from(W) - 0.5, at[1] / f64::from(H) - 0.5];
+        slid(at, n + ROLL * [y, -y, x, -x][side as usize])
+    }
+    let Some(mut e) = engine() else {
+        return;
+    };
+    let films: [Film; 4] = [
+        |at, n| at_side(0, at, n),
+        |at, n| at_side(1, at, n),
+        |at, n| at_side(2, at, n),
+        |at, n| at_side(3, at, n),
+    ];
+    let right = inner(&picture(slid, 2.0));
+    let t = FrameRate::new(RATE, 1).expect("rate").frame_to_time(2);
+    for (scan, film) in (0..).zip(films) {
+        let s = unrolled(&format!("side{scan}"), &[("scan", Value::Enum(scan))]);
+        let made = decibels(&inner(&see(&mut e, &s, &Shot::new(film), t)), &right);
+        println!("{scan}: {made:.1} dB");
+        assert!(made > 53.0, "{scan}: {made}");
+    }
+}
+
+/// What was not taken is like the edge beside it, or nothing.
+#[test]
+fn what_was_never_taken_is_filled_or_left_out() {
+    let Some(mut e) = engine() else {
+        return;
+    };
+    let light: Film = |at, n| {
+        let (c, way) = ROLLED[1](at, n);
+        (c.map(|v| 0.6 + 0.2 * v), way)
+    };
+    let shot = Shot::new(light);
+    let t = FrameRate::new(RATE, 1).expect("rate").frame_to_time(2);
+    // The frame is black behind the layer.
+    for (fill, dark) in [(1, false), (0, true)] {
+        let s = unrolled("edge", &[("fill", Value::Enum(fill))]);
+        let px = see(&mut e, &s, &shot, t);
+        keep(&format!("edge-{fill}"), &px);
+        let some = px.chunks(4).any(|p| p[0] < 0.3);
+        assert_eq!(some, dark, "{fill}");
+    }
+}
+
+/// What stands still stays as it is, and across a cut it is not looked for.
+#[test]
+fn nothing_is_put_right_that_did_not_move() {
+    let Some(mut e) = engine() else {
+        return;
+    };
+    let own = FrameRate::new(RATE, 1).expect("rate");
+    let still: Film = |at, _| (spots(at, 3), [0.0; 2]);
+    // A scene of one frame between two others.
+    let alone: Film = |[x, y], n| (spots([x * 1.3 + 900.0 * n, y], 70 + n as u32), [0.0; 2]);
+    for method in [0, 1] {
+        for (name, film, least) in [("still", still, 80.0), ("alone", alone, 80.0)] {
+            // NOTE: the engine knows a film by its name.
+            let s = unrolled(name, &[("method", Value::Enum(method))]);
+            let px = see(&mut e, &s, &Shot::new(film), own.frame_to_time(3));
+            let same = decibels(&px, &picture(film, 3.0));
+            println!("{name} {method}: {same:.1} dB");
+            assert!(same > least, "{name} {method}: {same}");
+        }
     }
 }
 
@@ -429,15 +710,11 @@ fn small_pictures_have_no_holes() {
         return;
     };
     let motion = [Switch::FrameBlend, Switch::FrameMotion];
-    for size in [[1, 1], [3, 2], [40, 1], [17, 33]] {
+    let sizes = [[1, 1], [3, 2], [40, 1], [17, 33]];
+    let both = ["motion_trail", "rolling_shutter"];
+    for (size, effect) in sizes.iter().flat_map(|s| both.map(|e| (*s, e))) {
         let name = format!("small{size:?}");
-        let s = sized(
-            size,
-            &name,
-            &motion,
-            Some("motion_trail"),
-            FrameRate::FPS_30,
-        );
+        let s = sized(size, &name, &motion, Some(effect), FrameRate::FPS_30);
         let settings = RenderSettings::default();
         for frame in [4, 7] {
             let t = FrameRate::FPS_30.frame_to_time(frame);
@@ -491,6 +768,12 @@ fn time_in_4k() {
         ("from the motion", &both, None, FrameRate::FPS_30),
         ("as it is, no slower", &[], None, own),
         ("with a trail", &[], Some("motion_trail"), own),
+        (
+            "without a rolling shutter",
+            &[],
+            Some("rolling_shutter"),
+            own,
+        ),
     ] {
         let (b, c, _) = sized([3840, 2160], what, on, effect, rate);
         let mut took = Vec::new();

@@ -659,6 +659,54 @@ In projects: `mask_stroke`.
 | Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer, Reveals the Layer | Over the Layer |
 | Amount | `amount` | 0 to 100 % | 100 % |
 
+### Sound Spectrum (Спектр звука)
+
+In projects: `sound_spectrum`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Sound of | `sound` | a layer of the composition that sounds | the layer itself |
+| Channel | `channel` | Both, Left, Right | Both |
+| Start | `start` | a point | 10 %, 50 % of the layer |
+| End | `end` | a point | 90 %, 50 % of the layer |
+| Shape | `form` | Line, Circle around the Start | Line |
+| Style | `style` | Bars, Line, Dots | Bars |
+| Side | `side` | Both, Above, Below | Both |
+| Number of Bars | `bars` | 1 to 1024 | 64 |
+| Lowest Frequency, Hz | `low` | 1 to 24000 | 40 |
+| Highest Frequency, Hz | `high` | 1 to 24000 | 12000 |
+| Frequencies Spread | `scale` | By Octaves, Evenly in Hertz | By Octaves |
+| Quietest Level, dB below Full | `range` | 1 to 120 | 60 |
+| Averaged over, ms | `window` | 1 to 1000 | 90 |
+| Height | `height` | 0 to 10000 | 200 |
+| Thickness | `thickness` | 0 to 10000 | 8 |
+| Softness | `softness` | 0 to 100 % | 0 % |
+| Color | `color` | a colour | 1, 1, 1, alpha 1 |
+| Color at Full Height | `color_end` | a colour | 1, 1, 1, alpha 1 |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
+### Sound Wave (Волна звука)
+
+In projects: `sound_wave`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Sound of | `sound` | a layer of the composition that sounds | the layer itself |
+| Channel | `channel` | Both, Left, Right | Both |
+| Start | `start` | a point | 10 %, 50 % of the layer |
+| End | `end` | a point | 90 %, 50 % of the layer |
+| Shape | `form` | Line, Circle around the Start | Line |
+| Style | `style` | Line, Bars, Dots | Line |
+| Number of Points | `points` | 1 to 1024 | 256 |
+| Length Shown, ms | `window` | 1 to 1000 | 50 |
+| Height | `height` | 0 to 10000 | 200 |
+| Thickness | `thickness` | 0 to 10000 | 3 |
+| Softness | `softness` | 0 to 100 % | 0 % |
+| Color | `color` | a colour | 1, 1, 1, alpha 1 |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
 ## Keying
 
 ### Colour Key (Удаление цвета)

@@ -268,7 +268,7 @@ impl Row<'_> {
                 let all = (0..).zip(all).collect();
                 Some((Value::Enum(self.pick(ui, id, all, *now, width)?), None))
             }
-            (Some(ParamKind::Layer), Value::Layer(own)) => {
+            (Some(ParamKind::Layer | ParamKind::Sound), Value::Layer(own)) => {
                 let seen = now(ui.ctx())?;
                 let c = seen.project.comp(self.at.comp)?;
                 let mut all = vec![(None, effects::no_layer(self.key).to_owned())];

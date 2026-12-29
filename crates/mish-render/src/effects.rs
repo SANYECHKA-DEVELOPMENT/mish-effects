@@ -7,6 +7,7 @@
 //! the layer's source. The effects of an adjustment layer go over what is below it.
 
 use crate::brush::Stroke;
+use crate::heard::Heard;
 use crate::plan::{CompPlan, Key, compose, invert};
 use crate::window::LARGEST;
 use mish_anim::eval::value_at;
@@ -72,6 +73,8 @@ pub struct Step {
     pub moments: Vec<(Time, Arc<CompPlan>)>,
     /// What the pass with a [`Brush`] draws.
     pub stroke: Option<Stroke>,
+    /// What the pass that listens hears, all of it together.
+    pub sounds: Vec<Heard>,
 }
 
 /// The other moments that an effect reads.
@@ -387,13 +390,14 @@ impl Chain {
 
     /// `from` is where the input lies, if it is not where it was asked for. `maps` are the other
     /// layers that the effects read, one for each effect, and `moments` the other moments of what
-    /// each gets. `masks` are the paths that a brush goes along.
+    /// each gets. `sounds` is what each hears. `masks` are the paths that a brush goes along.
     pub fn plan(
         self,
         input: Option<Arc<CompPlan>>,
         from: Pixels,
         maps: Vec<Option<MapPlan>>,
         moments: Vec<Moments>,
+        sounds: Vec<Vec<Heard>>,
         masks: impl Fn(&Brush) -> Vec<BezPath>,
     ) -> EffectsPlan {
         let mut k = Key::new();
@@ -408,8 +412,11 @@ impl Chain {
         let mut steps = Vec::new();
         let maps = maps.into_iter().chain(std::iter::repeat(None));
         let moments = moments.into_iter().chain(std::iter::repeat(Vec::new()));
-        let others = maps.zip(moments);
-        for ((v, rect), (other, moments)) in self.values.iter().zip(&self.rects[1..]).zip(others) {
+        let sounds = sounds.into_iter().chain(std::iter::repeat(Vec::new()));
+        let others = maps.zip(moments).zip(sounds);
+        for ((v, rect), ((other, moments), sounds)) in
+            self.values.iter().zip(&self.rects[1..]).zip(others)
+        {
             let mut map = self.map;
             map[2] -= rect[0] as f64;
             map[5] -= rect[1] as f64;
@@ -459,6 +466,9 @@ impl Chain {
             if let Some(s) = &stroke {
                 s.key(&mut k);
             }
+            for h in &sounds {
+                h.key(&mut k);
+            }
             // What they show, not when: a layer that stands still is the same at all times.
             let shown = |t: &Time| {
                 let own = moments.iter().find(|(of, _)| of == t);
@@ -469,6 +479,8 @@ impl Chain {
                 k.u64(p.table.into());
                 k.u64(p.shrink.into());
                 k.f64s(&p.numbers.map(f64::from));
+                // Its numbers are those of the parameters, which are in the key.
+                k.u64(p.sound.is_some().into());
                 for i in &p.inputs {
                     if let Input::Moment(t) = i {
                         k.u64(shown(t));
@@ -490,6 +502,7 @@ impl Chain {
                 map: other,
                 moments,
                 stroke,
+                sounds,
             });
         }
         EffectsPlan {
@@ -519,7 +532,9 @@ pub(crate) fn between(
         reach: 0.0,
     };
     let moments = vec![vec![(mish_effects::NEXT, next)]];
-    chain.plan(Some(first), rect, Vec::new(), moments, |_| Vec::new())
+    chain.plan(Some(first), rect, Vec::new(), moments, Vec::new(), |_| {
+        Vec::new()
+    })
 }
 
 impl EffectsPlan {

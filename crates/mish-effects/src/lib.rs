@@ -30,6 +30,7 @@ mod noise;
 #[cfg(any(test, feature = "probe"))]
 mod probe;
 mod shader;
+mod sound;
 mod time;
 mod tint;
 mod values;
@@ -44,6 +45,7 @@ pub use live::{replace_shader, shader_text, shader_version};
 #[cfg(any(test, feature = "probe"))]
 pub use probe::PROBE;
 pub use shader::{FxU, INPUTS, InputU, param_block, wgsl, wgsl_with};
+pub use sound::{Listen, RATE};
 pub use values::{Clock, Picture, Values};
 
 use mish_core::property::{PropGroup, Property};
@@ -106,6 +108,8 @@ pub static ALL: &[&Description] = &[
     &draw::LENS_FLARE,
     &draw::LIGHTNING,
     &draw::MASK_STROKE,
+    &sound::SPECTRUM,
+    &sound::WAVE,
     &key::COLOR_KEY,
     &key::DIFFERENCE_KEY,
     &key::LUMA_KEY,
@@ -245,6 +249,9 @@ pub enum ParamKind {
     /// Another layer of the composition, or none. The shader does not see which; a pass reads
     /// its picture as [`Input::Layer`], if the effect also has [`PLACE`].
     Layer,
+    /// A layer of the composition that sounds, or none, which is the one that has the effect. The
+    /// shader does not see which: a pass gets what is heard with a [`Listen`].
+    Sound,
     /// A mask of the layer that has the effect, or none, which is all of them. The shader does not
     /// see which: a pass goes along it with a [`Brush`].
     Mask,
@@ -337,7 +344,7 @@ impl Param {
             }
             ParamKind::Curve => ValueKind::Path,
             ParamKind::File | ParamKind::Names { .. } => ValueKind::Text,
-            ParamKind::Layer => ValueKind::Layer,
+            ParamKind::Layer | ParamKind::Sound => ValueKind::Layer,
             ParamKind::Mask => ValueKind::Mask,
         }
     }
@@ -364,7 +371,7 @@ impl Param {
             }),
             ParamKind::File => Value::Text(String::new()),
             ParamKind::Names { default } => Value::Text(default.into()),
-            ParamKind::Layer => Value::Layer(None),
+            ParamKind::Layer | ParamKind::Sound => Value::Layer(None),
             ParamKind::Mask => Value::Mask(None),
         }
     }
@@ -434,6 +441,10 @@ pub struct Pass {
     /// Not the shader is run but this brush, and it reads nothing: the picture has how much of each
     /// pixel is covered. An effect has one such pass at most.
     pub brush: Option<Brush>,
+    /// Not the shader is run but this is heard, and it reads nothing: the picture is a row of
+    /// numbers, in red. An effect has one such pass at most, and which does not depend on the
+    /// [`Picture`].
+    pub sound: Option<Listen>,
 }
 
 impl Pass {
@@ -447,6 +458,7 @@ impl Pass {
             work: 1.0,
             table: false,
             brush: None,
+            sound: None,
         }
     }
 
@@ -456,6 +468,16 @@ impl Pass {
             inputs: Vec::new(),
             brush: Some(brush),
             ..Pass::new("brush")
+        }
+    }
+
+    /// A pass that listens.
+    pub fn hearing(sound: Listen) -> Pass {
+        Pass {
+            inputs: Vec::new(),
+            work: 0.0,
+            sound: Some(sound),
+            ..Pass::new("sound")
         }
     }
 }
@@ -497,6 +519,15 @@ pub fn moments(v: &Values) -> Vec<Time> {
         }
     }
     out
+}
+
+/// What an effect with these values hears, if it listens.
+pub fn heard(v: &Values) -> Option<Listen> {
+    let one = Picture {
+        size: [1; 2],
+        scale: v.scale(),
+    };
+    (v.of().passes)(v, &one).iter().find_map(|p| p.sound)
 }
 
 /// For [`Description::covers`] and [`Description::reads`] of an effect that looks at no other
@@ -585,6 +616,10 @@ mod tests {
                     ParamKind::Layer if d.category != Category::Control => {
                         assert!(d.param(PLACE.id).is_some_and(|p| *p == PLACE), "{what}");
                         let all = d.params.iter().filter(|p| p.kind == ParamKind::Layer);
+                        assert_eq!(all.count(), 1, "{what}");
+                    }
+                    ParamKind::Sound => {
+                        let all = d.params.iter().filter(|p| p.kind == ParamKind::Sound);
                         assert_eq!(all.count(), 1, "{what}");
                     }
                     ParamKind::Mask => {

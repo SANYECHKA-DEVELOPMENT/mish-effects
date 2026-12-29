@@ -71,7 +71,10 @@ pub fn find(kind: &str) -> Option<&'static Named> {
 /// goes by its own then.
 pub fn no_layer(key: &str) -> &'static str {
     let mut all = ALL.iter().filter(|n| n.params.iter().any(|p| p.key == key));
-    let reads = all.any(|n| n.of.param(mish_effects::PLACE.id).is_some());
+    let reads = all.any(|n| {
+        let sounds = |p: &mish_effects::Param| p.kind == mish_effects::ParamKind::Sound;
+        n.of.param(mish_effects::PLACE.id).is_some() || n.of.params.iter().any(sounds)
+    });
     tr(if reads {
         "effects-this-layer"
     } else {

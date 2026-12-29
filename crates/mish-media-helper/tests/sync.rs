@@ -275,9 +275,9 @@ fn ten_minutes_stay_within_half_a_frame() {
             sequence: None,
             hardware: false,
         };
-        // NOTE: twice on 2026-12-28 this ran into its 120 s on the Intel runner, with no other
-        // test beside it. It takes less than a tenth of a second elsewhere, and what the helper
-        // waited for is not known. A longer limit would hide it.
+        // NOTE: this ran into its 120 s on the Intel runner, and takes less than a tenth of a
+        // second elsewhere. The helper kept every packet it read, and with half a million small
+        // pieces the allocator of macOS crawls. A longer limit would have hidden it.
         let pid = c.pid().expect("a helper");
         let (opened, said) = watched(pid, Duration::from_secs(10), || c.open(&path, how));
         println!("reached: {} opened in {:.1?}", case.file, began.elapsed());

@@ -16,9 +16,13 @@ threads-required = "num-test-threads"
 
 # On both macOS runners: code that nothing can interrupt before it ends by itself is timed here,
 # in six threads. Next to other tests it was late on 2026-12-25, in one place on each of them.
+# The same of the renderer took 4.2 and 5.1 s of its 4 on the Intel runner on 2026-12-28.
 [[profile.default.overrides]]
 platform = 'cfg(target_os = "macos")'
-filter = 'package(mish-expr) & test(=what_never_ends_is_stopped)'
+filter = '''
+(package(mish-expr) & test(=what_never_ends_is_stopped))
+| (package(mish-render) & test(=an_endless_expression_costs_a_moment_and_nothing_else))
+'''
 threads-required = "num-test-threads"
 
 # Without a graphics card Windows is the slowest at drawing. On 2026-12-26 this one was not done

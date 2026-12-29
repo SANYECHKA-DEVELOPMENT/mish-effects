@@ -544,8 +544,8 @@
 | Эффекты: генерация | Scribble | нет | — | — |
 | Эффекты: генерация | Lightning | готово | размах, детали, до восьми ветвей, свечение, развитие; ветви не ветвятся дальше | `mish-render` tests/draw.rs lightning_goes_from_end_to_end_and_flickers |
 | Эффекты: генерация | Beam | готово | длина, время, толщина на концах, мягкость, два цвета | `mish-render` tests/draw.rs a_beam_goes_from_one_point_to_the_other |
-| Эффекты: генерация | Audio Spectrum | готово | «Спектр звука»: столбики, линия или точки, отрезок или круг, полоса частот, по октавам или по герцам, канал, усреднение; звук слоя, вложенной композиции или свой; пути по маске нет | `mish-render` tests/sound.rs the_bars_agree_with_a_tone |
-| Эффекты: генерация | Audio Waveform | готово | «Волна звука»: линия, столбики или точки, отрезок или круг, канал, длина куска; пути по маске нет | `mish-render` tests/sound.rs a_wave_goes_up_and_down_as_the_sound_does |
+| Эффекты: генерация | Audio Spectrum | готово | «Спектр звука»: столбики, линия или точки, отрезок, круг или маска, полоса частот, по октавам или по герцам, канал, усреднение; звук слоя, вложенной композиции или свой | `mish-render` tests/sound.rs the_bars_agree_with_a_tone |
+| Эффекты: генерация | Audio Waveform | готово | «Волна звука»: линия, столбики или точки, отрезок, круг или маска, канал, длина куска | `mish-render` tests/sound.rs a_wave_goes_up_and_down_as_the_sound_does |
 | Эффекты: генерация | Circle | готово | эффект «Эллипс» с равными сторонами: диск, кольцо, растушёвка, инверсия | `mish-render` tests/draw.rs an_ellipse_a_ring_and_what_is_around_them |
 | Эффекты: генерация | Ellipse | готово | диск или кольцо, растушёвка, инверсия | `mish-render` tests/draw.rs an_ellipse_a_ring_and_what_is_around_them |
 | Эффекты: генерация | Radio Waves | нет | — | — |

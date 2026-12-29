@@ -2228,7 +2228,7 @@ fn plan_with_effects(
             maps,
             moments,
             sounds,
-            |b| vector::mask_paths(layer, tau, b.mask),
+            |one| vector::mask_paths(layer, tau, one),
         ))),
         samples,
         masks: None,
@@ -2309,7 +2309,7 @@ fn plan_adjustment(
         plan_moment_below(ctx, own, per, of, corner, rect, depth + 1)
     })?;
     let sounds = sounds_of(ctx, id, per, chain.values())?;
-    let masks = |b: &mish_effects::Brush| vector::mask_paths(layer, tau, b.mask);
+    let masks = |one: Option<Id>| vector::mask_paths(layer, tau, one);
     Ok(Some(Box::new(
         chain.plan(None, frame, maps, moments, sounds, masks),
     )))

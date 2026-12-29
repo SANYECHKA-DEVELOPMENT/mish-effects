@@ -20,6 +20,31 @@ pub struct Listen {
     /// Both sides together, the left or the right one.
     pub side: u32,
     pub what: Shown,
+    /// The numbers are drawn along masks, and not given to the shader in a row.
+    pub along: Option<Along>,
+}
+
+/// How numbers are drawn along the masks of the layer: the picture has in red how much of a pixel is
+/// covered, and in green how high above the mask it is, from 0 to 1. Lengths are in pixels of
+/// the layer.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Along {
+    /// All masks, one after the other, if there is none. With one that is gone nothing is drawn.
+    pub mask: Option<Id>,
+    pub style: Style,
+    /// On both sides of the mask, outside of it, inside, or where the number says.
+    pub side: u32,
+    pub height: f64,
+    pub width: f64,
+    /// See [`crate::Brush::softness`].
+    pub softness: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Style {
+    Bars,
+    Line,
+    Dots,
 }
 
 /// What of a sound is shown.
@@ -39,6 +64,13 @@ pub enum Shown {
 }
 
 impl Listen {
+    /// How many numbers there are.
+    pub fn count(&self) -> usize {
+        match self.what {
+            Shown::Spectrum { bars: n, .. } | Shown::Wave { points: n } => n,
+        }
+    }
+
     /// How many samples it takes, of each side.
     pub fn samples(&self) -> usize {
         ((self.seconds * f64::from(RATE)).round() as usize).clamp(2, RATE as usize)
@@ -177,8 +209,9 @@ const END: Param = Param::new(
         default: [0.9, 0.5],
     },
 );
-/// Along the way from the start to the end, or around the start.
-const FORM: Param = menu("form", &["line", "circle"]);
+/// Along the way from the start to the end, around the start, or along a mask.
+const FORM: Param = menu("form", &["line", "circle", "mask"]);
+const MASK: Param = Param::new("mask", ParamKind::Mask);
 const BLEND: Param = menu("blend", &["over", "inside", "alone"]);
 
 const fn menu(id: &'static str, items: &'static [&'static str]) -> Param {
@@ -202,16 +235,30 @@ fn all_of_it(v: &Values, area: Area) -> Area {
     around(whole(v, [1.0; 2]), area)
 }
 
-fn passes(v: &Values, what: Shown, entry: &'static str) -> Vec<Pass> {
+fn passes(
+    v: &Values,
+    what: Shown,
+    (styles, side): ([Style; 3], u32),
+    entry: &'static str,
+) -> Vec<Pass> {
     if v.number("amount") <= 0.0 && v.choice("blend") != 2 {
         return Vec::new();
     }
+    let along = Along {
+        mask: v.mask(),
+        style: styles[(v.choice("style") as usize).min(2)],
+        side,
+        height: v.number("height"),
+        width: v.number("thickness"),
+        softness: v.number("softness"),
+    };
     vec![
         Pass::hearing(Listen {
             layer: v.other(),
             seconds: v.number("window") / 1000.0,
             side: v.choice("channel"),
             what,
+            along: (v.choice("form") == 2).then_some(along),
         }),
         Pass {
             inputs: vec![Input::Source, Input::Pass(0)],
@@ -231,6 +278,7 @@ pub static SPECTRUM: Description = Description {
         START,
         END,
         FORM,
+        MASK,
         menu("style", &["bars", "line", "dots"]),
         menu("side", &["both", "above", "below"]),
         number("bars", 64.0, [1.0, MOST], [1.0, 256.0]),
@@ -265,7 +313,8 @@ pub static SPECTRUM: Description = Description {
             by_octaves: v.choice("scale") == 0,
             range: v.number("range"),
         };
-        passes(v, what, "fs_sound_spectrum")
+        let styles = [Style::Bars, Style::Line, Style::Dots];
+        passes(v, what, (styles, v.choice("side")), "fs_sound_spectrum")
     },
 };
 
@@ -279,6 +328,7 @@ pub static WAVE: Description = Description {
         START,
         END,
         FORM,
+        MASK,
         menu("style", &["line", "bars", "dots"]),
         number("points", 256.0, [1.0, MOST], [1.0, MOST]),
         number("window", 50.0, [1.0, 1000.0], [5.0, 300.0]),
@@ -300,7 +350,8 @@ pub static WAVE: Description = Description {
     reads: same,
     passes: |v, _: &Picture| {
         let points = v.number("points").round() as usize;
-        passes(v, Shown::Wave { points }, "fs_sound_wave")
+        let styles = [Style::Line, Style::Bars, Style::Dots];
+        passes(v, Shown::Wave { points }, (styles, 3), "fs_sound_wave")
     },
 };
 
@@ -319,6 +370,7 @@ mod tests {
         Listen {
             layer: None,
             seconds,
+            along: None,
             side: 0,
             what: Shown::Spectrum {
                 bars: 50,

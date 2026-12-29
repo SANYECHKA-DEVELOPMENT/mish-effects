@@ -179,7 +179,14 @@ impl Engine {
             if let Some(l) = &p.sound {
                 let (row, all) = crate::heard::numbers(l, &step.sounds, run.media);
                 run.incomplete |= !all;
-                made.push(Some((Held::Shared(self.row(&row)), 1)));
+                let drawn = l.along.as_ref().zip(step.rail.as_ref());
+                made.push(Some(match drawn {
+                    Some((a, r)) => {
+                        let s = r.stroke(a, &row);
+                        (self.brushed(&s, [w, h], shrink, run), shrink)
+                    }
+                    None => (Held::Shared(self.row(&row)), 1),
+                }));
                 continue;
             }
             // Other moments are drawn when a pass reads them, and are not kept for longer: there

@@ -669,7 +669,8 @@ In projects: `sound_spectrum`.
 | Channel | `channel` | Both, Left, Right | Both |
 | Start | `start` | a point | 10 %, 50 % of the layer |
 | End | `end` | a point | 90 %, 50 % of the layer |
-| Shape | `form` | Line, Circle around the Start | Line |
+| Shape | `form` | Line, Circle around the Start, Along a Mask | Line |
+| Mask | `mask` | a mask of the layer | all of them |
 | Style | `style` | Bars, Line, Dots | Bars |
 | Side | `side` | Both, Above, Below | Both |
 | Number of Bars | `bars` | 1 to 1024 | 64 |
@@ -696,7 +697,8 @@ In projects: `sound_wave`.
 | Channel | `channel` | Both, Left, Right | Both |
 | Start | `start` | a point | 10 %, 50 % of the layer |
 | End | `end` | a point | 90 %, 50 % of the layer |
-| Shape | `form` | Line, Circle around the Start | Line |
+| Shape | `form` | Line, Circle around the Start, Along a Mask | Line |
+| Mask | `mask` | a mask of the layer | all of them |
 | Style | `style` | Line, Bars, Dots | Line |
 | Number of Points | `points` | 1 to 1024 | 256 |
 | Length Shown, ms | `window` | 1 to 1000 | 50 |

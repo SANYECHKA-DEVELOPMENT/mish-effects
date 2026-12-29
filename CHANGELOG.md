@@ -11,7 +11,7 @@
 - The view of the timeline ends where the composition does, and a layer cannot be dragged out of it any more.
 - Themes have letters and a picture of their own, starting with Japan, Ukraine and Safety pin: Hokusai's Great Wave, an evening by Kuindzhi and the drawing of a patent from 1880 lie behind the panels, toned so that everything is read as before. The letters fit all fourteen languages, numbers keep theirs, and a font or a picture chosen in the settings goes first.
 - The effects that came after the first release, for keys, mattes, channels, bends and time, the work with keyframes and the new frames from motion speak all fourteen languages.
-- Sound Spectrum and Sound Wave draw the sound of a layer or of a whole composition: as bars, a line or dots, along a line or around a circle.
+- Sound Spectrum and Sound Wave draw the sound of a layer or of a whole composition: as bars, a line or dots, along a line, around a circle or along a mask. Put on music, which has no picture, they make a layer for it.
 
 ## 0.1.0, December 2026
 

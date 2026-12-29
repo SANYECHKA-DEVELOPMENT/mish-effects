@@ -45,7 +45,7 @@ pub use live::{replace_shader, shader_text, shader_version};
 #[cfg(any(test, feature = "probe"))]
 pub use probe::PROBE;
 pub use shader::{FxU, INPUTS, InputU, param_block, wgsl, wgsl_with};
-pub use sound::{Listen, RATE};
+pub use sound::{Along, Listen, RATE, Style};
 pub use values::{Clock, Picture, Values};
 
 use mish_core::property::{PropGroup, Property};
@@ -442,7 +442,7 @@ pub struct Pass {
     /// pixel is covered. An effect has one such pass at most.
     pub brush: Option<Brush>,
     /// Not the shader is run but this is heard, and it reads nothing: the picture is a row of
-    /// numbers, in red. An effect has one such pass at most, and which does not depend on the
+    /// numbers, in red, or what [`Along`] says. An effect has one such pass at most, and which does not depend on the
     /// [`Picture`].
     pub sound: Option<Listen>,
 }

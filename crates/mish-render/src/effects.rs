@@ -6,7 +6,7 @@
 //! the layer, masks included. The effects go over that picture, and it takes the place of
 //! the layer's source. The effects of an adjustment layer go over what is below it.
 
-use crate::brush::Stroke;
+use crate::brush::{Rail, Stroke};
 use crate::heard::Heard;
 use crate::plan::{CompPlan, Key, compose, invert};
 use crate::window::LARGEST;
@@ -14,7 +14,7 @@ use mish_anim::eval::value_at;
 use mish_core::effect::Effect;
 use mish_core::value::Value;
 use mish_core::{Id, Layer, Time};
-use mish_effects::{Area, Brush, Clock, Input, Pass, Picture, Values};
+use mish_effects::{Area, Clock, Input, Pass, Picture, Values};
 use mish_vector::kurbo::BezPath;
 use std::sync::Arc;
 
@@ -73,6 +73,8 @@ pub struct Step {
     pub moments: Vec<(Time, Arc<CompPlan>)>,
     /// What the pass with a [`Brush`] draws.
     pub stroke: Option<Stroke>,
+    /// What the pass that listens draws along.
+    pub rail: Option<Rail>,
     /// What the pass that listens hears, all of it together.
     pub sounds: Vec<Heard>,
 }
@@ -390,7 +392,8 @@ impl Chain {
 
     /// `from` is where the input lies, if it is not where it was asked for. `maps` are the other
     /// layers that the effects read, one for each effect, and `moments` the other moments of what
-    /// each gets. `sounds` is what each hears. `masks` are the paths that a brush goes along.
+    /// each gets. `sounds` is what each hears. `masks` are the paths of one mask or of
+    /// all.
     pub fn plan(
         self,
         input: Option<Arc<CompPlan>>,
@@ -398,7 +401,7 @@ impl Chain {
         maps: Vec<Option<MapPlan>>,
         moments: Vec<Moments>,
         sounds: Vec<Vec<Heard>>,
-        masks: impl Fn(&Brush) -> Vec<BezPath>,
+        masks: impl Fn(Option<Id>) -> Vec<BezPath>,
     ) -> EffectsPlan {
         let mut k = Key::new();
         k.str("effects");
@@ -432,12 +435,17 @@ impl Chain {
             if passes.is_empty() {
                 passes.push(Pass::new("fs_half"));
             }
-            let mut stroke = None;
+            let (mut stroke, mut rail) = (None, None);
             for p in &mut passes {
                 if let Some(b) = &p.brush {
-                    let own = Stroke::new(b, &masks(b), map, picture.size);
+                    let own = Stroke::new(b, &masks(b.mask), map, picture.size);
                     p.shrink = p.shrink.max(own.1);
                     stroke = Some(own.0);
+                }
+                if let Some((l, a)) = p.sound.and_then(|l| Some((l, l.along?))) {
+                    let own = Rail::new(&masks(a.mask), l.count(), map);
+                    p.shrink = p.shrink.max(own.shrink(&a, picture.size));
+                    rail = Some(own);
                 }
             }
             k.str(v.of().id);
@@ -465,6 +473,9 @@ impl Chain {
             }
             if let Some(s) = &stroke {
                 s.key(&mut k);
+            }
+            if let Some(r) = &rail {
+                r.key(&mut k);
             }
             for h in &sounds {
                 h.key(&mut k);
@@ -502,6 +513,7 @@ impl Chain {
                 map: other,
                 moments,
                 stroke,
+                rail,
                 sounds,
             });
         }

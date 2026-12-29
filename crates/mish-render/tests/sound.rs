@@ -4,11 +4,12 @@
 mod common;
 
 use common::{B, S, engine};
+use mish_core::drawing::{Mask, MaskMode};
 use mish_core::effect::Effect;
 use mish_core::layer::{Layer, LayerKind, props};
 use mish_core::project::{Footage, FootageMeta};
 use mish_core::property::{PropGroup, Property, path};
-use mish_core::value::Value;
+use mish_core::value::{BezierPath, Value};
 use mish_core::{Command, FrameRate, Id, LayerRef, Time};
 use mish_render::{CancelToken, Engine, Image, Media, RenderSettings};
 use std::sync::Arc;
@@ -300,6 +301,108 @@ fn pictures_to_look_at() {
                 .collect();
             let name = format!("{to}/{kind}-{form}-{style}.png");
             image::save_buffer(name, &px, W, H, image::ColorType::Rgba8).expect("png");
+        }
+    }
+}
+
+/// The solid of [`scene`] gets a mask that does not cut it.
+fn masked(b: &mut B, c: Id, path: BezierPath) {
+    let comp = b.p().comp(c).expect("comp");
+    let solid = |l: &&Id| matches!(comp.layers[*l].kind, LayerKind::Solid { .. });
+    let layer = *comp.order.iter().find(solid).expect("solid");
+    let id = b.p().peek_id();
+    b.ap(Command::AddMask {
+        at: LayerRef { comp: c, layer },
+        index: 0,
+        mask: Mask {
+            mode: MaskMode::None,
+            ..Mask::new(id, "way")
+        },
+        props: Mask::props(path),
+    });
+}
+
+fn way(all: &[[f64; 2]], closed: bool) -> BezierPath {
+    BezierPath {
+        vertices: all.to_vec(),
+        in_tangents: vec![[0.0; 2]; all.len()],
+        out_tangents: vec![[0.0; 2]; all.len()],
+        closed,
+        ..BezierPath::default()
+    }
+}
+
+/// Along a mask that is a line it is the same picture as along that line, in every style.
+#[test]
+fn a_mask_that_is_a_line_is_that_line() {
+    let Some(mut e) = engine() else {
+        return;
+    };
+    for (kind, sides) in [("sound_spectrum", 3), ("sound_wave", 1)] {
+        for (style, side) in (0..3).flat_map(|s| (0..sides).map(move |d| (s, d))) {
+            let mut own = if kind == "sound_spectrum" {
+                bars()
+            } else {
+                vec![("points", Value::Scalar(80.0))]
+            };
+            own.retain(|(id, _)| *id != "side");
+            own.extend([
+                ("style", Value::Enum(style)),
+                ("thickness", Value::Scalar(4.0)),
+                ("color", Value::Color([0.2, 0.9, 0.4, 1.0])),
+            ]);
+            if kind == "sound_spectrum" {
+                own.push(("side", Value::Enum(side)));
+                own.push(("color_end", Value::Color([1.0, 0.3, 0.1, 1.0])));
+            }
+            let [line, mask] = [0, 2].map(|form| {
+                let mut own = own.clone();
+                own.push(("form", Value::Enum(form)));
+                let (mut b, c, _) = scene(kind, &own);
+                masked(&mut b, c, way(&[[0.0, 150.0], [400.0, 150.0]], false));
+                see(&mut e, &b, c, Time(S / 2))
+            });
+            let far = |(a, b): (&f32, &f32)| (a - b).abs();
+            let all = line.iter().zip(&mask).map(far);
+            let (sum, most) = all.fold((0.0, 0.0f32), |(s, m), d| (s + d, m.max(d)));
+            let what = format!("{kind} {style} {side}: {most}, {sum}");
+            assert!(line.iter().any(|v| *v > 0.8), "{what}");
+            // Where two edges meet they are not counted alike.
+            assert!(most < 0.3 && sum / (W * H * 4) as f32 <= 0.001, "{what}");
+        }
+    }
+}
+
+/// "Above" is outside of a closed mask, whichever way it was drawn.
+#[test]
+fn bars_stand_outside_of_a_mask() {
+    let Some(mut e) = engine() else {
+        return;
+    };
+    let square = [[160.0, 60.0], [240.0, 60.0], [240.0, 140.0], [160.0, 140.0]];
+    let back: Vec<_> = square.into_iter().rev().collect();
+    for corners in [square.to_vec(), back] {
+        for (side, inside) in [(1, false), (2, true)] {
+            let mut own = bars();
+            own.retain(|(id, _)| *id != "side" && *id != "thickness");
+            own.extend([
+                ("side", Value::Enum(side)),
+                ("form", Value::Enum(2)),
+                ("height", Value::Scalar(25.0)),
+                ("thickness", Value::Scalar(4.0)),
+            ]);
+            let (mut b, c, _) = scene("sound_spectrum", &own);
+            masked(&mut b, c, way(&corners, true));
+            let px = see(&mut e, &b, c, Time(S / 2));
+            let mut seen = [0, 0];
+            for y in 0..H {
+                for x in 0..W {
+                    let within = (160..240).contains(&x) && (60..140).contains(&y);
+                    seen[usize::from(within)] += usize::from(lit(&px, x, y));
+                }
+            }
+            assert_eq!([seen[0] > 40, seen[1] > 40], [!inside, inside], "{seen:?}");
+            assert_eq!(seen[usize::from(!inside)], 0, "{seen:?}");
         }
     }
 }

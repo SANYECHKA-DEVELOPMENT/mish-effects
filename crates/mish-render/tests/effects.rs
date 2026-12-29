@@ -485,22 +485,48 @@ fn an_enormous_layer_does_not_ask_for_enormous_pictures() {
 
 /// Shaders do not see a number outside its range, whatever the project says: ten thousand
 /// layers with random effects and places, and not one value that is no number.
-#[test]
-fn random_effects_break_nothing() {
+///
+/// Without a graphics card nearly all of the time goes into building the shaders, so each part
+/// has a quarter of the effects, and with every new one none of them gets much longer.
+mod random_effects_break_nothing {
+    #[test]
+    fn first() {
+        super::random_effects(0);
+    }
+
+    #[test]
+    fn second() {
+        super::random_effects(1);
+    }
+
+    #[test]
+    fn third() {
+        super::random_effects(2);
+    }
+
+    #[test]
+    fn fourth() {
+        super::random_effects(3);
+    }
+}
+
+fn random_effects(part: usize) {
     let Some(mut e) = common::engine() else {
         return;
     };
     let runs = std::env::var("MISH_EFFECT_RUNS").ok();
-    let runs = runs.and_then(|n| n.parse().ok()).unwrap_or(400);
+    let runs = runs.and_then(|n| n.parse().ok()).unwrap_or(100);
     let seed = std::env::var("MISH_EFFECT_SEED").ok();
     let seed = seed.and_then(|n| n.parse().ok()).unwrap_or(0x0123_4567);
-    let mut rng = common::Rng(seed);
+    let mut rng = common::Rng(seed + part as u64);
     let extremes = [
         0.0, -0.0, 1.0, -1.0, 1e-300, 1e9, -1e9, 1e300, -1e300, 0.5, 100.0,
     ];
     let kinds: Vec<_> = mish_effects::ALL
         .iter()
         .copied()
+        .skip(part)
+        .step_by(4)
         .chain([&mish_effects::PROBE])
         .collect();
     // A table, a file that is none, one that is not there, and no file.
@@ -645,7 +671,7 @@ fn random_effects_break_nothing() {
         }
         assert!(
             px.iter().all(|v| v.is_finite()),
-            "run {run} of seed {seed}: {s:?}"
+            "run {run} of seed {seed}, part {part}: {s:?}"
         );
     }
 }

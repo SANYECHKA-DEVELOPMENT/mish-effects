@@ -8,7 +8,7 @@
 //! contiguous, so timestamp rounding cannot open a gap. Conversion to the requested rate
 //! is done by `mish_media::resample`, which is exact per sample.
 
-use crate::source::Source;
+use crate::source::{Source, next_packet};
 use crate::video::{Fail, codec_name};
 use ff::ffi;
 use ff::format::context::Input;
@@ -375,7 +375,7 @@ impl Track {
                 }
                 Err(_) => {}
             }
-            match pkt.read(&mut self.input) {
+            match next_packet(&mut self.input, &mut pkt) {
                 Ok(()) => {
                     if pkt.stream() == self.stream && self.decoder.send_packet(&pkt).is_err() {
                         bad += 1;
@@ -421,7 +421,7 @@ fn first_blocks(
         if ended {
             break;
         }
-        match pkt.read(input) {
+        match next_packet(input, &mut pkt) {
             Ok(()) if pkt.stream() == stream => {
                 let _ = decoder.send_packet(&pkt);
             }

@@ -12,7 +12,7 @@
 
 use crate::canon::{self, Canonical};
 use crate::hw;
-use crate::source::Source;
+use crate::source::{Source, next_packet};
 use ff::ffi;
 use ff::format::context::Input;
 use ffmpeg_next as ff;
@@ -803,7 +803,7 @@ impl Movie {
                 // EAGAIN (needs input) or a broken picture: feed more.
                 Err(_) => {}
             }
-            match pkt.read(&mut d.input) {
+            match next_packet(&mut d.input, &mut pkt) {
                 Ok(()) => {
                     if pkt.stream() == stream && d.decoder.send_packet(&pkt).is_err() {
                         bad += 1;
@@ -903,7 +903,7 @@ fn scan_packets(input: &mut Input, stream: usize) -> Result<(Vec<i64>, Vec<i64>)
     let mut keys = Vec::new();
     let mut pkt = ff::Packet::empty();
     loop {
-        match pkt.read(input) {
+        match next_packet(input, &mut pkt) {
             Ok(()) => {}
             Err(ff::Error::Eof) => break,
             Err(e) => return Err(Fail::new(format!("reading packets: {e}"))),
@@ -977,7 +977,7 @@ fn index_from_demuxer(
     let mut pkt = ff::Packet::empty();
     let mut seen = Vec::new();
     while seen.len() < 16.min(pts.len()) {
-        match pkt.read(input) {
+        match next_packet(input, &mut pkt) {
             Ok(()) if pkt.stream() == stream && !packet_discarded(&pkt) => {
                 seen.push(pkt.pts().or(pkt.dts())?);
             }
@@ -1043,7 +1043,7 @@ pub fn decode_image(source: &Source) -> Result<Frame, Fail> {
             Err(_) if sent_eof => return Err(Fail::new("image did not decode")),
             Err(_) => {}
         }
-        match pkt.read(&mut input) {
+        match next_packet(&mut input, &mut pkt) {
             Ok(()) if pkt.stream() == stream => {
                 let _ = dec.send_packet(&pkt);
             }

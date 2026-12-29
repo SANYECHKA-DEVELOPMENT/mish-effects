@@ -487,7 +487,7 @@ fn an_enormous_layer_does_not_ask_for_enormous_pictures() {
 /// layers with random effects and places, and not one value that is no number.
 ///
 /// Without a graphics card nearly all of the time goes into building the shaders, so each part
-/// has a quarter of the effects, and with every new one none of them gets much longer.
+/// has an eighth of the effects, and with every new one none of them gets much longer.
 mod random_effects_break_nothing {
     #[test]
     fn first() {
@@ -508,14 +508,36 @@ mod random_effects_break_nothing {
     fn fourth() {
         super::random_effects(3);
     }
+
+    #[test]
+    fn fifth() {
+        super::random_effects(4);
+    }
+
+    #[test]
+    fn sixth() {
+        super::random_effects(5);
+    }
+
+    #[test]
+    fn seventh() {
+        super::random_effects(6);
+    }
+
+    #[test]
+    fn eighth() {
+        super::random_effects(7);
+    }
 }
+
+const PARTS: usize = 8;
 
 fn random_effects(part: usize) {
     let Some(mut e) = common::engine() else {
         return;
     };
     let runs = std::env::var("MISH_EFFECT_RUNS").ok();
-    let runs = runs.and_then(|n| n.parse().ok()).unwrap_or(100);
+    let runs = runs.and_then(|n| n.parse().ok()).unwrap_or(400 / PARTS);
     let seed = std::env::var("MISH_EFFECT_SEED").ok();
     let seed = seed.and_then(|n| n.parse().ok()).unwrap_or(0x0123_4567);
     let mut rng = common::Rng(seed + part as u64);
@@ -526,7 +548,7 @@ fn random_effects(part: usize) {
         .iter()
         .copied()
         .skip(part)
-        .step_by(4)
+        .step_by(PARTS)
         .chain([&mish_effects::PROBE])
         .collect();
     // A table, a file that is none, one that is not there, and no file.

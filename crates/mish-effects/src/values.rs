@@ -130,7 +130,7 @@ impl Values {
                     file = (!path.is_empty()).then(|| PathBuf::from(path));
                     [0.0; 4]
                 }
-                (ParamKind::Layer, Value::Layer(id)) => {
+                (ParamKind::Layer | ParamKind::Sound, Value::Layer(id)) => {
                     other = id;
                     [0.0; 4]
                 }

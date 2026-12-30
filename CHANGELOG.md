@@ -14,6 +14,9 @@
 - Keys move and soften their own edge, without a second effect. The effect for the edge of a matte can move it once more when it is soft. A new one quiets an edge that trembles from frame to frame, and leaves what really moves as it is.
 - Spill can be taken away more strongly, and the light that is kept can have the colour of the new background.
 - Channels can be turned into hue, saturation and lightness, or into YUV, for effects that then work on one of them, and back.
+- A proxy takes only the memory of its own pixels. It was scaled up to the size of its file first: for a picture of 20 000 pixels a side that was 6 GB.
+- `examples/greenscreen.mish`: a green-screen shot finished as a film, with the key, its edge, a background and a title that goes with a tracked card.
+- Sound Spectrum and Sound Wave draw the sound of a layer or of a whole composition: as bars, a line or dots, along a line, around a circle or along a mask. Put on music, which has no picture, they make a layer for it.
 - Rolling Shutter Correction: film from a camera that takes a picture row by row, where houses lean over in a pan and wobble in the hand, is put upright, by the motion of the camera or of each pixel.
 
 ## 0.1.0, December 2026

@@ -8,13 +8,13 @@ mod common;
 
 use mish_core::command::Command;
 use mish_core::layer::{Layer, LayerKind, props};
-use mish_core::project::{CompSettings, Footage, MotionBlur};
+use mish_core::project::{CompSettings, Footage, FootageMeta, MotionBlur};
 use mish_core::property::path;
 use mish_core::time::{FLICKS_PER_SECOND, FrameRate, Time};
 use mish_core::value::Value;
 use mish_core::{Doc, Id, Project};
 use mish_media::client::{HelperCommand, MediaClient};
-use mish_render::{FootageMedia, RenderSettings};
+use mish_render::{FootageMedia, Media, RenderSettings};
 use std::path::PathBuf;
 use std::process::Command as Proc;
 
@@ -195,4 +195,141 @@ fn missing_footage_opens_once_it_appears() {
     let info = media.info(Id(1)).expect("opens once the file exists");
     assert_eq!(info.video.expect("video").width, 64);
     assert!(media.error(Id(1)).is_none());
+}
+
+/// A proxy is kept as small as it is, however large the file it stands in for: scaled up in
+/// memory, one of 20 000 pixels a side took 6 GB.
+#[test]
+fn a_proxy_takes_no_more_memory_than_it_has_pixels() {
+    let Some(helper) = helper() else { return };
+    if !Proc::new("ffmpeg")
+        .arg("-version")
+        .output()
+        .is_ok_and(|o| o.status.success())
+    {
+        return;
+    }
+    let Some(mut engine) = common::engine() else {
+        return;
+    };
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("render-footage-proxy");
+    std::fs::create_dir_all(&dir).unwrap();
+    let small = dir.join("small.png");
+    // Red on the left, blue on the right.
+    let o = Proc::new("ffmpeg")
+        .args(["-y", "-v", "error", "-f", "lavfi", "-i"])
+        .arg("color=red:s=100x200,format=rgb24,pad=200:200:0:0:blue")
+        .args(["-frames:v", "1"])
+        .arg(&small)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let side = 20_000;
+    let mut b = common::B::new();
+    let c = b.comp(64, 48, [0.0; 3]);
+    let item = b.p().peek_id();
+    let mut footage = Footage::file("/nowhere/large.png");
+    footage.proxy = Some(small.to_string_lossy().into());
+    footage.use_proxy = true;
+    footage.meta = Some(FootageMeta {
+        width: side,
+        height: side,
+        frames: 1,
+        frame_rate: FrameRate::FPS_25,
+        duration: Time::ZERO,
+        has_video: true,
+        has_audio: false,
+        still: true,
+    });
+    b.ap(Command::AddFootage {
+        id: item,
+        name: "large".into(),
+        parent: None,
+        footage,
+    });
+    let l = b.layer(c, LayerKind::Footage { item }, [0.0, 0.0]);
+    // The middle of the file, at its own size, is in the middle of the frame.
+    let half = f64::from(side) / 2.0;
+    b.set(
+        l,
+        props::POSITION,
+        Value::Vec3([32.0 - half, 24.0 - half, 0.0]),
+    );
+    let media = FootageMedia::new(MediaClient::with_command(HelperCommand::new(&helper)));
+    media.sync(b.p());
+    let kept = media.frame(item, 0.0).expect("a picture").bytes();
+    assert!(kept <= 200 * 200 * 4, "{kept} bytes");
+    let (w, _, px) = engine
+        .render_rgba8(b.p(), c, 0, &RenderSettings::default(), &media)
+        .unwrap();
+    // A pixel of the proxy is a hundred of the file: from the left end of the frame to the
+    // right one there is a third of the way from red to blue.
+    let at = |x: u32| px[((24 * w + x) * 4) as usize..][..3].to_vec();
+    let want = |x: u32| {
+        let blue = 0.5 + (f64::from(x) + 0.5 - 32.0) / 100.0;
+        [1.0 - blue, 0.0, blue].map(|v| (v * 255.0).round())
+    };
+    for x in [0, 20, 32, 63] {
+        for (got, want) in at(x).iter().zip(want(x)) {
+            assert!(
+                (f64::from(*got) - want).abs() <= 2.0,
+                "{x}: {:?} not {:?}",
+                at(x),
+                want
+            );
+        }
+    }
+}
+
+/// The sound of a file for the effects that show it: at its place, silent around it, and again
+/// when the footage loops.
+#[test]
+fn a_file_is_heard_where_it_sounds() {
+    let Some(helper) = helper() else { return };
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("render-footage-sound");
+    std::fs::create_dir_all(&dir).unwrap();
+    let clip = dir.join("tone.wav");
+    // Two seconds, quiet in the first one and louder in the second.
+    let Ok(o) = Proc::new("ffmpeg")
+        .args(["-y", "-v", "error", "-f", "lavfi", "-i"])
+        .arg("aevalsrc=if(lt(t\\,1)\\,0.1\\,0.5):s=48000:d=2")
+        .args(["-c:a", "pcm_f32le"])
+        .arg(&clip)
+        .output()
+    else {
+        return;
+    };
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let mut footage = Footage::file(clip.to_string_lossy());
+    footage.loops = 2;
+    footage.meta = Some(mish_core::project::FootageMeta {
+        width: 0,
+        height: 0,
+        frames: 0,
+        frame_rate: FrameRate::FPS_25,
+        duration: Time(2 * FLICKS_PER_SECOND),
+        has_video: false,
+        has_audio: true,
+        still: false,
+    });
+    let mut d = Doc::new(Project::new());
+    d.apply(Command::AddFootage {
+        id: Id(1),
+        name: "tone".into(),
+        parent: None,
+        footage,
+    })
+    .unwrap();
+    let media = FootageMedia::new(MediaClient::with_command(HelperCommand::new(&helper)));
+    media.sync(d.project());
+    let heard = |start: i64| {
+        let mut out = [9.0; 4];
+        assert!(media.sound(Id(1), start, &mut out));
+        out.map(|v| (v * 100.0).round() / 100.0)
+    };
+    assert_eq!(heard(-10), [0.0; 4]);
+    assert_eq!(heard(47_999), [0.1, 0.1, 0.5, 0.5]);
+    assert_eq!(heard(95_999), [0.5, 0.5, 0.1, 0.1]);
+    assert_eq!(heard(144_100), [0.5; 4]);
+    assert_eq!(heard(192_000), [0.0; 4]);
 }

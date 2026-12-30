@@ -13,6 +13,14 @@ use semver::Version;
 pub const SUMS: &str = "SHA256SUMS.txt";
 pub const SIGNATURE: &str = "SHA256SUMS.txt.sig";
 
+/// The public halves of the keys that sign the lists. There may be two for a while, when one is
+/// replaced: a version that knows only the old one has to be led to one that knows both.
+/// The secret half signs in the workflow that makes a release (`scripts/release-draft.sh`).
+pub const KEYS: [[u8; 32]; 1] = [[
+    0x33, 0xd2, 0x67, 0x5b, 0xc7, 0x95, 0xc8, 0x4c, 0x58, 0xeb, 0x86, 0x24, 0xe0, 0x11, 0x5e, 0x89,
+    0xce, 0x25, 0x7a, 0x78, 0x44, 0x27, 0xd4, 0x50, 0xae, 0x03, 0x95, 0x24, 0x9b, 0xc2, 0x75, 0x5c,
+]];
+
 /// How this copy of the program came to the computer: it says which file of a release is its
 /// update, and how that one is put in its place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -218,6 +226,29 @@ pub(crate) mod tests {
                 Err(Refused::NoSignature)
             );
         }
+    }
+
+    /// A list signed with OpenSSL, as the workflow of a release signs it:
+    /// `openssl pkeyutl -sign -rawin`, and the 64 bytes written as hexadecimal digits.
+    #[test]
+    fn a_signature_made_by_openssl_is_taken() {
+        let key = [
+            0x92, 0x2f, 0x6d, 0x2e, 0x49, 0xd2, 0x9a, 0x82, 0x51, 0x8a, 0xa1, 0x5b, 0xb4, 0xa1,
+            0x05, 0x90, 0x09, 0x9a, 0xd6, 0x3f, 0x06, 0xd0, 0x20, 0xcf, 0x8e, 0x1f, 0xe9, 0xd7,
+            0xca, 0x94, 0x21, 0x55,
+        ];
+        let sums = "59b33147eed775afbd220ad5c1d10dfd17c401cb664c3c05a2e877c208d45bfb  MISH-Effects-9.9.9-macos-arm64.dmg\n\
+                    c8d18c54d108f4f0237eb4e1c4473cfd3dbd267afe97c2d967003bda0f546e08  mish-effects-9.9.9-linux-x86_64.tar.gz\n";
+        let signature = "c339a028d9d2af348e4aa62a388e9ca81227ac8c54b8c4476a210f0907c384a4\
+                         fc34e08f7d452afcb27be43c1df28502870a712929317d2e0116b1da312b3d07";
+        let name = Package::Mac { intel: false }.file(&Version::new(9, 9, 9));
+        let sum = listed(&[key], sums.as_bytes(), signature, &name);
+        assert_eq!(sum, Ok(sum_of(b"the application")));
+        // The key of the project did not sign this one.
+        assert_eq!(
+            listed(&KEYS, sums.as_bytes(), signature, &name),
+            Err(Refused::NotOurs)
+        );
     }
 
     #[test]

@@ -429,6 +429,17 @@ In projects: `ripple`.
 | Wave Height | `height` | -1000 to 1000 | 15 |
 | Phase | `phase` | -360000 to 360000° | 0° |
 
+### Rolling Shutter Correction (Исправить построчный затвор)
+
+In projects: `rolling_shutter`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Time from First to Last Row | `rate` | 0 to 100 % | 50 % |
+| Last Row Is | `scan` | At the Bottom, At the Top, On the Right, On the Left | At the Bottom |
+| Go By | `method` | Camera Motion, Motion of Each Pixel | Camera Motion |
+| Fill the Edges | `fill` | on, off | on |
+
 ### Spherize (Сфера)
 
 In projects: `spherize`.

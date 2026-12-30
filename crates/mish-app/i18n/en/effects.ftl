@@ -368,6 +368,19 @@ effect-ripple-width = Wave Width
 effect-ripple-height = Wave Height
 effect-ripple-phase = Phase
 
+# For film from a camera that takes a picture row by row: what moves leans over.
+effect-rolling_shutter = Rolling Shutter Correction
+effect-rolling_shutter-rate = Time from First to Last Row
+effect-rolling_shutter-scan = Last Row Is
+effect-rolling_shutter-scan-down = At the Bottom
+effect-rolling_shutter-scan-up = At the Top
+effect-rolling_shutter-scan-right = On the Right
+effect-rolling_shutter-scan-left = On the Left
+effect-rolling_shutter-method = Go By
+effect-rolling_shutter-method-camera = Camera Motion
+effect-rolling_shutter-method-pixels = Motion of Each Pixel
+effect-rolling_shutter-fill = Fill the Edges
+
 effect-spherize = Spherize
 effect-spherize-center = Centre
 effect-spherize-radius = Radius

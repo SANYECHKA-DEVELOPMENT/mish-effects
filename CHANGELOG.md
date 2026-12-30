@@ -14,6 +14,7 @@
 - Keys move and soften their own edge, without a second effect. The effect for the edge of a matte can move it once more when it is soft. A new one quiets an edge that trembles from frame to frame, and leaves what really moves as it is.
 - Spill can be taken away more strongly, and the light that is kept can have the colour of the new background.
 - Channels can be turned into hue, saturation and lightness, or into YUV, for effects that then work on one of them, and back.
+- Rolling Shutter Correction: film from a camera that takes a picture row by row, where houses lean over in a pan and wobble in the hand, is put upright, by the motion of the camera or of each pixel.
 
 ## 0.1.0, December 2026
 

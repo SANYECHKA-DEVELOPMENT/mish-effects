@@ -8,7 +8,9 @@
 //! Nothing is installed from here yet: the window opens the page of the release.
 // TODO(#33): download the package, check it against the signed list (`trust`) and install it.
 
-// TODO(#33): the download and the installers use it next, and this allowance goes with that.
+// TODO(#33): the installers and the window use these next, and the allowances go with that.
+#[allow(dead_code)]
+pub mod fetch;
 #[allow(dead_code)]
 pub mod trust;
 
@@ -46,6 +48,16 @@ pub struct Release {
     /// What changed, as Markdown.
     pub notes: String,
     pub page: String,
+    /// What can be downloaded of it: only files of the project's own releases.
+    pub files: Vec<File>,
+}
+
+/// A file of a release.
+#[derive(Clone, Debug, PartialEq)]
+pub struct File {
+    pub name: String,
+    pub url: String,
+    pub size: u64,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -151,7 +163,19 @@ impl Updates {
     }
 }
 
-fn ask(url: &str) -> Result<String, Problem> {
+/// How long a part of a request may take.
+struct Patience {
+    /// All of it, from the name lookup to the last byte.
+    whole: Option<Duration>,
+    /// Until the answer begins.
+    answer: Option<Duration>,
+}
+
+fn request(
+    url: &str,
+    accept: &str,
+    wait: Patience,
+) -> Result<ureq::http::Response<ureq::Body>, Problem> {
     use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
     let tls = TlsConfig::builder()
         .provider(TlsProvider::Rustls)
@@ -163,23 +187,35 @@ fn ask(url: &str) -> Result<String, Problem> {
         .tls_config(tls)
         // A redirect must not lead to an unprotected address either.
         .https_only(url.starts_with("https:"))
-        .timeout_global(Some(LIMIT))
+        .timeout_global(wait.whole)
+        .timeout_recv_response(wait.answer)
         .build()
-        .header("Accept", "application/vnd.github+json")
+        .header("Accept", accept)
         .call()
-        .and_then(|mut r| {
-            r.body_mut()
-                .with_config()
-                .limit(MAX_ANSWER)
-                .read_to_string()
-        })
-        .map_err(|e| match e {
-            ureq::Error::StatusCode(403 | 429) => Problem::TooMany,
-            ureq::Error::StatusCode(_) | ureq::Error::BodyExceedsLimit(_) => {
-                Problem::BadAnswer(e.to_string())
-            }
-            e => Problem::NoConnection(e.to_string()),
-        })
+        .map_err(problem)
+}
+
+fn problem(e: ureq::Error) -> Problem {
+    match e {
+        ureq::Error::StatusCode(403 | 429) => Problem::TooMany,
+        ureq::Error::StatusCode(_) | ureq::Error::BodyExceedsLimit(_) => {
+            Problem::BadAnswer(e.to_string())
+        }
+        e => Problem::NoConnection(e.to_string()),
+    }
+}
+
+fn ask(url: &str) -> Result<String, Problem> {
+    let wait = Patience {
+        whole: Some(LIMIT),
+        answer: None,
+    };
+    request(url, "application/vnd.github+json", wait)?
+        .body_mut()
+        .with_config()
+        .limit(MAX_ANSWER)
+        .read_to_string()
+        .map_err(problem)
 }
 
 /// Releases in the answer that are newer than `current`, the newest first. Drafts and tags
@@ -196,6 +232,16 @@ fn newer_than(current: &Version, answer: &str) -> Result<Vec<Release>, Problem> 
         draft: bool,
         #[serde(default)]
         prerelease: bool,
+        #[serde(default)]
+        assets: Vec<Asset>,
+    }
+    #[derive(Deserialize)]
+    struct Asset {
+        name: String,
+        #[serde(default)]
+        browser_download_url: String,
+        #[serde(default)]
+        size: u64,
     }
     let list: Vec<Entry> =
         serde_json::from_str(answer).map_err(|e| Problem::BadAnswer(e.to_string()))?;
@@ -210,10 +256,22 @@ fn newer_than(current: &Version, answer: &str) -> Result<Vec<Release>, Problem> 
                 return None;
             }
             let ours = e.html_url.starts_with(&format!("{PAGE}/"));
+            // A file is asked for only where the project's releases are, whatever the answer says.
+            let files = e.assets.into_iter().filter_map(|a| {
+                let from_us = a
+                    .browser_download_url
+                    .starts_with(&format!("{PAGE}/download/"));
+                from_us.then_some(File {
+                    name: a.name,
+                    url: a.browser_download_url,
+                    size: a.size,
+                })
+            });
             Some(Release {
                 version,
                 notes: e.body.unwrap_or_default().chars().take(MAX_NOTES).collect(),
                 page: if ours { e.html_url } else { PAGE.to_owned() },
+                files: files.collect(),
             })
         })
         .collect();
@@ -315,6 +373,27 @@ pub(crate) mod tests {
             newer_than(&v("0.1.0"), "<html>"),
             Err(Problem::BadAnswer(_))
         ));
+    }
+
+    /// Whatever the answer says, a file is asked for only where the project's releases are.
+    #[test]
+    fn files_are_taken_only_from_the_releases_of_the_project() {
+        let answer = format!(
+            r#"[{{"tag_name":"v9.0.0","assets":[
+                {{"name":"a.dmg","browser_download_url":"{PAGE}/download/v9.0.0/a.dmg","size":7}},
+                {{"name":"b.dmg","browser_download_url":"https://example.com/b.dmg","size":8}},
+                {{"name":"c.dmg","browser_download_url":"{PAGE}x/download/v9.0.0/c.dmg","size":9}},
+                {{"name":"d.dmg"}}]}},
+              {{"tag_name":"v9.1.0"}}]"#
+        );
+        let list = newer_than(&v("0.1.0"), &answer).expect("list");
+        assert_eq!(list[0].files, []);
+        let only = File {
+            name: "a.dmg".into(),
+            url: format!("{PAGE}/download/v9.0.0/a.dmg"),
+            size: 7,
+        };
+        assert_eq!(list[1].files, [only]);
     }
 
     /// The real address: `cargo test -p mish-app real_releases -- --ignored`.

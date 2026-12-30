@@ -33,9 +33,9 @@ platform = 'cfg(windows)'
 filter = 'package(mish-render) & test(=random_editing_never_passes_the_limits)'
 slow-timeout = { period = "60s", terminate-after = 30 }
 
-# It builds the shaders of every effect there is, on the processor. With those for grain it was
-# not done after ten minutes on 2026-12-28, on a machine that was slow with all else too.
+# Nearly all of it is building shaders on the processor, but one random layer that is scaled up
+# takes minutes by itself, and that cannot be divided: the longest part took 547 s on 2026-12-29.
 [[profile.default.overrides]]
 platform = 'cfg(windows)'
-filter = 'package(mish-render) & test(=random_effects_break_nothing)'
+filter = 'package(mish-render) & test(/^random_effects_break_nothing::/)'
 slow-timeout = { period = "60s", terminate-after = 20 }

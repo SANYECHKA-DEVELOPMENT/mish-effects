@@ -11,6 +11,7 @@
 - The view of the timeline ends where the composition does, and a layer cannot be dragged out of it any more.
 - Themes have letters and a picture of their own, starting with Japan, Ukraine and Safety pin: Hokusai's Great Wave, an evening by Kuindzhi and the drawing of a patent from 1880 lie behind the panels, toned so that everything is read as before. The letters fit all fourteen languages, numbers keep theirs, and a font or a picture chosen in the settings goes first.
 - The effects that came after the first release, for keys, mattes, channels, bends and time, the work with keyframes and the new frames from motion speak all fourteen languages.
+- `examples/greenscreen.mish`: a green-screen shot finished as a film, with the key, its edge, a background and a title that goes with a tracked card.
 - Sound Spectrum and Sound Wave draw the sound of a layer or of a whole composition: as bars, a line or dots, along a line, around a circle or along a mask. Put on music, which has no picture, they make a layer for it.
 - Rolling Shutter Correction: film from a camera that takes a picture row by row, where houses lean over in a pan and wobble in the hand, is put upright, by the motion of the camera or of each pixel.
 

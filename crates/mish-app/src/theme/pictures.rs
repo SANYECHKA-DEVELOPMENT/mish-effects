@@ -44,6 +44,13 @@ impl Theme {
             Theme::Sami => picture!("sami"),
             Theme::AboriginalAustralia => picture!("aboriginal-australia"),
             Theme::Polynesia => picture!("polynesia"),
+            Theme::Christianity => picture!("christianity"),
+            Theme::Islam => picture!("islam"),
+            Theme::Judaism => picture!("judaism"),
+            Theme::Hinduism => picture!("hinduism"),
+            Theme::Buddhism => picture!("buddhism"),
+            Theme::Sikhism => picture!("sikhism"),
+            Theme::NoReligion => picture!("no-religion"),
             Theme::SafetyPin => picture!("safety-pin"),
             _ => return None,
         })

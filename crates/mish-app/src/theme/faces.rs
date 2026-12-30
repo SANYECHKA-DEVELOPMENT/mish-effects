@@ -299,6 +299,15 @@ static MARMELAD: Face = Face {
     mood: Mood::Plain,
     but: &[],
 };
+static JURA: Face = Face {
+    name: "Jura",
+    regular: face!("Jura"),
+    bold: None,
+    axis: true,
+    scale: 1.08,
+    mood: Mood::Plain,
+    but: &[(Lang::Kk, &DIDACT)],
+};
 
 impl Theme {
     /// The letters that go with it. None are those of the program.
@@ -384,6 +393,31 @@ impl Theme {
                 text: &TENOR,
             },
             Theme::Polynesia => both(&MARMELAD),
+            Theme::Christianity => Faces {
+                title: &PRATA,
+                text: &OLD_STANDARD,
+            },
+            Theme::Islam => Faces {
+                title: &EL_MESSIRI,
+                text: &PHILOSOPHER,
+            },
+            Theme::Judaism => Faces {
+                title: &PLAYFAIR,
+                text: &ALICE,
+            },
+            Theme::Hinduism => Faces {
+                title: &KURALE,
+                text: &GABRIELA,
+            },
+            Theme::Buddhism => Faces {
+                title: &FORUM,
+                text: &TENOR,
+            },
+            Theme::Sikhism => Faces {
+                title: &YESEVA,
+                text: &PODKOVA,
+            },
+            Theme::NoReligion => both(&JURA),
             Theme::SafetyPin => Faces {
                 title: &RUSSO,
                 text: &UNDERDOG,

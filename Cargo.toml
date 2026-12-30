@@ -42,6 +42,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 imbl = { version = "7", features = ["serde"] }
 thiserror = "2"
+exr = { version = "1.74", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png"] }
 resvg = "0.51"
 rquickjs = "0.15"

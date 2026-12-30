@@ -17,11 +17,13 @@ mod audio;
 mod canon;
 mod encode;
 mod hw;
+mod objects;
 mod scale;
 mod source;
 mod video;
 
 use ffmpeg_next as ff;
+use mish_media::objects::Wanted;
 use mish_media::proto::{ErrorKind, MediaInfo, PROTOCOL, Request, Response, WRITES, write_msg};
 use mish_media::sandbox::{self, Hold};
 use mish_media::shm::SharedMem;
@@ -43,12 +45,24 @@ struct OpenFile {
     audio: Option<audio::Track>,
 }
 
+impl OpenFile {
+    /// The file that a frame is in. That of a sequence comes with the request.
+    fn source(&self, frame: u64, file: Option<File>) -> Result<Source, Fail> {
+        match (&self.movie, &self.sequence) {
+            (Some(m), _) if frame == 0 => Ok(m.source().clone()),
+            (None, Some(s)) => s.source(frame, file),
+            _ => Err(Fail::new("the file has no such picture")),
+        }
+    }
+}
+
 struct State {
     /// It writes movies and reads no files, or the other way round.
     writes: bool,
     hold: Hold,
     shm: Option<SharedMem>,
     files: HashMap<u32, OpenFile>,
+    objects: objects::Objects,
     encoders: HashMap<u32, encode::Movie>,
     next: u32,
 }
@@ -106,9 +120,30 @@ impl State {
             },
             Request::Close { file } => {
                 self.files.remove(&file);
+                self.objects.close(file);
                 Response::Done
             }
             Request::Video { file: id, frame } => self.video(id, frame, file),
+            Request::Objects {
+                file: id,
+                frame,
+                wanted,
+            } => self.objects(id, frame, &wanted, file),
+            Request::ObjectAt {
+                file: id,
+                frame,
+                set,
+                at,
+            } => {
+                let Some(f) = self.files.get(&id) else {
+                    return error(ErrorKind::BadRequest, "unknown file");
+                };
+                let found = f.source(frame, file);
+                match found.and_then(|s| self.objects.at(&s, (id, frame), &set, at)) {
+                    Ok(found) => Response::Object { found },
+                    Err(e) => fail(ErrorKind::Unsupported, e),
+                }
+            }
             Request::Audio {
                 file,
                 start,
@@ -334,6 +369,26 @@ impl State {
         }
     }
 
+    fn objects(&mut self, id: u32, frame: u64, wanted: &Wanted, file: Option<File>) -> Response {
+        let Some(f) = self.files.get(&id) else {
+            return error(ErrorKind::BadRequest, "unknown file");
+        };
+        let source = f.source(frame, file);
+        let shown = match source.and_then(|s| self.objects.show(&s, (id, frame), wanted)) {
+            Ok(s) => s,
+            Err(e) => return fail(ErrorKind::Unsupported, e),
+        };
+        let Some(shm) = self.shm.as_mut() else {
+            return error(ErrorKind::BadRequest, "no shared memory");
+        };
+        let len = shown.bytes.len();
+        let Some(to) = shm.bytes_mut().get_mut(..len) else {
+            return Response::NeedSpace { len: len as u64 };
+        };
+        to.copy_from_slice(&shown.bytes);
+        Response::Frame { desc: shown.desc }
+    }
+
     fn audio(&mut self, file: u32, start: i64, count: u32, rate: u32) -> Response {
         if count > MAX_AUDIO || !(1_000..=768_000).contains(&rate) {
             return error(ErrorKind::BadRequest, "audio request out of range");
@@ -434,6 +489,7 @@ fn main() -> ExitCode {
         hold,
         shm: None,
         files: HashMap::new(),
+        objects: objects::Objects::default(),
         encoders: HashMap::new(),
         next: 0,
     };
@@ -464,6 +520,7 @@ mod tests {
             hold: Hold::Free("a test".into()),
             shm: None,
             files: HashMap::new(),
+            objects: objects::Objects::default(),
             encoders: HashMap::new(),
             next: 0,
         }

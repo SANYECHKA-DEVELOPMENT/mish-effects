@@ -411,3 +411,71 @@ fn a_curve_is_bent_in_the_panel() {
     b.keys(Modifiers::COMMAND, Key::Z);
     assert_eq!(b.value(BOX, id, "red"), before);
 }
+
+/// Music has no picture to draw on: it gets a layer above it that shows its sound.
+#[test]
+fn an_effect_that_shows_sound_is_put_on_music() {
+    use mish_core::layer::{LayerKind, props};
+    use mish_core::project::{Footage, FootageMeta};
+    use mish_core::{Command, FrameRate, Time};
+    let Some(_turn) = gpu() else {
+        return;
+    };
+    let mut b = Bench::new(two());
+    let s = b.h.state_mut().session.as_mut().expect("open");
+    let item = s.doc.project().peek_id();
+    let mut footage = Footage::file("/music.wav");
+    footage.meta = Some(FootageMeta {
+        width: 0,
+        height: 0,
+        frames: 0,
+        frame_rate: FrameRate::FPS_30,
+        duration: Time::from_seconds(2),
+        has_video: false,
+        has_audio: true,
+        still: false,
+    });
+    let add = Command::AddFootage {
+        id: item,
+        name: "music".into(),
+        parent: None,
+        footage,
+    };
+    assert!(s.apply_in(add, None));
+    let music = s.doc.project().peek_id();
+    let (from, to) = (Time::from_seconds(1), Time::from_seconds(2));
+    let add = Command::AddLayer {
+        comp: COMP,
+        id: music,
+        index: 1,
+        layer: Box::new(Layer::new("music", LayerKind::Footage { item }, from, to)),
+    };
+    assert!(s.apply_in(add, None));
+    let layers = |b: &Bench| {
+        let s = b.h.state().session.as_ref().expect("open");
+        s.doc.project().comp(COMP).expect("there").clone()
+    };
+    b.select(&[music]);
+    // One that needs a picture does not fit, and makes no layer.
+    let state = b.h.state_mut();
+    state.apply_effect(crate::effects::What::Effect("tint"), None);
+    assert_eq!(layers(&b).order.len(), 3);
+    let state = b.h.state_mut();
+    state.apply_effect(crate::effects::What::Effect("sound_spectrum"), None);
+    b.h.run_steps(3);
+    let c = layers(&b);
+    let made = c.order[1];
+    assert_eq!((c.order.len(), c.order[2]), (4, music));
+    let l = &c.layers[&made];
+    assert_eq!((l.in_point, l.out_point), (from, to));
+    assert!(l.props.get(&[props::EFFECTS.to_owned()]).is_none());
+    assert!(b.effects(music).is_empty());
+    let effect = b.effects(made)[0].clone();
+    assert_eq!(effect.kind, "sound_spectrum");
+    assert_eq!(b.value(made, effect.id, "sound"), Value::Layer(Some(music)));
+    assert_eq!(b.value(made, effect.id, "blend"), Value::Enum(2));
+    assert_eq!(b.selected(), [made]);
+    // It is one step back.
+    b.undo();
+    assert_eq!(layers(&b).order.len(), 3);
+}

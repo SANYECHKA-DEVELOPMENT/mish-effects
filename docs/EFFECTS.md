@@ -420,6 +420,17 @@ In projects: `ripple`.
 | Wave Height | `height` | -1000 to 1000 | 15 |
 | Phase | `phase` | -360000 to 360000° | 0° |
 
+### Rolling Shutter Correction (Исправить построчный затвор)
+
+In projects: `rolling_shutter`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Time from First to Last Row | `rate` | 0 to 100 % | 50 % |
+| Last Row Is | `scan` | At the Bottom, At the Top, On the Right, On the Left | At the Bottom |
+| Go By | `method` | Camera Motion, Motion of Each Pixel | Camera Motion |
+| Fill the Edges | `fill` | on, off | on |
+
 ### Spherize (Сфера)
 
 In projects: `spherize`.
@@ -659,6 +670,56 @@ In projects: `mask_stroke`.
 | Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer, Reveals the Layer | Over the Layer |
 | Amount | `amount` | 0 to 100 % | 100 % |
 
+### Sound Spectrum (Спектр звука)
+
+In projects: `sound_spectrum`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Sound of | `sound` | a layer of the composition that sounds | the layer itself |
+| Channel | `channel` | Both, Left, Right | Both |
+| Start | `start` | a point | 10 %, 50 % of the layer |
+| End | `end` | a point | 90 %, 50 % of the layer |
+| Shape | `form` | Line, Circle around the Start, Along a Mask | Line |
+| Mask | `mask` | a mask of the layer | all of them |
+| Style | `style` | Bars, Line, Dots | Bars |
+| Side | `side` | Both, Above, Below | Both |
+| Number of Bars | `bars` | 1 to 1024 | 64 |
+| Lowest Frequency, Hz | `low` | 1 to 24000 | 40 |
+| Highest Frequency, Hz | `high` | 1 to 24000 | 12000 |
+| Frequencies Spread | `scale` | By Octaves, Evenly in Hertz | By Octaves |
+| Quietest Level, dB below Full | `range` | 1 to 120 | 60 |
+| Averaged over, ms | `window` | 1 to 1000 | 90 |
+| Height | `height` | 0 to 10000 | 200 |
+| Thickness | `thickness` | 0 to 10000 | 8 |
+| Softness | `softness` | 0 to 100 % | 0 % |
+| Color | `color` | a colour | 1, 1, 1, alpha 1 |
+| Color at Full Height | `color_end` | a colour | 1, 1, 1, alpha 1 |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
+### Sound Wave (Волна звука)
+
+In projects: `sound_wave`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Sound of | `sound` | a layer of the composition that sounds | the layer itself |
+| Channel | `channel` | Both, Left, Right | Both |
+| Start | `start` | a point | 10 %, 50 % of the layer |
+| End | `end` | a point | 90 %, 50 % of the layer |
+| Shape | `form` | Line, Circle around the Start, Along a Mask | Line |
+| Mask | `mask` | a mask of the layer | all of them |
+| Style | `style` | Line, Bars, Dots | Line |
+| Number of Points | `points` | 1 to 1024 | 256 |
+| Length Shown, ms | `window` | 1 to 1000 | 50 |
+| Height | `height` | 0 to 10000 | 200 |
+| Thickness | `thickness` | 0 to 10000 | 3 |
+| Softness | `softness` | 0 to 100 % | 0 % |
+| Color | `color` | a colour | 1, 1, 1, alpha 1 |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
 ## Keying
 
 ### Colour Key (Удаление цвета)
@@ -766,6 +827,15 @@ In projects: `spill`.
 
 ## Noise & Grain
 
+### Dust & Scratches (Пыль и царапины)
+
+In projects: `dust_and_scratches`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Radius | `radius` | 0 to 200 px | 2 px |
+| Threshold | `threshold` | 0 to 100 % | 10 % |
+
 ### Fractal Noise (Фрактальный шум)
 
 In projects: `fractal_noise`.
@@ -787,6 +857,66 @@ In projects: `fractal_noise`.
 | Loop, Turns | `cycle` | 0 to 100 | 0 |
 | Random Seed | `seed` | 0 to 100000 | 0 |
 | Amount | `amount` | 0 to 100 % | 100 % |
+
+### Add Grain (Добавить зерно)
+
+In projects: `grain`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Amount | `amount` | 0 to 1000 % | 5 % |
+| Size | `size` | 0.5 to 100 | 1.5 |
+| Color | `color` | 0 to 100 % | 50 % |
+| Shadows | `shadows` | 0 to 400 % | 100 % |
+| Midtones | `midtones` | 0 to 400 % | 100 % |
+| Highlights | `highlights` | 0 to 400 % | 50 % |
+| New in Every Frame | `moves` | on, off | on |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+
+### Match Grain (Подогнать зерно)
+
+In projects: `match_grain`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Grain Like | `like` | a layer of the composition | none |
+| Position | `place` | Stretched to Fit, As in Composition | Stretched to Fit |
+| Amount | `amount` | 0 to 1000 % | 100 % |
+| Color | `color` | 0 to 400 % | 100 % |
+| New in Every Frame | `moves` | on, off | on |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+
+### Median (Медиана)
+
+In projects: `median`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Radius | `radius` | 0 to 200 px | 2 px |
+| Alpha Too | `alpha` | on, off | off |
+
+### Noise (Шум)
+
+In projects: `noise`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Amount | `amount` | 0 to 1000 % | 10 % |
+| Type | `kind` | Uniform, Gaussian | Uniform |
+| Color | `color` | on, off | on |
+| New in Every Frame | `moves` | on, off | on |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+
+### Remove Grain (Убрать зерно)
+
+In projects: `remove_grain`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Brightness Grain | `amount` | 0 to 1000 % | 100 % |
+| Color Grain | `color` | 0 to 1000 % | 100 % |
+| Use Neighboring Frames | `frames` | on, off | on |
+| View | `view` | Result, What Is Removed | Result |
 
 ## Stylize
 

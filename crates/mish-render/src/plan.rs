@@ -8,6 +8,7 @@
 
 use crate::blend::{BlendMode, BlendParams};
 use crate::effects::{self, Chain, EffectsPlan, MapPlan, Moments, Space, Step};
+use crate::heard::Heard;
 use crate::vector::{self, MaskPlan, Place, ShapePlan};
 use crate::window::{LARGEST, Piece, Window};
 use mish_anim::eval::value_at;
@@ -1845,6 +1846,85 @@ fn maps_of(
     Ok(out)
 }
 
+/// What each of these effects of layer `id` hears.
+fn sounds_of(
+    ctx: &Ctx<'_>,
+    id: Id,
+    per: &Motion<'_>,
+    values: &[mish_effects::Values],
+) -> Result<Vec<Vec<Heard>>, PlanError> {
+    let mut out = Vec::new();
+    for v in values {
+        let mut own = Vec::new();
+        if let Some(l) = mish_effects::heard(v) {
+            let at = (per.at.0, l.layer.unwrap_or(id));
+            hear(ctx, at, per.now.2, Heard::default(), 0, &mut own)?;
+        }
+        out.push(own);
+    }
+    Ok(out)
+}
+
+/// The footage that is heard of a layer at the time `t`: its own, or that of the layers in its
+/// composition, as loud as they are. If the sound of the layer itself is on does not count: one
+/// may be there for its picture alone. `so` is how it is heard from outside.
+fn hear(
+    ctx: &Ctx<'_>,
+    (here, id): (Id, Id),
+    t: Time,
+    so: Heard,
+    depth: usize,
+    out: &mut Vec<Heard>,
+) -> Result<(), PlanError> {
+    ctx.enter(depth)?;
+    ctx.layers.set(ctx.layers.get() + 1);
+    if ctx.layers.get() > MAX_LAYERS {
+        return Err(PlanError::TooManyLayers);
+    }
+    let comp = ctx.at(here, t)?;
+    let Some(layer) = comp.layers.get(&id) else {
+        return Ok(());
+    };
+    let of = match &layer.kind {
+        LayerKind::Footage { item } | LayerKind::Comp { item } => *item,
+        _ => return Ok(()),
+    };
+    let source = |t: i64| ctx.source_time(here, id, layer, Time(t)).as_seconds_f64();
+    // How fast it goes, by where it is a two hundredth of a second before and after.
+    let near = mish_core::time::FLICKS_PER_SECOND / 200;
+    let speed = (source(t.0.saturating_add(near)) - source(t.0.saturating_sub(near))) * 100.0;
+    let there = [layer.in_point, layer.out_point]
+        .map(|end| Time(end.0.saturating_sub(t.0)).as_seconds_f64());
+    let level = layer.props.get(&mish_core::property::path(&[
+        props::AUDIO,
+        props::AUDIO_LEVELS,
+    ]));
+    let level = level.map(|p| value_at(p, layer_time(layer, t)));
+    let Some(so) = so.through(there, level.as_ref(), speed) else {
+        return Ok(());
+    };
+    let now = source(t.0);
+    match &layer.kind {
+        LayerKind::Footage { .. } => {
+            let Some(ItemKind::Footage(f)) = ctx.project.items.get(&of).map(|i| &i.kind) else {
+                return Ok(());
+            };
+            out.push(so.of(of, f, now));
+        }
+        _ => {
+            let inner = time_from_seconds(now);
+            let nested = ctx.at(of, inner)?;
+            let solo = nested.layers.values().any(|l| l.switches.solo);
+            for (id, l) in nested.layers_in_order() {
+                if l.switches.audio && (!solo || l.switches.solo) {
+                    hear(ctx, (of, id), inner, so.clone(), depth + 1, out)?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 /// The other layer that an effect of `layer` reads at layer time `tau`.
 fn read_by(layer: &Layer, e: &Effect, tau: Time) -> Option<Id> {
     let d = mish_effects::find(&e.kind).filter(|_| e.enabled)?;
@@ -2131,6 +2211,7 @@ fn plan_with_effects(
     }
     let input = Arc::new(ctx.comp(id, size, [0.0; 4], ops));
     let maps = maps_of(ctx, id, per, &chain, area, depth)?;
+    let sounds = sounds_of(ctx, id, per, chain.values())?;
     let moments = moments_of(ctx, &chain, |effect, t, rect| {
         let (map, opacity) = own_place([rect[0], rect[1]]);
         let (of, deeper) = ((effect, t), depth + 1);
@@ -2146,7 +2227,8 @@ fn plan_with_effects(
             from,
             maps,
             moments,
-            |b| vector::mask_paths(layer, tau, b.mask),
+            sounds,
+            |one| vector::mask_paths(layer, tau, one),
         ))),
         samples,
         masks: None,
@@ -2226,9 +2308,10 @@ fn plan_adjustment(
         let (own, of) = ((id, layer), (effect, t));
         plan_moment_below(ctx, own, per, of, corner, rect, depth + 1)
     })?;
-    let masks = |b: &mish_effects::Brush| vector::mask_paths(layer, tau, b.mask);
+    let sounds = sounds_of(ctx, id, per, chain.values())?;
+    let masks = |one: Option<Id>| vector::mask_paths(layer, tau, one);
     Ok(Some(Box::new(
-        chain.plan(None, frame, maps, moments, masks),
+        chain.plan(None, frame, maps, moments, sounds, masks),
     )))
 }
 

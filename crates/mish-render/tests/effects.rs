@@ -485,22 +485,70 @@ fn an_enormous_layer_does_not_ask_for_enormous_pictures() {
 
 /// Shaders do not see a number outside its range, whatever the project says: ten thousand
 /// layers with random effects and places, and not one value that is no number.
-#[test]
-fn random_effects_break_nothing() {
+///
+/// Without a graphics card nearly all of the time goes into building the shaders, so each part
+/// has an eighth of the effects, and with every new one none of them gets much longer.
+mod random_effects_break_nothing {
+    #[test]
+    fn first() {
+        super::random_effects(0);
+    }
+
+    #[test]
+    fn second() {
+        super::random_effects(1);
+    }
+
+    #[test]
+    fn third() {
+        super::random_effects(2);
+    }
+
+    #[test]
+    fn fourth() {
+        super::random_effects(3);
+    }
+
+    #[test]
+    fn fifth() {
+        super::random_effects(4);
+    }
+
+    #[test]
+    fn sixth() {
+        super::random_effects(5);
+    }
+
+    #[test]
+    fn seventh() {
+        super::random_effects(6);
+    }
+
+    #[test]
+    fn eighth() {
+        super::random_effects(7);
+    }
+}
+
+const PARTS: usize = 8;
+
+fn random_effects(part: usize) {
     let Some(mut e) = common::engine() else {
         return;
     };
     let runs = std::env::var("MISH_EFFECT_RUNS").ok();
-    let runs = runs.and_then(|n| n.parse().ok()).unwrap_or(400);
+    let runs = runs.and_then(|n| n.parse().ok()).unwrap_or(400 / PARTS);
     let seed = std::env::var("MISH_EFFECT_SEED").ok();
     let seed = seed.and_then(|n| n.parse().ok()).unwrap_or(0x0123_4567);
-    let mut rng = common::Rng(seed);
+    let mut rng = common::Rng(seed + part as u64);
     let extremes = [
         0.0, -0.0, 1.0, -1.0, 1e-300, 1e9, -1e9, 1e300, -1e300, 0.5, 100.0,
     ];
     let kinds: Vec<_> = mish_effects::ALL
         .iter()
         .copied()
+        .skip(part)
+        .step_by(PARTS)
         .chain([&mish_effects::PROBE])
         .collect();
     // A table, a file that is none, one that is not there, and no file.
@@ -645,7 +693,7 @@ fn random_effects_break_nothing() {
         }
         assert!(
             px.iter().all(|v| v.is_finite()),
-            "run {run} of seed {seed}: {s:?}"
+            "run {run} of seed {seed}, part {part}: {s:?}"
         );
     }
 }
@@ -793,5 +841,36 @@ fn time_of_effects_in_4k() {
             took[30],
             took[59]
         );
+    }
+}
+
+/// A radius that is nothing in a small picture leaves it where it was, also on an adjustment layer,
+/// whose picture is larger than the frame.
+#[test]
+fn a_length_too_small_to_see_does_not_move_the_picture() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    for (kind, name) in [("median", "radius"), ("matte_edge", "softness")] {
+        let mut b = B::new();
+        let c = b.comp(48, 40, [0.1; 3]);
+        b.solid(c, [0.9, 0.2, 0.4, 1.0], 20, 12, [9.0, 7.0]);
+        let l = b.solid(c, [1.0; 4], 48, 40, [0.0; 2]);
+        switch(&mut b, l, Switch::Adjustment);
+        b.set(l, props::SCALE, Value::Vec3([0.1, 0.1, 100.0]));
+        effect(
+            &mut b,
+            l,
+            kind,
+            &[(name, Value::Scalar(4.0)), ("shift", Value::Scalar(0.0))],
+        );
+        let (_, px) = render(&mut e, b.p(), c, 0);
+        b.ap(Command::SetSwitch {
+            at: l,
+            switch: Switch::Visible,
+            on: false,
+        });
+        let (_, plain) = render(&mut e, b.p(), c, 0);
+        assert!(worst(&px, &plain) < 1e-3, "{kind}");
     }
 }

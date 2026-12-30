@@ -586,8 +586,8 @@ pub(super) fn add_ui(
     let resp = icon_ui(ui, row.last(), uid, Icon::Plus, None, free, &label).on_hover_text(tip);
     if effects {
         egui::Popup::menu(&resp).show(|ui| {
-            let picture = columns::has_picture(cx.project, l);
-            if let Some(n) = crate::effects::menu(ui, picture) {
+            let fits = |what| crate::effects::fits(cx.project, l, Some(what));
+            if let Some(n) = crate::effects::menu(ui, fits) {
                 let to = Target {
                     layer: id,
                     index: None,

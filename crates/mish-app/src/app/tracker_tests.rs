@@ -719,7 +719,7 @@ fn a_mask_that_cannot_go_along_says_why() {
 }
 
 /// A window with a composition of a film from a file, and the only layer in it.
-fn opened(clip: std::path::PathBuf, name: &str) -> (Bench, Id, Id) {
+pub(super) fn opened(clip: std::path::PathBuf, name: &str) -> (Bench, Id, Id) {
     let mut b = Bench::new(vec![(BOX, the_box())]);
     let dropped = std::sync::Arc::new(super::scenario::Dropped(clip));
     b.h.input_mut().dropped_files.push(dropped);

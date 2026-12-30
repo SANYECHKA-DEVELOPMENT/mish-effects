@@ -7,7 +7,8 @@ use crate::time::{comp_time, layer_time, source_seconds};
 use mish_core::layer::{Stretch, TrackMatte, props};
 use mish_core::property::{path, temporal_dims};
 use mish_core::{
-    CmdError, Command, Id, Interp, Keyframe, Layer, LayerRef, Project, Property, Time, Value,
+    CmdError, Command, FrameRate, Id, Interp, Keyframe, Layer, LayerRef, Project, Property, Time,
+    Value,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -90,6 +91,26 @@ pub fn stretch_of(percent: f64) -> Stretch {
     }
 }
 
+/// `s` for a layer that lasted `old` frames and is to last `new` of them, as exactly as it can
+/// be said.
+pub fn stretch_to_fit(s: Stretch, new: i64, old: i64) -> Stretch {
+    let num = i128::from(s.num.unsigned_abs()) * i128::from(new.max(1));
+    let den = i128::from(s.den) * i128::from(old.max(1));
+    let (mut a, mut b) = (num, den);
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    let a = a.max(1);
+    // Many stretches one after another may need more digits than there are.
+    const MOST: i128 = 1_000_000_000;
+    let less = ((num / a).max(den / a) + MOST - 1) / MOST;
+    let part = |n: i128| (n / a / less.max(1)).clamp(1, MOST);
+    Stretch {
+        num: part(num) as i32 * s.num.signum(),
+        den: part(den) as u32,
+    }
+}
+
 /// Let the layer last `to` times its own length, with its keyframes. One that plays
 /// backwards goes on doing so. The ends stay on whole frames.
 pub fn stretch_layer(
@@ -100,7 +121,11 @@ pub fn stretch_layer(
 ) -> Result<Command, CmdError> {
     let l = layer(p, at)?;
     let c = p.comp(at.comp).ok_or(CmdError::NotComp(at.comp))?;
-    let fr = c.settings.frame_rate;
+    Ok(stretched(l, at, c.settings.frame_rate, to, hold))
+}
+
+/// What [`stretch_layer`] does with `l`, which may be the layer as it was earlier.
+pub fn stretched(l: &Layer, at: LayerRef, fr: FrameRate, to: Stretch, hold: Hold) -> Command {
     let mut next = l.clone();
     next.stretch = Stretch {
         num: to.num.abs() * l.stretch.num.signum(),
@@ -137,13 +162,13 @@ pub fn stretch_layer(
             (a, place(l.out_point).max(a + 1))
         }
     };
-    Ok(Command::SetTiming {
+    Command::SetTiming {
         at,
         in_point: fr.frame_to_time(a),
         out_point: fr.frame_to_time(b),
         start_time: start,
         stretch: next.stretch,
-    })
+    }
 }
 
 /// Play the layer backwards in the same place: its last frame first, its first frame last.

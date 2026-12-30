@@ -49,7 +49,8 @@ jobs:
         env:
           LINUX: '{ "name": "Linux x64", "os": "ubuntu-24.04", "wgpu_backend": "vulkan" }'
           QUEUE: >-
-            { "name": "macOS ARM", "os": "macos-26", "other": "macos-15", "wgpu_backend": "metal" },
+            { "name": "macOS ARM", "os": "macos-26", "wgpu_backend": "metal" },
+            { "name": "macOS ARM, the system before", "os": "macos-15", "wgpu_backend": "metal" },
             { "name": "Windows x64", "os": "windows-2025", "wgpu_backend": "dx12" }
           NIGHT: '{ "name": "macOS Intel", "os": "macos-15-intel", "wgpu_backend": "metal" }'
         run: |
@@ -66,9 +67,10 @@ jobs:
     # build of FFmpeg. The cache is saved at the end: cut off before, it would never be there.
     timeout-minutes: 90
     name: ${{ matrix.name }}
-    # GitHub may find no machine of one kind for a quarter of an hour and give the job up;
-    # started again (retry.yml), it asks for the other kind, if there is one.
-    runs-on: ${{ matrix.other && contains('24', github.run_attempt) && matrix.other || matrix.os }}
+    # GitHub may find no machine for a Mac with Apple silicon for a quarter of an hour and give
+    # the job up: of 31 such jobs up to 2026-12-30 it gave up 16. So two kinds of machine are
+    # asked for at once, and one that passes is enough (scripts/ci-passed.sh).
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -128,7 +130,8 @@ jobs:
           path: out/
           if-no-files-found: ignore
 
-  # The one check that `main` asks for. macOS ARM may be missing if GitHub had no machine for it.
+  # The one check that `main` asks for. Of the two Macs with Apple silicon one that passes is
+  # enough, and both may be missing if GitHub had no machine for either.
   passed:
     name: Passed
     needs: [start, ci]

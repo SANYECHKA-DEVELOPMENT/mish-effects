@@ -46,6 +46,11 @@ Version 0.1.0 is still warm, and all of this is already missing from it. It is i
 - **Cleaner mattes.** Holes are closed and specks taken out, an edge is moved in or out and softened, a matte is taken from another layer, channels change places, and a black background is taken away as light.
 - **Keyframes you can hit.** They are larger on the timeline, and their form says what they do: a point where the value goes evenly, a curve where it is eased, a wall where it is held. A drag draws a rectangle around them, Shift makes them stick to others and to markers, Alt stretches them, Ctrl or ⌘ takes a copy along; they are reversed, played there and back, spaced evenly or staggered, layer after layer.
 
+| | |
+|---|---|
+| ![A drawn woman holds up a blank card in front of a green screen](docs/screenshots/greenscreen-shot.png) | ![The same shot keyed: an evening with lights behind her and “Open tonight” on the card, the key and the edge of its matte beside the picture](docs/screenshots/greenscreen.png) |
+| **A green screen, before.** [`examples/greenscreen.mish`](examples/greenscreen.mish) as it was shot. The actress is drawn, so nobody had to iron a green sheet. | **And after.** The key, the edge of its matte, an evening behind her and a title that goes with the tracked card. Open it and take it apart. |
+
 ![Six themes with a painting behind the panels: Japan, Italy, France, Valentine's Day, Halloween and China](docs/screenshots/themes.png)
 
 **Themes with a painting.** Row by row: Japan with Hokusai's Great Wave and Italy with Venice by Canaletto; France with a rainy street in Paris by Caillebotte and Valentine's Day with roses by Redouté; Halloween with the Headless Horseman by Quidor and China with rivers and mountains by Wang Ximeng.

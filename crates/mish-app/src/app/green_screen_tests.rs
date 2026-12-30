@@ -273,8 +273,9 @@ fn from_a_green_screen_to_a_finished_film() {
         for (x, y) in [(x - 54, y), (x + 54, y), (x, y - 90), (x, y + 90)] {
             assert!(near(at(x, y), SKIN), "{f}: {:?} at {x}, {y}", at(x, y));
         }
-        // No green is left, not at the edges either.
-        let green = |p: &&[u8; 3]| p[1] > p[0].max(p[2]).saturating_add(8);
+        // No green is left, not at the edges either. What is light is the title and the mark on the
+        // subject: every encoder makes some of it a little green, and the cloth is never like that.
+        let green = |p: &&[u8; 3]| p[1] > p[0].max(p[2]).saturating_add(8) && p[0].min(p[2]) < 150;
         assert_eq!(px.iter().filter(green).count(), 0, "green in frame {f}");
         // The title has gone as far as the subject.
         let (now, from) = (title(&px, y - 104), middle(0));

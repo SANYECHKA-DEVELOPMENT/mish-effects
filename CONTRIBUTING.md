@@ -32,7 +32,7 @@ Remove the note in the commit that settles it. A note does not replace the work:
 ## Branches
 
 - One task, one branch, some days at most. It is deleted once it is in `main`.
-- `main` is moved by the merge queue alone, so it only has commits that were tested as they are, on Linux, Windows and macOS with Apple silicon. GitHub often has no machine for that Mac: the queue does not wait for it. The Mac with Intel that GitHub lends is slow and fails by itself one time in three, so it is not in the queue either. All four systems are tested every night, and a night that failed is told in an issue.
+- `main` is moved by the merge queue alone, so it only has commits that were tested as they are, on Linux, Windows and macOS with Apple silicon. GitHub often has no machine for that Mac, so the queue asks for two kinds at once, takes the one that comes, and does not wait if neither does. The Mac with Intel that GitHub lends is slow and fails by itself one time in three, so it is not in the queue either. All four systems are tested every night, and a night that failed is told in an issue.
 - Numbers of decision records are those of their issues. The schema of project files goes up by one with the change that needs it: if two raise it at once, the second one sees a conflict, and takes the next.
 
 Architecture and rules: `docs/ARCHITECTURE.md`, roadmap: `docs/ROADMAP.md`, decisions: `docs/adr/`, feature status: `docs/PARITY.md`.

@@ -88,9 +88,53 @@ powershell -ExecutionPolicy Bypass -File scripts/package-smoke-windows.ps1 (Get-
   release". It builds and tries the installers once more, makes the archive of sources and
   puts all of it with checksums into a draft (`scripts/release-draft.sh`), whose text is
   `packaging/release-notes.md`. Look at the draft under Releases and publish it there: the
-  tag is made then. GitHub signs every file as built in this repository from this commit
+  tag is made then. The list of checksums is signed with the key of the updates (see
+  below). GitHub signs every file as built in this repository from this commit
   (`gh attestation verify <file> --repo SANYECHKA-DEVELOPMENT/mish-effects`); macOS and
   Windows do not look at that signature. The release is from the workflow, so no one of us stands beside it as
   its author.
 - **Later** (docs/ROADMAP.md, phase 16): one image for both kinds of Mac, AppImage,
-  Flatpak, ARM Linux, updates.
+  Flatpak, ARM Linux.
+
+## Updates from inside the program
+
+A copy that came from a release gets the next one itself: "Download and install" in the
+window that tells of a newer version ([ADR 051](adr/051-updates-from-inside.md)). The code
+is in `crates/mish-app/src/updates/`.
+
+- **What a release must have.** `SHA256SUMS.txt`, and `SHA256SUMS.txt.sig` with its
+  signature: Ed25519, 128 hexadecimal digits. `scripts/release-draft.sh` makes both, and
+  stops if the secret `MISH_UPDATE_KEY` of the repository is not there. The public half of
+  that key is in `updates/trust.rs`. A package is taken only if the list is signed with it,
+  names the package, and the sum is the one of the file that came.
+- **The names of the packages** are part of this: `Package::file` in `updates/trust.rs`
+  says which file a copy asks for. A package under another name is not found by the
+  versions that are out already.
+- **By hand**, with OpenSSL 3 or newer (the one that comes with macOS does not know this
+  kind of key):
+
+  ```sh
+  cat > mish-update-key.pub <<'KEY'
+  -----BEGIN PUBLIC KEY-----
+  MCowBQYDK2VwAyEAM9JnW8eVyExY64Yk4BFeic4lenhEJ9RQrgOVJJvCdVw=
+  -----END PUBLIC KEY-----
+  KEY
+  xxd -r -p SHA256SUMS.txt.sig > sums.sig
+  openssl pkeyutl -verify -pubin -inkey mish-update-key.pub -rawin -in SHA256SUMS.txt -sigfile sums.sig
+  shasum -a 256 -c SHA256SUMS.txt --ignore-missing
+  ```
+
+- **How it gets into place.** While the program runs, the new copy is only made ready
+  beside it; it takes the place when the program leaves. macOS copies the application of the
+  disk image. The archive for Linux replaces its `usr/lib/mish-effects` and nothing else.
+  Windows runs the installer with `/VERYSILENT`, and with `/again=1` the installer starts
+  the program again. With a `.deb` or an `.rpm`, and where the user may not write, the
+  checked package is shown in its folder and nothing is installed.
+- **Before a release, try it.** Install the release before, publish the new one as a draft
+  for a moment under a higher version, or build a copy with a lower one, and go through
+  "Download and install" and "Restart now" on each system. The tests cover the download,
+  the signature and the swap, but not the systems' own tools.
+- **Another key.** `KEYS` in `updates/trust.rs` is a list. A release that brings a second
+  key in it is still signed with the old one; the ones after it are signed with the new
+  one, and the old one leaves the list a few releases later. The key written out above
+  changes with it.

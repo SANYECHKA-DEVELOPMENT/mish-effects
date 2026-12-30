@@ -113,8 +113,13 @@ const MEASURED: f64 = 2048.0;
 
 /// The whole layer, so that a part of it has the grain that all of it has.
 fn whole(v: &Values, area: Area) -> Area {
+    whole_and(v, area, COARSE)
+}
+
+/// The whole layer, and this much around the area.
+pub(crate) fn whole_and(v: &Values, area: Area, around: f64) -> Area {
     let [corner, across, down] = v.layer();
-    let mut all = grown(area, [COARSE; 2]);
+    let mut all = grown(area, [around; 2]);
     for (i, j) in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)] {
         let [x, y] = [0, 1].map(|k| corner[k] + across[k] * i + down[k] * j);
         all = union(all, [x, y, x, y]);

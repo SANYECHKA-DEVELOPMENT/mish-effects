@@ -58,6 +58,30 @@ pub static CHANNELS: Description = Description {
     },
 };
 
+/// The channels hold hue, saturation and lightness instead of red, green and blue, for what then works
+/// on one of them alone. Used again it makes a picture of them.
+pub static CHANNEL_SPACE: Description = Description {
+    id: "channel_space",
+    category: Category::Channel,
+    params: &[
+        Param::new(
+            "space",
+            ParamKind::Menu {
+                default: 0,
+                items: &["hsl", "hsv", "yuv"],
+            },
+        ),
+        Param::new("back", ParamKind::Switch { default: false }),
+    ],
+    shader: concat!(
+        include_str!("shaders/hue.wgsl"),
+        include_str!("shaders/channel_space.wgsl")
+    ),
+    covers: same,
+    reads: same,
+    passes: |_, _| vec![Pass::new("fs_channel_space")],
+};
+
 /// Turns channels around: white becomes black.
 pub static INVERT: Description = Description {
     id: "invert",

@@ -11,6 +11,9 @@
 - The view of the timeline ends where the composition does, and a layer cannot be dragged out of it any more.
 - Themes have letters and a picture of their own, starting with Japan, Ukraine and Safety pin: Hokusai's Great Wave, an evening by Kuindzhi and the drawing of a patent from 1880 lie behind the panels, toned so that everything is read as before. The letters fit all fourteen languages, numbers keep theirs, and a font or a picture chosen in the settings goes first.
 - The effects that came after the first release, for keys, mattes, channels, bends and time, the work with keyframes and the new frames from motion speak all fourteen languages.
+- Keys move and soften their own edge, without a second effect. The effect for the edge of a matte can move it once more when it is soft. A new one quiets an edge that trembles from frame to frame, and leaves what really moves as it is.
+- Spill can be taken away more strongly, and the light that is kept can have the colour of the new background.
+- Channels can be turned into hue, saturation and lightness, or into YUV, for effects that then work on one of them, and back.
 
 ## 0.1.0, December 2026
 

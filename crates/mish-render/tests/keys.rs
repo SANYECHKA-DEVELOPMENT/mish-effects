@@ -422,12 +422,16 @@ fn a_difference_key_keeps_what_was_not_there() {
 
 #[test]
 fn spill_is_taken_off_and_the_brightness_stays() {
-    for (screen, amount, protect, keep) in [
-        (GREEN, 100.0, 50.0, true),
-        (GREEN, 70.0, 100.0, false),
-        (BLUE, 100.0, 0.0, false),
-        (BLUE, 50.0, 50.0, true),
-        (RED, 100.0, 100.0, true),
+    let white = [1.0; 3];
+    for (screen, amount, protect, keep, tint) in [
+        (GREEN, 100.0, 50.0, true, white),
+        (GREEN, 70.0, 100.0, false, white),
+        (BLUE, 100.0, 0.0, false, white),
+        (BLUE, 50.0, 50.0, true, white),
+        (RED, 100.0, 100.0, true, white),
+        // More than stands out, and light of another colour in its place.
+        (GREEN, 160.0, 80.0, true, white),
+        (GREEN, 200.0, 100.0, true, [0.9, 0.5, 0.3]),
     ] {
         let values = || {
             vec![
@@ -435,6 +439,7 @@ fn spill_is_taken_off_and_the_brightness_stays() {
                 ("amount", n(amount)),
                 ("protect", n(protect)),
                 ("keep_light", Value::Enum(keep.into())),
+                ("tint", paint(tint)),
             ]
         };
         check("spill", values, |c| {
@@ -444,8 +449,11 @@ fn spill_is_taken_off_and_the_brightness_stays() {
             out[k] -= more.max(0.0) * amount / 100.0;
             if keep {
                 let lost = light(v) - light(out);
-                out = out.map(|x| x + lost);
-                assert!((light(out) - light(v)).abs() < 1e-9);
+                let tint = tint.map(srgb_to_linear);
+                out = [0, 1, 2].map(|i| out[i] + lost * tint[i]);
+                if tint == white {
+                    assert!((light(out) - light(v)).abs() < 1e-9);
+                }
             }
             let [r, g, b] = out.map(linear_to_srgb);
             [r, g, b, c[3]]
@@ -511,6 +519,74 @@ fn channels_come_from_where_they_should() {
                 [r, g, b, 1.0].map(|v| (v * other[3]) as f32)
             };
             assert!(close(got, want, 2e-3), "{place} {far}: {got:?}, {want:?}");
+        }
+    }
+}
+
+/// Hue in turns, how strong and how light a colour is, by the books.
+fn told(c: Rgb, space: u32) -> Rgb {
+    let [r, g, b] = c;
+    let (high, low) = (r.max(g).max(b), r.min(g).min(b));
+    let span = high - low;
+    let hue = if span < 1e-4 {
+        0.0
+    } else if high == r {
+        ((g - b) / span).rem_euclid(6.0) / 6.0
+    } else if high == g {
+        ((b - r) / span + 2.0) / 6.0
+    } else {
+        ((r - g) / span + 4.0) / 6.0
+    };
+    let part = |v: f64, of: f64| if of > 0.0 { v / of } else { 0.0 };
+    match space {
+        0 => {
+            let middle = (high + low) / 2.0;
+            let room = 1.0 - (2.0 * middle - 1.0).abs();
+            [hue, part(span, room), middle]
+        }
+        1 => [hue, part(span, high), high],
+        _ => {
+            let y = light(c);
+            [y, (b - y) / 1.8556 + 0.5, (r - y) / 1.5748 + 0.5]
+        }
+    }
+}
+
+#[test]
+fn channels_become_hue_and_brightness_and_come_back() {
+    for space in 0..3 {
+        let value = Value::Enum(space);
+        check(
+            "channel_space",
+            || vec![("space", value.clone())],
+            |c| {
+                let [x, y, z] = told(rgb(c), space);
+                [x, y, z, c[3]]
+            },
+        );
+    }
+    // Twice, the second time back: the same colour.
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    for linear in [false, true] {
+        for (space, color) in (0..3).flat_map(|s| COLORS.map(|c| (s, c))) {
+            let mut b = B::new();
+            b.depth(BitDepth::ThirtyTwo, linear, None);
+            let c = b.comp(8, 8, [0.0; 3]);
+            let l = b.solid(c, color, 8, 8, [0.0, 0.0]);
+            for back in [1, 0] {
+                let values = [("space", Value::Enum(space)), ("back", Value::Enum(back))];
+                add(&mut b, l, "channel_space", &values);
+            }
+            let got = see(&mut e, &b, c);
+            let a = color[3];
+            let [r, g, b] = own(rgb(color), linear).map(|v| (v * a) as f32);
+            let want = [r, g, b, a as f32];
+            assert!(
+                close(got, want, 1e-3),
+                "{space}, {color:?}: {got:?}, not {want:?}"
+            );
         }
     }
 }

@@ -12,6 +12,8 @@
 #[allow(dead_code)]
 pub mod fetch;
 #[allow(dead_code)]
+pub mod install;
+#[allow(dead_code)]
 pub mod trust;
 
 use semver::Version;

@@ -13,11 +13,14 @@ struct LayerU {
     flags: u32,
     levels: u32,
     solid: vec4<f32>,
+    // of a solid its size; of a proxy where it begins and ends in the texture
     size: vec4<f32>,
     // x: 0 no masks, 1 looked up by the pixel of the frame, 2 by the place in the source
     mask: vec4<u32>,
     m0: vec4<f32>,
     m1: vec4<f32>,
+    // xy: a pixel of the file a proxy stands in for, in the texture; 0 if it is no proxy
+    one: vec4<f32>,
 };
 
 struct Sample {
@@ -66,6 +69,10 @@ fn left_by_masks(p: vec2<f32>, q: vec2<f32>) -> f32 {
 }
 
 fn texel(c: vec2<i32>, dims: vec2<i32>, level: i32) -> vec4<f32> {
+    if (lu.one.x > 0.0) {
+        // Its large pixels go on to the end, see `ends_of_proxy`.
+        return textureLoad(src, clamp(c, vec2<i32>(0), dims - 1), level);
+    }
     if (c.x < 0 || c.y < 0 || c.x >= dims.x || c.y >= dims.y) {
         return vec4<f32>(0.0);
     }
@@ -101,6 +108,16 @@ fn sample_texture(q: vec2<f32>, lod: f32) -> vec4<f32> {
     return mix(a, bilinear(q, i32(l1)), l - l0);
 }
 
+// How much of the pixel's box the file covers that a proxy stands in for. The proxy's own
+// pixels are larger, and its edge would fade over all of one.
+fn ends_of_proxy(q: vec2<f32>, s: Sample) -> f32 {
+    let fw = max(vec2<f32>(length(s.r0.xy), length(s.r1.xy)), lu.one.xy);
+    let d = min(q - lu.size.xy, lu.size.zw - q);
+    let edge = clamp(0.5 + d / fw, vec2<f32>(0.0), vec2<f32>(1.0));
+    let cov = min(edge, (lu.size.zw - lu.size.xy) / fw);
+    return cov.x * cov.y;
+}
+
 fn sample_solid(q: vec2<f32>, s: Sample) -> vec4<f32> {
     // How much of the pixel's own box the rectangle 0..size covers: the same as bilinear
     // filtering of a texture of the solid with transparent surroundings. The box is as wide
@@ -129,6 +146,9 @@ fn fs_layer(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
                 v = sample_solid(q, s);
             } else {
                 v = sample_texture(q, s.r1.w);
+                if (lu.one.x > 0.0) {
+                    v = v * ends_of_proxy(q, s);
+                }
             }
             acc = acc + v * (s.r0.w * left_by_masks(pos.xy, q));
         }

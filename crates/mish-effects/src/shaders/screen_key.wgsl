@@ -23,7 +23,8 @@ fn without_screen(light: vec3<f32>, screen: vec3<f32>, part: f32, a: f32) -> vec
     let all = 1.0 - clamp(part * param.gain, 0.0, 1.0);
     let wide = max(param.clip_white - param.clip_black, 1e-3);
     let alpha = clamp((all - param.clip_black) / wide, 0.0, 1.0);
-    if (param.view == 1u) {
+    // The edge may still be worked on, and is shown after that.
+    if (param.view == 1u && fx.numbers.w == 0.0) {
         return covering(from_screen(vec3<f32>(alpha)), a);
     }
     if (alpha <= 0.0) {

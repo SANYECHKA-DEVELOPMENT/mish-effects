@@ -135,6 +135,7 @@ fn fs_softer(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     return finished(sum / all);
 }
 
+// The matte that was made of the picture, on the picture. `numbers`: how far its edge went at most.
 @fragment
 fn fs_matte_edge(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let p = place(pos);
@@ -147,7 +148,7 @@ fn fs_matte_edge(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         // Nothing comes out where the picture is only cut, there or close by along this side.
         // One pixel for the reading between two, and one for an edge that is half there: a search that
         // ends on such a pixel leaves a speck beyond the side.
-        a = a * (1.0 - cut_near(p, abs(param.shift) + param.softness + 2.0));
+        a = a * (1.0 - cut_near(p, fx.numbers.xy + 2.0));
     }
     if (param.view == 1u) {
         return covering(from_screen(vec3<f32>(a)), select(1.0, 0.0, beside));

@@ -4,53 +4,152 @@
 
 use crate::key::VIEW;
 use crate::{
-    Area, Category, Description, Input, Param, ParamKind, Pass, Unit, Values, blur, grown,
+    Area, Category, Description, Input, Param, ParamKind, Pass, Picture, Unit, Values, blur, grown,
+    same,
 };
+use mish_core::Time;
 
 /// Up to this radius all pixels of a disc are looked at, the shader counts on it.
 const DISC: f64 = 3.0;
 
-/// How far the edge goes, and which way: outwards above zero.
-fn moved(v: &Values) -> ([f64; 2], bool) {
-    let by = v.pair("shift");
-    (by.map(f64::abs), by[0] > 0.0)
-}
-
-/// The passes that move an edge by `by` pixels. A disc of three times the radius is what a small one
-/// covers whose middle goes around a circle, so a few passes get anywhere.
-fn moving(by: [f64; 2], out: bool) -> Vec<Pass> {
+/// The passes that move the edge of `from` by `by` pixels, outwards above zero. A disc of three times
+/// the radius is what a small one covers whose middle goes around a circle, so a few passes get
+/// anywhere.
+fn moving(all: &mut Vec<Pass>, from: Input, by: [f64; 2]) -> Input {
+    let out = by[0] > 0.0;
+    let by = by.map(f64::abs);
     let most = by[0].max(by[1]);
     if most < 0.01 {
-        return Vec::new();
+        return from;
     }
     let mut part = 1.0;
     while most * part > DISC {
         part /= 3.0;
     }
-    let pass = |entry, input, r: f64| Pass {
-        inputs: vec![input],
-        numbers: [
-            (by[0] * r) as f32,
-            (by[1] * r) as f32,
-            f32::from(u8::from(out)),
-            0.0,
-        ],
-        work: 40.0,
-        ..Pass::new(entry)
+    let mut last = from;
+    let mut pass = |entry, r: f64| {
+        all.push(Pass {
+            inputs: vec![last],
+            numbers: [
+                (by[0] * r) as f32,
+                (by[1] * r) as f32,
+                f32::from(u8::from(out)),
+                0.0,
+            ],
+            work: 40.0,
+            ..Pass::new(entry)
+        });
+        last = Input::Pass(all.len() - 1);
     };
-    let mut all = vec![pass("fs_disc", Input::Source, part)];
+    pass("fs_disc", part);
     while part < 0.9 {
-        let input = Input::Pass(all.len() - 1);
-        all.push(pass("fs_ring", input, 2.0 * part));
+        pass("fs_ring", 2.0 * part);
         part *= 3.0;
     }
-    all
+    last
+}
+
+/// What an effect does to the edge of a matte, one after the other, in pixels of the picture: it is
+/// moved, made soft, and moved again.
+#[derive(Default)]
+pub(crate) struct Edge {
+    shift: [f64; 2],
+    softness: [f64; 2],
+    second: [f64; 2],
+}
+
+/// Somebody whom the side of the frame cuts has no edge there.
+pub(crate) const SIDES: Param = Param::new("sides", ParamKind::Switch { default: true });
+
+const fn shift(id: &'static str, default: f64) -> Param {
+    Param::of(id, Unit::Pixels, default, [-100.0, 100.0], [-20.0, 20.0])
+}
+
+const fn softness(id: &'static str) -> Param {
+    Param::of(id, Unit::Pixels, 0.0, [0.0, 100.0], [0.0, 20.0])
+}
+
+/// The same inside a key. Some of them have a softness of another kind.
+pub(crate) const KEY_SHIFT: Param = shift("shift", 0.0);
+pub(crate) const KEY_SOFTNESS: Param = softness("edge_softness");
+
+impl Edge {
+    /// That of a key.
+    pub fn of_key(v: &Values) -> Edge {
+        Edge {
+            shift: v.pair(KEY_SHIFT.id),
+            softness: v.pair(KEY_SOFTNESS.id),
+            second: [0.0; 2],
+        }
+    }
+
+    /// How far it gets at most.
+    fn far(&self) -> [f64; 2] {
+        [0, 1].map(|i| self.shift[i].abs() + self.softness[i] + self.second[i].abs())
+    }
+
+    fn stays(&self) -> bool {
+        self.far().iter().all(|n| *n < 0.01)
+    }
+
+    /// The area it may cover, and how far around a pixel it is looked for.
+    pub fn around(&self, area: Area) -> Area {
+        if self.stays() {
+            return area;
+        }
+        grown(area, self.far().map(|n| n + 8.0))
+    }
+
+    /// Does it to the last pass of a key, if there is anything to do. Until then the key gives the
+    /// picture, whatever is to be seen: `numbers.w` says so.
+    pub fn after_key(&self, mut all: Vec<Pass>) -> Vec<Pass> {
+        if let (false, Some(last)) = (self.stays(), all.len().checked_sub(1)) {
+            all[last].numbers[3] = 1.0;
+            self.passes(&mut all, Input::Pass(last));
+        }
+        all
+    }
+
+    /// Does it to `from`.
+    fn passes(&self, all: &mut Vec<Pass>, from: Input) {
+        let mut last = moving(all, from, self.shift);
+        for (dir, r) in [
+            ([1.0, 0.0], self.softness[0]),
+            ([0.0, 1.0], self.softness[1]),
+        ] {
+            if r < 0.01 {
+                continue;
+            }
+            all.push(Pass {
+                inputs: vec![last],
+                numbers: [dir[0], dir[1], r as f32, 0.0],
+                work: 60.0,
+                ..Pass::new("fs_softer")
+            });
+            last = Input::Pass(all.len() - 1);
+        }
+        last = moving(all, last, self.second);
+        let [x, y] = self.far();
+        all.push(Pass {
+            inputs: vec![from, last],
+            numbers: [x as f32, y as f32, 0.0, 0.0],
+            work: 2.0,
+            ..Pass::new("fs_matte_edge")
+        });
+    }
+}
+
+fn edge(v: &Values) -> Edge {
+    Edge {
+        shift: v.pair("shift"),
+        softness: v.pair("softness"),
+        second: v.pair("second_shift"),
+    }
 }
 
 /// How far around a pixel the edge is looked for.
-fn edge(v: &Values, area: Area) -> Area {
-    let (by, soft) = (moved(v).0, v.pair("softness"));
-    grown(area, [0, 1].map(|i| by[i] + soft[i] + 8.0))
+fn edge_area(v: &Values, area: Area) -> Area {
+    grown(area, edge(v).far().map(|n| n + 8.0))
 }
 
 /// Moves the edge of what is opaque, and makes it soft.
@@ -58,43 +157,76 @@ pub static MATTE_EDGE: Description = Description {
     id: "matte_edge",
     category: Category::Key,
     params: &[
-        Param::of("shift", Unit::Pixels, -1.0, [-100.0, 100.0], [-20.0, 20.0]),
-        Param::of("softness", Unit::Pixels, 0.0, [0.0, 100.0], [0.0, 20.0]),
-        // Somebody whom the side of the frame cuts has no edge there.
-        Param::new("sides", ParamKind::Switch { default: true }),
+        shift("shift", -1.0),
+        softness("softness"),
+        // Of the edge that is soft by now: out again as far as it went in, say.
+        shift("second_shift", 0.0),
+        SIDES,
         VIEW,
     ],
     shader: include_str!("shaders/matte_edge.wgsl"),
-    covers: edge,
-    reads: edge,
+    covers: edge_area,
+    reads: edge_area,
     passes: |v, _| {
-        let (by, out) = moved(v);
-        let mut all = moving(by, out);
-        let soft = v.pair("softness");
-        for (dir, r) in [([1.0, 0.0], soft[0]), ([0.0, 1.0], soft[1])] {
-            if r < 0.01 {
-                continue;
-            }
-            all.push(Pass {
-                inputs: vec![all.len().checked_sub(1).map_or(Input::Source, Input::Pass)],
-                numbers: [dir[0], dir[1], r as f32, 0.0],
-                work: 60.0,
-                ..Pass::new("fs_softer")
-            });
-        }
-        match all.len().checked_sub(1) {
-            Some(last) => all.push(Pass {
-                inputs: vec![Input::Source, Input::Pass(last)],
-                work: 2.0,
-                ..Pass::new("fs_matte_edge")
-            }),
-            None if v.choice("view") == 1 => all.push(Pass {
-                inputs: vec![Input::Source, Input::Source],
-                ..Pass::new("fs_matte_edge")
-            }),
-            None => {}
+        let edge = edge(v);
+        let mut all = Vec::new();
+        if !edge.stays() || v.choice("view") == 1 {
+            edge.passes(&mut all, Input::Source);
         }
         all
+    },
+};
+
+/// Frames to each side, at most: with the one that is there as many as a pass reads.
+const FRAMES: i64 = 3;
+
+/// Quiets an edge that trembles from frame to frame. What a pixel has is put in order with what it
+/// has in the frames beside this one, and the middle is taken: an edge that goes one way stays as
+/// it is.
+pub static MATTE_STEADY: Description = Description {
+    id: "matte_steady",
+    category: Category::Key,
+    params: &[
+        Param::number("frames", 1.0, [1.0, FRAMES as f64], [1.0, FRAMES as f64]),
+        Param::percent("amount", 100.0),
+        // What changes by more is taken to have moved.
+        Param::percent("limit", 40.0),
+        VIEW,
+    ],
+    shader: include_str!("shaders/matte_steady.wgsl"),
+    covers: same,
+    reads: same,
+    passes: |v, _: &Picture| {
+        let clock = v.clock();
+        let n = v.number("frames").round() as i64;
+        let mut inputs = vec![Input::Source];
+        for i in 1..=n {
+            for way in [-i, i] {
+                let t = Time(
+                    clock
+                        .now
+                        .0
+                        .saturating_add(way.saturating_mul(clock.frame.0)),
+                );
+                // Before the beginning and after the end it is as it is now.
+                let there = clock.frame.0 > 0 && clock.span[0] <= t && t < clock.span[1];
+                inputs.push(if there {
+                    Input::Moment(t)
+                } else {
+                    Input::Source
+                });
+            }
+        }
+        let nothing = v.number("amount") <= 0.0 || inputs.iter().all(|i| *i == Input::Source);
+        if nothing && v.choice("view") == 0 {
+            return Vec::new();
+        }
+        vec![Pass {
+            numbers: [n as f32, 0.0, 0.0, 0.0],
+            work: 2.0 + 2.0 * n as f64,
+            inputs,
+            ..Pass::new("fs_matte_steady")
+        }]
     },
 };
 
@@ -148,7 +280,7 @@ pub static MATTE_CLEAN: Description = Description {
         VIEW,
     ],
     shader: include_str!("shaders/matte_clean.wgsl"),
-    covers: crate::same,
+    covers: same,
     reads: |v, a| {
         let (specks, holes) = (v.pair("specks"), v.pair("holes"));
         let lines = grown(a, [0, 1].map(|i| specks[i] + holes[i] + 12.0));
@@ -179,7 +311,8 @@ mod tests {
     #[test]
     fn an_edge_gets_as_far_as_it_should() {
         for by in [0.02, 1.0, 3.0, 3.1, 9.5, 40.0, 200.0, 20_000.0] {
-            let all = moving([by, by / 2.0], true);
+            let mut all = Vec::new();
+            moving(&mut all, Input::Source, [by, by / 2.0]);
             let mut far = 0.0;
             for (i, p) in all.iter().enumerate() {
                 let r = f64::from(p.numbers[0]);
@@ -193,6 +326,8 @@ mod tests {
             }
             assert!((far - by).abs() < 1e-3 * by, "{by}: {far}");
         }
-        assert!(moving([0.0; 2], true).is_empty());
+        let mut all = Vec::new();
+        assert_eq!(moving(&mut all, Input::Source, [0.0; 2]), Input::Source);
+        assert!(all.is_empty());
     }
 }

@@ -7,7 +7,7 @@
 //! times as large, and the processor would need longer to work it out than to decode it.
 
 use super::{Engine, Held, Layouts, Look, RenderError, Run, full_view, level_view, mip_levels};
-use crate::plan::{FootagePlan, Key, LayerPlan};
+use crate::plan::{FootagePlan, Key, LayerPlan, Sample};
 use crate::window::Window;
 use mish_core::project::AlphaMode;
 use mish_gpu::Upload;
@@ -22,6 +22,8 @@ pub struct Image {
     pub width: u32,
     pub height: u32,
     pixels: Pixels,
+    /// The size it is shown at, if that is another: a proxy stands in for a larger file.
+    stands_for: Option<[u32; 2]>,
     /// Its own in this process: the copy on the graphics card is found by it.
     id: u64,
 }
@@ -103,6 +105,7 @@ impl Image {
             width,
             height,
             pixels,
+            stands_for: None,
             id: NEXT.fetch_add(1, Ordering::Relaxed),
         }
     }
@@ -118,6 +121,14 @@ impl Image {
         }
         let (w, h) = planes.size();
         Some(Image::with(w, h, Pixels::Planes(planes)))
+    }
+
+    /// The same picture, shown as one of `width` × `height` pixels. It is not made larger:
+    /// the layer does that while it is drawn.
+    pub fn standing_for(mut self, width: u32, height: u32) -> Image {
+        let other = [width, height] != [self.width, self.height];
+        self.stands_for = (other && width > 0 && height > 0).then_some([width, height]);
+        self
     }
 
     /// Bytes of memory it takes.
@@ -246,8 +257,41 @@ fn texture(
 pub(super) enum Shown {
     /// It is out of sight.
     Nothing,
-    Whole(Held),
-    Part(Held, Window),
+    There(Held, Option<Placing>),
+}
+
+/// How the pixels a source was planned in become those of the picture there is of it.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Placing {
+    /// A scale each way, and what is taken away after it.
+    pub scale: [f64; 2],
+    pub corner: [f64; 2],
+    /// The planned size, if the picture stands in for a file of another size. It ends where
+    /// that file does, as sharply as that would.
+    pub stands_for: Option<[u32; 2]>,
+}
+
+impl Placing {
+    pub fn window(w: &Window) -> Placing {
+        let (scale, corner) = w.map();
+        Placing {
+            scale,
+            corner,
+            stands_for: None,
+        }
+    }
+
+    pub fn sample(&self, s: &Sample) -> Sample {
+        let mut s = *s;
+        for (i, v) in s.inv.iter_mut().enumerate() {
+            *v *= self.scale[i / 3];
+        }
+        s.inv[2] -= self.corner[0];
+        s.inv[5] -= self.corner[1];
+        // A smaller picture has fewer texels.
+        s.lod = (s.lod + self.scale[0].max(self.scale[1]).log2()).max(0.0);
+        s
+    }
 }
 
 /// A part of a frame on the graphics card. It may be more than what was asked for.
@@ -330,17 +374,31 @@ impl Engine {
             AlphaMode::Premultiplied => 0,
             AlphaMode::Ignore => 2,
         } | if f.linearize { 4 } else { 0 };
+        let whole = [img.width, img.height];
+        let placing = img.stands_for.map(|size| Placing {
+            scale: [0, 1].map(|i| f64::from(whole[i]) / f64::from(size[i])),
+            corner: [0.0; 2],
+            stands_for: Some(size),
+        });
         if img.width.max(img.height) > self.largest {
-            let whole = [img.width, img.height];
-            let Some(w) = Window::of(whole, &op.samples, view, self.largest) else {
+            let samples: Vec<Sample> = match &placing {
+                Some(p) => op.samples.iter().map(|s| p.sample(s)).collect(),
+                None => op.samples.clone(),
+            };
+            let Some(w) = Window::of(whole, &samples, view, self.largest) else {
                 return Ok(Some(Shown::Nothing));
             };
             let part = self.large_footage(&img, f, flags, &w, format, run)?;
-            return Ok(part.map(|t| Shown::Part(t, w)));
+            let mut all = Placing::window(&w);
+            if let Some(p) = placing {
+                all.scale = [0, 1].map(|i| all.scale[i] * p.scale[i]);
+                all.stands_for = p.stands_for;
+            }
+            return Ok(part.map(|t| Shown::There(t, Some(all))));
         }
         let key = key(&img, f, flags, format);
         if let Some(t) = self.cache.get(key) {
-            return Ok(Some(Shown::Whole(Held::Shared(t))));
+            return Ok(Some(Shown::There(Held::Shared(t), placing)));
         }
         let Some(raw) = self.upload_image(&img) else {
             return Ok(None);
@@ -352,13 +410,13 @@ impl Engine {
         self.convert_into(&raw, &target, &f.conversion, look, format, run)?;
         self.gen_mips(&t, format, run);
         if !self.cache_prefixes {
-            return Ok(Some(Shown::Whole(Held::Pooled(t))));
+            return Ok(Some(Shown::There(Held::Pooled(t), placing)));
         }
         // Worth less than anything drawn: the frames of a film that plays are used once
         // and are the first to make room.
         let work = f64::from(img.width) * f64::from(img.height);
         self.cache.insert(key, t.clone(), work);
-        Ok(Some(Shown::Whole(Held::Shared(t))))
+        Ok(Some(Shown::There(Held::Shared(t), placing)))
     }
 
     /// Textures are new every time: what is written to one happens before the commands of

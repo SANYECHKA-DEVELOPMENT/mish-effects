@@ -315,3 +315,103 @@ fn a_picture_of_20_000_pixels_is_the_small_one() {
         assert!((at(x, y) - v).abs() <= 0.51 / 255.0, "{x}, {y}");
     }
 }
+
+/// A picture whose values grow evenly to the right and down: made smaller it is the same
+/// function, and so it is between the pixels of the smaller one.
+fn slope(w: u32, h: u32) -> Vec<f32> {
+    let mut px = Vec::new();
+    for y in 0..h {
+        for x in 0..w {
+            let (u, v) = ((x as f32 + 0.5) / w as f32, (y as f32 + 0.5) / h as f32);
+            px.extend([0.2 + 0.6 * u, 0.2 + 0.6 * v, 0.5, 1.0]);
+        }
+    }
+    px
+}
+
+#[test]
+fn a_proxy_is_shown_in_the_place_of_its_file() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let mut b = B::new();
+    b.depth(BitDepth::ThirtyTwo, false, None);
+    let c = b.comp(64, 48, [0.0; 3]);
+    let l = footage(&mut b, c);
+    let (w, h) = (1280, 768);
+    let file = OneImage(Arc::new(Image::new(w, h, slope(w, h))));
+    // Not the same shape: each side has its own scale.
+    let proxy = Image::new(160, 48, slope(160, 48)).standing_for(w, h);
+    let proxy = OneImage(Arc::new(proxy));
+    let mut edges = PLACES.to_vec();
+    // The corners of the file, between two pixels.
+    edges.push((100.0, 0.0, [10.3, 7.6]));
+    edges.push((100.0, 0.0, [40.3 - 1280.0, 30.6 - 768.0]));
+    edges.push((230.0, 0.0, [12.25, 9.5]));
+    let mut inside = 0;
+    for (scale, turn, pos) in edges {
+        place(&mut b, l, scale, turn, pos);
+        let want = frame(&mut e, &b, c, LARGEST, &file);
+        let got = frame(&mut e, &b, c, LARGEST, &proxy);
+        let what = format!("{scale} % at {turn}°, {pos:?}");
+        let (sin, cos) = turn.to_radians().sin_cos();
+        for y in 0..48usize {
+            for x in 0..64usize {
+                let (dx, dy) = (x as f64 + 0.5 - pos[0], y as f64 + 0.5 - pos[1]);
+                let k = 100.0 / scale;
+                let q = [(dx * cos + dy * sin) * k, (dy * cos - dx * sin) * k];
+                let i = (y * 64 + x) * 4;
+                // The filter reads two pixels of the level it is made small to, and those of
+                // the proxy are 16 high.
+                let far = 16.0 + 4.0 * k;
+                let end = [f64::from(w), f64::from(h)];
+                let deep = (0..2).all(|i| q[i] > far && q[i] < end[i] - far);
+                if deep {
+                    inside += 1;
+                    for j in 0..4 {
+                        let d = (got[i + j] - want[i + j]).abs();
+                        assert!(
+                            d <= TOL,
+                            "{what}: {x}, {y}, {} not {}",
+                            got[i + j],
+                            want[i + j]
+                        );
+                    }
+                }
+                // Blue is the same all over the picture, so on black it says how much of the
+                // pixel is covered. Where nothing is made smaller that is the same number.
+                if scale >= 100.0 {
+                    let d = (got[i + 2] - want[i + 2]).abs();
+                    assert!(
+                        d <= TOL,
+                        "{what}: edge at {x}, {y}, {} not {}",
+                        got[i + 2],
+                        want[i + 2]
+                    );
+                }
+            }
+        }
+    }
+    assert!(inside > 5000, "{inside} pixels compared");
+}
+
+#[test]
+fn a_large_proxy_in_parts_is_the_same_picture() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let mut b = B::new();
+    b.depth(BitDepth::ThirtyTwo, false, None);
+    let c = b.comp(64, 48, [0.0; 3]);
+    let l = footage(&mut b, c);
+    let d = packed(1280, 768, Family::Yuv, 8, false, [1, 1]);
+    let p = Planes::new(&d, &noise(&d), 0, None).expect("a frame");
+    let img = Image::from_planes(p).expect("a picture");
+    let media = OneImage(Arc::new(img.standing_for(2560, 3072)));
+    for (scale, turn, pos) in PLACES {
+        place(&mut b, l, scale, turn, pos);
+        let want = frame(&mut e, &b, c, LARGEST, &media);
+        let got = frame(&mut e, &b, c, SIDE, &media);
+        same(&got, &want, TOL, &format!("{scale} % at {turn}°"));
+    }
+}

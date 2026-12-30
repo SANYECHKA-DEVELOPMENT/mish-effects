@@ -82,6 +82,15 @@ In projects: `zoom_blur`.
 
 ## Channels
 
+### Channels as Hue or Brightness (Каналы в тон и яркость)
+
+In projects: `channel_space`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Channels Become | `space` | Hue, Saturation, Lightness, Hue, Saturation, Value, YUV | Hue, Saturation, Lightness |
+| Back to Red, Green, Blue | `back` | on, off | off |
+
 ### Swap Channels (Перестановка каналов)
 
 In projects: `channels`.
@@ -732,6 +741,9 @@ In projects: `color_key`.
 | Tolerance | `tolerance` | 0 to 100 % | 10 % |
 | Softness | `softness` | 0 to 100 % | 10 % |
 | Keep Only This Colour | `invert` | on, off | off |
+| Move Edge | `shift` | -100 to 100 px | 0 px |
+| Edge Softness | `edge_softness` | 0 to 100 px | 0 px |
+| Leave the Sides of the Layer | `sides` | on, off | on |
 | Show | `view` | Result, What Is Kept | Result |
 
 ### Matte From Objects (Мат из объектов)
@@ -757,6 +769,9 @@ In projects: `difference_key`.
 | Tolerance | `tolerance` | 0 to 100 % | 10 % |
 | Softness | `softness` | 0 to 100 % | 10 % |
 | Keep What Is Alike | `invert` | on, off | off |
+| Move Edge | `shift` | -100 to 100 px | 0 px |
+| Edge Softness | `edge_softness` | 0 to 100 px | 0 px |
+| Leave the Sides of the Layer | `sides` | on, off | on |
 | Show | `view` | Result, What Is Kept | Result |
 
 ### Brightness Key (Удаление по яркости)
@@ -771,6 +786,9 @@ In projects: `luma_key`.
 | Keep Up To | `high` | 0 to 100 % | 100 % |
 | Softness Above | `high_softness` | 0 to 100 % | 10 % |
 | Invert | `invert` | on, off | off |
+| Move Edge | `shift` | -100 to 100 px | 0 px |
+| Edge Softness | `edge_softness` | 0 to 100 px | 0 px |
+| Leave the Sides of the Layer | `sides` | on, off | on |
 | Show | `view` | Result, What Is Kept | Result |
 
 ### Clean Matte (Чистка мата)
@@ -793,7 +811,19 @@ In projects: `matte_edge`.
 |---|---|---|---|
 | Move Edge | `shift` | -100 to 100 px | -1 px |
 | Softness | `softness` | 0 to 100 px | 0 px |
+| Then Move It Again | `second_shift` | -100 to 100 px | 0 px |
 | Leave the Sides of the Layer | `sides` | on, off | on |
+| Show | `view` | Result, Matte | Result |
+
+### Steady Matte (Спокойный мат)
+
+In projects: `matte_steady`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Frames to Each Side | `frames` | 1 to 3 | 1 |
+| Amount | `amount` | 0 to 100 % | 100 % |
+| Largest Tremble | `limit` | 0 to 100 % | 40 % |
 | Show | `view` | Result, Matte | Result |
 
 ### Colour Range Key (Удаление диапазона цветов)
@@ -810,6 +840,9 @@ In projects: `range_key`.
 | Brightness To | `brightness_high` | 0 to 100 % | 100 % |
 | Softness | `softness` | 0 to 100 % | 10 % |
 | Keep Only This Range | `invert` | on, off | off |
+| Move Edge | `shift` | -100 to 100 px | 0 px |
+| Edge Softness | `edge_softness` | 0 to 100 px | 0 px |
+| Leave the Sides of the Layer | `sides` | on, off | on |
 | Show | `view` | Result, What Is Kept | Result |
 
 ### Green Screen Key (Удаление зелёного фона)
@@ -824,6 +857,9 @@ In projects: `screen_key`.
 | Edge Width | `edge` | 0 to 50 px | 4 px |
 | Clear Below | `clip_black` | 0 to 100 % | 0 % |
 | Solid Above | `clip_white` | 0 to 100 % | 100 % |
+| Move Edge | `shift` | -100 to 100 px | 0 px |
+| Edge Softness | `edge_softness` | 0 to 100 px | 0 px |
+| Leave the Sides of the Layer | `sides` | on, off | on |
 | Show | `view` | Result, What Is Kept | Result |
 
 ### Spill Removal (Удаление отсвета фона)
@@ -833,9 +869,10 @@ In projects: `spill`.
 | Parameter | In projects | Values | Default |
 |---|---|---|---|
 | Screen Colour | `color` | a colour | 0.15, 0.65, 0.25, alpha 1 |
-| Amount | `amount` | 0 to 100 % | 100 % |
+| Amount | `amount` | 0 to 200 % | 100 % |
 | Protect Other Colours | `protect` | 0 to 100 % | 100 % |
 | Keep the Brightness | `keep_light` | on, off | on |
+| Colour of the Light | `tint` | a colour | 1, 1, 1, alpha 1 |
 
 ## Noise & Grain
 

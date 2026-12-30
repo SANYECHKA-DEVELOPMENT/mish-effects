@@ -68,6 +68,9 @@ powershell -ExecutionPolicy Bypass -File scripts/package-smoke-windows.ps1 (Get-
 
 ## Before a public release
 
+- **All four systems.** The merge queue does not try the Mac with Intel. The run of the last
+  night on `main` has to be green there too, or start one by hand: Actions → ci → Run workflow,
+  branch `main`.
 - **Signing.** Without `MISH_SIGN_IDENTITY` (a Developer ID) the macOS application is
   signed for no one: it runs, but macOS asks to allow it in System Settings → Privacy &
   Security first. Notarization is not done yet.

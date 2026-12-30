@@ -1,7 +1,8 @@
 # One way into `main`, for everybody: a branch for one task, a pull request, the merge queue.
 # A pull request is tried on Linux, which takes minutes. The queue puts it together with what is
-# in front of it, tries that on all four systems, and moves `main` only if it passes. So `main`
-# only ever has what was tested as it is, and nobody takes in the work of others by hand.
+# in front of it, tries that on Linux, Windows and the Mac with Apple silicon, and moves `main`
+# only if it passes. So `main` only ever has what was tested as it is, and nobody takes in the
+# work of others by hand. Every night all four systems are tried, the Mac with Intel too.
 name: ci
 
 on:
@@ -33,7 +34,11 @@ env:
   MISH_REQUIRE_EMOJI: "1"
 
 jobs:
-  # Which systems: all of them, but for a pull request, which gets there with the queue.
+  # Which systems: Linux for a pull request, three for the queue, all four at night and by hand.
+  # The Mac with Intel that GitHub lends has no graphics card of its own and is slow: of its last
+  # 18 runs up to 2026-12-30 six failed, with empty frames and tests of ten minutes, and nothing
+  # was wrong with the code. So the queue does not wait for it; a night that fails is told in an
+  # issue (scripts/ci-night.sh), and before a release it has to pass.
   start:
     name: Systems
     runs-on: ubuntu-24.04
@@ -43,12 +48,16 @@ jobs:
       - id: which
         env:
           LINUX: '{ "name": "Linux x64", "os": "ubuntu-24.04", "wgpu_backend": "vulkan" }'
-          OTHERS: >-
+          QUEUE: >-
             { "name": "macOS ARM", "os": "macos-26", "other": "macos-15", "wgpu_backend": "metal" },
-            { "name": "macOS Intel", "os": "macos-15-intel", "wgpu_backend": "metal" },
             { "name": "Windows x64", "os": "windows-2025", "wgpu_backend": "dx12" }
+          NIGHT: '{ "name": "macOS Intel", "os": "macos-15-intel", "wgpu_backend": "metal" }'
         run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then all="$LINUX"; else all="$LINUX, $OTHERS"; fi
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) all="$LINUX" ;;
+            merge_group) all="$LINUX, $QUEUE" ;;
+            *) all="$LINUX, $QUEUE, $NIGHT" ;;
+          esac
           echo "systems=[$(tr -d '\n' <<<"$all")]" >> "$GITHUB_OUTPUT"
 
   ci:
@@ -138,3 +147,26 @@ jobs:
           ATTEMPT: ${{ github.run_attempt }}
           SYSTEMS: ${{ needs.start.outputs.systems }}
         run: scripts/ci-passed.sh
+
+  # Nobody watches at night: which systems failed then is told in an issue, and the issue is
+  # closed by the first night that passes.
+  told:
+    name: Tell of the night
+    needs: [start, ci]
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Open, add to or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: scripts/ci-night.sh

@@ -4,11 +4,11 @@
 //! [`FootageMedia`] implements [`Media`] for the engine: it follows the project's footage
 //! items, opens files through `mish_media::MediaClient`, applies the footage timing rules
 //! (`mish_media::source`) and hands the decoded frames to the engine as they are. Fields are
-//! separated and rotated phone video is turned upright on the graphics card. A proxy is scaled up to the size
-//! of the file it stands in for, so layers keep their geometry. A file that cannot be
-//! read leaves the layer empty and reports why through [`FootageMedia::error`].
+//! separated and rotated phone video is turned upright on the graphics card. A proxy stays as
+//! small as it is and says which size it stands in for, so layers keep their geometry. A
+//! file that cannot be read leaves the layer empty and reports why through [`FootageMedia::error`].
 
-use crate::engine::{Image, Media, Pixels, Planes};
+use crate::engine::{Image, Media, Planes};
 use mish_core::project::{Footage, ItemKind};
 use mish_core::{Id, Project};
 use mish_media::client::{Handle, MediaClient, OpenOptions};
@@ -18,7 +18,7 @@ use std::collections::{HashMap, VecDeque};
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-/// Decoded frames kept for reuse (a few: a proxy scaled up takes 16 bytes a pixel).
+/// Decoded frames kept for reuse.
 const KEEP: usize = 6;
 /// But not more than this together, besides the last one: a large photograph is a gigabyte.
 const KEEP_BYTES: u64 = 1 << 30;
@@ -248,46 +248,6 @@ fn open(inner: &mut Inner, item: Id) {
     }
 }
 
-/// Bilinear resize of straight RGBA (proxies up to their original size).
-fn resize(px: &[f32], w: u32, h: u32, nw: u32, nh: u32) -> Vec<f32> {
-    let mut out = vec![0.0; nw as usize * nh as usize * 4];
-    let (sx, sy) = (f64::from(w) / f64::from(nw), f64::from(h) / f64::from(nh));
-    for y in 0..nh as usize {
-        let fy = ((y as f64 + 0.5) * sy - 0.5).clamp(0.0, f64::from(h - 1));
-        let (y0, ty) = (fy.floor() as usize, (fy - fy.floor()) as f32);
-        let y1 = (y0 + 1).min(h as usize - 1);
-        for x in 0..nw as usize {
-            let fx = ((x as f64 + 0.5) * sx - 0.5).clamp(0.0, f64::from(w - 1));
-            let (x0, tx) = (fx.floor() as usize, (fx - fx.floor()) as f32);
-            let x1 = (x0 + 1).min(w as usize - 1);
-            for c in 0..4 {
-                let at = |xx: usize, yy: usize| px[(yy * w as usize + xx) * 4 + c];
-                let top = at(x0, y0) + (at(x1, y0) - at(x0, y0)) * tx;
-                let bot = at(x0, y1) + (at(x1, y1) - at(x0, y1)) * tx;
-                out[(y * nw as usize + x) * 4 + c] = top + (bot - top) * ty;
-            }
-        }
-    }
-    out
-}
-
-/// A proxy as large as the file it stands in for.
-// TODO(TopNots): of a picture of 20 000 pixels a side this is 6 GB. The layer could scale the
-// proxy instead, if the plan knew its size.
-fn fitted(img: Image, target: Option<(u32, u32)>) -> Option<Image> {
-    let Some((w, h)) = target.filter(|t| *t != (img.width, img.height)) else {
-        return Some(img);
-    };
-    let img = match img.pixels() {
-        Pixels::Planes(p) => p.to_rgba()?,
-        Pixels::Rgba(_) => img,
-    };
-    let Pixels::Rgba(px) = img.pixels() else {
-        return None;
-    };
-    Some(Image::new(w, h, resize(px, img.width, img.height, w, h)))
-}
-
 impl Media for FootageMedia {
     fn frame(&self, item: Id, seconds: f64) -> Option<Arc<Image>> {
         if let Some(img) = self.ready().frame(item, seconds) {
@@ -319,7 +279,11 @@ impl Media for FootageMedia {
             .map(|m| (m.width, m.height));
         let decoded = inner.client.video(h, pick.frame, |desc, payload| {
             let planes = Planes::new(desc, payload, rotation, pick.field)?;
-            Image::from_planes(planes).and_then(|i| fitted(i, target))
+            let img = Image::from_planes(planes)?;
+            Some(match target {
+                Some((w, h)) => img.standing_for(w, h),
+                None => img,
+            })
         });
         let img = match decoded {
             Ok(Some(v)) => Arc::new(v),

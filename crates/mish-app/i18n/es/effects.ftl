@@ -50,6 +50,25 @@ table-choose = Elegir un archivo…
 table-missing = No se encontró { $file }, el efecto no cambia nada
 table-unreadable = No se puede leer { $file } como LUT, el efecto no cambia nada
 
+effect-box_blur = Desenfoque de cuadro
+effect-box_blur-radius = Radio
+effect-box_blur-iterations = Repeticiones
+effect-box_blur-directions = Direcciones
+effect-box_blur-directions-both = Ambas
+effect-box_blur-directions-across = Horizontal
+effect-box_blur-directions-down = Vertical
+effect-box_blur-keep_shape = Mantener borde
+
+effect-channel_blur = Desenfoque por canales
+effect-channel_blur-red = Radio del rojo
+effect-channel_blur-green = Radio del verde
+effect-channel_blur-blue = Radio del azul
+effect-channel_blur-alpha = Radio de la opacidad
+effect-channel_blur-directions = Direcciones
+effect-channel_blur-directions-both = Ambas
+effect-channel_blur-directions-across = Horizontal
+effect-channel_blur-directions-down = Vertical
+
 effect-directional_blur = Desenfoque direccional
 effect-directional_blur-direction = Dirección
 effect-directional_blur-length = Longitud
@@ -76,6 +95,11 @@ effect-lens_blur-rotation = Rotación
 effect-lens_blur-roundness = Redondez
 effect-lens_blur-highlights = Ganancia luces
 effect-lens_blur-threshold = Umbral de luces
+effect-lens_blur-map = Mapa de profundidad
+effect-lens_blur-place = Lugar del mapa
+effect-lens_blur-place-stretched = Estirado sobre la capa
+effect-lens_blur-place-in_place = En su sitio
+effect-lens_blur-focus = Profundidad enfocada
 
 effect-map_blur = Desenfoque por mapa
 effect-map_blur-radius = Radio
@@ -93,6 +117,14 @@ effect-sharpen-threshold = Umbral
 effect-spin_blur = Desenfoque giratorio
 effect-spin_blur-center = Centro
 effect-spin_blur-angle = Ángulo
+
+effect-surface_blur = Desenfoque que conserva bordes
+effect-surface_blur-radius = Radio
+effect-surface_blur-threshold = Umbral
+effect-surface_blur-view = Vista
+effect-surface_blur-view-picture = Imagen
+effect-surface_blur-view-edges = Bordes
+effect-surface_blur-view-both = Bordes sobre la imagen
 
 effect-zoom_blur = Desenfoque de zoom
 effect-zoom_blur-center = Centro

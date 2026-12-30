@@ -50,6 +50,25 @@ table-choose = Scegli un file…
 table-missing = { $file } non è stato trovato, l’effetto non cambia nulla
 table-unreadable = { $file } non è leggibile come LUT, l’effetto non cambia nulla
 
+effect-box_blur = Sfocatura a riquadro
+effect-box_blur-radius = Raggio
+effect-box_blur-iterations = Ripetizioni
+effect-box_blur-directions = Direzioni
+effect-box_blur-directions-both = Entrambe
+effect-box_blur-directions-across = Orizzontale
+effect-box_blur-directions-down = Verticale
+effect-box_blur-keep_shape = Mantieni bordo
+
+effect-channel_blur = Sfocatura dei canali
+effect-channel_blur-red = Raggio del rosso
+effect-channel_blur-green = Raggio del verde
+effect-channel_blur-blue = Raggio del blu
+effect-channel_blur-alpha = Raggio dell’opacità
+effect-channel_blur-directions = Direzioni
+effect-channel_blur-directions-both = Entrambe
+effect-channel_blur-directions-across = Orizzontale
+effect-channel_blur-directions-down = Verticale
+
 effect-directional_blur = Sfocatura direzionale
 effect-directional_blur-direction = Direzione
 effect-directional_blur-length = Lunghezza
@@ -76,6 +95,11 @@ effect-lens_blur-rotation = Rotazione
 effect-lens_blur-roundness = Rotondità
 effect-lens_blur-highlights = Guadagno luci
 effect-lens_blur-threshold = Soglia luci
+effect-lens_blur-map = Mappa di profondità
+effect-lens_blur-place = Posto della mappa
+effect-lens_blur-place-stretched = Estesa sul livello
+effect-lens_blur-place-in_place = Al suo posto
+effect-lens_blur-focus = Profondità a fuoco
 
 effect-map_blur = Sfocatura con mappa
 effect-map_blur-radius = Raggio
@@ -93,6 +117,14 @@ effect-sharpen-threshold = Soglia
 effect-spin_blur = Sfocatura rotatoria
 effect-spin_blur-center = Centro
 effect-spin_blur-angle = Angolo
+
+effect-surface_blur = Sfocatura che conserva i bordi
+effect-surface_blur-radius = Raggio
+effect-surface_blur-threshold = Soglia
+effect-surface_blur-view = Vista
+effect-surface_blur-view-picture = Immagine
+effect-surface_blur-view-edges = Bordi
+effect-surface_blur-view-both = Bordi sull’immagine
 
 effect-zoom_blur = Sfocatura zoom
 effect-zoom_blur-center = Centro

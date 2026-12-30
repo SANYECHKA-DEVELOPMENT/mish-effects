@@ -408,6 +408,256 @@ fn sharpening_adds_the_difference_to_a_blur() {
     assert!(close(at(&px, w, 101, 50), [0.0, 0.0, 0.0, 1.0], 1e-3));
 }
 
+/// What is left at `x` of a bar from 0 to `wide` after so many even blurs of `radius` pixels to
+/// either side, by adding up.
+fn evened(wide: f64, radius: f64, times: usize) -> impl Fn(f64) -> f64 {
+    const FINE: f64 = 20.0;
+    let more = radius * times as f64 + 5.0;
+    let count = ((wide + 2.0 * more) * FINE) as usize;
+    let mut row: Vec<f64> = (0..count)
+        .map(|i| (i as f64 + 0.5) / FINE - more)
+        .map(|x| f64::from(u8::from((0.0..wide).contains(&x))))
+        .collect();
+    let side = (radius * FINE).round() as usize;
+    for _ in 0..times {
+        let mut sums = vec![0.0];
+        for v in &row {
+            sums.push(sums[sums.len() - 1] + v);
+        }
+        row = (0..count)
+            .map(|i| sums[(i + side + 1).min(count)] - sums[i.saturating_sub(side)])
+            .map(|v| v / (2 * side + 1) as f64)
+            .collect();
+    }
+    move |x| {
+        let i = ((x + more) * FINE).floor();
+        row.get(i.max(0.0) as usize).copied().unwrap_or(0.0)
+    }
+}
+
+#[test]
+fn a_box_is_the_mean_of_a_rectangle_so_many_times() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    for (radius, times, ways) in [
+        (6.0, 1, 0),
+        (6.5, 2, 0),
+        (40.0, 1, 0),
+        (40.0, 1, 1),
+        (25.0, 3, 0),
+        (90.0, 2, 2),
+        (150.0, 1, 0),
+    ] {
+        let own = [
+            ("radius", n(radius)),
+            ("iterations", n(times as f64)),
+            ("directions", Value::Enum(ways)),
+        ];
+        let (b, c, _) = scene("box_blur", &own);
+        let of = |wide: f64, on: bool| {
+            if on {
+                evened(wide, radius, times)
+            } else {
+                evened(wide, 0.0, 0)
+            }
+        };
+        let (across, down) = (of(100.0, ways != 2), of(60.0, ways != 1));
+        compare(&mut e, &b, c, &format!("{radius} {times} {ways}"), |p| {
+            across(p[0]) * down(p[1])
+        });
+    }
+}
+
+/// Two halves in a composition of 200 by 100, and what an effect makes of them.
+fn halves(e: &mut Engine, left: [f64; 3], right: [f64; 3], kind: &str, own: Own<'_>) -> Vec<f32> {
+    let mut b = B::new();
+    b.depth(BitDepth::ThirtyTwo, false, None);
+    let inner = b.comp(200, 100, [0.0; 3]);
+    for (c, x) in [(left, 0.0), (right, 100.0)] {
+        b.solid(inner, [c[0], c[1], c[2], 1.0], 100, 100, [x, 0.0]);
+    }
+    let c = b.comp(200, 100, [0.0; 3]);
+    let l = b.layer(c, LayerKind::Comp { item: inner }, [0.0, 0.0]);
+    add(&mut b, l, kind, own);
+    see(e, &b, c).1
+}
+
+#[test]
+fn every_channel_goes_its_own_way() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let radii = [0.0, 12.0, 40.0];
+    let own = [("red", n(0.0)), ("green", n(12.0)), ("blue", n(40.0))];
+    let px = halves(&mut e, [0.0; 3], [1.0; 3], "channel_blur", &own);
+    for x in [50, 80, 95, 99, 100, 104, 111, 130] {
+        let far = f64::from(x) + 0.5 - 100.0;
+        let want = radii.map(|r| {
+            if r > 0.0 {
+                1.0 - edge(far, r)
+            } else {
+                f64::from(u8::from(far > 0.0))
+            }
+        });
+        let got = at(&px, 200, x, 50);
+        let want = [want[0] as f32, want[1] as f32, want[2] as f32, 1.0];
+        assert!(close(got, want, 6e-3), "{x}: {got:?}, not {want:?}");
+    }
+    // The outline alone: the colour goes with it, and it is the usual blur.
+    let (b, c, _) = scene("channel_blur", &[("alpha", n(30.0))]);
+    compare(&mut e, &b, c, "alpha", |p| {
+        bar(p[0], 100.0, 30.0) * bar(p[1], 60.0, 30.0)
+    });
+    // And a colour alone does not leave it.
+    let (b, c, _) = scene("channel_blur", &[("green", n(30.0))]);
+    compare(&mut e, &b, c, "green", inside);
+}
+
+/// Where nothing differs by as much as the threshold it is the usual blur, and an edge that does
+/// stays as it is.
+#[test]
+fn a_surface_is_smooth_up_to_its_edges() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    for radius in [2.0, 9.0, 30.0] {
+        let own = [("radius", n(radius)), ("threshold", n(100.0))];
+        let px = halves(&mut e, [0.50; 3], [0.52; 3], "surface_blur", &own);
+        for x in [70, 85, 94, 97, 99, 100, 102, 106, 120] {
+            let far = f64::from(x) + 0.5 - 100.0;
+            let want = 1.0 - edge(far, radius);
+            let got = (f64::from(at(&px, 200, x, 50)[0]) - 0.50) / 0.02;
+            assert!(
+                (got - want).abs() < 0.035,
+                "{radius} at {x}: {got}, not {want}"
+            );
+        }
+        let own = [("radius", n(radius)), ("threshold", n(10.0))];
+        let px = halves(&mut e, [0.2; 3], [0.35, 0.2, 0.2], "surface_blur", &own);
+        for x in [0, 60, 98, 99] {
+            assert!(close(at(&px, 200, x, 50), [0.2, 0.2, 0.2, 1.0], 1e-6));
+            let got = at(&px, 200, 199 - x, 50);
+            assert!(close(got, [0.35, 0.2, 0.2, 1.0], 1e-6), "{x}: {got:?}");
+        }
+    }
+    // Only the line between the halves is shown, or it with them.
+    for (view, ground) in [(1, 0.0), (2, 0.2)] {
+        let own = [("threshold", n(10.0)), ("view", Value::Enum(view))];
+        let px = halves(&mut e, [0.2; 3], [0.6; 3], "surface_blur", &own);
+        for x in [0, 50, 98, 99] {
+            let want = if x == 99 { 1.0 } else { ground };
+            let got = at(&px, 200, x, 50);
+            assert!(
+                close(got, [want, want, want, 1.0], 1e-6),
+                "{view} {x}: {got:?}"
+            );
+        }
+    }
+}
+
+/// Of grain a tenth of the threshold high little is left.
+#[test]
+fn a_surface_loses_its_grain() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let rough = |e: &mut Engine, blur: bool| {
+        let mut b = B::new();
+        b.depth(BitDepth::ThirtyTwo, false, None);
+        let c = b.comp(200, 100, [0.0; 3]);
+        let l = b.solid(c, [0.5, 0.5, 0.5, 1.0], 200, 100, [0.0, 0.0]);
+        if blur {
+            let own = [("radius", n(12.0)), ("threshold", n(40.0))];
+            add(&mut b, l, "surface_blur", &own);
+        }
+        add(&mut b, l, "noise", &[("amount", n(4.0))]);
+        let (_, px) = see(e, &b, c);
+        let own: Vec<f64> = px.chunks_exact(4).map(|p| f64::from(p[1])).collect();
+        let mean = own.iter().sum::<f64>() / own.len() as f64;
+        (own.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / own.len() as f64).sqrt()
+    };
+    let (before, after) = (rough(&mut e, false), rough(&mut e, true));
+    println!("grain: {before} to {after}");
+    assert!(before > 0.002 && after < before / 8.0, "{before} {after}");
+}
+
+/// A lens whose map has one brightness, and one whose map has two.
+#[test]
+fn a_lens_goes_by_a_map_of_depth() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let build = |kind: Own<'_>, map: Option<[f64; 2]>| {
+        let mut b = B::new();
+        b.depth(BitDepth::ThirtyTwo, false, None);
+        let c = b.comp(400, 300, [0.0; 3]);
+        let by = map.map(|light| {
+            let inner = b.comp(400, 300, [0.0; 3]);
+            for (v, x) in light.into_iter().zip([0.0, 200.0]) {
+                b.solid(inner, [v, v, v, 1.0], 200, 300, [x, 0.0]);
+            }
+            let l = b.layer(c, LayerKind::Comp { item: inner }, [0.0, 0.0]);
+            b.ap(Command::SetSwitch {
+                at: l,
+                switch: Switch::Visible,
+                on: false,
+            });
+            l
+        });
+        let color = [COLOR[0], COLOR[1], COLOR[2], 1.0];
+        let l = b.solid(c, color, 100, 60, [150.0, 120.0]);
+        let mut own = kind.to_vec();
+        if let Some(by) = by {
+            own.push(("map", Value::Layer(Some(by.layer))));
+            own.push(("place", Value::Enum(1)));
+        }
+        add(&mut b, l, "lens_blur", &own);
+        (b, c)
+    };
+    let mut show = |of: (B, Id)| see(&mut e, &of.0, of.1).1;
+    for (radius, light, focus) in [
+        (6.0, 1.0, 0.0),
+        (30.0, 0.5, 0.0),
+        (30.0, 0.0, 100.0),
+        (60.0, 0.75, 25.0),
+        (100.0, 1.0, 0.0),
+        (100.0, 0.07, 0.0),
+    ] {
+        let own = [("radius", n(radius)), ("focus", n(focus))];
+        let got = show(build(&own, Some([light; 2])));
+        let far = radius * (light - focus / 100.0f64).abs();
+        let want = show(build(&[("radius", n(far))], None));
+        let (mut sum, mut worst) = (0.0, 0.0f32);
+        for (a, b) in got.iter().zip(&want) {
+            sum += f64::from((a - b).abs());
+            worst = worst.max((a - b).abs());
+        }
+        let mean = sum / got.len() as f64;
+        println!("{radius} {light} {focus}: mean {mean:.5}, worst {worst:.4}");
+        assert!(
+            mean < 2e-3 && worst < 0.04,
+            "{radius} {light}: {mean} {worst}"
+        );
+    }
+    // In focus on the left, and as with one brightness far on the right.
+    let own = [("radius", n(24.0))];
+    let got = show(build(&own, Some([0.0, 1.0])));
+    let want = show(build(&own, None));
+    for y in (90..210).step_by(7) {
+        for x in [120, 149, 151, 180, 199] {
+            let v = f32::from(u8::from(x >= 150 && (120..180).contains(&y)));
+            let c = COLOR.map(|c| c as f32 * v);
+            let got = at(&got, 400, x, y);
+            assert!(close(got, [c[0], c[1], c[2], v], 2e-3), "{x} {y}: {got:?}");
+        }
+        for x in [226, 240, 255, 270] {
+            let (got, want) = (at(&got, 400, x, y), at(&want, 400, x, y));
+            assert!(close(got, want, 0.03), "{x} {y}: {got:?}, not {want:?}");
+        }
+    }
+}
+
 /// In a smaller preview and in parts of the frame it is the same picture.
 #[test]
 fn blurs_are_the_same_at_every_size() {
@@ -415,7 +665,10 @@ fn blurs_are_the_same_at_every_size() {
         return;
     };
     for (kind, own) in [
+        ("box_blur", [("radius", n(50.0))]),
+        ("channel_blur", [("alpha", n(50.0))]),
         ("gaussian_blur", [("radius", n(50.0))]),
+        ("surface_blur", [("radius", n(50.0))]),
         ("directional_blur", [("length", n(70.0))]),
         ("spin_blur", [("angle", n(50.0))]),
         ("zoom_blur", [("amount", n(50.0))]),

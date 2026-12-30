@@ -49,6 +49,25 @@ table-choose = 파일 선택…
 table-missing = { $file } 파일을 찾을 수 없어 효과가 아무것도 바꾸지 않습니다
 table-unreadable = { $file } 파일을 LUT로 읽을 수 없어 효과가 아무것도 바꾸지 않습니다
 
+effect-box_blur = 상자 흐림
+effect-box_blur-radius = 반경
+effect-box_blur-iterations = 반복 횟수
+effect-box_blur-directions = 방향
+effect-box_blur-directions-both = 가로 및 세로
+effect-box_blur-directions-across = 가로
+effect-box_blur-directions-down = 세로
+effect-box_blur-keep_shape = 윤곽 유지
+
+effect-channel_blur = 채널 흐림
+effect-channel_blur-red = 빨강 반경
+effect-channel_blur-green = 초록 반경
+effect-channel_blur-blue = 파랑 반경
+effect-channel_blur-alpha = 불투명도 반경
+effect-channel_blur-directions = 방향
+effect-channel_blur-directions-both = 가로 및 세로
+effect-channel_blur-directions-across = 가로
+effect-channel_blur-directions-down = 세로
+
 effect-directional_blur = 방향 흐림
 effect-directional_blur-direction = 방향
 effect-directional_blur-length = 길이
@@ -75,6 +94,11 @@ effect-lens_blur-rotation = 회전
 effect-lens_blur-roundness = 원형률
 effect-lens_blur-highlights = 밝은 영역 강도
 effect-lens_blur-threshold = 밝은 영역 임계값
+effect-lens_blur-map = 깊이 맵
+effect-lens_blur-place = 맵 배치
+effect-lens_blur-place-stretched = 레이어에 맞춰 늘이기
+effect-lens_blur-place-in_place = 제자리에
+effect-lens_blur-focus = 초점이 맞는 깊이
 
 effect-map_blur = 맵 흐림
 effect-map_blur-radius = 반경
@@ -92,6 +116,14 @@ effect-sharpen-threshold = 임계값
 effect-spin_blur = 회전 흐림
 effect-spin_blur-center = 가운데
 effect-spin_blur-angle = 각도
+
+effect-surface_blur = 가장자리 보존 흐림
+effect-surface_blur-radius = 반경
+effect-surface_blur-threshold = 임계값
+effect-surface_blur-view = 보기
+effect-surface_blur-view-picture = 그림
+effect-surface_blur-view-edges = 가장자리
+effect-surface_blur-view-both = 그림 위에 가장자리
 
 effect-zoom_blur = 줌 흐림
 effect-zoom_blur-center = 가운데

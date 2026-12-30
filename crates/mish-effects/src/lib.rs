@@ -21,6 +21,7 @@ mod flow;
 mod generate;
 mod grain;
 mod key;
+mod lens;
 mod light;
 mod live;
 mod matte;
@@ -31,6 +32,7 @@ mod noise;
 mod probe;
 mod shader;
 mod shutter;
+mod soft;
 mod sound;
 mod time;
 mod tint;
@@ -56,12 +58,15 @@ use mish_core::{Id, Time};
 
 /// The effects there are, by category and name.
 pub static ALL: &[&Description] = &[
+    &soft::BOX,
+    &soft::CHANNEL,
     &blurs::DIRECTIONAL,
     &blurs::GAUSSIAN,
-    &blurs::LENS,
+    &lens::LENS,
     &blurs::MAP,
     &blurs::SHARPEN,
     &blurs::SPIN,
+    &soft::SURFACE,
     &blurs::ZOOM,
     &channel::CHANNEL_SPACE,
     &channel::CHANNELS,

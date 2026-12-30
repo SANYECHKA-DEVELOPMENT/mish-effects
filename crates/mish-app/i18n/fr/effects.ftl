@@ -50,6 +50,25 @@ table-choose = Choisir un fichier…
 table-missing = { $file } est introuvable, l’effet ne change rien
 table-unreadable = { $file } n’est pas lisible comme LUT, l’effet ne change rien
 
+effect-box_blur = Flou carré
+effect-box_blur-radius = Rayon
+effect-box_blur-iterations = Répétitions
+effect-box_blur-directions = Directions
+effect-box_blur-directions-both = Les deux
+effect-box_blur-directions-across = Horizontale
+effect-box_blur-directions-down = Verticale
+effect-box_blur-keep_shape = Garder le bord
+
+effect-channel_blur = Flou par couche
+effect-channel_blur-red = Rayon du rouge
+effect-channel_blur-green = Rayon du vert
+effect-channel_blur-blue = Rayon du bleu
+effect-channel_blur-alpha = Rayon de l’opacité
+effect-channel_blur-directions = Directions
+effect-channel_blur-directions-both = Les deux
+effect-channel_blur-directions-across = Horizontale
+effect-channel_blur-directions-down = Verticale
+
 effect-directional_blur = Flou directionnel
 effect-directional_blur-direction = Direction
 effect-directional_blur-length = Longueur
@@ -76,6 +95,11 @@ effect-lens_blur-rotation = Rotation
 effect-lens_blur-roundness = Arrondi
 effect-lens_blur-highlights = Gain des clairs
 effect-lens_blur-threshold = Seuil des clairs
+effect-lens_blur-map = Carte de profondeur
+effect-lens_blur-place = Place de la carte
+effect-lens_blur-place-stretched = Étirée sur le calque
+effect-lens_blur-place-in_place = À sa place
+effect-lens_blur-focus = Profondeur nette
 
 effect-map_blur = Flou selon une carte
 effect-map_blur-radius = Rayon
@@ -93,6 +117,14 @@ effect-sharpen-threshold = Seuil
 effect-spin_blur = Flou rotatif
 effect-spin_blur-center = Centre
 effect-spin_blur-angle = Angle
+
+effect-surface_blur = Flou préservant les contours
+effect-surface_blur-radius = Rayon
+effect-surface_blur-threshold = Seuil
+effect-surface_blur-view = Affichage
+effect-surface_blur-view-picture = Image
+effect-surface_blur-view-edges = Contours
+effect-surface_blur-view-both = Contours sur l’image
 
 effect-zoom_blur = Flou de zoom
 effect-zoom_blur-center = Centre

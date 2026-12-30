@@ -50,6 +50,25 @@ table-choose = Datei wählen…
 table-missing = { $file } wurde nicht gefunden, der Effekt ändert nichts
 table-unreadable = { $file } ist nicht als LUT lesbar, der Effekt ändert nichts
 
+effect-box_blur = Kastenweichzeichner
+effect-box_blur-radius = Radius
+effect-box_blur-iterations = Durchgänge
+effect-box_blur-directions = Richtungen
+effect-box_blur-directions-both = Beide
+effect-box_blur-directions-across = Horizontal
+effect-box_blur-directions-down = Vertikal
+effect-box_blur-keep_shape = Umriss halten
+
+effect-channel_blur = Kanäle weichzeichnen
+effect-channel_blur-red = Radius Rot
+effect-channel_blur-green = Radius Grün
+effect-channel_blur-blue = Radius Blau
+effect-channel_blur-alpha = Radius Deckkraft
+effect-channel_blur-directions = Richtungen
+effect-channel_blur-directions-both = Beide
+effect-channel_blur-directions-across = Horizontal
+effect-channel_blur-directions-down = Vertikal
+
 effect-directional_blur = Richtungsunschärfe
 effect-directional_blur-direction = Richtung
 effect-directional_blur-length = Länge
@@ -76,6 +95,11 @@ effect-lens_blur-rotation = Drehung
 effect-lens_blur-roundness = Rundheit
 effect-lens_blur-highlights = Lichtverstärkung
 effect-lens_blur-threshold = Lichtschwelle
+effect-lens_blur-map = Tiefenkarte
+effect-lens_blur-place = Lage der Karte
+effect-lens_blur-place-stretched = Auf die Ebene gestreckt
+effect-lens_blur-place-in_place = An ihrem Platz
+effect-lens_blur-focus = Tiefe im Fokus
 
 effect-map_blur = Unschärfe nach Karte
 effect-map_blur-radius = Radius
@@ -93,6 +117,14 @@ effect-sharpen-threshold = Schwellenwert
 effect-spin_blur = Drehunschärfe
 effect-spin_blur-center = Mitte
 effect-spin_blur-angle = Winkel
+
+effect-surface_blur = Weichzeichnen mit scharfen Kanten
+effect-surface_blur-radius = Radius
+effect-surface_blur-threshold = Schwellenwert
+effect-surface_blur-view = Ansicht
+effect-surface_blur-view-picture = Bild
+effect-surface_blur-view-edges = Kanten
+effect-surface_blur-view-both = Kanten über dem Bild
 
 effect-zoom_blur = Zoom-Unschärfe
 effect-zoom_blur-center = Mitte

@@ -50,6 +50,25 @@ table-choose = Escolher um arquivo…
 table-missing = { $file } não foi encontrado, o efeito não altera nada
 table-unreadable = Não é possível ler { $file } como LUT, o efeito não altera nada
 
+effect-box_blur = Desfoque de caixa
+effect-box_blur-radius = Raio
+effect-box_blur-iterations = Repetições
+effect-box_blur-directions = Direções
+effect-box_blur-directions-both = Ambas
+effect-box_blur-directions-across = Horizontal
+effect-box_blur-directions-down = Vertical
+effect-box_blur-keep_shape = Manter contorno
+
+effect-channel_blur = Desfoque por canal
+effect-channel_blur-red = Raio do vermelho
+effect-channel_blur-green = Raio do verde
+effect-channel_blur-blue = Raio do azul
+effect-channel_blur-alpha = Raio da opacidade
+effect-channel_blur-directions = Direções
+effect-channel_blur-directions-both = Ambas
+effect-channel_blur-directions-across = Horizontal
+effect-channel_blur-directions-down = Vertical
+
 effect-directional_blur = Desfoque direcional
 effect-directional_blur-direction = Direção
 effect-directional_blur-length = Comprimento
@@ -76,6 +95,11 @@ effect-lens_blur-rotation = Rotação
 effect-lens_blur-roundness = Arredondamento
 effect-lens_blur-highlights = Ganho realces
 effect-lens_blur-threshold = Limiar realces
+effect-lens_blur-map = Mapa de profundidade
+effect-lens_blur-place = Lugar do mapa
+effect-lens_blur-place-stretched = Esticado sobre a camada
+effect-lens_blur-place-in_place = No seu lugar
+effect-lens_blur-focus = Profundidade em foco
 
 effect-map_blur = Desfoque por mapa
 effect-map_blur-radius = Raio
@@ -93,6 +117,14 @@ effect-sharpen-threshold = Limiar
 effect-spin_blur = Desfoque giratório
 effect-spin_blur-center = Centro
 effect-spin_blur-angle = Ângulo
+
+effect-surface_blur = Desfoque que preserva bordas
+effect-surface_blur-radius = Raio
+effect-surface_blur-threshold = Limiar
+effect-surface_blur-view = Exibição
+effect-surface_blur-view-picture = Imagem
+effect-surface_blur-view-edges = Bordas
+effect-surface_blur-view-both = Bordas sobre a imagem
 
 effect-zoom_blur = Desfoque de zoom
 effect-zoom_blur-center = Centro

@@ -50,6 +50,25 @@ table-choose = फ़ाइल चुनें…
 table-missing = { $file } नहीं मिली, प्रभाव कुछ नहीं बदलता
 table-unreadable = { $file } को LUT के रूप में पढ़ा नहीं जा सका, प्रभाव कुछ नहीं बदलता
 
+effect-box_blur = बॉक्स ब्लर
+effect-box_blur-radius = त्रिज्या
+effect-box_blur-iterations = दोहराव
+effect-box_blur-directions = दिशाएँ
+effect-box_blur-directions-both = दोनों
+effect-box_blur-directions-across = क्षैतिज
+effect-box_blur-directions-down = लंबवत
+effect-box_blur-keep_shape = रूपरेखा रखें
+
+effect-channel_blur = चैनल ब्लर
+effect-channel_blur-red = लाल त्रिज्या
+effect-channel_blur-green = हरी त्रिज्या
+effect-channel_blur-blue = नीली त्रिज्या
+effect-channel_blur-alpha = अपारदर्शिता त्रिज्या
+effect-channel_blur-directions = दिशाएँ
+effect-channel_blur-directions-both = दोनों
+effect-channel_blur-directions-across = क्षैतिज
+effect-channel_blur-directions-down = लंबवत
+
 effect-directional_blur = दिशात्मक धुंधलापन
 effect-directional_blur-direction = दिशा
 effect-directional_blur-length = लंबाई
@@ -76,6 +95,11 @@ effect-lens_blur-rotation = घुमाव
 effect-lens_blur-roundness = गोलाई
 effect-lens_blur-highlights = हाइलाइट तीव्रता
 effect-lens_blur-threshold = हाइलाइट सीमा
+effect-lens_blur-map = गहराई का मानचित्र
+effect-lens_blur-place = मैप की जगह
+effect-lens_blur-place-stretched = लेयर पर फैला हुआ
+effect-lens_blur-place-in_place = अपनी जगह पर
+effect-lens_blur-focus = फ़ोकस की गहराई
 
 effect-map_blur = मैप से धुंधलापन
 effect-map_blur-radius = त्रिज्या
@@ -93,6 +117,14 @@ effect-sharpen-threshold = सीमा
 effect-spin_blur = घूमता धुंधलापन
 effect-spin_blur-center = केंद्र
 effect-spin_blur-angle = कोण
+
+effect-surface_blur = किनारे बचाने वाला ब्लर
+effect-surface_blur-radius = त्रिज्या
+effect-surface_blur-threshold = सीमा
+effect-surface_blur-view = दृश्य
+effect-surface_blur-view-picture = चित्र
+effect-surface_blur-view-edges = किनारे
+effect-surface_blur-view-both = चित्र पर किनारे
 
 effect-zoom_blur = ज़ूम धुंधलापन
 effect-zoom_blur-center = केंद्र

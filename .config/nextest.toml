@@ -39,14 +39,22 @@ platform = 'cfg(windows)'
 filter = 'package(mish-render) & test(/^random_effects_break_nothing::/)'
 slow-timeout = { period = "60s", terminate-after = 20 }
 
-# One after another on the Intel runner. On 2026-12-30 its graphics gave nothing but black twice,
-# from the end of these on and in every test after them; it had not while they were one test. It
-# looks like too many heavy pictures at once. Metal does not say so through wgpu: a picture that
-# failed counts as finished there.
+# The heaviest pictures go one after another on the Intel runner, beside lighter tests. On
+# 2026-12-30 its graphics gave nothing but black in four runs: from the end of the random effects
+# on, and, once those went one by one, from the first test of the ways of a film on. Runs of the
+# same code passed in between. It looks like too many heavy pictures at once. Metal does not say
+# so through wgpu: a picture that failed counts as finished there.
 [test-groups]
-random-effects = { max-threads = 1 }
+heavy-pictures = { max-threads = 1 }
 
 [[profile.default.overrides]]
 platform = 'cfg(all(target_os = "macos", target_arch = "x86_64"))'
-filter = 'package(mish-render) & test(/^random_effects_break_nothing::/)'
-test-group = "random-effects"
+filter = '''
+package(mish-render) & (
+    test(/^random_effects_break_nothing::/)
+    | test(=random_editing_never_passes_the_limits)
+    | binary(=flow)
+    | binary(=large)
+)
+'''
+test-group = "heavy-pictures"

@@ -240,6 +240,7 @@ pub fn wgsl_with(d: &Description, text: &str) -> String {
             | ParamKind::File
             | ParamKind::Names { .. }
             | ParamKind::Layer
+            | ParamKind::Sound
             | ParamKind::Mask => "f32",
             ParamKind::Color { .. } => "vec4<f32>",
             ParamKind::Switch { .. } | ParamKind::Menu { .. } | ParamKind::Choice { .. } => "u32",
@@ -307,7 +308,7 @@ mod tests {
                     Value::Scalar(range[0] + (range[1] - range[0]) * 0.7)
                 }
                 ParamKind::File => Value::Text("a.cube".into()),
-                ParamKind::Layer => Value::Layer(by),
+                ParamKind::Layer | ParamKind::Sound => Value::Layer(by),
                 ParamKind::Curve => Value::Path(BezierPath {
                     vertices: vec![[0.0, 1.0], [1.0, 0.0]],
                     in_tangents: vec![[0.0; 2]; 2],
@@ -354,6 +355,10 @@ mod tests {
                 let by = (d.passes)(&busy(d, Some(Id(7))), &picture);
                 assert!(by.iter().any(layer), "{} does not read it", d.id);
                 check_passes(d, &module, &by);
+                // One that is about the other layer alone does nothing without it.
+                if alone.is_empty() {
+                    continue;
+                }
             }
             let passes = alone;
             if d.category == Category::Control {
@@ -372,10 +377,9 @@ mod tests {
                 "{}",
                 d.id
             );
-            assert!(p.brush.is_none() || p.inputs.is_empty(), "{}", d.id);
-            let known = p.table
-                || p.brush.is_some()
-                || module.entry_points.iter().any(|e| e.name == p.entry);
+            let shader = !p.table && p.brush.is_none() && p.sound.is_none();
+            assert!(shader || p.table || p.inputs.is_empty(), "{}", d.id);
+            let known = !shader || module.entry_points.iter().any(|e| e.name == p.entry);
             assert!(known, "{}: no {}", d.id, p.entry);
             assert!(p.inputs.len() <= INPUTS, "{}", d.id);
             assert!((p.shrink.is_power_of_two() && p.shrink <= 64), "{}", d.id);
@@ -383,10 +387,11 @@ mod tests {
             assert!(p.inputs.iter().all(earlier), "{}: {p:?}", d.id);
         }
         let brushes = passes.iter().filter(|p| p.brush.is_some()).count();
-        assert!(brushes <= 1, "{}", d.id);
+        let sounds = passes.iter().filter(|p| p.sound.is_some()).count();
+        assert!(brushes <= 1 && sounds <= 1, "{}", d.id);
         let last = passes
             .last()
-            .is_none_or(|p| p.shrink == 1 && p.brush.is_none());
+            .is_none_or(|p| p.shrink == 1 && p.brush.is_none() && p.sound.is_none());
         assert!(last, "{}", d.id);
     }
 

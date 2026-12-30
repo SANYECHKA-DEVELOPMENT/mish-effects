@@ -4,6 +4,7 @@
 
 use super::moving::{Pull, Span, placed};
 use super::*;
+use mish_anim::ops;
 
 #[derive(Clone, Debug)]
 pub(super) enum Drag {
@@ -15,14 +16,15 @@ pub(super) enum Drag {
         layer: Id,
         item: mish_anim::drawing::Item,
     },
-    /// Moving or trimming the bars of layers: `layer` is the one under the pointer, `orig`
-    /// has the in, out and start times of all of them. `last` is the frame delta sent last.
+    /// Moving, trimming or stretching the bars of layers: `layer` is the one under the pointer,
+    /// `orig` has all of them as they were. `last` is the frame delta sent last, and whether
+    /// they were stretched by it.
     Bar {
         layer: Id,
         part: BarPart,
-        orig: Vec<(Id, (Time, Time, Time))>,
+        orig: Vec<Bar>,
         from: f64,
-        last: i64,
+        last: (i64, bool),
         gesture: Gesture,
     },
     /// Moving, stretching or copying the keyframes `picked`: `grab` is the frame of the one
@@ -45,6 +47,41 @@ pub(super) enum Drag {
         grab: f64,
     },
     Marker(markers::MarkerDrag),
+}
+
+/// A layer whose bar is dragged, as it was.
+#[derive(Clone, Debug)]
+pub(super) struct Bar {
+    pub id: Id,
+    /// Its in, out and start times. An end that is dragged is taken where the composition ends.
+    pub span: (Time, Time, Time),
+    pub layer: Layer,
+}
+
+impl Bar {
+    fn frames(&self, fr: FrameRate) -> i64 {
+        (fr.time_to_frame(self.span.1) - fr.time_to_frame(self.span.0)).max(1)
+    }
+
+    /// Stretched by one end from `old` to `new` frames, or in the same proportion if it lasts
+    /// longer or shorter, with its keyframes. The other end stays.
+    fn stretched(
+        &self,
+        at: LayerRef,
+        fr: FrameRate,
+        part: BarPart,
+        [new, old]: [i64; 2],
+        [least, most]: [i64; 2],
+    ) -> Command {
+        let long = self.frames(fr);
+        let longer = (long as f64 * new as f64 / old as f64).round() as i64 - long;
+        let (hold, longer) = match part {
+            BarPart::In => (ops::Hold::OutPoint, longer.clamp(-most, -least)),
+            _ => (ops::Hold::InPoint, longer.clamp(least, most)),
+        };
+        let to = ops::stretch_to_fit(self.layer.stretch, long + longer, long);
+        ops::stretched(&self.layer, at, fr, to, hold)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -248,18 +285,20 @@ pub(super) fn drags(
             last,
             gesture,
         } => {
-            let Some((_, (in0, out0, _))) = orig.iter().find(|(id, _)| id == layer).copied() else {
+            let Some(held) = orig.iter().find(|b| b.id == *layer) else {
                 return;
             };
+            let (in0, out0, _) = held.span;
+            let stretching = keys.alt && *part != BarPart::Move;
             let mut delta = (frame_now - *from).round() as i64;
             let (fi, fo) = (fr.time_to_frame(in0), fr.time_to_frame(out0));
             if snapping {
-                let own = |id: Id| orig.iter().any(|(o, _)| *o == id);
+                let own = |id: Id| orig.iter().any(|b| b.id == id);
                 let more = [*cx.frame, area[0], area[1]];
                 let mut pts = reach::ends(comp, len, &own, more);
                 if keys.shift {
-                    // What is in them goes with them only if all of it moves.
-                    let gone = |id: Id| *part == BarPart::Move && own(id);
+                    // What is in them stays where it is if they are trimmed.
+                    let gone = |id: Id| (*part == BarPart::Move || stretching) && own(id);
                     pts.extend(reach::sticky(st, geo, comp, rows, &gone, None));
                 }
                 let ends: &[i64] = match part {
@@ -286,31 +325,56 @@ pub(super) fn drags(
             if *part == BarPart::Move {
                 // All of them stop where the first one has to.
                 let wanted = delta;
-                for [least, most] in orig.iter().map(|(_, was)| room(was)) {
+                for [least, most] in orig.iter().map(|b| room(&b.span)) {
                     delta = delta.clamp(least, most);
                 }
                 stuck = stuck.filter(|_| delta == wanted);
             }
-            if delta != *last {
-                *last = delta;
-                let commands = orig.iter().filter_map(|(id, was)| {
-                    let l = cx.comp.layers.get(id)?;
-                    let [least, most] = room(was);
+            // The one under the pointer says how much longer or shorter all of them get.
+            let long = held.frames(fr);
+            let [least, most] = room(&held.span);
+            let pulled = delta.clamp(least, most);
+            let longer = if *part == BarPart::In {
+                -pulled
+            } else {
+                pulled
+            };
+            let ratio = [(long + longer).max(1), long];
+            let now = (delta, stretching && delta != 0);
+            if now != *last {
+                *last = now;
+                let there = orig.iter().filter(|b| comp.layers.contains_key(&b.id));
+                let commands = there.map(|b| {
+                    let (at, [least, most]) = (cx.at(b.id), room(&b.span));
+                    if now.1 {
+                        return b.stretched(at, fr, *part, ratio, [least, most]);
+                    }
                     let (in_point, out_point, start_time) =
-                        keyboard::retimed(fr, *was, *part, delta.clamp(least, most));
-                    Some(Command::SetTiming {
-                        at: cx.at(*id),
+                        keyboard::retimed(fr, b.span, *part, delta.clamp(least, most));
+                    Command::SetTiming {
+                        at,
                         in_point,
                         out_point,
                         start_time,
-                        stretch: l.stretch,
-                    })
+                        stretch: b.layer.stretch,
+                    }
                 });
+                let label = match now.1 {
+                    true => "cmd-time-stretch",
+                    false => "cmd-layer-timing",
+                };
                 let timing = Command::Batch {
-                    label: "cmd-layer-timing".into(),
+                    label: label.into(),
                     commands: commands.collect(),
                 };
                 cx.edits.push((timing, Some(*gesture)));
+            }
+            if stretching {
+                let s = ops::stretch_to_fit(held.layer.stretch, ratio[0], ratio[1]);
+                let percent = f64::from(s.num.abs()) / f64::from(s.den) * 100.0;
+                let edge = if *part == BarPart::In { fi } else { fo };
+                let time = ruler::short_time(edge + pulled + comp.settings.first_frame(), fr);
+                reach::show_tag(ui, geo, q, format!("{time}  {percent:.0} %"));
             }
         }
         Drag::Keys {

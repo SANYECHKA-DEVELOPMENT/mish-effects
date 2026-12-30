@@ -390,3 +390,22 @@ fn a_stretched_layer_keeps_the_held_moment_in_place() {
     }
     assert_eq!(layer(&p, at), layer(&setup().0, at));
 }
+
+#[test]
+fn a_stretch_fits_the_frames_it_is_given() {
+    use mish_anim::ops::stretch_to_fit;
+    use mish_core::layer::Stretch;
+    let s = |num, den| Stretch { num, den };
+    assert_eq!(stretch_to_fit(Stretch::NORMAL, 75, 50), s(3, 2));
+    assert_eq!(stretch_to_fit(s(3, 2), 50, 75), Stretch::NORMAL);
+    assert_eq!(stretch_to_fit(Stretch::REVERSED, 1, 3), s(-1, 3));
+    // Again and again, by numbers with nothing in common: still valid and close.
+    let (mut now, mut exact) = (Stretch::NORMAL, 1.0);
+    for (new, old) in [(9973, 9967), (9949, 9941), (9931, 9929), (9923, 9907)] {
+        now = stretch_to_fit(now, new, old);
+        exact *= new as f64 / old as f64;
+        assert!(now.is_valid());
+        let got = f64::from(now.num) / f64::from(now.den);
+        assert!((got - exact).abs() < 1e-7, "{got} {exact}");
+    }
+}

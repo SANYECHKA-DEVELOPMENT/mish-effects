@@ -4,12 +4,7 @@ all-features = false
 
 [advisories]
 # Every advisory fails the build unless listed here with a reason.
-ignore = [
-    # Linux only: another program can cut this one off from D-Bus, which it needs for screen
-    # readers (accesskit_unix). Fixed in zbus 6.9, but accesskit_unix 0.24 and atspi 0.30 ask for 5.
-    # TODO(TopNots): remove it when egui comes with an accesskit that uses zbus 6.9 or newer.
-    { id = "RUSTSEC-2026-0724", reason = "no fixed version that accesskit_unix can use yet" },
-]
+ignore = []
 
 [licenses]
 confidence-threshold = 0.9

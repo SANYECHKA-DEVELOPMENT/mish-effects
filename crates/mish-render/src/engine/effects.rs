@@ -176,6 +176,19 @@ impl Engine {
                 made.push(Some((self.brushed(s, [w, h], shrink, run), shrink)));
                 continue;
             }
+            if let Some(l) = &p.sound {
+                let (row, all) = crate::heard::numbers(l, &step.sounds, run.media);
+                run.incomplete |= !all;
+                let drawn = l.along.as_ref().zip(step.rail.as_ref());
+                made.push(Some(match drawn {
+                    Some((a, r)) => {
+                        let s = r.stroke(a, &row);
+                        (self.brushed(&s, [w, h], shrink, run), shrink)
+                    }
+                    None => (Held::Shared(self.row(&row)), 1),
+                }));
+                continue;
+            }
             // Other moments are drawn when a pass reads them, and are not kept for longer: there
             // may be dozens. The cache has them as long as there is room.
             let mut moments: Vec<(Time, Held)> = Vec::new();
@@ -341,6 +354,28 @@ impl Engine {
             debug_assert!(done.is_ok(), "nothing is read for it");
         }
         Held::Pooled(out)
+    }
+
+    /// A picture of one row that has these numbers in red.
+    fn row(&self, all: &[f32]) -> wgpu::Texture {
+        let px: Vec<f32> = all.iter().flat_map(|v| [*v, 0.0, 0.0, 1.0]).collect();
+        let desc = wgpu::TextureDescriptor {
+            label: Some("numbers"),
+            size: wgpu::Extent3d {
+                width: (all.len() as u32).max(1),
+                height: 1,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba32Float,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        };
+        let order = wgpu::util::TextureDataOrder::LayerMajor;
+        let (d, q) = (&self.gpu.device, &self.gpu.queue);
+        d.create_texture_with_data(q, &desc, order, bytemuck::cast_slice(&px))
     }
 
     fn uniform(&self, label: &str, bytes: &[u8]) -> wgpu::Buffer {

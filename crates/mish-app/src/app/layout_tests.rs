@@ -659,7 +659,10 @@ fn values_are_level_with_the_names_of_their_properties() {
             // There are no layers and masks to choose from without a project. It is the list that
             // menus have.
             use mish_effects::ParamKind;
-            if matches!(p.param.kind, ParamKind::Layer | ParamKind::Mask) {
+            if matches!(
+                p.param.kind,
+                ParamKind::Layer | ParamKind::Sound | ParamKind::Mask
+            ) {
                 continue;
             }
             let name = [("name", crate::i18n::tr(p.key).into())];

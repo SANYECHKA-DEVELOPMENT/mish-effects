@@ -14,11 +14,14 @@ filter = '''
 '''
 threads-required = "num-test-threads"
 
-# On both macOS runners: code that nothing can interrupt before it ends by itself is timed here,
-# in six threads. Next to other tests it was late on 2026-12-25, in one place on each of them.
+# On every runner: code that nothing can interrupt before it ends by itself is timed here, in six
+# threads. Next to other tests it was late on both Macs on 2026-12-25. The same of the renderer
+# took 4.2 and 5.1 s of its 4 on the Intel runner on 2026-12-28, and was late on Linux on 2026-12-30.
 [[profile.default.overrides]]
-platform = 'cfg(target_os = "macos")'
-filter = 'package(mish-expr) & test(=what_never_ends_is_stopped)'
+filter = '''
+(package(mish-expr) & test(=what_never_ends_is_stopped))
+| (package(mish-render) & test(=an_endless_expression_costs_a_moment_and_nothing_else))
+'''
 threads-required = "num-test-threads"
 
 # Without a graphics card Windows is the slowest at drawing. On 2026-12-26 this one was not done
@@ -28,3 +31,22 @@ threads-required = "num-test-threads"
 platform = 'cfg(windows)'
 filter = 'package(mish-render) & test(=random_editing_never_passes_the_limits)'
 slow-timeout = { period = "60s", terminate-after = 30 }
+
+# Nearly all of it is building shaders on the processor, but one random layer that is scaled up
+# takes minutes by itself, and that cannot be divided: the longest part took 547 s on 2026-12-29.
+[[profile.default.overrides]]
+platform = 'cfg(windows)'
+filter = 'package(mish-render) & test(/^random_effects_break_nothing::/)'
+slow-timeout = { period = "60s", terminate-after = 20 }
+
+# One after another on the Intel runner. On 2026-12-30 its graphics gave nothing but black twice,
+# from the end of these on and in every test after them; it had not while they were one test. It
+# looks like too many heavy pictures at once. Metal does not say so through wgpu: a picture that
+# failed counts as finished there.
+[test-groups]
+random-effects = { max-threads = 1 }
+
+[[profile.default.overrides]]
+platform = 'cfg(all(target_os = "macos", target_arch = "x86_64"))'
+filter = 'package(mish-render) & test(/^random_effects_break_nothing::/)'
+test-group = "random-effects"

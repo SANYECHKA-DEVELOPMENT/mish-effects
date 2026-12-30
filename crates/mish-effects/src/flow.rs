@@ -19,32 +19,50 @@ const AT_ONCE: usize = 4;
 const HALVED: u32 = 6;
 /// How often the ways are made better in the pictures, the finest first.
 const ROUNDS: [usize; 7] = [2, 3, 4, 4, 5, 6, 8];
+/// The same if it is known about where everything goes: not from the roughest one then.
+const FEWER: [usize; 5] = [1, 1, 2, 3, 3];
 
 /// What there is once the ways are found.
-struct Ways {
-    passes: Vec<Pass>,
+pub(crate) struct Ways {
     /// The pass that has them.
-    found: Input,
+    pub(crate) found: Input,
     /// The one that says if the second moment is another scene.
-    cut: Input,
+    pub(crate) cut: Input,
     /// How many pixels one of those stands for.
     wide: u32,
 }
 
 /// Finds the ways between [`Input::Source`] and `next` for a picture that lies `part` of the way
-/// between them.
-fn ways(next: Input, part: f64, picture: &Picture) -> Ways {
+/// between them, with passes that come after those there are.
+pub(crate) fn ways(out: &mut Vec<Pass>, next: Input, part: f64, picture: &Picture) -> Ways {
+    search(out, next, part, picture, None)
+}
+
+/// The ways to the moment before, once those to the next one are known: most of what moves goes on
+/// as it came, so it is looked for around there. The shader needs `fs_flow_back`.
+pub(crate) fn ways_back(out: &mut Vec<Pass>, last: Input, on: &Ways, picture: &Picture) -> Ways {
+    search(out, last, 0.0, picture, Some([on.found, on.cut]))
+}
+
+fn search(
+    out: &mut Vec<Pass>,
+    next: Input,
+    part: f64,
+    picture: &Picture,
+    known: Option<[Input; 2]>,
+) -> Ways {
     let [w, h] = picture.size;
     let first = if w.max(h) > FINEST { 2 } else { 1 };
     let mut sizes = vec![first];
-    while sizes.len() <= HALVED as usize {
+    let most = known.map_or(HALVED as usize + 1, |_| FEWER.len());
+    while sizes.len() < most {
         let s = sizes[sizes.len() - 1] * 2;
         if w.min(h) / s < ROUGHEST || s > 64 {
             break;
         }
         sizes.push(s);
     }
-    let mut out = Vec::new();
+    let base = out.len();
     for (i, s) in sizes.iter().enumerate() {
         out.push(if i == 0 {
             Pass {
@@ -55,7 +73,7 @@ fn ways(next: Input, part: f64, picture: &Picture) -> Ways {
             }
         } else {
             Pass {
-                inputs: vec![Input::Pass(i - 1)],
+                inputs: vec![Input::Pass(base + i - 1)],
                 shrink: *s,
                 ..Pass::new("fs_half")
             }
@@ -72,9 +90,15 @@ fn ways(next: Input, part: f64, picture: &Picture) -> Ways {
     };
     // Slopes lead to the nearest way that fits, and that need not be the right one: first all are
     // tried.
-    for n in (0..TRIED).step_by(AT_ONCE) {
+    let tried = if let Some(on) = known {
+        out.push(with("fs_flow_back", on.to_vec(), last, 2.0));
+        0
+    } else {
+        TRIED
+    };
+    for n in (0..tried).step_by(AT_ONCE) {
         let before = (n > 0).then(|| Input::Pass(out.len() - 1));
-        let mut own = with("fs_flow_try", vec![Input::Pass(last)], last, 8.0);
+        let mut own = with("fs_flow_try", vec![Input::Pass(base + last)], last, 8.0);
         own.numbers[2] = n as f32;
         out.push(own);
         let mut inputs = vec![Input::Pass(out.len() - 1)];
@@ -85,33 +109,37 @@ fn ways(next: Input, part: f64, picture: &Picture) -> Ways {
     }
     // Fine enough that what does not belong together does not look alike, and without its noise.
     let looked = last.min(2);
-    let mut there = Input::Pass(0);
+    let mut there = Input::Pass(base);
     for i in (0..=last).rev() {
-        let now = |out: &Vec<Pass>| Input::Pass(out.len() - 1);
+        let now = |out: &[Pass]| Input::Pass(out.len() - 1);
         if i < last {
-            let inputs = vec![Input::Pass(i), now(&out)];
+            let inputs = vec![Input::Pass(base + i), now(out)];
             out.push(with("fs_flow_finer", inputs, i, 20.0));
         }
-        for _ in 0..ROUNDS[i] {
-            let before = now(&out);
-            out.push(with("fs_flow_slope", vec![Input::Pass(i), before], i, 10.0));
-            let slope = now(&out);
+        for _ in 0..known.map_or(ROUNDS[i], |_| FEWER[i]) {
+            let before = now(out);
+            out.push(with(
+                "fs_flow_slope",
+                vec![Input::Pass(base + i), before],
+                i,
+                10.0,
+            ));
+            let slope = now(out);
             out.push(with("fs_flow_solve", vec![slope, before], i, 20.0));
         }
         if i == looked {
-            there = now(&out);
+            there = now(out);
         }
     }
     let found = Input::Pass(out.len() - 1);
     out.push(with(
         "fs_flow_cut",
-        vec![Input::Pass(looked), there],
+        vec![Input::Pass(base + looked), there],
         looked,
         60.0,
     ));
     Ways {
         cut: Input::Pass(out.len() - 1),
-        passes: out,
         found,
         wide: first,
     }
@@ -134,14 +162,15 @@ pub static BETWEEN: Description = Description {
     reads: same,
     passes: |v, picture| {
         let part = v.number("part");
-        let mut w = ways(Input::Moment(NEXT), part, picture);
-        w.passes.push(Pass {
+        let mut out = Vec::new();
+        let w = ways(&mut out, Input::Moment(NEXT), part, picture);
+        out.push(Pass {
             inputs: vec![Input::Source, Input::Moment(NEXT), w.found, w.cut],
             numbers: [part as f32, w.wide as f32, 0.0, 0.0],
             work: 20.0,
             ..Pass::new("fs_between")
         });
-        w.passes
+        out
     },
 };
 
@@ -183,9 +212,9 @@ pub static MOTION: Description = Description {
         } else {
             return Vec::new();
         };
-        let mut w = ways(Input::Moment(other), 0.0, picture);
+        let mut out = Vec::new();
+        let w = ways(&mut out, Input::Moment(other), 0.0, picture);
         // Half as large twice: a long trail is made of wider pixels.
-        let mut out = std::mem::take(&mut w.passes);
         let mut smaller = Vec::new();
         for shrink in [2, 4] {
             let from = smaller.last().copied().unwrap_or(Input::Source);
@@ -248,11 +277,12 @@ pub static SHOWN: Description = Description {
     passes: |v, picture| {
         let clock = v.clock();
         let next = Input::Moment(Time(clock.now.0 + clock.frame.0));
-        let mut w = ways(next, v.number("part"), picture);
-        w.passes.push(Pass {
+        let mut out = Vec::new();
+        let w = ways(&mut out, next, v.number("part"), picture);
+        out.push(Pass {
             inputs: vec![Input::Source, w.found],
             ..Pass::new("fs_flow_shown")
         });
-        w.passes
+        out
     },
 };

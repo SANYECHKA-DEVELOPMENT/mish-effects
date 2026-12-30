@@ -71,7 +71,10 @@ pub fn find(kind: &str) -> Option<&'static Named> {
 /// goes by its own then.
 pub fn no_layer(key: &str) -> &'static str {
     let mut all = ALL.iter().filter(|n| n.params.iter().any(|p| p.key == key));
-    let reads = all.any(|n| n.of.param(mish_effects::PLACE.id).is_some());
+    let reads = all.any(|n| {
+        let sounds = |p: &mish_effects::Param| p.kind == mish_effects::ParamKind::Sound;
+        n.of.param(mish_effects::PLACE.id).is_some() || n.of.params.iter().any(sounds)
+    });
     tr(if reads {
         "effects-this-layer"
     } else {
@@ -175,9 +178,14 @@ pub fn special(
     }
 }
 
-/// A new effect for a layer whose picture fills `rect`.
-pub fn fresh(d: &Description, rect: [f64; 4]) -> DrawClip {
-    let own = defaults(d, rect).into_iter();
+/// A new effect for a layer whose picture fills `rect`, with some values that are not the usual.
+pub fn fresh(d: &Description, rect: [f64; 4], set: &[(&str, Value)]) -> DrawClip {
+    let mut own = defaults(d, rect);
+    for (name, prop) in &mut own {
+        if let Some((_, v)) = set.iter().find(|(n, _)| n == name) {
+            prop.value = v.clone();
+        }
+    }
     let mut props = mish_core::property::PropGroup::default();
     for (name, prop) in own {
         props.insert(&[name.to_owned()], prop);
@@ -246,24 +254,35 @@ pub fn fits(project: &Project, l: &Layer, what: Option<What>) -> bool {
     crate::timeline::has_picture(project, l)
         || match what {
             None | Some(What::Preset(_)) => true,
-            Some(What::Effect(kind)) => control(kind),
+            Some(What::Effect(kind)) => control(kind) || shows_sound_of(project, l, kind),
         }
 }
 
-/// The effects by category, as menus, or without a `picture` only those that need none. The
-/// one that was clicked.
-pub fn menu(ui: &mut Ui, picture: bool) -> Option<&'static Named> {
+/// Whether the layer is only heard, and this effect shows what is heard: it gets a layer of its
+/// own for that.
+pub fn shows_sound_of(project: &Project, l: &Layer, kind: &str) -> bool {
+    use crate::timeline::{has_picture, offers};
+    let sound = |p: &Param| p.kind == ParamKind::Sound;
+    !has_picture(project, l)
+        && offers(project, l, mish_core::layer::Switch::Audio)
+        && find(kind).is_some_and(|n| n.of.params.iter().any(sound))
+}
+
+/// The effects that fit, by category, as menus. The one that was clicked.
+pub fn menu(ui: &mut Ui, fits: impl Fn(What) -> bool) -> Option<&'static Named> {
     let mut chosen = None;
     let mut last: Option<Category> = None;
-    for n in ALL.iter() {
+    let fits = |n: &&Named| fits(What::Effect(n.of.id));
+    for n in ALL.iter().filter(fits) {
         // They stand together: the list is in the order of the categories.
         let known = last.replace(n.of.category) == Some(n.of.category);
-        if known || !(picture || n.of.category == Category::Control) {
+        if known {
             continue;
         }
         ui.menu_button(tr(n.category), |ui| {
             ui.set_min_width(180.0);
-            for n in ALL.iter().filter(|o| o.of.category == n.of.category) {
+            let same = |o: &&Named| o.of.category == n.of.category;
+            for n in ALL.iter().filter(same).filter(fits) {
                 if ui.button(tr(n.key)).clicked() {
                     chosen = Some(n);
                     ui.close();
@@ -313,7 +332,7 @@ mod tests {
     fn a_reset_brings_back_values_and_what_is_missing() {
         let mut l = layer();
         let d = find("tint").expect("built in").of;
-        let clip = fresh(d, [10.0, 20.0, 110.0, 70.0]);
+        let clip = fresh(d, [10.0, 20.0, 110.0, 70.0], &[]);
         let (e, own) = clip.effects()[0].clone();
         l.effects.push_back(e);
         for (p, prop) in own.walk() {

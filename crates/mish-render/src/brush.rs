@@ -2,7 +2,7 @@
 //! A round brush that goes along the masks of a layer: the straight pieces it is drawn in.
 
 use crate::plan::{Key, invert};
-use mish_effects::Brush;
+use mish_effects::{Along, Brush, Style};
 use mish_vector::geometry::largest_scale;
 use mish_vector::kurbo::{self, Affine, BezPath, PathEl, Point, Shape};
 use std::sync::Arc;
@@ -22,8 +22,11 @@ const SMALLEST: u32 = 16;
 /// A brush on its way, in the space of the layer.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Stroke {
-    /// Both ends of every piece. Those of a dab are the same.
-    pub pieces: Arc<[[f32; 4]]>,
+    /// Both ends of every piece, and how high they are, which is drawn beside. The ends of a dab are
+    /// the same.
+    pub pieces: Arc<[[f32; 6]]>,
+    /// The pieces end where they end, and are not round there.
+    pub flat: bool,
     pub radius: f64,
     /// See [`Brush::softness`].
     pub softness: f64,
@@ -131,6 +134,7 @@ impl Stroke {
     ) -> (Stroke, u32) {
         let mut stroke = Stroke {
             pieces: Arc::from([]),
+            flat: false,
             radius: brush.width / 2.0,
             softness: brush.softness,
             to,
@@ -185,7 +189,7 @@ impl Stroke {
             Some([p[0].lerp(p[1], from), p[0].lerp(p[1], to)])
         });
         let pieces: Vec<Piece> = seen.collect();
-        let small = |p: &Piece| [p[0].x, p[0].y, p[1].x, p[1].y].map(|v| v as f32);
+        let small = |p: &Piece| [p[0].x, p[0].y, p[1].x, p[1].y, 0.0, 0.0].map(|v| v as f32);
         stroke.pieces = pieces.iter().map(small).collect();
         let mut shrink = 1;
         while shrink < SMALLEST && painted / f64::from(shrink * shrink) > PAINTED {
@@ -200,6 +204,135 @@ impl Stroke {
         k.f64s(&self.to);
         k.u64(self.pieces.len() as u64);
         k.bytes(bytemuck::cast_slice(&self.pieces));
+    }
+}
+
+/// Places at even distances along masks, for what stands on them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Rail {
+    /// Where each is on the layer, and the way outwards, one long. Beside a line that is not
+    /// closed it is the left side of the way along it.
+    pub points: Arc<[[f32; 4]]>,
+    /// The place after each on the same mask, or the place itself if there is none.
+    pub next: Arc<[u32]>,
+    /// See [`Stroke::to`].
+    pub to: [f64; 6],
+}
+
+impl Rail {
+    /// So many places on all of these paths, one after the other.
+    pub(crate) fn new(paths: &[BezPath], count: usize, to: [f64; 6]) -> Rail {
+        let map = Affine::new([to[0], to[3], to[1], to[4], to[2], to[5]]);
+        let scale = largest_scale(map);
+        let usable = scale.is_finite() && scale > 0.0;
+        let lines = paths.iter().filter(|_| usable).filter_map(|p| {
+            let all = p.bounding_box();
+            let size = all.width().hypot(all.height());
+            if !size.is_finite() {
+                return None;
+            }
+            let line = straight(p, (FLATNESS / scale).max(size * 1e-6).max(1e-9));
+            let closed = line.first()?[0] == line.last()?[1];
+            let out = if closed && p.area() < 0.0 { -1.0 } else { 1.0 };
+            Some((line, closed, out))
+        });
+        let lines: Vec<(Vec<Piece>, bool, f64)> = lines.collect();
+        let whole: f64 = lines.iter().flat_map(|l| &l.0).map(long).sum();
+        let (mut points, mut next) = (Vec::new(), Vec::new());
+        if whole.is_finite() && whole > 0.0 {
+            let place = |i: usize| (i as f64 + 0.5) / count as f64 * whole;
+            let mut before = 0.0;
+            for (line, closed, out) in &lines {
+                let first = points.len();
+                for p in line {
+                    let after = before + long(p);
+                    let way = (p[1] - p[0]) / long(p) * *out;
+                    while points.len() < count && place(points.len()) < after {
+                        let at = between(p, place(points.len()) - before);
+                        points.push([at.x, at.y, way.y, -way.x].map(|v| v as f32));
+                        next.push(points.len() as u32);
+                    }
+                    before = after;
+                }
+                if let Some(last) = next.last_mut().filter(|_| points.len() > first) {
+                    *last = if *closed { first } else { points.len() - 1 } as u32;
+                }
+            }
+        }
+        Rail {
+            points: points.into(),
+            next: next.into(),
+            to,
+        }
+    }
+
+    /// How many times smaller what stands on it is drawn, see [`PAINTED`].
+    pub(crate) fn shrink(&self, a: &Along, size: [u32; 2]) -> u32 {
+        let scale = largest_scale(Affine::new([
+            self.to[0], self.to[3], self.to[1], self.to[4], 0.0, 0.0,
+        ]));
+        let around = a.width * 0.5 * scale + 1.0;
+        let one = (2.0 * a.height * scale + 2.0 * around) * 2.0 * around;
+        let one = one.min(size.iter().map(|n| f64::from(*n)).product());
+        let painted = one * 2.0 * self.points.len() as f64;
+        let mut shrink = 1;
+        while shrink < SMALLEST && painted / f64::from(shrink * shrink) > PAINTED {
+            shrink *= 2;
+        }
+        shrink
+    }
+
+    /// The numbers as pieces that stand on it.
+    pub(crate) fn stroke(&self, a: &Along, numbers: &[f32]) -> Stroke {
+        let high = |v: f32| if a.side == 3 { v } else { v.max(0.0) };
+        let up = |i: usize, v: f32| {
+            let [x, y, nx, ny] = self.points[i];
+            let h = v * a.height as f32;
+            [x + nx * h, y + ny * h]
+        };
+        let piece = |(i, v): (usize, f32), (j, w): (usize, f32)| {
+            let ([x, y], [z, u]) = (up(i, v), up(j, w));
+            [x, y, z, u, v, w]
+        };
+        let sides: &[f32] = match a.side {
+            0 => &[1.0, -1.0],
+            2 => &[-1.0],
+            _ => &[1.0],
+        };
+        let mut pieces = Vec::new();
+        for (i, v) in numbers.iter().enumerate().take(self.points.len()) {
+            let v = high(*v);
+            let next = self.next[i] as usize;
+            let after = high(numbers.get(next).copied().unwrap_or(0.0));
+            if a.style == Style::Bars {
+                let low = if a.side == 0 { -v } else { 0.0 };
+                let top = if a.side == 2 { -v } else { v };
+                pieces.push(piece((i, low), (i, top)));
+                continue;
+            }
+            for s in sides {
+                match a.style {
+                    Style::Line if next != i => pieces.push(piece((i, v * s), (next, after * s))),
+                    Style::Line => {}
+                    _ => pieces.push(piece((i, v * s), (i, v * s))),
+                }
+            }
+        }
+        Stroke {
+            pieces: pieces.into(),
+            flat: a.style == Style::Bars,
+            radius: a.width / 2.0,
+            softness: a.softness,
+            to: self.to,
+        }
+    }
+
+    pub(crate) fn key(&self, k: &mut Key) {
+        k.str("rail");
+        k.f64s(&self.to);
+        k.u64(self.points.len() as u64);
+        k.bytes(bytemuck::cast_slice(&self.points));
+        k.bytes(bytemuck::cast_slice(&self.next));
     }
 }
 
@@ -230,7 +363,7 @@ mod tests {
         let all = s
             .pieces
             .iter()
-            .map(|[a, b, c, d]| f64::from((c - a).hypot(d - b)));
+            .map(|[a, b, c, d, ..]| f64::from((c - a).hypot(d - b)));
         (all.sum(), s.pieces.len())
     }
 
@@ -330,6 +463,39 @@ mod tests {
         for bad in [f64::NAN, f64::INFINITY, 0.0] {
             assert_eq!(drawn(LINE, [bad, 0.0, 0.0, 0.0, bad, 0.0]).1, 0);
         }
+    }
+
+    #[test]
+    fn places_on_masks_look_outwards_whichever_way_they_go() {
+        let ring = kurbo::Circle::new((50.0, 50.0), 20.0).to_path(0.01);
+        for path in [ring.clone(), ring.reverse_subpaths()] {
+            let r = Rail::new(&[path], 32, AS_IT_IS);
+            assert_eq!(r.points.len(), 32);
+            for [x, y, nx, ny] in r.points.iter() {
+                let out = [(x - 50.0) / 20.0, (y - 50.0) / 20.0];
+                assert!((out[0] - nx).hypot(out[1] - ny) < 0.12, "{r:?}");
+            }
+            // Around, and to the beginning again.
+            assert_eq!((r.next[0], r.next[31]), (1, 0));
+        }
+    }
+
+    #[test]
+    fn places_are_shared_between_masks_and_do_not_join_them() {
+        // Around the first is a third of the way.
+        let r = Rail::new(&squares(), 12, AS_IT_IS);
+        assert_eq!(r.next[..], [1, 2, 3, 0, 5, 6, 7, 8, 9, 10, 11, 4]);
+        let mut open = BezPath::new();
+        open.move_to((0.0, 0.0));
+        open.line_to((8.0, 0.0));
+        let r = Rail::new(&[open], 4, AS_IT_IS);
+        assert_eq!(r.points[1], [3.0, 0.0, 0.0, -1.0]);
+        assert_eq!(r.next[..], [1, 2, 3, 3]);
+        for bad in [f64::NAN, f64::INFINITY, 0.0] {
+            let to = [bad, 0.0, 0.0, 0.0, bad, 0.0];
+            assert!(Rail::new(&squares(), 4, to).points.is_empty());
+        }
+        assert!(Rail::new(&[], 4, AS_IT_IS).points.is_empty());
     }
 
     #[test]

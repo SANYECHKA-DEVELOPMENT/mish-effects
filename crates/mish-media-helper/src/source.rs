@@ -88,6 +88,16 @@ impl Source {
     }
 }
 
+/// The next packet of a file, into `pkt`.
+///
+/// NOTE: every packet is read with this. `av_read_frame` writes over the packet it is given, and
+/// `Packet::read` of ffmpeg-next 9.1 does not let go of what was in it: the whole file stayed in
+/// memory, a packet at a time.
+pub fn next_packet(input: &mut Input, pkt: &mut ff::Packet) -> Result<(), ff::Error> {
+    *pkt = ff::Packet::empty();
+    pkt.read(input)
+}
+
 /// How often a picture was decoded on this thread, for tests: FFmpeg does it once in every
 /// input it looks into, and we do it for every picture we take.
 #[cfg(test)]
@@ -177,17 +187,46 @@ mod tests {
         assert_eq!(a.stream_position().unwrap(), 8);
     }
 
-    /// A list of files is a file FFmpeg reads. What it lists is not ours to open.
-    #[test]
-    fn what_a_file_points_at_stays_closed() {
-        ff::init().unwrap();
-        // A second of silence, so there is something to find.
+    /// A second of silence.
+    fn silence(name: &str) -> PathBuf {
         let mut wav = b"RIFF\x24\x3e\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0".to_vec();
         wav.extend(8000u32.to_le_bytes());
         wav.extend(16000u32.to_le_bytes());
         wav.extend(b"\x02\0\x10\0data\0\x3e\0\0");
         wav.resize(44 + 16_000, 0);
-        let sound = file("source-sound.wav", &wav);
+        file(name, &wav)
+    }
+
+    #[test]
+    fn a_packet_is_let_go_when_the_next_is_read() {
+        use ff::ffi;
+        use ff::packet::Ref;
+        ff::init().unwrap();
+        let mut input = Source::at(&silence("source-packets.wav")).input().unwrap();
+        let mut pkt = ff::Packet::empty();
+        let mut read = 0;
+        while next_packet(&mut input, &mut pkt).is_ok() {
+            read += 1;
+            // SAFETY: a packet just read has its data in a buffer; the test holds on to it, asks
+            // how many others do, and lets go of it once.
+            #[allow(unsafe_code)]
+            unsafe {
+                let mut held = ffi::av_buffer_ref((*pkt.as_ptr()).buf);
+                assert!(!held.is_null());
+                let before = ffi::av_buffer_get_ref_count(held);
+                let _ = next_packet(&mut input, &mut pkt);
+                assert_eq!(ffi::av_buffer_get_ref_count(held), before - 1);
+                ffi::av_buffer_unref(&mut held);
+            }
+        }
+        assert!(read > 1, "{read} packets");
+    }
+
+    /// A list of files is a file FFmpeg reads. What it lists is not ours to open.
+    #[test]
+    fn what_a_file_points_at_stays_closed() {
+        ff::init().unwrap();
+        let sound = silence("source-sound.wav");
         assert!(Source::at(&sound).input().is_ok());
         let list = format!("ffconcat version 1.0\nfile {}\n", "source-sound.wav");
         let list = file("source-list.ffconcat", list.as_bytes());

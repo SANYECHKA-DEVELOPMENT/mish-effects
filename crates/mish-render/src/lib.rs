@@ -15,6 +15,7 @@ pub mod effects;
 pub mod engine;
 pub mod footage;
 pub mod frames;
+pub mod heard;
 pub mod plan;
 pub mod profile;
 pub mod vector;

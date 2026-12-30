@@ -201,7 +201,7 @@ fn get(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::updates::trust::tests::{key, list};
     use semver::Version;
@@ -209,7 +209,7 @@ mod tests {
     use std::io::{BufRead, BufReader};
 
     /// A server on this computer with these files, each under its name; anything else is not there.
-    fn site(files: Vec<(&str, Vec<u8>)>) -> String {
+    pub(crate) fn site(files: Vec<(&str, Vec<u8>)>) -> String {
         let l = std::net::TcpListener::bind("127.0.0.1:0").expect("port");
         let at = l.local_addr().expect("address");
         let files: HashMap<String, Vec<u8>> = files

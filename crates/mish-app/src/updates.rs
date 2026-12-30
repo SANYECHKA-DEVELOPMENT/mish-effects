@@ -5,22 +5,24 @@
 //! start if they chose that; it says nothing about the user or their projects. The answer
 //! comes from outside, so links in it are followed only to the project's own release pages.
 //!
-//! Nothing is installed from here yet: the window opens the page of the release.
-// TODO(#33): download the package, check it against the signed list (`trust`) and install it.
+//! A copy that came from a release can get the newer one from here: the package is downloaded
+//! (`fetch`), taken only if the project signed for it (`trust`), made ready beside the program
+//! and put in its place when the program leaves (`install`). A copy that was built by hand is
+//! shown the page of the release.
 
-// TODO(#33): the installers and the window use these next, and the allowances go with that.
-#[allow(dead_code)]
 pub mod fetch;
-#[allow(dead_code)]
 pub mod install;
-#[allow(dead_code)]
 pub mod trust;
 
+use fetch::{Fetch, Step, Why};
+use install::{Failed, Waiting};
 use semver::Version;
 use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
+use trust::Package;
 
 const RELEASES: &str =
     "https://api.github.com/repos/SANYECHKA-DEVELOPMENT/mish-effects/releases?per_page=30";
@@ -82,12 +84,88 @@ pub enum State {
     Failed(Problem),
 }
 
+/// What makes a package ready beside the program: `install::prepare`, or what a test says.
+type Prepare = fn(Package, &Path, &Path, &Path) -> Result<Waiting, Failed>;
+
+/// How far a newer version is on its way into the place of this copy.
+#[derive(Debug, Default)]
+enum Coming {
+    #[default]
+    No,
+    Getting(Fetch),
+    /// With the package that is made ready.
+    Preparing(Receiver<Result<Waiting, Failed>>, PathBuf),
+    Ready(Waiting),
+    NotFetched(Why),
+    NotPlaced(Failed, PathBuf),
+}
+
+/// The same, as the window tells it.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Stage {
+    /// It can be got from here, and nothing was asked for yet.
+    Offered,
+    /// The signed list of the release is asked for.
+    Asking,
+    /// So many bytes of the package are there, of so many.
+    Getting {
+        done: u64,
+        of: u64,
+    },
+    /// The package is whole and ours, and is made ready beside the program.
+    Preparing,
+    /// It takes the place of the program when the program leaves.
+    Ready,
+    NotFetched(Why),
+    /// The package is whole and ours and lies there, but it is not put in place from here.
+    NotPlaced(Failed, PathBuf),
+}
+
 #[derive(Debug)]
 pub struct Updates {
     url: String,
     ctx: egui::Context,
     state: State,
     rx: Option<Receiver<State>>,
+    /// How this copy came to the computer and where it is, if a release can take its place.
+    here: Option<(Package, PathBuf)>,
+    /// Those that may have signed a release.
+    keys: Vec<[u8; 32]>,
+    /// Where a package lies until it is in place.
+    folder: PathBuf,
+    prepare: Prepare,
+    coming: Coming,
+}
+
+/// Beside what the program can make again.
+fn folder() -> PathBuf {
+    let kept = crate::keeper::folder().and_then(|f| Some(f.parent()?.join("updates")));
+    kept.unwrap_or_else(|| std::env::temp_dir().join("mish-effects-updates"))
+}
+
+/// Make the package ready beside the program, away from the window: a whole program is copied.
+fn make_ready(
+    prepare: Prepare,
+    (package, at): (Package, PathBuf),
+    file: PathBuf,
+    room: PathBuf,
+    ctx: egui::Context,
+) -> Coming {
+    let (tx, rx) = mpsc::channel();
+    let from = file.clone();
+    let work = move || {
+        let _ = tx.send(prepare(package, &from, &at, &room));
+        ctx.request_repaint();
+    };
+    // Not waited for when the window closes: what it leaves half made is thrown away by the
+    // next one that is made ready.
+    let started = std::thread::Builder::new()
+        .name("update".into())
+        .spawn(work);
+    match started {
+        Ok(_) => Coming::Preparing(rx, file),
+        Err(e) => Coming::NotPlaced(Failed::Other(e.to_string()), file),
+    }
 }
 
 /// The version of this build.
@@ -103,6 +181,11 @@ impl Updates {
             ctx,
             state: State::Unknown,
             rx: None,
+            here: install::here(),
+            keys: trust::KEYS.to_vec(),
+            folder: folder(),
+            prepare: install::prepare,
+            coming: Coming::No,
         }
     }
 
@@ -146,8 +229,9 @@ impl Updates {
         }
     }
 
-    /// Take the answer if it has come.
+    /// Take the answer if it has come, and what became of a version on its way.
     pub fn poll(&mut self) {
+        self.follow();
         let Some(rx) = &self.rx else { return };
         match rx.try_recv() {
             Ok(state) => self.state = state,
@@ -159,9 +243,126 @@ impl Updates {
         self.rx = None;
     }
 
+    /// How far the newest version is on its way here. `None` for a copy that nothing of a
+    /// release can take the place of.
+    pub fn stage(&self) -> Option<Stage> {
+        self.here.as_ref()?;
+        Some(match &self.coming {
+            Coming::No => Stage::Offered,
+            Coming::Getting(fetch) => match fetch.step() {
+                Step::Getting { done, of } => Stage::Getting {
+                    done: *done,
+                    of: *of,
+                },
+                // What comes after the last byte is taken by `follow`.
+                _ => Stage::Asking,
+            },
+            Coming::Preparing(..) => Stage::Preparing,
+            Coming::Ready(_) => Stage::Ready,
+            Coming::NotFetched(why) => Stage::NotFetched(why.clone()),
+            Coming::NotPlaced(why, file) => Stage::NotPlaced(why.clone(), file.clone()),
+        })
+    }
+
+    /// Get the newest version and make it ready. One that is on its way goes on.
+    pub fn get(&mut self) {
+        let under_way = matches!(
+            self.coming,
+            Coming::Getting(_) | Coming::Preparing(..) | Coming::Ready(_)
+        );
+        let (Some((package, _)), Some(release), false) = (&self.here, self.newer(), under_way)
+        else {
+            return;
+        };
+        // What earlier tries left there.
+        let _ = std::fs::remove_dir_all(&self.folder);
+        let (ctx, folder, keys) = (self.ctx.clone(), self.folder.clone(), self.keys.clone());
+        self.coming = Coming::Getting(Fetch::start(ctx, release, *package, folder, keys));
+    }
+
+    /// Give a download up: what is there of the package is thrown away.
+    pub fn stop(&mut self) {
+        if let Coming::Getting(fetch) = &self.coming {
+            fetch.stop();
+            self.coming = Coming::No;
+        }
+    }
+
+    /// Show the package that is not put in place from here, for its owner to install it.
+    pub fn show_package(&self) {
+        if let Coming::NotPlaced(_, file) = &self.coming
+            && let Err(e) = install::show(file)
+        {
+            eprintln!("warning: {} is not shown: {e}", file.display());
+        }
+    }
+
+    /// The program leaves: a version that waits takes its place, and with `again` the program
+    /// is started once more.
+    pub fn leave(&mut self, again: bool) {
+        if let Coming::Ready(waiting) = std::mem::take(&mut self.coming)
+            && let Err(why) = waiting.take_place(again)
+        {
+            eprintln!("warning: the newer version is not in place: {why:?}");
+        }
+        if again
+            && let Some((package, at)) = &self.here
+            && let Err(e) = install::start_again(*package, at)
+        {
+            eprintln!("warning: the program is not started again: {e}");
+        }
+    }
+
+    fn follow(&mut self) {
+        let next = match &mut self.coming {
+            Coming::Getting(fetch) => {
+                fetch.poll();
+                match (fetch.step().clone(), &self.here) {
+                    (Step::Ready(file), Some(here)) => {
+                        let (room, ctx) = (self.folder.clone(), self.ctx.clone());
+                        make_ready(self.prepare, here.clone(), file, room, ctx)
+                    }
+                    (Step::Ready(_), None) => Coming::No,
+                    (Step::Failed(why), _) => Coming::NotFetched(why),
+                    (Step::Asking | Step::Getting { .. }, _) => return,
+                }
+            }
+            Coming::Preparing(rx, file) => match rx.try_recv() {
+                Ok(Ok(waiting)) => Coming::Ready(waiting),
+                Ok(Err(why)) => Coming::NotPlaced(why, file.clone()),
+                Err(mpsc::TryRecvError::Empty) => return,
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    Coming::NotPlaced(Failed::Other(String::new()), file.clone())
+                }
+            },
+            _ => return,
+        };
+        self.coming = next;
+    }
+
     #[cfg(test)]
     pub fn use_server(&mut self, url: String) {
         self.url = url;
+    }
+
+    /// As if GitHub had told of these versions.
+    #[cfg(test)]
+    pub fn use_found(&mut self, list: Vec<Release>) {
+        self.state = State::Found(list);
+    }
+
+    /// As a copy that came from a release would have it: where it is, who signs for it, where
+    /// packages go and what makes them ready.
+    #[cfg(test)]
+    pub fn use_copy(
+        &mut self,
+        here: (Package, PathBuf),
+        keys: Vec<[u8; 32]>,
+        folder: PathBuf,
+        prepare: Prepare,
+    ) {
+        (self.here, self.keys) = (Some(here), keys);
+        (self.folder, self.prepare) = (folder, prepare);
     }
 }
 

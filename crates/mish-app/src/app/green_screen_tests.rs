@@ -135,11 +135,18 @@ fn effect(b: &mut Bench, name: &str) {
     press(b, Modifiers::NONE, Key::Enter);
 }
 
-/// A number typed into its field, in the panel that is on top.
+/// A number typed into its field, in the panel that is on top. Of two fields with one name, which
+/// a key and the effect for its edge have, the one of the later effect.
 fn number(b: &mut Bench, field: &str, value: &str) {
-    b.h.get_by_label(field).scroll_to_me();
+    b.h.query_all_by_label(field)
+        .last()
+        .expect("the field")
+        .scroll_to_me();
     b.h.run_steps(4);
-    b.h.get_by_label(field).click();
+    b.h.query_all_by_label(field)
+        .last()
+        .expect("the field")
+        .click();
     b.h.run_steps(3);
     press(b, Modifiers::COMMAND, Key::A);
     write(b, value);

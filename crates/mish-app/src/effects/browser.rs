@@ -281,6 +281,8 @@ mod tests {
         let mut h = Harness::builder()
             // As fast as a screen, for double clicks.
             .with_step_dt(1.0 / 60.0)
+            // Room for the first sections with all their rows.
+            .with_size([400.0, 1200.0])
             .build_ui_state(
                 |ui, (st, ready, out): &mut (State, bool, Vec<Request>)| show(ui, st, *ready, out),
                 (State::default(), false, Vec::new()),

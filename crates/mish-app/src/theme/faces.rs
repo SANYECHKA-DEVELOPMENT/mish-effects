@@ -32,6 +32,8 @@ pub enum Mood {
     Serif,
     /// Hard, like a poster.
     Poster,
+    /// Plain, without serifs: the usual font of a language is like it.
+    Plain,
 }
 
 impl Mood {
@@ -270,6 +272,33 @@ static RUSLAN: Face = Face {
     mood: Mood::Serif,
     but: &[(Lang::Kk, &LOBSTER)],
 };
+static PRATA: Face = Face {
+    name: "Prata",
+    regular: face!("Prata-Regular"),
+    bold: None,
+    axis: false,
+    scale: 0.98,
+    mood: Mood::Serif,
+    but: &[],
+};
+static DIDACT: Face = Face {
+    name: "Didact Gothic",
+    regular: face!("DidactGothic-Regular"),
+    bold: None,
+    axis: false,
+    scale: 1.1,
+    mood: Mood::Plain,
+    but: &[],
+};
+static MARMELAD: Face = Face {
+    name: "Marmelad",
+    regular: face!("Marmelad-Regular"),
+    bold: None,
+    axis: false,
+    scale: 1.02,
+    mood: Mood::Plain,
+    but: &[],
+};
 
 impl Theme {
     /// The letters that go with it. None are those of the program.
@@ -340,6 +369,21 @@ impl Theme {
                 title: &OSWALD,
                 text: &PODKOVA,
             },
+            Theme::AfricanDiaspora => Faces {
+                title: &PRATA,
+                text: &PHILOSOPHER,
+            },
+            Theme::LatinAmerica => Faces {
+                title: &LOBSTER,
+                text: &KURALE,
+            },
+            Theme::Roma => both(&GABRIELA),
+            Theme::Sami => both(&DIDACT),
+            Theme::AboriginalAustralia => Faces {
+                title: &PODKOVA,
+                text: &TENOR,
+            },
+            Theme::Polynesia => both(&MARMELAD),
             Theme::SafetyPin => Faces {
                 title: &RUSSO,
                 text: &UNDERDOG,

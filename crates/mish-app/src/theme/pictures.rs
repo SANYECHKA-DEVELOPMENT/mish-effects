@@ -39,6 +39,11 @@ impl Theme {
             Theme::Russia => picture!("russia"),
             Theme::UkraineSteppe => picture!("ukraine-steppe"),
             Theme::Usa => picture!("usa"),
+            Theme::AfricanDiaspora => picture!("african-diaspora"),
+            Theme::LatinAmerica => picture!("latin-america"),
+            Theme::Sami => picture!("sami"),
+            Theme::AboriginalAustralia => picture!("aboriginal-australia"),
+            Theme::Polynesia => picture!("polynesia"),
             Theme::SafetyPin => picture!("safety-pin"),
             _ => return None,
         })

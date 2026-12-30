@@ -3,6 +3,7 @@
 
 use super::MishApp;
 use crate::i18n::{tr, trf};
+use crate::tracker::shape::Reach;
 use crate::tracker::{Ask, Made, Smoothed, Subject, Use, null, size_in};
 use mish_anim::track::{LARGEST, Refused, first_place, follow, smooth, steady};
 use mish_core::{Command, Comp, LayerRef};
@@ -29,6 +30,14 @@ impl MishApp {
                 if let Some(s) = &self.session {
                     let p = s.doc.project();
                     self.trackers.start(&self.ctx, p, at, frame, back, one);
+                }
+            }
+            Ask::Around => {
+                self.playback = None;
+                if let Some(s) = &self.session {
+                    let p = s.doc.project();
+                    self.trackers
+                        .find_shapes(&self.ctx, p, at, frame, Reach::Around);
                 }
             }
             Ask::Apply if self.trackers.subject == Subject::Film => {

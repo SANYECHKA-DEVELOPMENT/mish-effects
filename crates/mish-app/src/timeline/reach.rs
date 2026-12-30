@@ -47,15 +47,21 @@ pub(super) fn marks(
     let mut frames = BTreeMap::new();
     for (path, prop) in shown(st, l, row, own) {
         for (k, reached) in prop.keys.iter().zip(mish_anim::key_times(prop)) {
-            let on = frames.entry(fr.time_to_frame(comp_time(l, reached)));
-            *on.or_insert(false) |= picked.contains(&(path, k.time));
+            let mark = frames.entry(fr.time_to_frame(comp_time(l, reached)));
+            let mark = mark.or_insert(key_mark::Small {
+                selected: false,
+                found: true,
+            });
+            mark.selected |= picked.contains(&(path, k.time));
+            // One that was set by hand is not to be missed among them.
+            mark.found &= k.found;
         }
     }
     let p = widgets::palette(ui);
     let painter = ui.painter().with_clip_rect(area.intersect(geo.time));
-    for (f, on) in frames {
+    for (f, mark) in frames {
         let at = pos2(geo.x_of(f as f64), area.center().y);
-        key_mark::small(&painter, at, color, on, &p);
+        key_mark::small(&painter, at, color, mark, &p);
     }
 }
 

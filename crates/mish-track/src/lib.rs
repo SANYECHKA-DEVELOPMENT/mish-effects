@@ -6,12 +6,15 @@
 #![forbid(unsafe_code)]
 
 mod camera;
+mod net;
 mod picture;
 mod point;
 mod region;
+mod shape;
 mod solve;
 
 pub use camera::{CameraTracker, Stand};
 pub use picture::Picture;
 pub use point::{Area, Found, Lost, PointTracker};
 pub use region::{Motion, RegionTracker, Warp};
+pub use shape::ShapeTracker;

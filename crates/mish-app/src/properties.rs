@@ -148,6 +148,7 @@ pub fn set_command(
     let key = match prop.key_at(tau) {
         Some(i) => Keyframe {
             value,
+            found: false,
             ..prop.keys[i].clone()
         },
         None => Keyframe::linear(tau, value, prop.temporal_dims()),

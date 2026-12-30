@@ -8,6 +8,7 @@
 
 pub mod mask;
 pub mod panel;
+pub mod shape;
 pub mod view;
 
 use crate::i18n::{tr, trf};
@@ -24,7 +25,9 @@ use mish_core::track::{TrackPoint, TrackSample, Tracker};
 use mish_core::value::BezierPath;
 use mish_core::{Command, Id, Layer, LayerRef, Project, Property, Time, Value};
 use mish_render::{CancelToken, Media, NoMedia, Output, RenderSettings, region_pixels};
-use mish_track::{Area, CameraTracker, Lost, Motion, Picture, PointTracker, RegionTracker, Stand};
+use mish_track::{
+    Area, CameraTracker, Lost, Motion, Picture, PointTracker, RegionTracker, ShapeTracker, Stand,
+};
 use std::collections::HashMap;
 use std::sync::mpsc::{self, Receiver, Sender};
 
@@ -36,6 +39,8 @@ pub enum Ask {
         back: bool,
         one: bool,
     },
+    /// Find the shapes of a mask again on both sides of the current frame.
+    Around,
     Stop,
     /// Make the keyframes.
     Apply,
@@ -90,6 +95,8 @@ enum News {
 enum Found {
     Points(Vec<TrackSample>),
     Path(BezierPath),
+    /// At its layer time.
+    Shape(Time, BezierPath),
     Seen(Seen),
 }
 
@@ -102,6 +109,10 @@ enum Job {
     Mask {
         path: BezierPath,
         motion: Motion,
+        reach: f64,
+    },
+    Shape {
+        parts: Vec<shape::Part>,
         reach: f64,
     },
     Film,
@@ -451,6 +462,11 @@ impl Trackers {
             .map(|f| layer_time(l, rate.frame_to_time(*f)))
             .collect();
         let apart = Time(((times[1].0 - times[0].0).abs() / 2).max(1));
+        if self.subject == Subject::Mask && self.way.change == mask::Change::Shape {
+            let reach = shape::Reach::On { back, one };
+            self.find_shapes(ctx, p, at, frame, reach);
+            return;
+        }
         let Some((one, what, job)) = (match self.subject {
             Subject::Points => self.points_from(at, l, size, times[0], apart),
             Subject::Mask => self.mask_from(at, l, size, times[0]),
@@ -464,6 +480,106 @@ impl Trackers {
         }) else {
             return;
         };
+        self.runs += 1;
+        let first = usize::from(self.subject != Subject::Film);
+        let steps = frames.len() - first;
+        let cancel = CancelToken::new();
+        let question = Question {
+            run: self.runs,
+            project,
+            comp: at.comp,
+            size,
+            job,
+            frames,
+            times: times.clone(),
+            cancel: cancel.clone(),
+        };
+        let run = Run {
+            number: self.runs,
+            at,
+            what,
+            apart,
+            times,
+            done: [0, steps],
+            cancel,
+        };
+        self.send(ctx, one, question, run);
+    }
+
+    /// The shapes of the mask that is worked with, from the current frame on or around it.
+    pub fn find_shapes(
+        &mut self,
+        ctx: &egui::Context,
+        p: &Project,
+        at: LayerRef,
+        frame: i64,
+        reach: shape::Reach,
+    ) {
+        if self.run.is_some() {
+            return;
+        }
+        self.ended = None;
+        let Some(comp) = p.comp(at.comp) else { return };
+        let Some(l) = comp.layers.get(&at.layer).filter(|l| !l.switches.lock) else {
+            return;
+        };
+        let m = self.mask(at, l).filter(|m| mask::refused(l, m).is_none());
+        let (Some(m), Some((project, size))) = (m, alone(p, at.comp, at.layer)) else {
+            return;
+        };
+        let rate = comp.settings.frame_rate;
+        let all: Vec<(i64, Time)> = (0..comp.settings.duration_frames())
+            .filter(|f| is_active(l, rate.frame_to_time(*f)))
+            .map(|f| (f, layer_time(l, rate.frame_to_time(f))))
+            .collect();
+        let Some(here) = all.iter().position(|(f, _)| *f == frame) else {
+            return;
+        };
+        let t = all[here].1;
+        let next = layer_time(l, rate.frame_to_time(frame + 1));
+        let apart = Time(((next.0 - t.0).abs() / 2).max(1));
+        let Some(mut moving) = mask::Moving::shape(l, m.id, t) else {
+            return;
+        };
+        // One goes on from here because it is right here.
+        if reach == shape::Reach::Around || !shape::is_set(&moving.now, t, apart) {
+            shape::hold(&mut moving.now, t, apart);
+        }
+        let parts = shape::parts(&moving.now, &all, here, reach, apart);
+        let steps: usize = parts.iter().map(shape::Part::steps).sum();
+        if steps == 0 {
+            return;
+        }
+        self.runs += 1;
+        let cancel = CancelToken::new();
+        let question = Question {
+            run: self.runs,
+            project,
+            comp: at.comp,
+            size,
+            job: Job::Shape {
+                parts,
+                reach: self.way.reach_in(size.map(f64::from)),
+            },
+            frames: Vec::new(),
+            times: Vec::new(),
+            cancel: cancel.clone(),
+        };
+        let run = Run {
+            number: self.runs,
+            at,
+            what: Moving::Mask(Box::new(moving)),
+            apart,
+            times: Vec::new(),
+            done: [0, steps],
+            cancel,
+        };
+        let one = One::Mask(m.id);
+        self.send(ctx, one, question, run);
+    }
+
+    /// Give the thread something to do.
+    fn send(&mut self, ctx: &egui::Context, one: One, question: Question, run: Run) {
         let thread = self.thread.get_or_insert_with(|| {
             let (questions, rx) = mpsc::channel();
             let (tx, news) = mpsc::channel();
@@ -475,36 +591,14 @@ impl Trackers {
                 _worker: worker.unwrap_or_default(),
             }
         });
-        self.runs += 1;
-        let cancel = CancelToken::new();
-        let first = usize::from(self.subject != Subject::Film);
-        let done = [0, frames.len() - first];
-        let question = Question {
-            run: self.runs,
-            project,
-            comp: at.comp,
-            size,
-            job,
-            frames,
-            times: times.clone(),
-            cancel: cancel.clone(),
-        };
         let sent = thread.questions.as_ref();
         if !sent.is_some_and(|q| q.send(Box::new(question)).is_ok()) {
             self.thread = None;
             let end = End::Failed(tr("viewer-stopped").to_owned());
-            self.ended = Some((at, one, end));
+            self.ended = Some((run.at, one, end));
             return;
         }
-        self.run = Some(Run {
-            number: self.runs,
-            at,
-            what,
-            apart,
-            times,
-            done,
-            cancel,
-        });
+        self.run = Some(run);
     }
 
     /// The tracker that is worked with, with its points among the samples at `t`.
@@ -544,9 +638,12 @@ impl Trackers {
     ) -> Option<(One, Moving, Job)> {
         let m = self.mask(at, l).filter(|m| mask::refused(l, m).is_none())?;
         let (moving, path) = mask::Moving::new(l, m.id, t)?;
+        let mask::Change::Whole(motion) = self.way.change else {
+            return None;
+        };
         let job = Job::Mask {
             path,
-            motion: self.way.motion,
+            motion,
             reach: self.way.reach_in(size.map(f64::from)),
         };
         Some((One::Mask(m.id), Moving::Mask(Box::new(moving)), job))
@@ -601,6 +698,9 @@ impl Trackers {
                         }
                         (Moving::Mask(m), Found::Path(path)) => {
                             m.put(time.unwrap_or(m.last), path, r.apart);
+                        }
+                        (Moving::Mask(m), Found::Shape(time, path)) => {
+                            shape::put(&mut m.now, time, path, r.apart);
                         }
                         (Moving::Film(f), Found::Seen(s)) => {
                             // The film is not gone through before one's eyes.
@@ -757,6 +857,7 @@ fn track(b: &mut Bench, q: &Question, found: impl FnMut(i64, Found)) -> Result<(
             motion,
             reach,
         } => track_mask(b, q, path, *motion, *reach, found),
+        Job::Shape { parts, reach } => track_shape(b, q, parts, *reach, found),
         Job::Film => track_film(b, q, found),
     }
 }
@@ -841,6 +942,92 @@ fn track_mask(
         }
     }
     Ok(())
+}
+
+fn track_shape(
+    b: &mut Bench,
+    q: &Question,
+    parts: &[shape::Part],
+    reach: f64,
+    mut found: impl FnMut(i64, Found),
+) -> Result<(), End> {
+    for part in parts {
+        let n = part.frames.len();
+        // From one end; the shape at the other one is known, if there is one.
+        let there: Vec<usize> = (0..if part.to.is_some() { n - 1 } else { n }).collect();
+        let mut one = vec![None; n];
+        let lost = follow_shape(b, q, part, &part.from, &there, reach, |i, path| {
+            found(part.frames[i], Found::Shape(part.times[i], path.clone()));
+            one[i] = Some(path);
+        })?;
+        let Some(to) = &part.to else {
+            match lost {
+                Some(e) => return Err(e),
+                None => continue,
+            }
+        };
+        let back: Vec<usize> = (1..n).rev().collect();
+        // The frame that was reached from there.
+        let mut reached = n - 1;
+        follow_shape(b, q, part, to, &back, reach, |i, path| {
+            reached = i;
+            let way = i as f64 / (n - 1) as f64;
+            let path = match &one[i] {
+                Some(first) => shape::mixed(first, &path, way),
+                None => path,
+            };
+            found(part.frames[i], Found::Shape(part.times[i], path));
+        })?;
+        // What neither side reached is what is to be shown.
+        if let Some(e) = lost
+            && one[1..reached].iter().any(Option::is_none)
+        {
+            return Err(e);
+        }
+    }
+    Ok(())
+}
+
+/// Follow a shape through some frames of a part, the first of which is where it is known. Where
+/// it was lost, if it was.
+fn follow_shape(
+    b: &mut Bench,
+    q: &Question,
+    part: &shape::Part,
+    from: &BezierPath,
+    way: &[usize],
+    reach: f64,
+    mut found: impl FnMut(usize, BezierPath),
+) -> Result<Option<End>, End> {
+    let line = shape::line(from);
+    let mut tracker: Option<ShapeTracker> = None;
+    for i in way {
+        if q.cancel.is_cancelled() {
+            return Ok(None);
+        }
+        let frame = part.frames[*i];
+        let lost = |why| End::Lost {
+            frame,
+            point: 0,
+            why,
+        };
+        let window = match &tracker {
+            None => ShapeTracker::window(&line, reach),
+            Some(t) => t.next_window(),
+        };
+        let p = picture(b, q, frame, window, 1)?;
+        match &mut tracker {
+            None => match ShapeTracker::new(p, &line, reach) {
+                Ok(t) => tracker = Some(t),
+                Err(e) => return Ok(Some(lost(e))),
+            },
+            Some(t) => match t.next(p) {
+                Ok((line, _)) => found(*i, shape::laid(from, &line)),
+                Err(e) => return Ok(Some(lost(e))),
+            },
+        }
+    }
+    Ok(None)
 }
 
 /// The longer side of the pictures in which the camera is followed. All of them is looked at,

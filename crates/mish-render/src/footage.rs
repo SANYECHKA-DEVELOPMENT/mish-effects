@@ -11,6 +11,7 @@
 use crate::engine::{Image, Media, Planes};
 use mish_core::project::{Footage, ItemKind};
 use mish_core::{Id, Project};
+use mish_effects::RATE;
 use mish_media::client::{Handle, MediaClient, OpenOptions};
 use mish_media::proto::{MediaInfo, VideoInfo};
 use mish_media::source::{self, Pick};
@@ -22,6 +23,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 const KEEP: usize = 6;
 /// But not more than this together, besides the last one: a large photograph is a gigabyte.
 const KEEP_BYTES: u64 = 1 << 30;
+/// Seconds of sound that are kept, for effects that show it.
+const KEEP_SOUNDS: usize = 32;
 
 struct Entry {
     footage: Footage,
@@ -31,10 +34,15 @@ struct Entry {
     missing: bool,
 }
 
+/// The item, which second of the file, and its samples, left and right in turns.
+type Second = ((Id, i64), Arc<Vec<f32>>);
+
 struct Inner {
     client: MediaClient,
     items: HashMap<Id, Entry>,
     hardware: bool,
+    /// Seconds of sound, by the item and which one of the file it is.
+    sounds: VecDeque<Second>,
 }
 
 /// What can be taken while another thread waits for the helper.
@@ -107,6 +115,7 @@ impl FootageMedia {
                 client,
                 items: HashMap::new(),
                 hardware: true,
+                sounds: VecDeque::new(),
             }),
             ready: Mutex::default(),
         }
@@ -149,6 +158,7 @@ impl FootageMedia {
             {
                 inner.client.close(h);
             }
+            inner.sounds.retain(|((i, _), _)| *i != id);
             ready.forget(id);
         }
         for (id, f) in current {
@@ -248,7 +258,74 @@ fn open(inner: &mut Inner, item: Id) {
     }
 }
 
+/// One second of a file's sound. None if it has none, an error if it cannot be read.
+fn second(inner: &mut Inner, item: Id, k: i64) -> Result<Option<Arc<Vec<f32>>>, ()> {
+    if let Some((_, s)) = inner.sounds.iter().find(|(own, _)| *own == (item, k)) {
+        return Ok(Some(s.clone()));
+    }
+    let Some((h, info)) = inner.items.get(&item).and_then(|e| e.opened.as_ref()) else {
+        return Err(());
+    };
+    if info.audio.is_none() {
+        return Ok(None);
+    }
+    let mut px = vec![0.0; 2 * RATE as usize];
+    let start = k.saturating_mul(i64::from(RATE));
+    inner.client.audio(*h, start, RATE, &mut px).map_err(drop)?;
+    let made = Arc::new(px);
+    inner.sounds.push_back(((item, k), made.clone()));
+    if inner.sounds.len() > KEEP_SOUNDS {
+        inner.sounds.pop_front();
+    }
+    Ok(Some(made))
+}
+
 impl Media for FootageMedia {
+    fn sound(&self, item: Id, start: i64, out: &mut [f32]) -> bool {
+        out.fill(0.0);
+        let Ok(mut g) = self.inner.lock() else {
+            return false;
+        };
+        let inner = &mut *g;
+        open(inner, item);
+        let Some(e) = inner.items.get(&item) else {
+            return true;
+        };
+        let Some((_, info)) = &e.opened else {
+            return false;
+        };
+        // Footage that loops sounds again with its pictures, as in the mix.
+        let own = Footage {
+            frame_rate: None,
+            ..e.footage.clone()
+        };
+        let video = info.video.as_ref().filter(|v| !v.still);
+        let long = video.map(|v| source::video_duration(v, &own));
+        let long = long.or(info.audio.as_ref().map(|a| a.duration));
+        let pass = (long.unwrap_or(0.0) * f64::from(RATE)).round() as i64;
+        let all = pass.saturating_mul(i64::from(own.loops.max(1)));
+        let rate = i64::from(RATE);
+        let mut last: Option<(i64, Arc<Vec<f32>>)> = None;
+        for (i, o) in out.chunks_exact_mut(2).enumerate() {
+            let mut s = start.saturating_add(i as i64);
+            if own.loops > 1 && pass <= s && s < all {
+                s %= pass;
+            }
+            let (k, at) = (s.div_euclid(rate), s.rem_euclid(rate) as usize);
+            if last.as_ref().is_none_or(|(own, _)| *own != k) {
+                match second(inner, item, k) {
+                    Ok(Some(made)) => last = Some((k, made)),
+                    Ok(None) => return true,
+                    Err(()) => return false,
+                }
+            }
+            if let Some((_, px)) = &last {
+                o.copy_from_slice(&px[2 * at..2 * at + 2]);
+            }
+        }
+        true
+    }
+
     fn frame(&self, item: Id, seconds: f64) -> Option<Arc<Image>> {
         if let Some(img) = self.ready().frame(item, seconds) {
             return Some(img);

@@ -280,3 +280,56 @@ fn a_proxy_takes_no_more_memory_than_it_has_pixels() {
         }
     }
 }
+
+/// The sound of a file for the effects that show it: at its place, silent around it, and again
+/// when the footage loops.
+#[test]
+fn a_file_is_heard_where_it_sounds() {
+    let Some(helper) = helper() else { return };
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("render-footage-sound");
+    std::fs::create_dir_all(&dir).unwrap();
+    let clip = dir.join("tone.wav");
+    // Two seconds, quiet in the first one and louder in the second.
+    let Ok(o) = Proc::new("ffmpeg")
+        .args(["-y", "-v", "error", "-f", "lavfi", "-i"])
+        .arg("aevalsrc=if(lt(t\\,1)\\,0.1\\,0.5):s=48000:d=2")
+        .args(["-c:a", "pcm_f32le"])
+        .arg(&clip)
+        .output()
+    else {
+        return;
+    };
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let mut footage = Footage::file(clip.to_string_lossy());
+    footage.loops = 2;
+    footage.meta = Some(mish_core::project::FootageMeta {
+        width: 0,
+        height: 0,
+        frames: 0,
+        frame_rate: FrameRate::FPS_25,
+        duration: Time(2 * FLICKS_PER_SECOND),
+        has_video: false,
+        has_audio: true,
+        still: false,
+    });
+    let mut d = Doc::new(Project::new());
+    d.apply(Command::AddFootage {
+        id: Id(1),
+        name: "tone".into(),
+        parent: None,
+        footage,
+    })
+    .unwrap();
+    let media = FootageMedia::new(MediaClient::with_command(HelperCommand::new(&helper)));
+    media.sync(d.project());
+    let heard = |start: i64| {
+        let mut out = [9.0; 4];
+        assert!(media.sound(Id(1), start, &mut out));
+        out.map(|v| (v * 100.0).round() / 100.0)
+    };
+    assert_eq!(heard(-10), [0.0; 4]);
+    assert_eq!(heard(47_999), [0.1, 0.1, 0.5, 0.5]);
+    assert_eq!(heard(95_999), [0.5, 0.5, 0.1, 0.1]);
+    assert_eq!(heard(144_100), [0.5; 4]);
+    assert_eq!(heard(192_000), [0.0; 4]);
+}

@@ -140,7 +140,7 @@ fn bench() -> Bench {
     b
 }
 
-fn click(b: &mut Bench, label: &str) {
+pub(super) fn click(b: &mut Bench, label: &str) {
     // The panel is longer than the window is high.
     b.h.get_by_label(label).scroll_to_me();
     b.h.run_steps(3);
@@ -148,7 +148,7 @@ fn click(b: &mut Bench, label: &str) {
     b.h.run_steps(3);
 }
 
-fn settle(b: &mut Bench) {
+pub(super) fn settle(b: &mut Bench) {
     // Without a graphics card a frame can take seconds. It must only not stand still.
     let mut last = (b.h.state().trackers.progress(), Instant::now());
     while b.h.state().trackers.is_running() {
@@ -719,7 +719,7 @@ fn a_mask_that_cannot_go_along_says_why() {
 }
 
 /// A window with a composition of a film from a file, and the only layer in it.
-fn opened(clip: std::path::PathBuf, name: &str) -> (Bench, Id, Id) {
+pub(super) fn opened(clip: std::path::PathBuf, name: &str) -> (Bench, Id, Id) {
     let mut b = Bench::new(vec![(BOX, the_box())]);
     let dropped = std::sync::Arc::new(super::scenario::Dropped(clip));
     b.h.input_mut().dropped_files.push(dropped);

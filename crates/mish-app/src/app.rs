@@ -214,6 +214,8 @@ pub(crate) use footage::size;
 #[cfg(test)]
 mod footage_tests;
 #[cfg(test)]
+mod green_screen_tests;
+#[cfg(test)]
 mod handle_tests;
 mod items;
 #[cfg(test)]

@@ -43,7 +43,7 @@ comp-blur = Bewegungsunschärfe
 comp-blur-on = Ebenen weichzeichnen, bei denen sie eingeschaltet ist
 comp-blur-angle = Verschlusswinkel
 comp-blur-phase = Verschlussphase
-comp-blur-samples = Samples
+comp-blur-samples = Samples, mindestens
 
 project-settings-title = Projekteinstellungen
 project-depth = Farbtiefe

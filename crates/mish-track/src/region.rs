@@ -93,15 +93,15 @@ const CORNERS: [[f64; 2]; 4] = [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.
 const SAMPLES: f64 = 64.0;
 /// So many samples are the least to tell anything from.
 const FEWEST: usize = 40;
-const LEVELS: usize = 7;
+pub(crate) const LEVELS: usize = 7;
 /// Of the places that look right at first, this many are looked at closely.
 const PLACES: usize = 4;
-const KEEP: f64 = 0.85;
-const LEAST: f64 = 0.65;
+pub(crate) const KEEP: f64 = 0.85;
+pub(crate) const LEAST: f64 = 0.65;
 /// The part of the samples that has to fit, and to be in the picture.
-const FITS: f64 = 0.4;
+pub(crate) const FITS: f64 = 0.4;
 /// Values that differ by more than this are not the same thing, whatever the noise.
-const NOISE: [f64; 2] = [0.008, 0.05];
+pub(crate) const NOISE: [f64; 2] = [0.008, 0.05];
 /// The slope of values, a pixel, that is told from noise.
 const SLOPE: f64 = 0.004;
 
@@ -115,24 +115,37 @@ struct Sample {
 type Look = Vec<Vec<Sample>>;
 
 /// The pictures around it: softened, halved again and again, and where their corner is.
-struct Around {
+pub(crate) struct Around {
     levels: Vec<Picture>,
     corner: [f64; 2],
 }
 
 impl Around {
-    fn at(&self, level: usize, q: [f64; 2]) -> Option<[[f32; 3]; 3]> {
+    /// The part of a picture between two corners, in so many sizes.
+    pub(crate) fn new(picture: &Picture, [a, b]: [[f64; 2]; 2], count: usize) -> Around {
+        let at = [0, 1].map(|i| (a[i] + b[i]) / 2.0);
+        let far = [0, 1].map(|i| (b[i] - a[i]) / 2.0);
+        let (part, corner) = picture.part(at, far, 1 << LEVELS);
+        let mut levels = vec![part.soft()];
+        while levels.len() < count {
+            let next = levels[levels.len() - 1].half();
+            levels.push(next);
+        }
+        Around { levels, corner }
+    }
+
+    pub(crate) fn at(&self, level: usize, q: [f64; 2]) -> Option<[[f32; 3]; 3]> {
         let k = size_of(level);
         let p = [0, 1].map(|i| (q[i] - self.corner[i]) / k);
         self.levels[level].at(p[0], p[1])
     }
 }
 
-fn size_of(level: usize) -> f64 {
+pub(crate) fn size_of(level: usize) -> f64 {
     (1u32 << level) as f64
 }
 
-fn is_within(outline: &[[f64; 2]], p: [f64; 2]) -> bool {
+pub(crate) fn is_within(outline: &[[f64; 2]], p: [f64; 2]) -> bool {
     let mut inside = false;
     let mut a = outline[outline.len() - 1];
     for b in outline {
@@ -146,7 +159,7 @@ fn is_within(outline: &[[f64; 2]], p: [f64; 2]) -> bool {
     inside
 }
 
-fn bounds(all: impl Iterator<Item = [f64; 2]>) -> [[f64; 2]; 2] {
+pub(crate) fn bounds(all: impl Iterator<Item = [f64; 2]>) -> [[f64; 2]; 2] {
     let none = [[f64::INFINITY; 2], [f64::NEG_INFINITY; 2]];
     all.fold(none, |[a, b], p| {
         [
@@ -241,20 +254,11 @@ impl RegionTracker {
     }
 
     fn around(&self, picture: &Picture) -> Around {
-        let [a, b] = self.next_window();
-        let at = [0, 1].map(|i| (a[i] + b[i]) / 2.0);
-        let far = [0, 1].map(|i| (b[i] - a[i]) / 2.0);
-        let (part, corner) = picture.part(at, far, 1 << LEVELS);
-        let mut levels = vec![part.soft()];
         let count = match self.first.len() {
             0 => LEVELS,
             n => n,
         };
-        while levels.len() < count {
-            let next = levels[levels.len() - 1].half();
-            levels.push(next);
-        }
-        Around { levels, corner }
+        Around::new(picture, self.next_window(), count)
     }
 
     /// Where it is in the next picture, and how alike it is, up to 1. After an error it can be
@@ -394,7 +398,7 @@ fn has_detail(around: &Around, warp: &Warp, grid: &[[f64; 2]]) -> bool {
 
 /// Sums of pairs of values, for how alike they are whatever the brightness and contrast.
 #[derive(Default)]
-struct Pairs {
+pub(crate) struct Pairs {
     w: f64,
     a: [f64; 3],
     b: [f64; 3],
@@ -404,7 +408,7 @@ struct Pairs {
 }
 
 impl Pairs {
-    fn add(&mut self, w: f64, value: &[f32; 3], now: &[f32; 3]) {
+    pub(crate) fn add(&mut self, w: f64, value: &[f32; 3], now: &[f32; 3]) {
         self.w += w;
         for c in 0..3 {
             let (x, y) = (f64::from(value[c]), f64::from(now[c]));
@@ -416,7 +420,7 @@ impl Pairs {
         }
     }
 
-    fn alike(&self) -> f64 {
+    pub(crate) fn alike(&self) -> f64 {
         let (mut aa, mut bb, mut ab) = (self.aa, self.bb, self.ab);
         for c in 0..3 {
             aa -= self.a[c] * self.a[c] / self.w;
@@ -428,6 +432,23 @@ impl Pairs {
             return 0.0;
         }
         (ab / (aa * bb).sqrt()).clamp(-1.0, 1.0)
+    }
+
+    /// The light that makes the second ones of the first ones.
+    pub(crate) fn light(&self) -> Light {
+        if self.w < 1e-6 {
+            return Light::SAME;
+        }
+        let (mut aa, mut ab) = (self.aa, self.ab);
+        for c in 0..3 {
+            aa -= self.a[c] * self.a[c] / self.w;
+            ab -= self.a[c] * self.b[c] / self.w;
+        }
+        // Things of one colour do not tell of the contrast.
+        let least = self.w * NOISE[0] * NOISE[0];
+        let contrast = ((ab + least) / (aa + least)).clamp(0.5, 2.0);
+        let more = [0, 1, 2].map(|c| (self.b[c] - contrast * self.a[c]) / self.w);
+        Light { contrast, more }
     }
 }
 
@@ -446,9 +467,21 @@ fn alike(look: &[Sample], around: &Around, level: usize, warp: &Warp) -> f64 {
 
 /// The light: how the values of the first picture became those of this one.
 #[derive(Clone, Copy)]
-struct Light {
+pub(crate) struct Light {
     contrast: f64,
     more: [f64; 3],
+}
+
+impl Light {
+    pub(crate) const SAME: Light = Light {
+        contrast: 1.0,
+        more: [0.0; 3],
+    };
+
+    /// What a colour of the first picture is in this one.
+    pub(crate) fn of(&self, v: &[f32; 3]) -> [f64; 3] {
+        [0, 1, 2].map(|c| self.contrast * f64::from(v[c]) + self.more[c])
+    }
 }
 
 /// How far each sample is from what it should be, and the size that is still noise.
@@ -477,7 +510,7 @@ fn rest(
 }
 
 /// From 1 for what fits to nothing for what is something else.
-fn weight(far: f64, noise: f64) -> f64 {
+pub(crate) fn weight(far: f64, noise: f64) -> f64 {
     if !far.is_finite() {
         return 0.0;
     }

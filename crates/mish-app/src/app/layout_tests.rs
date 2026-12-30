@@ -1058,6 +1058,31 @@ fn long_names_in_the_timeline_end_with_dots() {
     assert!(h.query_by_role_and_label(Role::Label, name).is_some());
 }
 
+/// The panels have lists of names and no titles: the font of titles is not for them.
+#[test]
+fn names_in_panels_are_not_in_the_font_of_titles() {
+    let mut h = window(LARGE, Lang::En, "effects", None, "");
+    h.state_mut().settings.theme = Theme::Valentine;
+    h.run_steps(8);
+    let mut all = Vec::new();
+    for s in in_front(&h) {
+        texts(&s.shape, s.clip_rect, &mut all);
+    }
+    let in_family = |family: &'static str| {
+        let family = egui::FontFamily::Name(family.into());
+        let of = |t: &&TextShape| {
+            let mut parts = t.galley.job.sections.iter();
+            parts.any(|s| s.format.font_id.family == family)
+        };
+        let found = all.iter().map(|(_, t)| *t).filter(of);
+        found
+            .map(|t| t.galley.text().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(in_family(crate::theme::SEMIBOLD), [""; 0]);
+    assert_eq!(in_family(crate::theme::STRONG), ["Effects"]);
+}
+
 /// Two numbers side by side, as a scale has, with the largest letters in narrow panels.
 #[test]
 fn numbers_keep_to_their_fields() {

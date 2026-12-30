@@ -210,6 +210,7 @@ fn keyframe(rng: &mut Rng, kind: ValueKind, spatial: bool, layers: &[Id]) -> Key
     k.auto_bezier = rng.chance(20);
     k.continuous = rng.chance(20);
     k.roving = spatial && rng.chance(20);
+    k.found = rng.chance(10);
     if spatial {
         k.spatial_in = [rng.num(), rng.num(), rng.num()];
         k.spatial_out = [rng.num(), rng.num(), rng.num()];

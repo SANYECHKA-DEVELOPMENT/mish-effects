@@ -257,6 +257,8 @@ mod screenshot;
 #[cfg(test)]
 mod settings_tests;
 #[cfg(test)]
+mod shape_tests;
+#[cfg(test)]
 mod split_tests;
 mod status;
 #[cfg(test)]

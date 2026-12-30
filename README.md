@@ -16,7 +16,7 @@
   <img alt="Status" src="https://img.shields.io/badge/status-alpha-E6FF5C">
 </p>
 
-> **Status: alpha.** You can import footage, cut and stack it, draw shapes and masks and animate their paths, blend and matte layers, put effects on them, take a green screen away, make a layer follow a point in a film, animate all of it with keyframes, curves and expressions, letters one by one too, play the result with sound and export a movie. 3D and plugins are still to come. Version 0.1.0 is the first one to [download](#download). The [roadmap](docs/ROADMAP.md) says what comes when, the [parity table](docs/PARITY.md) what exists today.
+> **Status: alpha.** You can import footage, cut and stack it, draw shapes and masks and animate their paths, blend and matte layers, put effects on them, take a green screen away, make a layer follow a point in a film, slow a film down with frames nobody shot, animate all of it with keyframes, curves and expressions, letters one by one too, play the result with sound and export a movie. 3D and plugins are still to come. Version 0.1.0 is the first one to [download](#download); what came after it is [listed below](#new) and waits in `main` for the next one. The [roadmap](docs/ROADMAP.md) says what comes when, the [parity table](docs/PARITY.md) what exists today.
 
 ![The MISH Effects window: a title with its motion path in the viewer, its keyframes in the timeline](docs/screenshots/window.png)
 
@@ -32,14 +32,34 @@ It aims to differ in five ways: the preview stays on the GPU end to end, video i
 
 ## What works today
 
+<a id="new"></a>
+
+### New since 0.1.0
+
+Version 0.1.0 is still warm, and all of this is already missing from it. It is in `main` and comes with the next release; until then it is yours if you [build from source](#build-from-source).
+
+- **Time, bent.** Echo leaves copies of a layer behind it. Posterize Time makes smooth motion choppy, on purpose this time. Time Displacement lets every part of the picture live in a moment of its own.
+- **Frames nobody shot.** Slowed-down film gets new frames, made from where every pixel was going, and film with a short exposure gets the blur of an open shutter. It is the one place where the program makes things up.
+- **Grain and noise.** Made, matched to another layer or taken away, with Median and Dust & Scratches for what is left. Noise for those who miss film, Remove Grain for those who had to shoot on it.
+- **Rolling shutter.** Houses that lean over in a pan stand upright again. Houses that lean in real life are not covered.
+- **Sound you can see.** Sound Spectrum and Sound Wave draw what is heard as bars, a line or dots: along a line, around a circle or along a mask. Yes, the jumping bars under every song on the internet. Music has no picture to draw on, so the bars get a layer of their own.
+- **Cleaner mattes.** Holes are closed and specks taken out, an edge is moved in or out and softened, a matte is taken from another layer, channels change places, and a black background is taken away as light.
+- **Keyframes you can hit.** They are larger on the timeline, and their form says what they do: a point where the value goes evenly, a curve where it is eased, a wall where it is held. A drag draws a rectangle around them, Shift makes them stick to others and to markers, Alt stretches them, Ctrl or ⌘ takes a copy along; they are reversed, played there and back, spaced evenly or staggered, layer after layer.
+
+![Six themes with a painting behind the panels: Japan, Italy, France, Valentine's Day, Halloween and China](docs/screenshots/themes.png)
+
+**Themes with a painting.** Row by row: Japan with Hokusai's Great Wave and Italy with Venice by Canaletto; France with a rainy street in Paris by Caillebotte and Valentine's Day with roses by Redouté; Halloween with the Headless Horseman by Quidor and China with rivers and mountains by Wang Ximeng.
+
+More than twenty themes now have letters of their own and a painting, a print or a patent drawing behind the panels. All of them belong to everybody, and [where each is from](assets/themes/pictures/SOURCES.md) is written down: Wang Ximeng painted his mountains in 1113, so the copyright has had time to run out. Each is toned to its theme until the text over it reads as before. The Great Wave has been about to fall on those boats since about 1830, and it is not going to fall on your keyframes either. Came for the colours only? One switch under the list of themes takes the letters and the painting away.
+
+All in all there are more than seventy themes: graphite, black and light for those who came to work; known ones such as Catppuccin, Tokyo Night, Dracula and Nord; and dozens with drawings of their own, for holidays, countries, faiths, views, pride, furries and punks. Or put a picture of yours behind the panels.
+
+### Everything, by area
+
 | | |
 |---|---|
 | ![Graph editor with the curves of a title's position and opacity](docs/screenshots/graph.png) | ![The light theme in Russian, a layer with its handles and motion path](docs/screenshots/window-light-ru.png) |
-| **Animation.** Keyframes with Bezier easing, a graph editor for values and speeds, motion paths and layer handles in the viewer. | **Interface.** Themes from plain graphite to a fox in the corner; fourteen languages; size and fonts to your liking; workspaces, a shortcut editor, everything reachable from the keyboard. |
-
-![Four themes: a fox, Japan, Halloween and a photocopied fanzine](docs/screenshots/themes.png)
-
-**Themes.** Graphite, black and light; known ones such as Catppuccin, Tokyo Night, Dracula and Nord; and dozens with drawings of their own, for holidays, countries, faiths, views, pride, furries and punks. Or put a picture of yours behind the panels.
+| **Animation.** Keyframes with Bezier easing, a graph editor for values and speeds, motion paths and layer handles in the viewer. | **Interface.** Themes from plain graphite to a fox in the corner and the Great Wave behind the timeline; fourteen languages; size and fonts to your liking; workspaces, a shortcut editor, everything reachable from the keyboard. |
 
 ![Shapes with gradients and dashes, and a soft mask with its path in the viewer](docs/screenshots/shapes.png)
 
@@ -51,26 +71,27 @@ It aims to differ in five ways: the preview stays on the GPU end to end, video i
 | **Operations on paths.** Trim, repeat, merge, offset, round, zig-zag, pucker, twist and wiggle, all with keyframes. | **Strokes.** Even, tapered or in waves, with dashes and gradients. |
 
 - **Layers:** footage, solids, text, null and adjustment layers, compositions in compositions; 38 blending modes, track mattes, parents, motion blur that gets finer with speed; copying, reordering, splitting, trimming, snapping, aligning.
+- **Keyframes:** on the timeline their form says how a value comes and how it goes on: evenly, eased or held. They are selected in a rectangle, also on closed layers; with Shift they stick to others and to markers, with Alt they are stretched, with Ctrl or ⌘ a copy goes and they stay. K sets one where the playhead is, and one set in the middle of a movement does not change it. They are reversed, played there and back, spaced evenly and staggered from layer to layer.
 - **Shapes and masks:** rectangles, ellipses, polygons, stars and a pen, with fills, strokes, dashes and gradients; masks in every mode with feather, also vertex by vertex, and expansion; paths change shape over time. Figures become paths, and several vertices are scaled and turned together. Edges are exact at any size.
-- **Effects:** curves, levels, hue and saturation, exposure, colour balance, photo filter, tint, tritone and LUT files; glow, drop shadow, fill and gradients of two and four colours; six blurs, one of them by the brightness of another layer, and sharpening; wipes, mirror, offset, tiles and fractal noise; bulge, twirl, waves, ripples, turbulence, a lens, corner pins, a displacement map and eleven ready bends; checkerboard, grid, ellipse, beam, cells, lightning and lens flare; a stroke that draws itself along masks. Every number, colour and curve has keyframes. Effects are found by name, dragged onto a layer or put on an adjustment layer, and kept as presets.
-- **Keying:** a green, blue or red screen is taken away as light, so hair, glass and shadows stay without its colour; keys by a colour, a range of hues, brightness or the difference to another layer, spill removal, a view of the matte, and a pipette beside every colour.
+- **Effects:** more than seventy, and what each one does is written in [docs/EFFECTS.md](docs/EFFECTS.md). Curves, levels, hue and saturation, exposure, colour balance, photo filter, tint, tritone, inversion and LUT files; glow, drop shadow, fill and gradients of two and four colours; six blurs, one of them by the brightness of another layer, sharpening and a blur made from the motion in the picture; noise, grain that is added, matched and removed, median, dust and scratches; wipes, mirror, offset, tiles and fractal noise; bulge, twirl, waves, ripples, turbulence, a lens, corner pins, a displacement map, a correction for the rolling shutter and eleven ready bends; checkerboard, grid, ellipse, beam, cells, lightning, lens flare and sound as bars or as a wave; a stroke that draws itself along masks. Every number, colour and curve has keyframes. Effects are found by name, dragged onto a layer or put on an adjustment layer, and kept as presets.
+- **Keying:** a green, blue or red screen is taken away as light, so hair, glass and shadows stay without its colour; keys by a colour, a range of hues, brightness or the difference to another layer, spill removal, a view of the matte, and a pipette beside every colour. A matte is cleaned of holes and specks, its edge is moved and softened, or it is taken from another layer; channels change places, and a black background is taken away as light. [`examples/greenscreen.mish`](examples/greenscreen.mish) is a whole shot done this way.
 - **Text:** the fonts of the system with a search and the shipped IBM Plex; lines of text and paragraphs in a box, aligned or justified, with indents and spacing; from right to left too, and letters a font lacks come from another; vertical text, emoji in colour, small capitals, OpenType features and the axes of variable fonts. Marked letters have a look of their own. A project says which of its fonts are missing.
 - **Text in motion:** letters, words or lines move, turn, fade and take colours one after another, by a range or at random, with eleven ready animations; text along a path, text that changes over time, and shapes made of text.
 - **Tracking:** one or two points of a film or a composition are followed through its frames, and a layer or a new null goes along: its position, and with two points its rotation and scale too. Where a point is lost, it stops and says why, and you put it right by hand. A picture is held in place by a point, a mask goes along with what is inside it, and a shaky film is stabilised without any points.
 - **Operations on paths:** trim paths, repeater, merge, offset, round corners, zig zag, pucker and bloat, twist, and two kinds of wiggle.
 - **Project:** folders, search, whole folders imported at once, image sequences found by themselves. A double click on a `.mish` file opens it.
-- **Time:** stretch, reverse, freeze frame and time remapping with keyframes; markers on compositions and layers.
+- **Time:** stretch, also by the end of a layer dragged with Alt, reverse, freeze frame and time remapping with keyframes; slowed or hurried film is blended from its frames or, at a second click, gets new ones made from the motion in it; echoes, choppy motion and a picture with parts from different moments; markers on compositions and layers.
 - **Viewer:** rendered on the GPU and never read back; zoom, region of interest, guides, safe zones, channels, exposure, comparison with a snapshot, and the whole screen for the picture alone.
 - **Colour:** 8, 16 or 32 bits, mixing in linear light, colour management with ACES 2.0 and a colour space for every file.
 - **Media:** H.264, HEVC, AV1, VP9, ProRes, DNxHR and more, decoded in hardware where possible, in a process of its own, so a broken file does not take the project down. Frame-accurate, also with a variable frame rate.
-- **Sound:** plays in step with the picture, with keyframed levels, meters and waveforms in the timeline.
+- **Sound:** plays in step with the picture, with keyframed levels, meters and waveforms in the timeline; two effects draw it as bars or as a wave, for music without a picture too.
 - **Expressions:** the value of a property as a short script, with a link to another property made by dragging. Mistakes are shown on their line, and common After Effects expressions work as they are.
 - **Export:** H.264, HEVC, ProRes, PNG, EXR and WAV from a render queue or the command line.
 - **Without shortcuts:** empty panels have buttons to go on with, a right click on the picture has a menu, any command can be looked for by its name, and the line at the bottom says what the mouse does where it is.
 - **Safety:** every edit goes into a journal and is there again after a crash, also in a project that was never saved. Earlier versions are kept while you work and with every save. A project open in another window opens as a copy.
 - **Languages:** English, Russian, Ukrainian, Kazakh, German, Spanish, French, Italian, Portuguese, Chinese, Japanese, Korean, Hindi and Arabic. Except for the first two, nobody who speaks them has read the translations yet: corrections in `crates/mish-app/i18n` are welcome.
 
-Planned: more effects, planar and camera tracking, 3D, After Effects migration, OpenFX. See the [roadmap](docs/ROADMAP.md).
+Next in line: warps on a mesh, a brush, a clone stamp and an eraser, Cryptomatte and the rest of the colour effects. After that: projects from After Effects, 3D, planar and camera tracking, OpenFX. See the [roadmap](docs/ROADMAP.md).
 
 ## Download
 
@@ -84,6 +105,8 @@ Planned: more effects, planar and camera tracking, 3D, After Effects migration, 
 | Ubuntu 22.04, Debian 12 and newer | [.deb](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.deb) |
 | Fedora | [.rpm](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.rpm) |
 | Other Linux, 64 bits | [.tar.gz](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.1.0/mish-effects-0.1.0-linux-x86_64.tar.gz) |
+
+What is [new since then](#new) is not in these files yet: it comes with the next release.
 
 **The system will ask first,** because the installers are not signed for money yet. macOS: open it once, let it refuse, then System Settings → Privacy & Security → Open Anyway. Windows: More info → Run anyway.
 
@@ -108,7 +131,13 @@ cargo xtask ci                              # everything CI checks
 
 ## What does not work yet
 
-There is no 3D, no painting on layers and no plugins yet. [docs/PARITY.md](docs/PARITY.md) lists 512 functions of After Effects and the state of each. Not one has been compared with a frame rendered by After Effects yet: the scenes and the script are ready ([docs/FIDELITY.md](docs/FIDELITY.md)) and wait for someone who has it.
+There is no 3D, no painting on layers, no puppet, no particles, no layer styles and no plugins. Projects of After Effects are not opened, and neither are SVG, PSD or Lottie files. The tracker follows points, not planes, faces or cameras. Of what 0.2 promises, warps on a mesh, the brush, the clone stamp and the eraser, Cryptomatte and the rest of the colour effects are still missing.
+
+Not all that works is fast. A long row of echoes, time displacement, the removal of grain and the correction of the rolling shutter do not keep up with 4K film played at full speed. The measurements are in [docs/BENCH.md](docs/BENCH.md), the unflattering ones too.
+
+Not all of it has been tried by anybody but us. The installers are not signed, nobody has installed one on a clean Windows 10 yet, twelve of the fourteen translations have never met a person who speaks the language, and the nine newest effects, for grain, the rolling shutter and sound, are still named in English in those twelve.
+
+[docs/PARITY.md](docs/PARITY.md) lists more than five hundred functions of After Effects and the state of each. Not one has been compared with a frame rendered by After Effects yet: the scenes and the script are ready ([docs/FIDELITY.md](docs/FIDELITY.md)) and wait for someone who has it.
 
 ## Found a bug?
 

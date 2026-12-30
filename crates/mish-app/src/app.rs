@@ -795,7 +795,8 @@ impl eframe::App for MishApp {
     /// The window is gone, and nothing of the program is started from its folder any more: a
     /// newer version that waits beside it takes its place now.
     fn on_exit(&mut self) {
-        self.updates.leave(self.start_again);
+        // Once, however often the window library says that it is over.
+        self.updates.leave(std::mem::take(&mut self.start_again));
     }
 }
 

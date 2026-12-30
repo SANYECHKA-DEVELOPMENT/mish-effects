@@ -208,5 +208,5 @@ update-not-placed = Не удалось установить обновлени�
 update-not-ours = В пакете нет этой программы.
 update-no-right = У вас нет права менять файлы там, где установлена программа. Пакет скачан и проверен: установите его сами.
 update-show-package = Показать пакет
-update-status-getting = Версия { $version }: загрузка, { $percent }%
+update-status-getting = Версия { $version }: загрузка, { $percent } %
 update-status-ready = Версия { $version } готова: перезапустите программу

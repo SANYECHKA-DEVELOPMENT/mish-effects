@@ -208,5 +208,5 @@ update-not-placed = Could not install the update
 update-not-ours = The package does not contain this program.
 update-no-right = You may not change files where the program is installed. The package is downloaded and checked: install it yourself.
 update-show-package = Show the package
-update-status-getting = Version { $version }: downloading, { $percent }%
+update-status-getting = Version { $version }: downloading, { $percent } %
 update-status-ready = Version { $version } is ready: restart to use it

@@ -377,7 +377,8 @@ fn slow() -> String {
 #[ignore = "writes pictures to look at, into the folder MISH_LOOK"]
 fn pictures_of_a_newer_version_on_its_way() {
     let out = PathBuf::from(std::env::var_os("MISH_LOOK").expect("a folder"));
-    for lang in [Lang::En, Lang::Ru] {
+    // The longest words and the other direction of writing among them.
+    for lang in [Lang::En, Lang::Ru, Lang::De, Lang::Ar] {
         let save = |h: &mut Harness<'_, MishApp>, what: &str| {
             h.state_mut().settings.language = Some(lang);
             h.run_steps(4);

@@ -2638,6 +2638,7 @@ dependencies = [
 name = "mish-app"
 version = "0.1.0"
 dependencies = [
+ "aws-lc-rs",
  "eframe",
  "egui",
  "egui_dock",

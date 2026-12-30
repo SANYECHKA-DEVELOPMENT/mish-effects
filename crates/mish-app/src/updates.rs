@@ -5,8 +5,12 @@
 //! start if they chose that; it says nothing about the user or their projects. The answer
 //! comes from outside, so links in it are followed only to the project's own release pages.
 //!
-//! Nothing is installed from here: the window opens the page of the release.
-// TODO(TopNots): install a signed update from the program (needed for 1.0).
+//! Nothing is installed from here yet: the window opens the page of the release.
+// TODO(#33): download the package, check it against the signed list (`trust`) and install it.
+
+// TODO(#33): the download and the installers use it next, and this allowance goes with that.
+#[allow(dead_code)]
+pub mod trust;
 
 use semver::Version;
 use serde::{Deserialize, Serialize};

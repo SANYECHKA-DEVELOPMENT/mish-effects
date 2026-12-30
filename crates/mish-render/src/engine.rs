@@ -63,6 +63,14 @@ pub enum RenderError {
 /// Where footage frames come from: [`crate::FootageMedia`] decodes them, tests supply them.
 pub trait Media {
     fn frame(&self, item: Id, seconds: f64) -> Option<Arc<Image>>;
+
+    /// Fills `out`, left and right in turns, with the sound of footage from sample `start` on, at
+    /// [`mish_effects::RATE`]. Silence where there is none. False if there may be some but it
+    /// could not be read.
+    fn sound(&self, _item: Id, _start: i64, out: &mut [f32]) -> bool {
+        out.fill(0.0);
+        true
+    }
 }
 
 /// No footage at all.

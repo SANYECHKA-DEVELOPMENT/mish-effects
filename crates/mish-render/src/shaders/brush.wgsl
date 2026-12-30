@@ -12,7 +12,9 @@ struct Brush {
     size: vec2<f32>,
     radius: f32,
     softness: f32,
-    pad: vec2<f32>,
+    // 1 if a piece ends straight, and not round.
+    straight: f32,
+    pad: f32,
 };
 @group(0) @binding(0) var<uniform> brush: Brush;
 
@@ -20,10 +22,13 @@ struct Piece {
     @builtin(position) pos: vec4<f32>,
     // On the layer.
     @location(0) @interpolate(flat) ends: vec4<f32>,
+    // How high its ends are.
+    @location(1) @interpolate(flat) high: vec2<f32>,
 };
 
 @vertex
-fn vs_brush(@builtin(vertex_index) i: u32, @location(0) ends: vec4<f32>) -> Piece {
+fn vs_brush(@builtin(vertex_index) i: u32, @location(0) ends: vec4<f32>,
+    @location(1) high: vec2<f32>) -> Piece {
     let way = ends.zw - ends.xy;
     let long = length(way);
     var along = vec2<f32>(1.0, 0.0);
@@ -38,7 +43,7 @@ fn vs_brush(@builtin(vertex_index) i: u32, @location(0) ends: vec4<f32>) -> Piec
     let at = end + vec2<f32>(-along.y, along.x) * select(-out, out, below);
     let p = vec2<f32>(dot(brush.r0.xyz, vec3<f32>(at, 1.0)), dot(brush.r1.xyz, vec3<f32>(at, 1.0)));
     let q = p / brush.size * 2.0 - 1.0;
-    return Piece(vec4<f32>(q.x, -q.y, 0.0, 1.0), ends);
+    return Piece(vec4<f32>(q.x, -q.y, 0.0, 1.0), ends, high);
 }
 
 @fragment
@@ -47,8 +52,10 @@ fn fs_brush(p: Piece) -> @location(0) vec4<f32> {
     // a pixel, for graphics cards round those, each in its own way.
     let at = brush.corner + brush.pixel.xy * p.pos.x + brush.pixel.zw * p.pos.y;
     let way = p.ends.zw - p.ends.xy;
-    let t = clamp(dot(at - p.ends.xy, way) / max(dot(way, way), 1e-12), 0.0, 1.0);
-    let d = at - (p.ends.xy + way * t);
+    let whole = dot(at - p.ends.xy, way) / max(dot(way, way), 1e-12);
+    let t = clamp(whole, 0.0, 1.0);
+    // To the piece itself, or to the line that it is a part of.
+    let d = at - (p.ends.xy + way * mix(t, whole, brush.straight));
     let far = length(d);
     // How large a pixel is on the way to the edge.
     var fine = max(length(brush.pixel.xy), length(brush.pixel.zw));
@@ -68,5 +75,14 @@ fn fs_brush(p: Piece) -> @location(0) vec4<f32> {
         let wide = r + 0.5 * fine;
         part = part * 2.0 * r * fine / (wide * wide);
     }
-    return stored(vec4<f32>(part));
+    if (brush.straight > 0.5) {
+        // What is between its ends, and shorter than a pixel as much less.
+        let long = length(way);
+        let dir = way / max(long, 1e-9);
+        let one = max(length(vec2<f32>(dot(dir, brush.pixel.xy), dot(dir, brush.pixel.zw))), 1e-9);
+        let inside = min(whole, 1.0 - whole) * long;
+        part = part * clamp(inside / one + 0.5, 0.0, 1.0) * clamp(long / one, 0.0, 1.0);
+    }
+    let high = select(0.0, abs(mix(p.high.x, p.high.y, t)), part > 0.0);
+    return stored(vec4<f32>(part, high, 0.0, 0.0));
 }

@@ -7,9 +7,9 @@ use wgpu::util::DeviceExt;
 
 const BRUSH: &str = include_str!("../shaders/brush.wgsl");
 
-/// A half has enough steps for a part of one. Not every graphics card can keep the larger of two
-/// full floats.
-const COVER: wgpu::TextureFormat = wgpu::TextureFormat::R16Float;
+/// How much is covered, and how high it is. A half has enough steps for a part of one. Not every
+/// graphics card can keep the larger of two full floats.
+const COVER: wgpu::TextureFormat = wgpu::TextureFormat::Rg16Float;
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -21,7 +21,8 @@ struct BrushU {
     size: [f32; 2],
     radius: f32,
     softness: f32,
-    pad: [f32; 2],
+    flat: f32,
+    pad: f32,
 }
 
 #[derive(Debug)]
@@ -61,9 +62,9 @@ impl BrushPipe {
                 entry_point: Some("vs_brush"),
                 compilation_options: Default::default(),
                 buffers: &[Some(wgpu::VertexBufferLayout {
-                    array_stride: 16,
+                    array_stride: 24,
                     step_mode: wgpu::VertexStepMode::Instance,
-                    attributes: &wgpu::vertex_attr_array![0 => Float32x4],
+                    attributes: &wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x2],
                 })],
             },
             fragment: Some(wgpu::FragmentState {
@@ -120,7 +121,8 @@ impl Engine {
             size: size.map(|n| n as f32),
             radius: s.radius as f32,
             softness: s.softness as f32,
-            pad: [0.0; 2],
+            flat: f32::from(u8::from(s.flat)),
+            pad: 0.0,
         };
         let device = &self.gpu.device;
         let buffer = |label, contents, usage| {

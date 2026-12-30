@@ -59,6 +59,9 @@ pub fn show(ui: &mut Ui, cx: &mut Ctx<'_>) {
     if l.effects.is_empty() {
         let hint = tr(match (free, picture) {
             (true, true) => "effects-none-hint",
+            (true, false) if timeline::offers(cx.project, l, mish_core::layer::Switch::Audio) => {
+                "effects-only-sound"
+            }
             (true, false) => "effects-no-picture",
             (false, _) => "effects-locked",
         });
@@ -82,7 +85,6 @@ pub fn show(ui: &mut Ui, cx: &mut Ctx<'_>) {
 fn toolbar(ui: &mut Ui, cx: &mut Ctx<'_>, l: &Layer, ready: bool) {
     let p = widgets::palette(ui);
     let inner = egui::Margin::symmetric(8, 4);
-    let picture = timeline::has_picture(cx.project, l);
     egui::Frame::new().inner_margin(inner).show(ui, |ui| {
         ui.horizontal(|ui| {
             let room = (ui.available_width() - 56.0).max(20.0);
@@ -99,7 +101,8 @@ fn toolbar(ui: &mut Ui, cx: &mut Ctx<'_>, l: &Layer, ready: bool) {
             ui.add_enabled_ui(ready, |ui| {
                 let add = widgets::icon_button_small(ui, Icon::Plus, tr("effects-add"));
                 egui::Popup::menu(&add).show(|ui| {
-                    if let Some(n) = super::menu(ui, picture) {
+                    if let Some(n) = super::menu(ui, |what| super::fits(cx.project, l, Some(what)))
+                    {
                         let to = Target {
                             layer: cx.layer,
                             index: None,

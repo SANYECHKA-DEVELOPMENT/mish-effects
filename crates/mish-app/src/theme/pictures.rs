@@ -18,8 +18,27 @@ macro_rules! picture {
 impl Theme {
     pub fn picture(self) -> Option<&'static [u8]> {
         Some(match self {
-            Theme::Japan => picture!("japan"),
+            Theme::NewYear => picture!("new-year"),
+            Theme::LunarNewYear => picture!("lunar-new-year"),
+            Theme::Valentine => picture!("valentine"),
+            Theme::Serbia => picture!("serbia"),
+            Theme::Mimosa => picture!("mimosa"),
+            Theme::Pakistan => picture!("pakistan"),
+            Theme::India => picture!("india"),
             Theme::Ukraine => picture!("ukraine"),
+            Theme::Halloween => picture!("halloween"),
+            Theme::Japan => picture!("japan"),
+            Theme::Kazakhstan => picture!("kazakhstan"),
+            Theme::Germany => picture!("germany"),
+            Theme::Spain => picture!("spain"),
+            Theme::France => picture!("france"),
+            Theme::Italy => picture!("italy"),
+            Theme::Brazil => picture!("brazil"),
+            Theme::China => picture!("china"),
+            Theme::Korea => picture!("korea"),
+            Theme::Russia => picture!("russia"),
+            Theme::UkraineSteppe => picture!("ukraine-steppe"),
+            Theme::Usa => picture!("usa"),
             Theme::SafetyPin => picture!("safety-pin"),
             _ => return None,
         })

@@ -2,6 +2,7 @@
 //! The Tracker panel: the trackers of a layer, following their points, how sure the track is,
 //! and which layer is to go along.
 
+use super::mask::Change;
 use super::{Ask, End, One, Subject, Trackers, Use, fresh, mask, replaced};
 use crate::fields::{self, Format};
 use crate::i18n::{tr, trf};
@@ -12,6 +13,8 @@ use crate::timeline::Edit;
 use crate::widgets::{self, Marks as _};
 use egui::{Color32, CornerRadius, Sense, Shape, Stroke, Ui, Vec2, pos2};
 use mish_anim::time::{comp_time, is_active, layer_time};
+use mish_core::drawing::Mask;
+use mish_core::layer::props;
 use mish_core::project::{Comp, Project};
 use mish_core::track::{FEATURE, REACH, Tracker};
 use mish_core::{Command, Id, Layer, LayerRef, Time};
@@ -248,12 +251,13 @@ fn say(ui: &mut Ui, color: Color32, text: impl AsRef<str>) {
     ui.label(job);
 }
 
-fn motion_key(m: Motion) -> &'static str {
-    match m {
-        Motion::Place => "tracker-motion-place",
-        Motion::Turn => "tracker-motion-turn",
-        Motion::Lean => "tracker-motion-lean",
-        Motion::Perspective => "tracker-motion-perspective",
+fn change_key(c: Change) -> &'static str {
+    match c {
+        Change::Whole(Motion::Place) => "tracker-motion-place",
+        Change::Whole(Motion::Turn) => "tracker-motion-turn",
+        Change::Whole(Motion::Lean) => "tracker-motion-lean",
+        Change::Whole(Motion::Perspective) => "tracker-motion-perspective",
+        Change::Shape => "tracker-motion-shape",
     }
 }
 
@@ -272,15 +276,16 @@ fn with_mask(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>, at: LayerRef, l: 
                 }
             }
         });
-        let now = tr(motion_key(st.way.motion));
+        let now = tr(change_key(st.way.change));
         crate::preview_panel::list(ui, "tracker-motion", now, |ui| {
-            for m in [
-                Motion::Place,
-                Motion::Turn,
-                Motion::Lean,
-                Motion::Perspective,
+            for c in [
+                Change::Whole(Motion::Place),
+                Change::Whole(Motion::Turn),
+                Change::Whole(Motion::Lean),
+                Change::Whole(Motion::Perspective),
+                Change::Shape,
             ] {
-                ui.selectable_value(&mut st.way.motion, m, tr(motion_key(m)));
+                ui.selectable_value(&mut st.way.change, c, tr(change_key(c)));
             }
         });
         row(ui, "tracker-reach", |ui| {
@@ -301,9 +306,28 @@ fn with_mask(ui: &mut Ui, st: &mut Trackers, cx: &mut Ctx<'_>, at: LayerRef, l: 
         say(ui, p.text_dim, tr(key));
         return;
     }
+    let shape = st.way.change == Change::Shape;
+    if shape {
+        let button = egui::Button::new(tr("tracker-shape-around"));
+        // With no other keyframe there is nothing to be made right around this one.
+        let key = Mask::prop(m.id, props::PATH);
+        let others = l.props.get(&key).is_some_and(|p| p.keys.len() > 1);
+        let button = ui.add_enabled(can && others && !st.is_running(), button);
+        if button
+            .on_hover_text(tr("tracker-shape-around-tip"))
+            .clicked()
+        {
+            cx.requests.push(Request::Track(Ask::Around));
+        }
+    }
     said(ui, st, cx, (at, One::Mask(m.id)), l, t);
     if st.ended(at, One::Mask(m.id)).is_none() && !st.is_running() && is_active(l, t) {
-        say(ui, p.text_dim, tr("tracker-mask-hint"));
+        let hint = if shape {
+            "tracker-shape-hint"
+        } else {
+            "tracker-mask-hint"
+        };
+        say(ui, p.text_dim, tr(hint));
     }
 }
 

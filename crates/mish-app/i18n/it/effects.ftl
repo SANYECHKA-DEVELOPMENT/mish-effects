@@ -20,6 +20,7 @@ effects-apply = Applica ai livelli selezionati
 effects-add = Aggiungi un effetto
 effects-on = L’effetto è attivo
 pick-color = Prendi un colore dall’immagine
+pick-objects = Scegli gli oggetti nell’immagine
 effects-reset = Ripristina
 effects-pick-layer = Seleziona un livello con un’immagine
 effects-none = Nessun effetto
@@ -552,6 +553,16 @@ effect-color_key-view = Mostra
 effect-color_key-view-result = Risultato
 effect-color_key-view-matte = Ciò che resta
 
+effect-cryptomatte = Mascherino da oggetti
+effect-cryptomatte-layer = Livello con oggetti (Nessuno: questo)
+effect-cryptomatte-group = Gruppo
+effect-cryptomatte-objects = Oggetti
+effect-cryptomatte-invert = Inverti
+effect-cryptomatte-view = Mostra
+effect-cryptomatte-view-result = Risultato
+effect-cryptomatte-view-matte = Ciò che resta
+effect-cryptomatte-view-colours = Tutti gli oggetti a colori
+
 effect-difference_key = Intarsio per differenza
 effect-difference_key-map = Confronta con
 effect-difference_key-place = Posto del livello
@@ -630,6 +641,7 @@ effect-fractal_noise-seed = Seme casuale
 effect-fractal_noise-amount = Quantità
 
 effects-no-layer = Nessuno
+effects-no-objects = Nessun oggetto nel file
 effects-this-layer = Questo livello
 effects-all-masks = Tutte le maschere
 effects-no-masks = Ancora nessuna maschera

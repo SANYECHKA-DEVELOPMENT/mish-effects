@@ -12,7 +12,9 @@ use crate::engine::{Image, Media, Pixels, Planes};
 use mish_core::project::{Footage, ItemKind};
 use mish_core::{Id, Project};
 use mish_effects::RATE;
+use mish_media::MediaError;
 use mish_media::client::{Handle, MediaClient, OpenOptions};
+use mish_media::objects::{Found, Wanted};
 use mish_media::proto::{MediaInfo, VideoInfo};
 use mish_media::source::{self, Pick};
 use std::collections::{HashMap, VecDeque};
@@ -23,6 +25,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 const KEEP: usize = 6;
 /// But not more than this together, besides the last one: a large photograph is a gigabyte.
 const KEEP_BYTES: u64 = 1 << 30;
+/// Pictures of objects that are kept: the same frame is asked for again and again while something is
+/// chosen in it.
+const KEEP_OBJECTS: usize = 3;
 /// Seconds of sound that are kept, for effects that show it.
 const KEEP_SOUNDS: usize = 32;
 
@@ -45,12 +50,16 @@ struct Inner {
     sounds: VecDeque<Second>,
 }
 
+/// The objects of a frame, and what was asked for.
+type Objects = ((Id, Pick, Wanted), Arc<Image>);
+
 /// What can be taken while another thread waits for the helper.
 #[derive(Default)]
 struct Ready {
     /// How many are kept, if more than [`KEEP`].
     most: usize,
     frames: VecDeque<((Id, Pick), Arc<Image>)>,
+    objects: VecDeque<Objects>,
     /// How an open file is read.
     files: HashMap<Id, (VideoInfo, Footage)>,
 }
@@ -81,6 +90,7 @@ fn same_file(a: &Footage, b: &Footage) -> bool {
 impl Ready {
     fn forget(&mut self, item: Id) {
         self.frames.retain(|((i, _), _)| *i != item);
+        self.objects.retain(|((i, ..), _)| *i != item);
         self.files.remove(&item);
     }
 
@@ -192,7 +202,9 @@ impl FootageMedia {
 
     /// Forget decoded frames (memory pressure, tests).
     pub fn clear_cache(&self) {
-        self.ready().frames.clear();
+        let mut ready = self.ready();
+        ready.frames.clear();
+        ready.objects.clear();
     }
 
     /// Keep so many decoded frames, for somebody who asks for them before they are needed. The
@@ -209,6 +221,15 @@ impl FootageMedia {
     /// Why an item shows nothing, if it could not be read.
     pub fn error(&self, item: Id) -> Option<String> {
         self.inner.lock().ok()?.items.get(&item)?.error.clone()
+    }
+
+    /// The sets of objects in a frame, and which object of `set` is at a place, in parts of the
+    /// picture. None if the frame could not be read.
+    pub fn object_at(&self, item: Id, seconds: f64, set: &str, at: [f64; 2]) -> Option<Found> {
+        let mut g = self.inner.lock().ok()?;
+        let inner = &mut *g;
+        let (h, pick, _) = picked(inner, item, seconds)?;
+        inner.client.object_at(h, pick.frame, set, at).ok()
     }
 
     /// What the file holds, once opened.
@@ -256,6 +277,16 @@ fn open(inner: &mut Inner, item: Id) {
             e.missing = !Path::new(&path).exists();
         }
     }
+}
+
+/// The open file of an item, which frame of it is there at a time, and how it is turned.
+fn picked(inner: &mut Inner, item: Id, seconds: f64) -> Option<(Handle, Pick, u16)> {
+    open(inner, item);
+    let e = inner.items.get(&item)?;
+    let (h, info) = e.opened.as_ref()?;
+    let video = info.video.as_ref()?;
+    let pick = source::pick(video, &e.footage, seconds);
+    Some((*h, pick, video.rotation))
 }
 
 /// One second of a file's sound. None if it has none, an error if it cannot be read.
@@ -364,6 +395,34 @@ impl Media for FootageMedia {
             }
         }
         true
+    }
+
+    fn objects(&self, item: Id, seconds: f64, wanted: &Wanted) -> Option<Arc<Image>> {
+        let mut g = self.inner.lock().ok()?;
+        let inner = &mut *g;
+        let (h, pick, rotation) = picked(inner, item, seconds)?;
+        let key = (item, pick, wanted.clone());
+        if let Some((_, img)) = self.ready().objects.iter().find(|(k, _)| *k == key) {
+            return Some(img.clone());
+        }
+        let read = inner
+            .client
+            .objects(h, pick.frame, wanted, |desc, payload| {
+                Planes::new(desc, payload, rotation, pick.field).and_then(Image::from_planes)
+            });
+        let img = match read {
+            Ok(img) => img?,
+            // It has none, and will have none the next time.
+            Err(MediaError::Helper { .. }) => Image::new(1, 1, vec![0.0; 4]),
+            Err(_) => return None,
+        };
+        let img = Arc::new(img);
+        let mut ready = self.ready();
+        ready.objects.push_back((key, img.clone()));
+        if ready.objects.len() > KEEP_OBJECTS {
+            ready.objects.pop_front();
+        }
+        Some(img)
     }
 
     fn frame(&self, item: Id, seconds: f64) -> Option<Arc<Image>> {

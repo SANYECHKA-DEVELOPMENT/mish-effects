@@ -318,7 +318,11 @@ impl Engine {
         format: wgpu::TextureFormat,
         run: &mut Run<'_>,
     ) -> Result<Option<Shown>, RenderError> {
-        let Some(img) = run.media.frame(f.item, f.seconds) else {
+        let img = match &f.objects {
+            Some(w) => run.media.objects(f.item, f.seconds, w),
+            None => run.media.frame(f.item, f.seconds),
+        };
+        let Some(img) = img else {
             return Ok(None);
         };
         let flags = match f.alpha {

@@ -20,6 +20,7 @@ effects-apply = Таңдалған қабаттарға қолдану
 effects-add = Эффект қосу
 effects-on = Эффект қосулы
 pick-color = Суреттен түс алу
+pick-objects = Суреттен нысандарды таңдау
 effects-reset = Қалпына келтіру
 effects-pick-layer = Кескіні бар қабатты таңдаңыз
 effects-none = Эффектілер жоқ
@@ -552,6 +553,16 @@ effect-color_key-view = Көрсету
 effect-color_key-view-result = Нәтиже
 effect-color_key-view-matte = Қалатын бөлігі
 
+effect-cryptomatte = Нысандардан алынған мат
+effect-cryptomatte-layer = Нысандары бар қабат (жоқ: осы қабат)
+effect-cryptomatte-group = Топ
+effect-cryptomatte-objects = Нысандар
+effect-cryptomatte-invert = Терістеу
+effect-cryptomatte-view = Көрсету
+effect-cryptomatte-view-result = Нәтиже
+effect-cryptomatte-view-matte = Қалатын бөлігі
+effect-cryptomatte-view-colours = Барлық нысандар түсті
+
 effect-difference_key = Айырма бойынша жою
 effect-difference_key-map = Салыстыру
 effect-difference_key-place = Қабаттың орны
@@ -630,6 +641,7 @@ effect-fractal_noise-seed = Кездейсоқ сан
 effect-fractal_noise-amount = Шамасы
 
 effects-no-layer = Жоқ
+effects-no-objects = Файлда нысан жоқ
 effects-this-layer = Осы қабат
 effects-all-masks = Барлық маскалар
 effects-no-masks = Әзірге маска жоқ

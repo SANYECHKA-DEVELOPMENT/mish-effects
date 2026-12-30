@@ -28,6 +28,7 @@ pub(crate) use large::piece_side;
 use mish_color::{ColorEngine, Conversion, LutFormat};
 use mish_core::Id;
 use mish_gpu::{Gpu, GpuError, Spare};
+use mish_media::objects::Wanted;
 use mish_vector::kurbo::Affine;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -63,6 +64,11 @@ pub enum RenderError {
 /// Where footage frames come from: [`crate::FootageMedia`] decodes them, tests supply them.
 pub trait Media {
     fn frame(&self, item: Id, seconds: f64) -> Option<Arc<Image>>;
+
+    /// The objects in a frame of footage. None if they could not be read this time.
+    fn objects(&self, _item: Id, _seconds: f64, _wanted: &Wanted) -> Option<Arc<Image>> {
+        None
+    }
 
     /// Fills `out`, left and right in turns, with the sound of footage from sample `start` on, at
     /// [`mish_effects::RATE`]. Silence where there is none. False if there may be some but it

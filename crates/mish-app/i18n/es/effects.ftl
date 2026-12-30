@@ -20,6 +20,7 @@ effects-apply = Aplicar a las capas seleccionadas
 effects-add = Añadir un efecto
 effects-on = El efecto está activado
 pick-color = Tomar un color de la imagen
+pick-objects = Elegir objetos en la imagen
 effects-reset = Restablecer
 effects-pick-layer = Seleccione una capa con imagen
 effects-none = No hay efectos
@@ -552,6 +553,16 @@ effect-color_key-view = Mostrar
 effect-color_key-view-result = Resultado
 effect-color_key-view-matte = Lo que queda
 
+effect-cryptomatte = Mate desde objetos
+effect-cryptomatte-layer = Capa con objetos (Ninguna: esta)
+effect-cryptomatte-group = Grupo
+effect-cryptomatte-objects = Objetos
+effect-cryptomatte-invert = Invertir
+effect-cryptomatte-view = Mostrar
+effect-cryptomatte-view-result = Resultado
+effect-cryptomatte-view-matte = Lo que queda
+effect-cryptomatte-view-colours = Todos los objetos en colores
+
 effect-difference_key = Quitar por diferencia
 effect-difference_key-map = Comparar con
 effect-difference_key-place = Lugar de la capa
@@ -630,6 +641,7 @@ effect-fractal_noise-seed = Semilla aleatoria
 effect-fractal_noise-amount = Cantidad
 
 effects-no-layer = Ninguna
+effects-no-objects = No hay objetos en el archivo
 effects-this-layer = Esta capa
 effects-all-masks = Todas las máscaras
 effects-no-masks = Aún no hay máscaras

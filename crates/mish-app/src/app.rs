@@ -227,6 +227,8 @@ mod navigate;
 mod nesting;
 #[cfg(test)]
 mod nesting_tests;
+#[cfg(test)]
+mod objects_tests;
 mod ops;
 #[cfg(test)]
 mod panel_tests;

@@ -20,6 +20,7 @@ effects-apply = चुनी गई लेयर पर लगाएँ
 effects-add = प्रभाव जोड़ें
 effects-on = प्रभाव चालू है
 pick-color = तस्वीर से रंग लें
+pick-objects = तस्वीर में वस्तुएँ चुनें
 effects-reset = रीसेट करें
 effects-pick-layer = प्रभाव लगाने के लिए चित्र वाली लेयर चुनें
 effects-none = कोई प्रभाव नहीं
@@ -552,6 +553,16 @@ effect-color_key-view = दिखाएँ
 effect-color_key-view-result = नतीजा
 effect-color_key-view-matte = जो बचता है
 
+effect-cryptomatte = वस्तुओं से मैट
+effect-cryptomatte-layer = वस्तुओं वाली लेयर (कोई नहीं: यही)
+effect-cryptomatte-group = समूह
+effect-cryptomatte-objects = वस्तुएँ
+effect-cryptomatte-invert = उलटें
+effect-cryptomatte-view = दिखाएँ
+effect-cryptomatte-view-result = नतीजा
+effect-cryptomatte-view-matte = जो बचता है
+effect-cryptomatte-view-colours = सभी वस्तुएँ रंगों में
+
 effect-difference_key = अंतर से हटाएँ
 effect-difference_key-map = किससे तुलना
 effect-difference_key-place = लेयर की जगह
@@ -630,6 +641,7 @@ effect-fractal_noise-seed = यादृच्छिक बीज
 effect-fractal_noise-amount = मात्रा
 
 effects-no-layer = कोई नहीं
+effects-no-objects = फ़ाइल में कोई वस्तु नहीं
 effects-this-layer = यही लेयर
 effects-all-masks = सभी मास्क
 effects-no-masks = अभी कोई मास्क नहीं

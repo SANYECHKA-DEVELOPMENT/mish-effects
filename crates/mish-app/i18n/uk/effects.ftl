@@ -20,6 +20,7 @@ effects-apply = Застосувати до вибраних шарів
 effects-add = Додати ефект
 effects-on = Ефект увімкнено
 pick-color = Взяти колір із зображення
+pick-objects = Вибрати об’єкти на зображенні
 effects-reset = Скинути
 effects-pick-layer = Виберіть шар із зображенням
 effects-none = Ефектів немає
@@ -553,6 +554,16 @@ effect-color_key-view = Показувати
 effect-color_key-view-result = Результат
 effect-color_key-view-matte = Що лишається
 
+effect-cryptomatte = Мат з об’єктів
+effect-cryptomatte-layer = Шар з об’єктами (немає: цей самий)
+effect-cryptomatte-group = Група
+effect-cryptomatte-objects = Об’єкти
+effect-cryptomatte-invert = Інвертувати
+effect-cryptomatte-view = Показувати
+effect-cryptomatte-view-result = Результат
+effect-cryptomatte-view-matte = Що лишається
+effect-cryptomatte-view-colours = Усі об’єкти в кольорі
+
 effect-difference_key = Видалення за різницею
 effect-difference_key-map = Порівняти з
 effect-difference_key-place = Положення шару
@@ -631,6 +642,7 @@ effect-fractal_noise-seed = Випадкове число
 effect-fractal_noise-amount = Величина
 
 effects-no-layer = Немає
+effects-no-objects = У файлі немає об’єктів
 effects-this-layer = Цей самий шар
 effects-all-masks = Усі маски
 effects-no-masks = Масок поки немає

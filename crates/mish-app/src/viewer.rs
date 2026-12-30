@@ -62,6 +62,8 @@ enum Ask {
     /// Bytes of GPU memory for finished pictures.
     Limit(u64),
     Clear,
+    /// Which object is at a place. The answer goes to [`crate::objects`].
+    Object(Box<crate::objects::Question>),
 }
 
 /// How long the picture may stand still while newer frames are asked for, before the one
@@ -259,6 +261,13 @@ impl Viewer {
                         }
                         Ask::Limit(bytes) => engine.set_cache_budget(share(bytes, helpers).0),
                         Ask::Clear => engine.clear_cache(),
+                        Ask::Object(q) => {
+                            let found = media.as_ref().and_then(|m| {
+                                m.sync(&q.project);
+                                m.object_at(q.item, q.seconds, &q.set, q.at)
+                            });
+                            crate::objects::answer(&ctx, *q, found);
+                        }
                     }
                 }
                 let Some(job) = job.filter(|j| !j.cancel.is_cancelled()) else {
@@ -470,6 +479,11 @@ impl Viewer {
     /// Take finished frames; the newest replaces what is shown.
     pub fn poll(&mut self, ctx: &egui::Context) {
         self.shaders.poll(ctx);
+        for q in crate::objects::questions(ctx) {
+            if let Some(j) = &self.jobs {
+                let _ = j.send(Ask::Object(Box::new(q)));
+            }
+        }
         self.poll_fetch();
         if self.keeper.is_busy() || self.timing > 0 {
             // Buffers are handed over only when the device is asked.

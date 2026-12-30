@@ -42,12 +42,13 @@ pub use curve::POINTS;
 #[cfg(any(test, feature = "probe"))]
 pub use flow::SHOWN;
 pub use flow::{BETWEEN, NEXT};
+pub use key::{COLOURS, shows_colours};
 pub use live::{replace_shader, shader_text, shader_version};
 #[cfg(any(test, feature = "probe"))]
 pub use probe::PROBE;
 pub use shader::{FxU, INPUTS, InputU, param_block, wgsl, wgsl_with};
 pub use sound::{Along, Listen, RATE, Style};
-pub use values::{Clock, Picture, Values};
+pub use values::{Chosen, Clock, Picture, Values};
 
 use mish_core::property::{PropGroup, Property};
 use mish_core::value::{BezierPath, Value, ValueKind};
@@ -113,6 +114,7 @@ pub static ALL: &[&Description] = &[
     &sound::SPECTRUM,
     &sound::WAVE,
     &key::COLOR_KEY,
+    &key::CRYPTOMATTE,
     &key::DIFFERENCE_KEY,
     &key::LUMA_KEY,
     &matte::MATTE_CLEAN,
@@ -254,6 +256,13 @@ pub enum ParamKind {
     /// A layer of the composition that sounds, or none, which is the one that has the effect. The
     /// shader does not see which: a pass gets what is heard with a [`Listen`].
     Sound,
+    /// A layer whose file has objects, or none, which is the one that has the effect. The shader
+    /// does not see which: a pass reads what [`Values::objects`] asks for as [`Input::Layer`].
+    ObjectLayer,
+    /// The name of a set of objects in that file. The first one if it is empty.
+    ObjectSet,
+    /// The names of the chosen objects, one in a line.
+    Objects,
     /// A mask of the layer that has the effect, or none, which is all of them. The shader does not
     /// see which: a pass goes along it with a [`Brush`].
     Mask,
@@ -345,8 +354,11 @@ impl Param {
                 ValueKind::Enum
             }
             ParamKind::Curve => ValueKind::Path,
-            ParamKind::File | ParamKind::Names { .. } => ValueKind::Text,
-            ParamKind::Layer | ParamKind::Sound => ValueKind::Layer,
+            ParamKind::File
+            | ParamKind::Names { .. }
+            | ParamKind::ObjectSet
+            | ParamKind::Objects => ValueKind::Text,
+            ParamKind::Layer | ParamKind::Sound | ParamKind::ObjectLayer => ValueKind::Layer,
             ParamKind::Mask => ValueKind::Mask,
         }
     }
@@ -371,9 +383,11 @@ impl Param {
                 out_tangents: vec![[0.0; 2]; 2],
                 ..BezierPath::default()
             }),
-            ParamKind::File => Value::Text(String::new()),
+            ParamKind::File | ParamKind::ObjectSet | ParamKind::Objects => {
+                Value::Text(String::new())
+            }
             ParamKind::Names { default } => Value::Text(default.into()),
-            ParamKind::Layer | ParamKind::Sound => Value::Layer(None),
+            ParamKind::Layer | ParamKind::Sound | ParamKind::ObjectLayer => Value::Layer(None),
             ParamKind::Mask => Value::Mask(None),
         }
     }

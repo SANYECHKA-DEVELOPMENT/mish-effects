@@ -20,6 +20,7 @@ effects-apply = Применить к выделенным слоям
 effects-add = Добавить эффект
 effects-on = Эффект включён
 pick-color = Взять цвет с картинки
+pick-objects = Выбрать объекты на картинке
 effects-reset = Сбросить
 effects-pick-layer = Выделите слой с изображением
 effects-none = Эффектов нет
@@ -637,6 +638,16 @@ effect-color_key-view = Показывать
 effect-color_key-view-result = Результат
 effect-color_key-view-matte = Мат
 
+effect-cryptomatte = Мат из объектов
+effect-cryptomatte-layer = Слой с объектами (нет: этот же)
+effect-cryptomatte-group = Группа
+effect-cryptomatte-objects = Объекты
+effect-cryptomatte-invert = Наоборот
+effect-cryptomatte-view = Показывать
+effect-cryptomatte-view-result = Результат
+effect-cryptomatte-view-matte = Мат
+effect-cryptomatte-view-colours = Все объекты в цвете
+
 effect-difference_key = Удаление по разнице
 effect-difference_key-map = Сравнить со слоем
 effect-difference_key-place = Положение слоя
@@ -760,6 +771,7 @@ effect-remove_grain-view-result = Результат
 effect-remove_grain-view-grain = Что убрано
 
 effects-no-layer = Нет
+effects-no-objects = В файле нет объектов
 effects-this-layer = Этот же слой
 effects-all-masks = Все маски
 effects-no-masks = Масок пока нет

@@ -94,6 +94,51 @@ pub static COLOR_KEY: Description = Description {
     passes: |_, _| vec![Pass::new("fs_color_key")],
 };
 
+/// Keeps the objects that were chosen in a rendered picture. Which pixel has which is in its file.
+pub static CRYPTOMATTE: Description = Description {
+    id: "cryptomatte",
+    category: Category::Key,
+    params: &[
+        Param::new("layer", ParamKind::ObjectLayer),
+        Param::new("group", ParamKind::ObjectSet),
+        Param::new("objects", ParamKind::Objects),
+        INVERT,
+        Param::new(
+            "view",
+            ParamKind::Menu {
+                default: 0,
+                items: &["result", "matte", "colours"],
+            },
+        ),
+    ],
+    shader: concat!(
+        include_str!("shaders/key.wgsl"),
+        include_str!("shaders/cryptomatte.wgsl")
+    ),
+    covers: same,
+    reads: same,
+    passes: |v, _| {
+        // With nothing chosen yet the picture stays, to choose something in it.
+        let none = v.objects().is_none_or(|o| o.names.trim().is_empty());
+        if none && v.choice("view") == 0 {
+            return Vec::new();
+        }
+        vec![Pass {
+            inputs: vec![Input::Source, Input::Layer],
+            work: 2.0,
+            ..Pass::new("fs_cryptomatte")
+        }]
+    },
+};
+
+/// The view of [`CRYPTOMATTE`] in which every object has a colour.
+pub const COLOURS: u32 = 2;
+
+/// If the effect with these values shows every object in a colour of its own.
+pub fn shows_colours(v: &Values) -> bool {
+    *v.of() == CRYPTOMATTE && v.choice("view") == COLOURS
+}
+
 /// Keeps what is this light, or has this much of one colour.
 pub static LUMA_KEY: Description = Description {
     id: "luma_key",

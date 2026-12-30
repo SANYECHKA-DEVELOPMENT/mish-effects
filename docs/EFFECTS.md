@@ -734,6 +734,18 @@ In projects: `color_key`.
 | Keep Only This Colour | `invert` | on, off | off |
 | Show | `view` | Result, What Is Kept | Result |
 
+### Matte From Objects (Мат из объектов)
+
+In projects: `cryptomatte`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Layer With Objects (None: This One) | `layer` | a layer whose file has objects | the layer itself |
+| Group | `group` | a set of objects in the file | the first |
+| Objects | `objects` | names of objects, one in a line | none |
+| Invert | `invert` | on, off | off |
+| Show | `view` | Result, What Is Kept, All Objects in Colours | Result |
+
 ### Difference Key (Удаление по разнице)
 
 In projects: `difference_key`.

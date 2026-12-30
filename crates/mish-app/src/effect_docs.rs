@@ -56,6 +56,12 @@ fn values(d: &Description, p: &Param) -> [String; 2] {
             "a layer of the composition that sounds".into(),
             "the layer itself".into(),
         ],
+        ParamKind::ObjectLayer => [
+            "a layer whose file has objects".into(),
+            "the layer itself".into(),
+        ],
+        ParamKind::ObjectSet => ["a set of objects in the file".into(), "the first".into()],
+        ParamKind::Objects => ["names of objects, one in a line".into(), "none".into()],
         ParamKind::Mask => ["a mask of the layer".into(), "all of them".into()],
         ParamKind::Color { default } => ["a colour".into(), color(default)],
         ParamKind::Switch { default } => {

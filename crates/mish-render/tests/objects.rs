@@ -132,8 +132,7 @@ fn text(t: &str) -> Value {
 /// How much of the pixel in this column the object on the left covers.
 fn left(x: usize) -> f32 {
     match x {
-        ..BORDER => 0.0,
-        ..31 => 1.0,
+        BORDER..31 => 1.0,
         31 | 32 => 0.25,
         _ => 0.0,
     }

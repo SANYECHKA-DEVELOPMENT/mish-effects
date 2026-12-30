@@ -9,7 +9,9 @@ use crate::panels::Panel;
 use crate::why::why;
 use mish_anim::drawing::{self, DrawClip, Item};
 use mish_anim::layer_time;
-use mish_core::{Command, Id, LayerRef};
+use mish_core::layer::{Layer, LayerKind, props};
+use mish_core::property::path;
+use mish_core::{Command, Id, LayerRef, Project, Value};
 use mish_project::preset::Preset;
 
 impl MishApp {
@@ -52,6 +54,18 @@ impl MishApp {
             if l.switches.lock || !effects::fits(&p, l, Some(what)) {
                 continue;
             }
+            if let What::Effect(kind) = what
+                && effects::shows_sound_of(&p, l, kind)
+            {
+                let Some((all, item)) = sound_layer(&p, LayerRef { comp, layer }, kind) else {
+                    continue;
+                };
+                if all.apply(&mut p).is_ok() {
+                    new.push(item);
+                }
+                commands.push(all);
+                continue;
+            }
             let tau = layer_time(l, c.settings.frame_rate.frame_to_time(frame));
             let clip = match what {
                 What::Effect(kind) => {
@@ -62,7 +76,7 @@ impl MishApp {
                     let c = drawn.as_ref().unwrap_or(c);
                     let now = c.layers.get(&layer).unwrap_or(l);
                     let rect = crate::handles::source_rect(&p, c, now, tau);
-                    effects::fresh(n.of, rect.unwrap_or_default())
+                    effects::fresh(n.of, rect.unwrap_or_default(), &[])
                 }
                 What::Preset(i) => {
                     let Some(preset) = self.browser.presets.get(i) else {
@@ -182,4 +196,48 @@ impl MishApp {
     fn preset_failed(&mut self, why: &str) {
         self.notice = Some(trf("effects-preset-failed", &[("why", why.into())]));
     }
+}
+
+/// A layer above one that is only heard, as long as that and as large as the composition, with an
+/// effect that shows its sound and nothing else. And where the effect is.
+fn sound_layer(p: &Project, heard: LayerRef, kind: &str) -> Option<(Command, (Id, Item))> {
+    let (c, n) = (p.comp(heard.comp)?, effects::find(kind)?);
+    let l = c.layers.get(&heard.layer)?;
+    let (width, height) = (c.settings.width, c.settings.height);
+    let picture = LayerKind::Solid {
+        color: [0.0, 0.0, 0.0, 1.0],
+        width,
+        height,
+    };
+    let mut made = Layer::new(tr(n.key), picture, l.in_point, l.out_point);
+    let [w, h] = [width, height].map(f64::from);
+    for name in [props::ANCHOR, props::POSITION] {
+        if let Some(q) = made.props.get_mut(&path(&[props::TRANSFORM, name])) {
+            q.value = Value::Vec3([w / 2.0, h / 2.0, 0.0]);
+        }
+    }
+    let id = p.peek_id();
+    let at = LayerRef {
+        comp: heard.comp,
+        layer: id,
+    };
+    let add = Command::AddLayer {
+        comp: heard.comp,
+        id,
+        index: c.order.iter().position(|l| *l == heard.layer)?,
+        layer: Box::new(made.clone()),
+    };
+    let mut after = p.clone();
+    add.clone().apply(&mut after).ok()?;
+    // The solid itself is not seen.
+    let set = [
+        ("sound", Value::Layer(Some(heard.layer))),
+        ("blend", Value::Enum(2)),
+    ];
+    let clip = effects::fresh(n.of, [0.0, 0.0, w, h], &set);
+    let (mut commands, items) = drawing::paste(&after, at, &made, &clip, &Default::default());
+    commands.insert(0, add);
+    let label = "cmd-new-effect".into();
+    let item = items.into_iter().next()?;
+    Some((Command::Batch { label, commands }, (id, item)))
 }

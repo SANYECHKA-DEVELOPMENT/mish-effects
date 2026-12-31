@@ -118,6 +118,10 @@ impl Values {
                     let [x, y] = v.map(|v| v.clamp(-FARTHEST, FARTHEST));
                     [x, y, 0.0, 0.0]
                 }
+                (ParamKind::Wheel, Value::Vec2([x, y])) => {
+                    let by = 1.0 / x.hypot(y).clamp(100.0, f64::MAX);
+                    [x * by, y * by, 0.0, 0.0]
+                }
                 (ParamKind::Color { .. }, Value::Color([r, g, b, a])) => {
                     let near = |v: f64| v.clamp(-BRIGHTEST, BRIGHTEST);
                     let [r, g, b] = color([r, g, b].map(near)).map(near);

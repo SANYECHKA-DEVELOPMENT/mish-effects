@@ -114,6 +114,18 @@ fn exposure_counts_light() {
     let values = [("stops", n(1.0)), ("offset", n(0.01)), ("gamma", n(1.25))];
     let one = |v| linear_to_srgb(power(srgb_to_linear(v) * 2.0 + 0.01, 0.8));
     check("exposure", &values, rgb(|c| c.map(one)));
+    // Then each channel by itself.
+    let mut each = values.to_vec();
+    each.extend([
+        ("red_stops", n(-1.0)),
+        ("green_offset", n(0.02)),
+        ("blue_gamma", n(2.0)),
+    ]);
+    let want = |c: Rgb| {
+        let [r, g, b] = c.map(|v| srgb_to_linear(one(v)));
+        [r / 2.0, g + 0.02, b.sqrt()].map(linear_to_srgb)
+    };
+    check("exposure", &each, rgb(want));
 }
 
 #[test]
@@ -246,6 +258,44 @@ fn hues_turn_and_colours_get_stronger() {
         }
     };
     check("hue_saturation", &greens, rgb(want));
+    // The range is moved from green to 270 degrees, and ends hard at 210 and 330.
+    let moved = [
+        ("range", Value::Enum(3)),
+        ("hue", n(90.0)),
+        ("range_shift", n(150.0)),
+        ("range_width", n(120.0)),
+        ("range_softness", n(0.0)),
+    ];
+    let want = |c: Rgb| {
+        if c == [0.7, 0.1, 0.8] {
+            turned(c, 90.0, 0.0, 0.0)
+        } else {
+            c
+        }
+    };
+    check("hue_saturation", &moved, rgb(want));
+    // Wide and soft: 50 degrees to either side of 120 whole, and gone after another 100.
+    let wide = [
+        ("range", Value::Enum(3)),
+        ("lightness", n(-80.0)),
+        ("range_width", n(100.0)),
+        ("range_softness", n(100.0)),
+    ];
+    let hues = [
+        ([0.2, 0.6, 0.9], 1440.0 / 7.0),
+        ([0.9, 0.3, 0.1], 15.0),
+        ([0.05, 0.04, 0.02], 40.0),
+        ([0.3, 0.8, 0.35], 126.0),
+        ([0.7, 0.1, 0.8], 2040.0 / 7.0),
+    ];
+    let want = |c: Rgb| {
+        let own = hues.iter().find(|(of, _)| *of == c);
+        let part = own.map_or(0.0, |(_, h): &(Rgb, f64)| {
+            (1.0 - ((h - 120.0).abs() - 50.0) / 100.0).clamp(0.0, 1.0)
+        });
+        turned(c, 0.0, 0.0, -0.8 * part)
+    };
+    check("hue_saturation", &wide, rgb(want));
     // One hue for all.
     let one = [
         ("colorize", Value::Enum(1)),
@@ -336,6 +386,92 @@ fn tritone_goes_from_one_colour_over_the_next_to_the_last() {
             mix(c, toned, 0.7)
         }),
     );
+}
+
+/// The whole of a grade a second time, but for the hues that are turned and the vignette.
+#[test]
+fn a_grade_is_its_steps_one_after_the_other() {
+    let wheel = |x: f64, y: f64| Value::Vec2([x, y]);
+    let values = [
+        ("temperature", n(40.0)),
+        ("tint", n(-25.0)),
+        ("exposure", n(0.5)),
+        ("contrast", n(30.0)),
+        ("highlights", n(-60.0)),
+        ("shadows", n(70.0)),
+        ("whites", n(20.0)),
+        ("blacks", n(-50.0)),
+        ("saturation", n(-20.0)),
+        ("vibrance", n(50.0)),
+        ("curve", curve(&[[0.0, 0.1], [1.0, 0.9]])),
+        ("curve_red", curve(&[[0.0, 0.0], [1.0, 0.8]])),
+        ("shadow_wheel", wheel(-30.0, 40.0)),
+        ("shadow_level", n(10.0)),
+        ("middle_level", n(-20.0)),
+        // Beyond the edge of the wheel: it counts as on it.
+        ("light_wheel", wheel(300.0, 0.0)),
+    ];
+    let hue = |x: f64, y: f64, level: f64| {
+        let turn = |to: f64| {
+            let to = to.to_radians();
+            x * to.cos() + y * to.sin()
+        };
+        let c = [turn(0.0), turn(120.0), turn(240.0)];
+        c.map(|v| 0.3 * (v - light(c) + level))
+    };
+    let within = |v: f64| v.clamp(0.0, 1.0);
+    let tones = |v: f64| {
+        let x = within(v);
+        let v = v + 0.3 * (3.0 * x * x - 2.0 * x * x * x - x);
+        let x = within(v);
+        let v = v + 0.7 * 0.7 * x * (1.0 - x).powi(3);
+        let x = within(v);
+        let v = v - 0.7 * 0.6 * (1.0 - x) * x.powi(3);
+        let v = v + 0.2 * 0.2 * within(v).powi(4);
+        v - 0.12 * 0.5 * (1.0 - within(v)).powi(4)
+    };
+    let gains = [0.6 * 0.4 - 0.05, 0.1, -0.6 * 0.4 - 0.05].map(f64::exp2);
+    let want = |c: Rgb| {
+        let v = [0, 1, 2].map(|i| srgb_to_linear(c[i]) * gains[i] / light(gains) * 0.5f64.exp2());
+        let v = v.map(|v| tones(linear_to_srgb(v)));
+        let (high, low) = (v[0].max(v[1]).max(v[2]), v[0].min(v[1]).min(v[2]));
+        let strong = within((high - low) / high.max(1e-4));
+        let by = 0.8 * (1.0 + 0.5 * (1.0 - strong));
+        let l = light(v);
+        let [r, g, b] = v.map(|v| l + (v - l) * by);
+        // A line goes on beyond its ends as it was.
+        let v = [r * 0.8, g, b].map(|v| 0.1 + v * 0.8);
+        let l = within(light(v));
+        let dark = hue(-0.3, 0.4, 0.1);
+        let bright = hue(1.0, 0.0, 0.0);
+        [0, 1, 2].map(|i| {
+            v[i] + dark[i] * (1.0 - l).powi(2) - 0.06 * 2.0 * l * (1.0 - l) + bright[i] * l * l
+        })
+    };
+    check("grade", &values, rgb(want));
+}
+
+#[test]
+fn the_second_colour_is_changed_by_itself() {
+    let green = [0.3, 0.8, 0.35];
+    let mut values = vec![
+        ("second", Value::Enum(1)),
+        ("second_color", Value::Color([0.35, 0.75, 0.3, 1.0])),
+        ("second_turn", n(120.0)),
+        ("second_saturation", n(-50.0)),
+        ("second_exposure", n(-1.0)),
+    ];
+    let want = |c: Rgb| {
+        if c == green {
+            turned(c, 120.0, -0.5, 0.0).map(|v| linear_to_srgb(srgb_to_linear(v) / 2.0))
+        } else {
+            c
+        }
+    };
+    check("grade", &values, rgb(want));
+    values.push(("second_show", Value::Enum(1)));
+    let shown = |c: Rgb| [f64::from(u8::from(c == green)); 3];
+    check("grade", &values, rgb(shown));
 }
 
 /// A folder with a table that is not symmetric in any way.

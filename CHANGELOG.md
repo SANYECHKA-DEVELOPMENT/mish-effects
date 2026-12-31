@@ -24,6 +24,9 @@
 - An effect in a project of an older version shows the parameters it has got since then. Before, one had to reset it or add it anew.
 - Channels can be turned into hue, saturation and lightness, or into YUV, for effects that then work on one of them, and back.
 - A proxy takes only the memory of its own pixels. It was scaled up to the size of its file first: for a picture of 20 000 pixels a side that was 6 GB.
+- Grade: white balance, tones, curves, colour wheels, a second colour and a vignette in one effect, in sections that open and close, with a histogram of the result. Auto Tones finds black, white and a colour cast by itself; Shadows/Highlights opens dark and bright places without a halo at the edges. `examples/grading.mish` (ADR 052).
+- A histogram stands above Levels, Curves, Auto Tones and the keys by brightness and by colour range, with lines where their ends are, and behind the curve that is being bent.
+- Exposure has stops, offset and gamma for red, green and blue each. The range of colours in Hue/Saturation can be moved, made wider and softer. The key by brightness can go by the opacity.
 - `examples/greenscreen.mish`: a green-screen shot finished as a film, with the key, its edge, a background and a title that goes with a tracked card.
 - Sound Spectrum and Sound Wave draw the sound of a layer or of a whole composition: as bars, a line or dots, along a line, around a circle or along a mask. Put on music, which has no picture, they make a layer for it.
 - Rolling Shutter Correction: film from a camera that takes a picture row by row, where houses lean over in a pan and wobble in the hand, is put upright, by the motion of the camera or of each pixel.

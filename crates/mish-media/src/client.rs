@@ -9,6 +9,7 @@
 
 use crate::frame::FrameDesc;
 use crate::launch;
+use crate::objects::{Found, Wanted};
 use crate::planar::Planar;
 use crate::proto::{
     EncodeSettings, ErrorKind, MediaInfo, PROTOCOL, Request, Response, WRITES, read_msg,
@@ -614,20 +615,75 @@ impl MediaClient {
         &mut self,
         h: Handle,
         index: u64,
+        read: impl FnMut(&FrameDesc, &[u8]) -> T,
+    ) -> Result<T, MediaError> {
+        let ask = |file| Request::Video { file, frame: index };
+        self.picture(h, index, ask, read)
+    }
+
+    /// The objects in frame `index` of a file that has them, handed over as [`MediaClient::video`]
+    /// does it.
+    pub fn objects<T>(
+        &mut self,
+        h: Handle,
+        index: u64,
+        wanted: &Wanted,
+        read: impl FnMut(&FrameDesc, &[u8]) -> T,
+    ) -> Result<T, MediaError> {
+        let ask = |file| Request::Objects {
+            file,
+            frame: index,
+            wanted: wanted.clone(),
+        };
+        self.picture(h, index, ask, read)
+    }
+
+    /// What is at a place of frame `index`, in parts of its size.
+    pub fn object_at(
+        &mut self,
+        h: Handle,
+        index: u64,
+        set: &str,
+        at: [f64; 2],
+    ) -> Result<Found, MediaError> {
+        let ask = |file| Request::ObjectAt {
+            file,
+            frame: index,
+            set: set.to_owned(),
+            at,
+        };
+        self.with_retry(Some(h), |c| match c.of_frame(h, index, ask)? {
+            Response::Object { found } => Ok(found),
+            other => Err(c.unexpected(other)),
+        })
+    }
+
+    /// Asks about a frame, with the file that it needs.
+    fn of_frame(
+        &mut self,
+        h: Handle,
+        index: u64,
+        ask: impl Fn(u32) -> Request,
+    ) -> Result<Response, MediaError> {
+        let file = self.remote_id(h)?;
+        let slot = &self.files[h.0 as usize];
+        let picture = match slot.opts.sequence {
+            Some(_) => slot.frame_file(index)?,
+            None => None,
+        };
+        self.payload_request(&ask(file), picture.as_ref())
+    }
+
+    fn picture<T>(
+        &mut self,
+        h: Handle,
+        index: u64,
+        ask: impl Fn(u32) -> Request,
         mut read: impl FnMut(&FrameDesc, &[u8]) -> T,
     ) -> Result<T, MediaError> {
-        let desc = self.with_retry(Some(h), |c| {
-            let file = c.remote_id(h)?;
-            let slot = &c.files[h.0 as usize];
-            let picture = match slot.opts.sequence {
-                Some(_) => slot.frame_file(index)?,
-                None => None,
-            };
-            let req = Request::Video { file, frame: index };
-            match c.payload_request(&req, picture.as_ref())? {
-                Response::Frame { desc } => Ok(desc),
-                other => Err(c.unexpected(other)),
-            }
+        let desc = self.with_retry(Some(h), |c| match c.of_frame(h, index, &ask)? {
+            Response::Frame { desc } => Ok(desc),
+            other => Err(c.unexpected(other)),
         })?;
         let shm = self
             .shm

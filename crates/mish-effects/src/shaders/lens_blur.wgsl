@@ -96,6 +96,84 @@ fn through(p: vec2<f32>) -> vec4<f32> {
     return clamp(sum, low, high);
 }
 
+// How far out of focus the other layer says a place is, as a part of the radius.
+@fragment
+fn fs_depth(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    let t = abs(brightness(map0(place(pos))) - param.focus);
+    return vec4<f32>(t, t, t, 1.0);
+}
+
+// The second input at a pixel: that part, or `own` beside the picture.
+fn part(k: vec2<i32>, own: f32) -> f32 {
+    let c = texel1(k);
+    return select(own, c.r / max(c.a, 1e-6), c.a > 0.0);
+}
+
+// The places from `numbers.x` on as in `gathered`, for a lens that is up to `numbers.w` of its
+// radius wide. A place takes from another one as much as the smaller opening of both reaches: what
+// is in focus stays sharp, and leaves no trace in what lies behind it. With the colours, or only
+// how much it is of all together.
+fn near(pos: vec4<f32>, colours: bool) -> vec4<f32> {
+    let full = param.radius / fx.shrink;
+    let side = i32(fx.numbers.y);
+    let row = 2 * side + 1;
+    let first = i32(fx.numbers.x);
+    let last = min(first + 96, row * row);
+    let k = vec2<i32>(pos.xy);
+    let own = min(part(k, 0.0), fx.numbers.w);
+    var sum = vec4<f32>(0.0);
+    for (var i = first; i < last; i = i + 1) {
+        let at = vec2<f32>(vec2<i32>(i % row - side, i / row - side)) * fx.numbers.z;
+        let there = k + vec2<i32>(round(at));
+        let r = max(full * min(own, part(there, own)), vec2<f32>(0.01));
+        let w = opening(r, at) / max(r.x * r.y, 0.3);
+        if (w > 0.0) {
+            var c = vec4<f32>(1.0);
+            if (colours) {
+                c = texel0(there);
+            }
+            sum = sum + c * w;
+        }
+    }
+    return sum;
+}
+
+@fragment
+fn fs_near(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    return finished(near(pos, true));
+}
+
+@fragment
+fn fs_near_more(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    return finished(texel2(vec2<i32>(pos.xy)) + near(pos, true));
+}
+
+@fragment
+fn fs_near_weight(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    return finished(near(pos, false));
+}
+
+@fragment
+fn fs_near_weight_more(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    return finished(texel2(vec2<i32>(pos.xy)) + near(pos, false));
+}
+
+@fragment
+fn fs_level(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    let k = vec2<i32>(pos.xy);
+    return finished(texel0(k) / max(texel1(k).r, 1e-6));
+}
+
+// The first input where the place is farther out of focus than `numbers.x` of the radius, the
+// third where it is less, and a little of both before that.
+@fragment
+fn fs_levels(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    let p = place(pos);
+    let k = vec2<i32>(pos.xy);
+    let t = smoothstep(0.8 * fx.numbers.x, fx.numbers.x, part(k, 0.0));
+    return finished(mix(texel2(k), through(p), t));
+}
+
 @fragment
 fn fs_shown(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let c = through(place(pos));

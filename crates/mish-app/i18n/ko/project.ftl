@@ -40,7 +40,7 @@ comp-blur = 동작 흐림
 comp-blur-on = 동작 흐림이 켜진 레이어를 흐리게 합니다
 comp-blur-angle = 셔터 각도
 comp-blur-phase = 셔터 단계
-comp-blur-samples = 샘플
+comp-blur-samples = 최소 샘플 수
 
 project-settings-title = 프로젝트 설정
 project-depth = 색상 심도

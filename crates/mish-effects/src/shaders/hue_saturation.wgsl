@@ -2,13 +2,6 @@
 // The largest and the smallest of the three channels say how light and how strong a colour is,
 // what lies between them which hue it has. That also holds for colours brighter than white.
 
-// From 0 to 1 each, one of them 0 and one 1.
-fn pure_hue(h: f32) -> vec3<f32> {
-    let k = vec3<f32>(5.0, 3.0, 1.0) + h;
-    let turn = k - 6.0 * floor(k / 6.0);
-    return 1.0 - clamp(min(turn, 4.0 - turn), vec3<f32>(0.0), vec3<f32>(1.0));
-}
-
 @fragment
 fn fs_hue_saturation(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let c = at0(place(pos));

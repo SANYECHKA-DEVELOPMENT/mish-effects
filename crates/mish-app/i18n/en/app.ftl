@@ -190,6 +190,7 @@ text-shapes-name = { $name } outlines
 hint-select = Click: select a layer. Drag: move it. Right click: what can be done with it
 hint-pen = Click: a corner. Drag: a smooth point. Click the first point to close the path
 hint-pick = Click: take the colour there. Escape: leave it as it was
+hint-pick-objects = Click: add the object or take it out. Escape: finish choosing
 hint-figure = Drag to draw. On a selected layer with a picture it becomes a mask
 hint-text = Click: a line of text, or into one that is there. Drag: a box for text
 hint-ruler = Click or drag: go to another time. Shift: stick to keyframes and markers

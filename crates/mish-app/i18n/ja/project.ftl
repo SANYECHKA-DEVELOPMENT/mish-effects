@@ -40,7 +40,7 @@ comp-blur = モーションブラー
 comp-blur-on = オンになっているレイヤーをぼかす
 comp-blur-angle = シャッター角度
 comp-blur-phase = シャッターフェーズ
-comp-blur-samples = サンプル数
+comp-blur-samples = 最小サンプル数
 
 project-settings-title = プロジェクト設定
 project-depth = 色深度

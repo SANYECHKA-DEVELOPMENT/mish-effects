@@ -12,7 +12,7 @@ fn fs_spill(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let less = max(excess(v, param.protect), 0.0) * param.amount;
     var out = back_in_order(vec3<f32>(v.x - less, v.yz), k);
     if (param.keep_light == 1u) {
-        out = out + lightness(back_in_order(vec3<f32>(less, 0.0, 0.0), k));
+        out = out + lightness(back_in_order(vec3<f32>(less, 0.0, 0.0), k)) * to_light(param.tint.rgb);
     }
     return covering(from_light(out), c.a);
 }

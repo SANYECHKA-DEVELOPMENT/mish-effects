@@ -27,6 +27,7 @@ proptest = { workspace = true }
 mish-core = { workspace = true, features = ["testgen"] }
 mish-project = { workspace = true }
 mish-effects = { workspace = true, features = ["probe"] }
+exr = { workspace = true }
 image = { workspace = true }
 
 [lints]

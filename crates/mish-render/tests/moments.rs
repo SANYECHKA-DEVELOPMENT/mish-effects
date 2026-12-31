@@ -425,3 +425,62 @@ fn time_of_moments_in_4k() {
         println!("{name}: first {first:.1} ms, then median {median:.1} ms, worst {worst:.1} ms");
     }
 }
+
+/// How opaque a layer is trembles, but not how it fades or where it goes.
+#[test]
+fn a_trembling_matte_gets_calm() {
+    let Some(mut e) = engine() else {
+        return;
+    };
+    let all = [0.5, 0.7, 0.45, 0.5, 0.2, 0.55, 0.5, 0.95, 0.4, 0.6];
+    for (each, amount, limit) in [(1, 1.0, 1.0), (2, 1.0, 1.0), (3, 0.6, 1.0), (1, 1.0, 0.25)] {
+        let (mut b, c) = base();
+        let inner = b.comp(W, H, [0.0; 3]);
+        let l = b.solid(inner, RED, W, H, [0.0; 2]);
+        for (f, a) in all.iter().enumerate() {
+            b.key(l, props::OPACITY, Time(f as i64 * FRAME), n(100.0 * a));
+        }
+        let l = b.layer(c, LayerKind::Comp { item: inner }, [0.0; 2]);
+        let values = [
+            ("frames", n(f64::from(each))),
+            ("amount", n(100.0 * amount)),
+            ("limit", n(100.0 * limit)),
+        ];
+        add(&mut b, l, "matte_steady", &values);
+        let see = RenderSettings {
+            transparent: true,
+            ..RenderSettings::default()
+        };
+        for (f, own) in all.iter().enumerate() {
+            // Before the beginning it is as it is now. Behind the last key it stays.
+            let mut near: Vec<f64> = (-each..=each)
+                .map(|i| match f as i32 + i {
+                    n if n < 0 => *own,
+                    n => all[(n as usize).min(all.len() - 1)],
+                })
+                .collect();
+            near.sort_by(f64::total_cmp);
+            let by = near[each as usize] - own;
+            let part = (2.0 - by.abs() / limit).clamp(0.0, 1.0);
+            let want = own + by * part * amount;
+            let (w, px) = render_with(&mut e, b.p(), c, f as i64, &see);
+            let got = at(&px, w, 50, 30);
+            for i in 0..4 {
+                let want = (RED[i] * want) as f32;
+                assert!(
+                    (got[i] - want).abs() < 1e-3,
+                    "{each}, {f}: {got:?}, not {want}"
+                );
+            }
+        }
+    }
+    // What moves by more than it is wide is no tremble either.
+    let (mut b, c) = base();
+    let l = running(&mut b, c);
+    let want: Vec<_> = (0..6).map(|f| render(&mut e, b.p(), c, f)).collect();
+    add(&mut b, l, "matte_steady", &[("frames", n(3.0))]);
+    for (f, want) in want.iter().enumerate() {
+        let got = render(&mut e, b.p(), c, f as i64);
+        assert!(worst(&got.1, &want.1) < 1e-4, "frame {f}");
+    }
+}

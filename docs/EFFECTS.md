@@ -9,6 +9,29 @@ Values outside the range count as its nearest end. All parameters can be animate
 
 ## Blur & Sharpen
 
+### Box Blur (Размытие по квадрату)
+
+In projects: `box_blur`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Radius | `radius` | 0 to 2000 px | 20 px |
+| Iterations | `iterations` | 1 to 10 | 1 |
+| Directions | `directions` | Both, Horizontal, Vertical | Both |
+| Keep Outline | `keep_shape` | on, off | off |
+
+### Channel Blur (Размытие по каналам)
+
+In projects: `channel_blur`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Red Radius | `red` | 0 to 2000 px | 0 px |
+| Green Radius | `green` | 0 to 2000 px | 0 px |
+| Blue Radius | `blue` | 0 to 2000 px | 0 px |
+| Opacity Radius | `alpha` | 0 to 2000 px | 0 px |
+| Directions | `directions` | Both, Horizontal, Vertical | Both |
+
 ### Directional Blur (Направленное размытие)
 
 In projects: `directional_blur`.
@@ -40,6 +63,9 @@ In projects: `lens_blur`.
 | Roundness | `roundness` | 0 to 100 % | 0 % |
 | Highlight Gain | `highlights` | 0 to 2000 % | 0 % |
 | Highlight Threshold | `threshold` | 0 to 100 % | 85 % |
+| Depth Map | `map` | a layer of the composition | none |
+| Map Placement | `place` | Stretched over the Layer, In Its Place | Stretched over the Layer |
+| Depth in Focus | `focus` | 0 to 100 % | 0 % |
 
 ### Blur by Map (Размытие по карте)
 
@@ -71,6 +97,16 @@ In projects: `spin_blur`.
 | Centre | `center` | a point | 50 %, 50 % of the layer |
 | Angle | `angle` | 0 to 359° | 15° |
 
+### Edge-Preserving Blur (Размытие с сохранением краёв)
+
+In projects: `surface_blur`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Radius | `radius` | 0 to 500 px | 10 px |
+| Threshold | `threshold` | 0 to 100 % | 15 % |
+| View | `view` | Picture, Edges, Edges over the Picture | Picture |
+
 ### Zoom Blur (Размытие от центра)
 
 In projects: `zoom_blur`.
@@ -81,6 +117,15 @@ In projects: `zoom_blur`.
 | Amount | `amount` | 0 to 200 % | 20 % |
 
 ## Channels
+
+### Channels as Hue or Brightness (Каналы в тон и яркость)
+
+In projects: `channel_space`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Channels Become | `space` | Hue, Saturation, Lightness, Hue, Saturation, Value, YUV | Hue, Saturation, Lightness |
+| Back to Red, Green, Blue | `back` | on, off | off |
 
 ### Swap Channels (Перестановка каналов)
 
@@ -732,7 +777,22 @@ In projects: `color_key`.
 | Tolerance | `tolerance` | 0 to 100 % | 10 % |
 | Softness | `softness` | 0 to 100 % | 10 % |
 | Keep Only This Colour | `invert` | on, off | off |
+| Move Edge | `shift` | -100 to 100 px | 0 px |
+| Edge Softness | `edge_softness` | 0 to 100 px | 0 px |
+| Leave the Sides of the Layer | `sides` | on, off | on |
 | Show | `view` | Result, What Is Kept | Result |
+
+### Matte From Objects (Мат из объектов)
+
+In projects: `cryptomatte`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Layer With Objects (None: This One) | `layer` | a layer whose file has objects | the layer itself |
+| Group | `group` | a set of objects in the file | the first |
+| Objects | `objects` | names of objects, one in a line | none |
+| Invert | `invert` | on, off | off |
+| Show | `view` | Result, What Is Kept, All Objects in Colours | Result |
 
 ### Difference Key (Удаление по разнице)
 
@@ -745,6 +805,9 @@ In projects: `difference_key`.
 | Tolerance | `tolerance` | 0 to 100 % | 10 % |
 | Softness | `softness` | 0 to 100 % | 10 % |
 | Keep What Is Alike | `invert` | on, off | off |
+| Move Edge | `shift` | -100 to 100 px | 0 px |
+| Edge Softness | `edge_softness` | 0 to 100 px | 0 px |
+| Leave the Sides of the Layer | `sides` | on, off | on |
 | Show | `view` | Result, What Is Kept | Result |
 
 ### Brightness Key (Удаление по яркости)
@@ -759,6 +822,9 @@ In projects: `luma_key`.
 | Keep Up To | `high` | 0 to 100 % | 100 % |
 | Softness Above | `high_softness` | 0 to 100 % | 10 % |
 | Invert | `invert` | on, off | off |
+| Move Edge | `shift` | -100 to 100 px | 0 px |
+| Edge Softness | `edge_softness` | 0 to 100 px | 0 px |
+| Leave the Sides of the Layer | `sides` | on, off | on |
 | Show | `view` | Result, What Is Kept | Result |
 
 ### Clean Matte (Чистка мата)
@@ -781,7 +847,19 @@ In projects: `matte_edge`.
 |---|---|---|---|
 | Move Edge | `shift` | -100 to 100 px | -1 px |
 | Softness | `softness` | 0 to 100 px | 0 px |
+| Then Move It Again | `second_shift` | -100 to 100 px | 0 px |
 | Leave the Sides of the Layer | `sides` | on, off | on |
+| Show | `view` | Result, Matte | Result |
+
+### Steady Matte (Спокойный мат)
+
+In projects: `matte_steady`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Frames to Each Side | `frames` | 1 to 3 | 1 |
+| Amount | `amount` | 0 to 100 % | 100 % |
+| Largest Tremble | `limit` | 0 to 100 % | 40 % |
 | Show | `view` | Result, Matte | Result |
 
 ### Colour Range Key (Удаление диапазона цветов)
@@ -798,6 +876,9 @@ In projects: `range_key`.
 | Brightness To | `brightness_high` | 0 to 100 % | 100 % |
 | Softness | `softness` | 0 to 100 % | 10 % |
 | Keep Only This Range | `invert` | on, off | off |
+| Move Edge | `shift` | -100 to 100 px | 0 px |
+| Edge Softness | `edge_softness` | 0 to 100 px | 0 px |
+| Leave the Sides of the Layer | `sides` | on, off | on |
 | Show | `view` | Result, What Is Kept | Result |
 
 ### Green Screen Key (Удаление зелёного фона)
@@ -812,6 +893,9 @@ In projects: `screen_key`.
 | Edge Width | `edge` | 0 to 50 px | 4 px |
 | Clear Below | `clip_black` | 0 to 100 % | 0 % |
 | Solid Above | `clip_white` | 0 to 100 % | 100 % |
+| Move Edge | `shift` | -100 to 100 px | 0 px |
+| Edge Softness | `edge_softness` | 0 to 100 px | 0 px |
+| Leave the Sides of the Layer | `sides` | on, off | on |
 | Show | `view` | Result, What Is Kept | Result |
 
 ### Spill Removal (Удаление отсвета фона)
@@ -821,9 +905,10 @@ In projects: `spill`.
 | Parameter | In projects | Values | Default |
 |---|---|---|---|
 | Screen Colour | `color` | a colour | 0.15, 0.65, 0.25, alpha 1 |
-| Amount | `amount` | 0 to 100 % | 100 % |
+| Amount | `amount` | 0 to 200 % | 100 % |
 | Protect Other Colours | `protect` | 0 to 100 % | 100 % |
 | Keep the Brightness | `keep_light` | on, off | on |
+| Colour of the Light | `tint` | a colour | 1, 1, 1, alpha 1 |
 
 ## Noise & Grain
 

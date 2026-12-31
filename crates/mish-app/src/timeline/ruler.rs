@@ -223,7 +223,12 @@ pub(super) fn ruler_ui(
     );
     painter.rect_filled(band, CornerRadius::ZERO, p.text_faint);
 
-    let mut on_handle = false;
+    // Before the handles: what comes later lies on top and gets the pointer.
+    let resp = ui.interact(
+        ruler,
+        egui::Id::unique(("tl-ruler", cx.comp_id)),
+        Sense::CLICK | Sense::DRAG,
+    );
     for (end, x) in [(false, band.left()), (true, band.right())] {
         let h = Rect::from_center_size(pos2(x, band.center().y - 2.0), Vec2::new(8.0, 12.0));
         painter.rect_filled(
@@ -231,6 +236,11 @@ pub(super) fn ruler_ui(
             CornerRadius::same(1),
             p.text_dim,
         );
+        // Out of view it would be over the list of layers.
+        let h = h.intersect(ruler);
+        if !h.is_positive() {
+            continue;
+        }
         let resp = ui
             .interact(
                 h,
@@ -239,7 +249,6 @@ pub(super) fn ruler_ui(
             )
             .on_hover_cursor(egui::CursorIcon::ResizeHorizontal)
             .on_hover_text(tr("timeline-work-area"));
-        on_handle |= resp.hovered() || resp.dragged();
         // Back to the whole composition.
         if resp.double_clicked() {
             let range = [Time::ZERO, cx.comp.settings.duration];
@@ -254,18 +263,13 @@ pub(super) fn ruler_ui(
         }
     }
     // Scrubbing.
-    let resp = ui.interact(
-        ruler,
-        egui::Id::unique(("tl-ruler", cx.comp_id)),
-        Sense::CLICK | Sense::DRAG,
-    );
     if resp.hovered() || resp.dragged() {
         widgets::explain(ui.ctx(), "hint-ruler");
     }
-    if resp.drag_started() && st.drag.is_none() && !on_handle {
+    if resp.drag_started() && st.drag.is_none() {
         st.drag = Some(Drag::Scrub);
     }
-    let scrub = resp.clicked() && !on_handle || matches!(st.drag, Some(Drag::Scrub));
+    let scrub = resp.clicked() || matches!(st.drag, Some(Drag::Scrub));
     if scrub && let Some(q) = ui.input(|i| i.pointer.interact_pos()) {
         // Never out of view, not even by the half of a frame that rounding adds: at an edge it
         // stays at the last one that is seen, and the view goes along.

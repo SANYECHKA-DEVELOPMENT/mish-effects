@@ -4,25 +4,30 @@
 //! [`FootageMedia`] implements [`Media`] for the engine: it follows the project's footage
 //! items, opens files through `mish_media::MediaClient`, applies the footage timing rules
 //! (`mish_media::source`) and hands the decoded frames to the engine as they are. Fields are
-//! separated and rotated phone video is turned upright on the graphics card. A proxy is scaled up to the size
-//! of the file it stands in for, so layers keep their geometry. A file that cannot be
-//! read leaves the layer empty and reports why through [`FootageMedia::error`].
+//! separated and rotated phone video is turned upright on the graphics card. A proxy stays as
+//! small as it is and says which size it stands in for, so layers keep their geometry. A
+//! file that cannot be read leaves the layer empty and reports why through [`FootageMedia::error`].
 
-use crate::engine::{Image, Media, Pixels, Planes};
+use crate::engine::{Image, Media, Planes};
 use mish_core::project::{Footage, ItemKind};
 use mish_core::{Id, Project};
 use mish_effects::RATE;
+use mish_media::MediaError;
 use mish_media::client::{Handle, MediaClient, OpenOptions};
+use mish_media::objects::{Found, Wanted};
 use mish_media::proto::{MediaInfo, VideoInfo};
 use mish_media::source::{self, Pick};
 use std::collections::{HashMap, VecDeque};
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-/// Decoded frames kept for reuse (a few: a proxy scaled up takes 16 bytes a pixel).
+/// Decoded frames kept for reuse.
 const KEEP: usize = 6;
 /// But not more than this together, besides the last one: a large photograph is a gigabyte.
 const KEEP_BYTES: u64 = 1 << 30;
+/// Pictures of objects that are kept: the same frame is asked for again and again while something is
+/// chosen in it.
+const KEEP_OBJECTS: usize = 3;
 /// Seconds of sound that are kept, for effects that show it.
 const KEEP_SOUNDS: usize = 32;
 
@@ -45,12 +50,16 @@ struct Inner {
     sounds: VecDeque<Second>,
 }
 
+/// The objects of a frame, and what was asked for.
+type Objects = ((Id, Pick, Wanted), Arc<Image>);
+
 /// What can be taken while another thread waits for the helper.
 #[derive(Default)]
 struct Ready {
     /// How many are kept, if more than [`KEEP`].
     most: usize,
     frames: VecDeque<((Id, Pick), Arc<Image>)>,
+    objects: VecDeque<Objects>,
     /// How an open file is read.
     files: HashMap<Id, (VideoInfo, Footage)>,
 }
@@ -81,6 +90,7 @@ fn same_file(a: &Footage, b: &Footage) -> bool {
 impl Ready {
     fn forget(&mut self, item: Id) {
         self.frames.retain(|((i, _), _)| *i != item);
+        self.objects.retain(|((i, ..), _)| *i != item);
         self.files.remove(&item);
     }
 
@@ -192,7 +202,9 @@ impl FootageMedia {
 
     /// Forget decoded frames (memory pressure, tests).
     pub fn clear_cache(&self) {
-        self.ready().frames.clear();
+        let mut ready = self.ready();
+        ready.frames.clear();
+        ready.objects.clear();
     }
 
     /// Keep so many decoded frames, for somebody who asks for them before they are needed. The
@@ -209,6 +221,15 @@ impl FootageMedia {
     /// Why an item shows nothing, if it could not be read.
     pub fn error(&self, item: Id) -> Option<String> {
         self.inner.lock().ok()?.items.get(&item)?.error.clone()
+    }
+
+    /// The sets of objects in a frame, and which object of `set` is at a place, in parts of the
+    /// picture. None if the frame could not be read.
+    pub fn object_at(&self, item: Id, seconds: f64, set: &str, at: [f64; 2]) -> Option<Found> {
+        let mut g = self.inner.lock().ok()?;
+        let inner = &mut *g;
+        let (h, pick, _) = picked(inner, item, seconds)?;
+        inner.client.object_at(h, pick.frame, set, at).ok()
     }
 
     /// What the file holds, once opened.
@@ -258,6 +279,16 @@ fn open(inner: &mut Inner, item: Id) {
     }
 }
 
+/// The open file of an item, which frame of it is there at a time, and how it is turned.
+fn picked(inner: &mut Inner, item: Id, seconds: f64) -> Option<(Handle, Pick, u16)> {
+    open(inner, item);
+    let e = inner.items.get(&item)?;
+    let (h, info) = e.opened.as_ref()?;
+    let video = info.video.as_ref()?;
+    let pick = source::pick(video, &e.footage, seconds);
+    Some((*h, pick, video.rotation))
+}
+
 /// One second of a file's sound. None if it has none, an error if it cannot be read.
 fn second(inner: &mut Inner, item: Id, k: i64) -> Result<Option<Arc<Vec<f32>>>, ()> {
     if let Some((_, s)) = inner.sounds.iter().find(|(own, _)| *own == (item, k)) {
@@ -278,46 +309,6 @@ fn second(inner: &mut Inner, item: Id, k: i64) -> Result<Option<Arc<Vec<f32>>>, 
         inner.sounds.pop_front();
     }
     Ok(Some(made))
-}
-
-/// Bilinear resize of straight RGBA (proxies up to their original size).
-fn resize(px: &[f32], w: u32, h: u32, nw: u32, nh: u32) -> Vec<f32> {
-    let mut out = vec![0.0; nw as usize * nh as usize * 4];
-    let (sx, sy) = (f64::from(w) / f64::from(nw), f64::from(h) / f64::from(nh));
-    for y in 0..nh as usize {
-        let fy = ((y as f64 + 0.5) * sy - 0.5).clamp(0.0, f64::from(h - 1));
-        let (y0, ty) = (fy.floor() as usize, (fy - fy.floor()) as f32);
-        let y1 = (y0 + 1).min(h as usize - 1);
-        for x in 0..nw as usize {
-            let fx = ((x as f64 + 0.5) * sx - 0.5).clamp(0.0, f64::from(w - 1));
-            let (x0, tx) = (fx.floor() as usize, (fx - fx.floor()) as f32);
-            let x1 = (x0 + 1).min(w as usize - 1);
-            for c in 0..4 {
-                let at = |xx: usize, yy: usize| px[(yy * w as usize + xx) * 4 + c];
-                let top = at(x0, y0) + (at(x1, y0) - at(x0, y0)) * tx;
-                let bot = at(x0, y1) + (at(x1, y1) - at(x0, y1)) * tx;
-                out[(y * nw as usize + x) * 4 + c] = top + (bot - top) * ty;
-            }
-        }
-    }
-    out
-}
-
-/// A proxy as large as the file it stands in for.
-// TODO(TopNots): of a picture of 20 000 pixels a side this is 6 GB. The layer could scale the
-// proxy instead, if the plan knew its size.
-fn fitted(img: Image, target: Option<(u32, u32)>) -> Option<Image> {
-    let Some((w, h)) = target.filter(|t| *t != (img.width, img.height)) else {
-        return Some(img);
-    };
-    let img = match img.pixels() {
-        Pixels::Planes(p) => p.to_rgba()?,
-        Pixels::Rgba(_) => img,
-    };
-    let Pixels::Rgba(px) = img.pixels() else {
-        return None;
-    };
-    Some(Image::new(w, h, resize(px, img.width, img.height, w, h)))
 }
 
 impl Media for FootageMedia {
@@ -366,6 +357,34 @@ impl Media for FootageMedia {
         true
     }
 
+    fn objects(&self, item: Id, seconds: f64, wanted: &Wanted) -> Option<Arc<Image>> {
+        let mut g = self.inner.lock().ok()?;
+        let inner = &mut *g;
+        let (h, pick, rotation) = picked(inner, item, seconds)?;
+        let key = (item, pick, wanted.clone());
+        if let Some((_, img)) = self.ready().objects.iter().find(|(k, _)| *k == key) {
+            return Some(img.clone());
+        }
+        let read = inner
+            .client
+            .objects(h, pick.frame, wanted, |desc, payload| {
+                Planes::new(desc, payload, rotation, pick.field).and_then(Image::from_planes)
+            });
+        let img = match read {
+            Ok(img) => img?,
+            // It has none, and will have none the next time.
+            Err(MediaError::Helper { .. }) => Image::new(1, 1, vec![0.0; 4]),
+            Err(_) => return None,
+        };
+        let img = Arc::new(img);
+        let mut ready = self.ready();
+        ready.objects.push_back((key, img.clone()));
+        if ready.objects.len() > KEEP_OBJECTS {
+            ready.objects.pop_front();
+        }
+        Some(img)
+    }
+
     fn frame(&self, item: Id, seconds: f64) -> Option<Arc<Image>> {
         if let Some(img) = self.ready().frame(item, seconds) {
             return Some(img);
@@ -396,7 +415,11 @@ impl Media for FootageMedia {
             .map(|m| (m.width, m.height));
         let decoded = inner.client.video(h, pick.frame, |desc, payload| {
             let planes = Planes::new(desc, payload, rotation, pick.field)?;
-            Image::from_planes(planes).and_then(|i| fitted(i, target))
+            let img = Image::from_planes(planes)?;
+            Some(match target {
+                Some((w, h)) => img.standing_for(w, h),
+                None => img,
+            })
         });
         let img = match decoded {
             Ok(Some(v)) => Arc::new(v),

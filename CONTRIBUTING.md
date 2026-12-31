@@ -4,7 +4,7 @@ Everybody works in the same way, whether they own the project or have come today
 
 1. **Take a task.** They are all in [Issues](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues): `good first issue` is a good place to begin. Assign it to yourself, or write a comment that you take it. If it is not there yet, open one first, unless it is a small fix.
 2. **Make a branch** for that one task, in this repository or in your fork, and open a pull request early, as a draft if it is not ready: then others see what you touch. Write `Closes #12` in it.
-3. **It is tried on Linux** in some minutes. When it is green and somebody has read it, press **Merge when ready**. The queue puts it together with what is in front of it, tries that on all four systems and moves `main`. You need not take in `main` by hand, unless GitHub shows a conflict.
+3. **It is tried on Linux** in some minutes. When it is green and somebody has read it, press **Merge when ready**. The queue puts it together with what is in front of it, tries that on Linux, Windows and the Mac with Apple silicon, and moves `main`. You need not take in `main` by hand, unless GitHub shows a conflict.
 
 What to know about the code before you begin is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). [docs/ROADMAP.md](docs/ROADMAP.md) says what comes when.
 
@@ -32,7 +32,7 @@ Remove the note in the commit that settles it. A note does not replace the work:
 ## Branches
 
 - One task, one branch, some days at most. It is deleted once it is in `main`.
-- `main` is moved by the merge queue alone, so it only has commits that were tested as they are, on macOS (Apple silicon and Intel), Windows and Linux. GitHub often has no machine for macOS ARM: the queue does not wait for that one, and it is tested every night.
+- `main` is moved by the merge queue alone, so it only has commits that were tested as they are, on Linux, Windows and macOS with Apple silicon. GitHub often has no machine for that Mac, so the queue asks for two kinds at once, takes the one that comes, and does not wait if neither does. The Mac with Intel that GitHub lends is slow and fails by itself one time in three, so it is not in the queue either. All four systems are tested every night, and a night that failed is told in an issue.
 - Numbers of decision records are those of their issues. The schema of project files goes up by one with the change that needs it: if two raise it at once, the second one sees a conflict, and takes the next.
 
 Architecture and rules: `docs/ARCHITECTURE.md`, roadmap: `docs/ROADMAP.md`, decisions: `docs/adr/`, feature status: `docs/PARITY.md`.

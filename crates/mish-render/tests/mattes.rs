@@ -326,3 +326,104 @@ fn a_round_edge_stays() {
         assert!(off < 0.02, "{size}: {off}");
     }
 }
+
+/// Moved again when it is soft, an edge is where both ways together lead, and as soft as before.
+#[test]
+fn a_soft_edge_moves_once_more() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let piece = [(SKIN, 40, 60, [28.0, 10.0])];
+    for (first, soft, second) in [
+        (-4.0, 6.0, 4.0),
+        (-6.0, 5.0, 2.5),
+        (3.0, 4.0, -5.0),
+        (0.0, 0.0, 3.0),
+    ] {
+        let one = [("shift", n(first)), ("softness", n(soft))];
+        let two = [one[0].clone(), one[1].clone(), ("second_shift", n(second))];
+        let before = see(&mut e, &piece, "matte_edge", &one);
+        let after = see(&mut e, &piece, "matte_edge", &two);
+        let row = |px: &[f32]| (0..W).map(|x| f64::from(at(px, W, x, 40)[3])).sum::<f64>();
+        let (was, is) = (row(&before), row(&after));
+        assert!(
+            (is - was - 2.0 * second).abs() < 0.06,
+            "{first} {soft} {second}: {is} wide, was {was}"
+        );
+        for x in 0..W {
+            let got = at(&after, W, x, 40);
+            for i in 0..3 {
+                let want = SKIN[i] as f32 * got[3];
+                assert!((got[i] - want).abs() < 2e-3, "{x}: {got:?}");
+            }
+        }
+    }
+}
+
+/// What a key does to its edge is what the effect for edges does after it.
+#[test]
+fn a_key_moves_its_own_edge() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let green = Value::Color([0.15, 0.65, 0.25, 1.0]);
+    // Somebody in front of a cloth, whom the lower side cuts.
+    let mut draw = |kind: &str, inside: bool, view: u32, edge: [f64; 2]| {
+        let mut b = B::new();
+        b.depth(BitDepth::ThirtyTwo, false, None);
+        let inner = b.comp(W, H, [0.0; 3]);
+        b.solid(inner, [0.15, 0.65, 0.25, 1.0], W, H, [0.0, 0.0]);
+        b.solid(inner, [0.8, 0.3, 0.35, 1.0], 40, 50, [28.0, 30.0]);
+        let c = b.comp(W, H, [0.0; 3]);
+        let l = b.layer(c, LayerKind::Comp { item: inner }, [0.0, 0.0]);
+        let mut own = match kind {
+            "luma_key" => vec![
+                ("channel", Value::Enum(1)),
+                ("low", n(50.0)),
+                ("low_softness", n(0.0)),
+            ],
+            "range_key" | "difference_key" => Vec::new(),
+            _ => vec![("color", green.clone())],
+        };
+        let view = ("view", Value::Enum(view));
+        let [shift, soft] = edge.map(n);
+        if inside {
+            own.extend([("shift", shift), ("edge_softness", soft), view]);
+        } else {
+            add(
+                &mut b,
+                l,
+                "matte_edge",
+                &[("shift", shift), ("softness", soft), view],
+            );
+        }
+        add(&mut b, l, kind, &own);
+        let see = RenderSettings {
+            transparent: true,
+            ..RenderSettings::default()
+        };
+        render_with(&mut e, b.p(), c, 0, &see).1
+    };
+    for kind in [
+        "screen_key",
+        "color_key",
+        "luma_key",
+        "range_key",
+        "difference_key",
+    ] {
+        let plain = draw(kind, true, 0, [0.0, 0.0]);
+        for (view, edge) in [
+            (0, [-3.0, 0.0]),
+            (0, [-2.0, 4.0]),
+            (0, [5.0, 2.0]),
+            (1, [-2.0, 4.0]),
+        ] {
+            let got = draw(kind, true, view, edge);
+            let want = draw(kind, false, view, edge);
+            assert!(got != plain || kind == "difference_key", "{kind}: {edge:?}");
+            let off = got.iter().zip(&want).map(|(g, w)| (g - w).abs());
+            let off = off.fold(0.0, f32::max);
+            assert!(off < 1e-3, "{kind}, view {view}, {edge:?}: {off}");
+        }
+    }
+}

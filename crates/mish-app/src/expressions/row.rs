@@ -10,7 +10,10 @@ use crate::widgets;
 use egui::{Align2, CornerRadius, FontId, Rect, Sense, Ui, Vec2, pos2};
 use mish_core::{Gesture, LayerRef, Property, Value};
 use mish_effects::ParamKind;
+use mish_media::objects::toggled;
 
+/// The room for the button that chooses objects in the picture.
+const PICK: f32 = 24.0;
 /// The room for [`mark`].
 pub const MARK: f32 = 20.0;
 
@@ -268,7 +271,10 @@ impl Row<'_> {
                 let all = (0..).zip(all).collect();
                 Some((Value::Enum(self.pick(ui, id, all, *now, width)?), None))
             }
-            (Some(ParamKind::Layer | ParamKind::Sound), Value::Layer(own)) => {
+            (
+                Some(ParamKind::Layer | ParamKind::Sound | ParamKind::ObjectLayer),
+                Value::Layer(own),
+            ) => {
                 let seen = now(ui.ctx())?;
                 let c = seen.project.comp(self.at.comp)?;
                 let mut all = vec![(None, effects::no_layer(self.key).to_owned())];
@@ -282,11 +288,63 @@ impl Row<'_> {
                 Some((Value::Mask(self.pick(ui, id, all, *own, width)?), None))
             }
             (Some(ParamKind::Names { .. }), Value::Text(now)) => self.names(ui, id, now, width),
+            (Some(ParamKind::ObjectSet), Value::Text(own)) => self.sets(ui, id, own, width),
+            (Some(ParamKind::Objects), Value::Text(now)) => {
+                let out = self.names(ui, id, now, width - PICK);
+                let right = ui.max_rect().left() + width - PICK + 4.0;
+                let place = egui::pos2(right, ui.max_rect().top());
+                let place = Rect::from_min_size(place, Vec2::splat(20.0));
+                let mut child = ui.new_child(egui::UiBuilder::new().max_rect(place));
+                let uid = id.with("pick");
+                match crate::pick::objects_button(&mut child, uid, self.at, self.path) {
+                    Some(one) => Some((Value::Text(toggled(now, &one)), None)),
+                    None => out,
+                }
+            }
             _ => {
                 let animated = self.prop.is_animated();
                 crate::properties::value_editor(ui, id, self.key, value, animated, width, encoded)
             }
         }
+    }
+
+    /// One of the sets of objects in the file that the effect goes by.
+    fn sets(
+        &self,
+        ui: &mut Ui,
+        id: egui::Id,
+        own: &str,
+        width: f32,
+    ) -> Option<(Value, Option<Gesture>)> {
+        let seen = now(ui.ctx())?;
+        let mut path = self.path.to_vec();
+        if let Some(last) = path.last_mut() {
+            *last = "layer".to_owned();
+        }
+        let other = self.layer(&seen)?.props.get(&path).map(|p| &p.value);
+        let other = match other {
+            Some(Value::Layer(other)) => *other,
+            _ => None,
+        };
+        let c = seen.project.comp(self.at.comp)?;
+        let from = crate::objects::layer(c, self.at.layer, other);
+        let known = crate::objects::sets(ui.ctx(), &seen.project, from);
+        let sets = known.as_deref().map_or(&[][..], Vec::as_slice);
+        let mut all: Vec<_> = sets.iter().map(|s| (s.as_str(), s.clone())).collect();
+        // Without a choice it is the first. Another file may not have the one that was chosen.
+        let chosen = match sets.first() {
+            Some(first) if own.is_empty() => first,
+            _ => own,
+        };
+        if !sets.iter().any(|s| s == chosen) {
+            let text = match &known {
+                Some(_) if sets.is_empty() => tr("effects-no-objects"),
+                _ => chosen,
+            };
+            all.insert(0, (chosen, text.to_owned()));
+        }
+        let new = self.pick(ui, id, all, chosen, width)?;
+        Some((Value::Text(new.to_owned()), None))
     }
 
     /// One of a list.

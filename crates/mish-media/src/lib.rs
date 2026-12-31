@@ -15,6 +15,7 @@ pub mod client;
 mod container;
 pub mod frame;
 pub mod launch;
+pub mod objects;
 pub mod planar;
 pub mod proto;
 pub mod resample;

@@ -158,8 +158,8 @@ struct Dec {
 }
 
 impl Dec {
-    fn new(input: Input, stream: usize, hardware: bool) -> Result<Dec, Fail> {
-        let (decoder, hw) = new_decoder(&input, stream, hardware)?;
+    fn new(source: &Source, input: Input, stream: usize, hardware: bool) -> Result<Dec, Fail> {
+        let (decoder, hw) = new_decoder(source, &input, stream, hardware)?;
         Ok(Dec {
             input,
             decoder,
@@ -219,6 +219,7 @@ fn packet_discarded(p: &ff::Packet) -> bool {
 }
 
 fn new_decoder(
+    source: &Source,
     input: &Input,
     stream: usize,
     hardware: bool,
@@ -235,7 +236,21 @@ fn new_decoder(
     unsafe {
         (*ctx.as_mut_ptr()).pkt_timebase = st.time_base().into();
     }
-    let dec = ctx.decoder().video()?;
+    let mut options = ff::Dictionary::new();
+    if ctx.id() == ff::codec::Id::EXR
+        && let Some((layer, part)) = crate::objects::picture_layer(source)
+    {
+        // HACK: FFmpeg 9.1 has an option for the part, but gives black for every later one. With one
+        // that reads them this goes, and the option comes.
+        if part > 0 {
+            return Err(Fail::new(
+                "its picture is in a later part of the file, which cannot be read yet",
+            ));
+        }
+        options.set("layer", &layer);
+    }
+    let codec = ff::decoder::find(ctx.id()).ok_or(ff::Error::DecoderNotFound)?;
+    let dec = ctx.decoder().open_as_with(codec, options)?.video()?;
     Ok((dec, hw.map(|(n, _)| n)))
 }
 
@@ -464,7 +479,7 @@ impl Movie {
                 pts: Vec::new(),
                 keys: Vec::new(),
             },
-            decs: vec![Dec::new(input, stream, hardware).ok()?],
+            decs: vec![Dec::new(source, input, stream, hardware).ok()?],
             clock: 0,
             last_request: Some(0),
             hw_used: false,
@@ -506,6 +521,10 @@ impl Movie {
         // It has no other picture to give, and holds the memory of this one.
         m.decs.clear();
         Some(m)
+    }
+
+    pub fn source(&self) -> &Source {
+        &self.source
     }
 
     /// Whether the file is a picture and nothing else, so there is no sound to look for.
@@ -642,7 +661,7 @@ impl Movie {
             self.source.input()?
         };
         discard_others(&mut input, self.stream);
-        Dec::new(input, self.stream, self.hardware)
+        Dec::new(&self.source, input, self.stream, self.hardware)
     }
 
     pub fn frame(&mut self, n: u64) -> Result<Frame, Fail> {
@@ -1028,7 +1047,7 @@ pub fn codec_name(id: ff::codec::Id) -> String {
 pub fn decode_image(source: &Source) -> Result<Frame, Fail> {
     let mut input = source.input()?;
     let stream = find_stream(&input).ok_or_else(|| Fail::new("no picture in file"))?;
-    let (mut dec, _) = new_decoder(&input, stream, false)?;
+    let (mut dec, _) = new_decoder(source, &input, stream, false)?;
     let mut pkt = ff::Packet::empty();
     let mut frame = ff::frame::Video::empty();
     let mut scaler = None;
@@ -1087,6 +1106,15 @@ impl Sequence {
         })
     }
 
+    /// The file of a frame, which was handed over.
+    pub fn source(&self, n: u64, file: Option<File>) -> Result<Source, Fail> {
+        let num = u32::try_from(n)
+            .ok()
+            .and_then(|n| self.first.checked_add(n));
+        let p = num.and_then(|n| mish_media::source::sequence_frame_path(&self.first_path, n));
+        Source::new(&p.ok_or_else(|| Fail::new("bad sequence path"))?, file)
+    }
+
     pub fn frame(&mut self, n: u64, file: Option<File>) -> Result<Frame, Fail> {
         if n >= self.info.frames {
             return Err(Fail::new(format!("frame {n} is past the sequence end")));
@@ -1094,10 +1122,7 @@ impl Sequence {
         if let Some(f) = cache().get((self.id, n)) {
             return Ok(f);
         }
-        let num = self.first + n as u32;
-        let p = mish_media::source::sequence_frame_path(&self.first_path, num)
-            .ok_or_else(|| Fail::new("bad sequence path"))?;
-        let mut f = decode_image(&Source::new(&p, file)?)?;
+        let mut f = decode_image(&self.source(n, file)?)?;
         if let Some(c) = Arc::get_mut(&mut f) {
             c.desc.index = n;
         }

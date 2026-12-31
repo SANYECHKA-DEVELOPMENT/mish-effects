@@ -28,6 +28,7 @@ pub(crate) use large::piece_side;
 use mish_color::{ColorEngine, Conversion, LutFormat};
 use mish_core::Id;
 use mish_gpu::{Gpu, GpuError, Spare};
+use mish_media::objects::Wanted;
 use mish_vector::kurbo::Affine;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -63,6 +64,11 @@ pub enum RenderError {
 /// Where footage frames come from: [`crate::FootageMedia`] decodes them, tests supply them.
 pub trait Media {
     fn frame(&self, item: Id, seconds: f64) -> Option<Arc<Image>>;
+
+    /// The objects in a frame of footage. None if they could not be read this time.
+    fn objects(&self, _item: Id, _seconds: f64, _wanted: &Wanted) -> Option<Arc<Image>> {
+        None
+    }
 
     /// Fills `out`, left and right in turns, with the sound of footage from sample `start` on, at
     /// [`mish_effects::RATE`]. Silence where there is none. False if there may be some but it
@@ -265,6 +271,8 @@ struct LayerU {
     /// The map onto the masks.
     m0: [f32; 4],
     m1: [f32; 4],
+    /// A pixel of the file a proxy stands in for, in pixels of the proxy. 0: it is none.
+    one: [f32; 4],
 }
 
 #[repr(C)]
@@ -1303,10 +1311,8 @@ impl Engine {
         format: wgpu::TextureFormat,
         run: &mut Run<'_>,
     ) -> Result<Held, RenderError> {
-        // From the pixels the source was planned in to those of the picture there is of it:
-        // a scale each way, and what is taken away then. Text may be drawn smaller than
-        // planned, and of a large picture there is a part.
-        let mut fix: Option<([f64; 2], [f64; 2])> = None;
+        // Of a large picture there is a part, and a proxy is smaller than its file.
+        let mut fix: Option<picture::Placing> = None;
         let (kind, src, solid, size) = match &op.source {
             SourcePlan::Solid {
                 color,
@@ -1320,7 +1326,7 @@ impl Engine {
             ),
             SourcePlan::Comp(c) => (1, Some(self.comp_source(c, run)?), [0.0; 4], [0.0; 4]),
             SourcePlan::Tiled(t) => {
-                fix = Some(t.window.map());
+                fix = Some(picture::Placing::window(&t.window));
                 (
                     1,
                     Some(self.large_comp(t, format, run)?),
@@ -1330,9 +1336,8 @@ impl Engine {
             }
             SourcePlan::Footage(f) => match self.footage_source(f, op, [w, h], format, run)? {
                 Some(picture::Shown::Nothing) => (0, None, [0.0; 4], [0.0; 4]),
-                Some(picture::Shown::Whole(t)) => (1, Some(t), [0.0; 4], [0.0; 4]),
-                Some(picture::Shown::Part(t, window)) => {
-                    fix = Some(window.map());
+                Some(picture::Shown::There(t, placing)) => {
+                    fix = placing;
                     (1, Some(t), [0.0; 4], [0.0; 4])
                 }
                 None => {
@@ -1372,8 +1377,16 @@ impl Engine {
             mask: [0; 4],
             m0: [0.0; 4],
             m1: [0.0; 4],
+            one: [0.0; 4],
         };
         let mut u = u;
+        if let Some(p) = fix
+            && let Some(size) = p.stands_for
+        {
+            let ends = [0, 1].map(|i| f64::from(size[i]) * p.scale[i] - p.corner[i]);
+            u.size = [-p.corner[0], -p.corner[1], ends[0], ends[1]].map(|v| v as f32);
+            u.one = [p.scale[0] as f32, p.scale[1] as f32, 0.0, 0.0];
+        }
         if let Some(m) = &op.masks {
             let map = match m.lookup {
                 crate::vector::Lookup::Pixel([x, y]) => {
@@ -1384,9 +1397,9 @@ impl Engine {
                     u.mask[0] = 2;
                     // From the pixels of the picture back to those it was planned in.
                     match fix {
-                        Some((k, corner)) => {
-                            map * Affine::scale_non_uniform(1.0 / k[0], 1.0 / k[1])
-                                * Affine::translate((corner[0], corner[1]))
+                        Some(p) => {
+                            map * Affine::scale_non_uniform(1.0 / p.scale[0], 1.0 / p.scale[1])
+                                * Affine::translate((p.corner[0], p.corner[1]))
                         }
                         None => map,
                     }
@@ -1399,20 +1412,10 @@ impl Engine {
             r1: [0.0; 4],
         }; MAX_SAMPLES];
         for (dst, s) in samples.iter_mut().zip(&op.samples) {
-            let mut inv = s.inv;
-            let mut lod = s.lod;
-            if let Some((k, corner)) = fix {
-                for (i, v) in inv.iter_mut().enumerate() {
-                    *v *= k[i / 3];
-                }
-                inv[2] -= corner[0];
-                inv[5] -= corner[1];
-                // A smaller picture has fewer texels.
-                lod = (lod + k[0].max(k[1]).log2()).max(0.0);
-            }
-            let m = inv.map(|v| v as f32);
+            let s = fix.map_or(*s, |p| p.sample(s));
+            let m = s.inv.map(|v| v as f32);
             dst.r0 = [m[0], m[1], m[2], s.opacity as f32];
-            dst.r1 = [m[3], m[4], m[5], lod as f32];
+            dst.r1 = [m[3], m[4], m[5], s.lod as f32];
         }
         let d = &self.gpu.device;
         let ubuf = d.create_buffer_init(&wgpu::util::BufferInitDescriptor {

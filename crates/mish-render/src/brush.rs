@@ -2,7 +2,7 @@
 //! A round brush that goes along the masks of a layer: the straight pieces it is drawn in.
 
 use crate::plan::{Key, invert};
-use mish_effects::{Along, Brush, Style};
+use mish_effects::{Along, Brush, OUTLINE, Shape as Line, Style};
 use mish_vector::geometry::largest_scale;
 use mish_vector::kurbo::{self, Affine, BezPath, PathEl, Point, Shape};
 use std::sync::Arc;
@@ -70,6 +70,66 @@ fn straight(path: &BezPath, flatness: f64) -> Vec<Piece> {
         last = to;
     });
     out
+}
+
+/// The line of a mask for an effect. Its corners are among the points, each in the place of the one
+/// nearest to it. None if it has no length.
+pub(crate) fn outline(path: &BezPath) -> Option<Line> {
+    let all = path.bounding_box();
+    let size = all.width().hypot(all.height());
+    if !size.is_finite() || size <= 0.0 {
+        return None;
+    }
+    let line = straight(path, FLATNESS.max(size * 1e-6));
+    let closed = matches!(path.elements().last(), Some(PathEl::ClosePath));
+    let whole: f64 = line.iter().map(long).sum();
+    let last = if closed { OUTLINE } else { OUTLINE - 1 };
+    let step = whole / last as f64;
+    if !(step.is_finite() && step > 0.0) {
+        return None;
+    }
+    let mut points = [[0.0; 2]; OUTLINE];
+    let mut next = 0;
+    let mut before = 0.0;
+    for p in &line {
+        let after = before + long(p);
+        while next < OUTLINE && next as f64 * step <= after {
+            let at = between(p, next as f64 * step - before);
+            points[next] = [at.x, at.y];
+            next += 1;
+        }
+        before = after;
+    }
+    // Adding up may have lost the last ones.
+    let end = line.last()?[1];
+    points[next..].fill([end.x, end.y]);
+    // Where a curve ends and another begins there may be a corner.
+    let mut at = 0.0;
+    let mut taken = [false; OUTLINE];
+    let mut from = Point::ZERO;
+    for el in path.elements() {
+        let mut one = BezPath::new();
+        one.move_to(from);
+        let to = match *el {
+            PathEl::MoveTo(p) => {
+                from = p;
+                continue;
+            }
+            PathEl::ClosePath => break,
+            PathEl::LineTo(p) | PathEl::QuadTo(_, p) | PathEl::CurveTo(_, _, p) => p,
+        };
+        one.push(*el);
+        at += straight(&one, FLATNESS.max(size * 1e-6))
+            .iter()
+            .map(long)
+            .sum::<f64>();
+        from = to;
+        let i = (at / step).round() as usize;
+        if i > 0 && i < OUTLINE && !std::mem::replace(&mut taken[i], true) {
+            points[i] = [to.x, to.y];
+        }
+    }
+    Some(Line { points, closed })
 }
 
 /// The part of a line from `a` to `b`, counted along it, as pieces or as dabs `step` apart.

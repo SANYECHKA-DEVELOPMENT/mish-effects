@@ -19,6 +19,8 @@ const SHAPES: &[&str] = &[
     "rise",
     "inflate",
     "squeeze",
+    "shell_lower",
+    "shell_upper",
 ];
 
 /// How much of a side the picture has at most from places that lean away.
@@ -42,6 +44,11 @@ struct Shape {
     lean: [f64; 2],
     /// Half its sides, along the bend and across it.
     half: [f64; 2],
+}
+
+/// How much wider a shell is at this height, 1 at its open end. It grows on a little beyond.
+fn flare(y: f64) -> f64 {
+    ((1.0 + y.clamp(-1.0, 1.5)) / 2.0).powi(2)
 }
 
 /// 1 in the middle, 0 at both ends and beyond.
@@ -94,6 +101,15 @@ impl Shape {
             9 | 10 => {
                 let (up, side) = (0.35 * b, if self.kind == 9 { 0.35 } else { -0.35 } * b);
                 [x * (1.0 + side * hill(y)), y * (1.0 + up * hill(x))]
+            }
+            // One edge stays, the other opens like a fan and goes out in the middle.
+            11 => {
+                let to = y + (1.0 + y) / 4.0 * b * hill(x);
+                [x * (1.0 + 0.5 * b * flare(to)), to]
+            }
+            12 => {
+                let to = y - (1.0 - y) / 4.0 * b * hill(x);
+                [x * (1.0 + 0.5 * b * flare(-to)), to]
             }
             _ => [x, y],
         }

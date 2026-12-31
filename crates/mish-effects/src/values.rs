@@ -13,6 +13,17 @@ const FARTHEST: f64 = 100_000.0;
 /// The same in a picture, which may show a layer much larger than it is.
 const OUT: f64 = 1e7;
 
+/// How many points of a mask an effect gets as its line.
+pub const OUTLINE: usize = 128;
+
+/// The line of a mask in pixels of the layer: places at even distances from its beginning to its
+/// end, or once around.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Shape {
+    pub points: [[f64; 2]; OUTLINE],
+    pub closed: bool,
+}
+
 /// The picture an effect makes.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Picture {
@@ -62,6 +73,8 @@ pub struct Values {
     file: Option<PathBuf>,
     other: Option<Id>,
     mask: Option<Id>,
+    /// The masks whose lines are wanted, by where their places begin in `all`.
+    lines: Vec<(usize, Id)>,
     /// A set of objects and those that are chosen in it.
     objects: Option<[String; 2]>,
     linear: bool,
@@ -77,6 +90,7 @@ pub struct Values {
 fn places(p: &Param) -> usize {
     match p.kind {
         ParamKind::Curve => curve::POINTS,
+        ParamKind::Outline { .. } => OUTLINE,
         _ => 1,
     }
 }
@@ -95,6 +109,7 @@ impl Values {
         let mut file = None;
         let mut other = None;
         let mut mask = None;
+        let mut lines = Vec::new();
         let mut set = String::new();
         let mut chosen = None;
         for p in of.params {
@@ -159,6 +174,11 @@ impl Values {
                     other = id;
                     [0.0; 4]
                 }
+                (ParamKind::Outline { .. }, Value::Mask(id)) => {
+                    lines.extend(id.map(|id| (all.len(), id)));
+                    all.extend([[0.0; 4]; OUTLINE]);
+                    continue;
+                }
                 (ParamKind::Mask, Value::Mask(id)) => {
                     mask = id;
                     [0.0; 4]
@@ -173,6 +193,7 @@ impl Values {
             file,
             other,
             mask,
+            lines,
             objects: chosen.map(|names| [set, names]),
             linear: false,
             scale: [1.0; 2],
@@ -189,6 +210,66 @@ impl Values {
         self.clock = clock;
         self.effect = effect;
         self
+    }
+
+    /// Gives it the lines of the masks it names, before it is brought into a picture. One that is
+    /// gone has none.
+    #[must_use]
+    pub fn with_lines(mut self, shape: impl Fn(Id) -> Option<Shape>) -> Values {
+        for (first, id) in &self.lines {
+            let Some(s) = shape(*id) else { continue };
+            let own = self.all.iter_mut().skip(*first);
+            for (to, [x, y]) in own.zip(s.points) {
+                let [x, y] = [x, y].map(|v| v.clamp(-FARTHEST, FARTHEST));
+                *to = [x, y, 1.0, s.closed.into()];
+            }
+        }
+        for p in self.of.params {
+            let ParamKind::Outline {
+                like: Some((first, shift)),
+            } = p.kind
+            else {
+                continue;
+            };
+            let places = |id: &str| -> Option<([[f64; 2]; OUTLINE], bool)> {
+                let (own, closed) = self.outline(id)?;
+                Some((
+                    std::array::from_fn(|i| own.get(i).map_or([0.0; 2], |p| [p[0], p[1]])),
+                    closed,
+                ))
+            };
+            let (Some((a, one)), Some((b, two))) = (places(first), places(p.id)) else {
+                continue;
+            };
+            let to = crate::outline::matched(&a, &b, one && two, self.number(shift));
+            let begin = self.lines.iter().find(|l| self.at_place(l.0) == Some(p.id));
+            let Some(begin) = begin.map(|l| l.0) else {
+                continue;
+            };
+            for (own, [x, y]) in self.all.iter_mut().skip(begin).zip(to) {
+                (own[0], own[1]) = (x, y);
+            }
+        }
+        self
+    }
+
+    /// The parameter whose places begin here in `all`.
+    fn at_place(&self, first: usize) -> Option<&'static str> {
+        let mut before = 0;
+        for p in self.of.params {
+            if before == first {
+                return Some(p.id);
+            }
+            before += places(p);
+        }
+        None
+    }
+
+    /// The line of a mask, if there is one, and whether it is closed.
+    pub fn outline(&self, id: &str) -> Option<(&[[f64; 4]], bool)> {
+        let own = self.places_of(id);
+        let first = own.first().filter(|p| p[2] > 0.0)?;
+        Some((own, first[3] > 0.0))
     }
 
     pub fn clock(&self) -> Clock {
@@ -291,6 +372,9 @@ impl Values {
             } => [v[0] * scale[0], v[1] * scale[1], 0.0, 0.0],
             ParamKind::Angle { .. } => [v[0] + turned, 0.0, 0.0, 0.0],
             ParamKind::Point { .. } => [a * v[0] + b * v[1] + c, d * v[0] + e * v[1] + f, 0.0, 0.0],
+            ParamKind::Outline { .. } => {
+                [a * v[0] + b * v[1] + c, d * v[0] + e * v[1] + f, v[2], v[3]]
+            }
             _ => *v,
         };
         // A layer may be placed anywhere and at any size. A shader has to be able to count

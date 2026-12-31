@@ -29,10 +29,17 @@ pub struct Row<'a> {
 
 /// What an effect can choose of the masks of a layer: all of them, or one by its place and name. The
 /// one it has now is there too if it was deleted.
-fn masks(l: &mish_core::Layer, now: Option<mish_core::Id>) -> Vec<(Option<mish_core::Id>, String)> {
-    let none = match l.masks.is_empty() {
-        true => "effects-no-masks",
-        false => "effects-all-masks",
+fn masks(
+    l: &mish_core::Layer,
+    now: Option<mish_core::Id>,
+    key: &str,
+) -> Vec<(Option<mish_core::Id>, String)> {
+    let line =
+        effects::param(key).is_some_and(|p| matches!(p.param.kind, ParamKind::Outline { .. }));
+    let none = match (l.masks.is_empty(), line) {
+        (true, _) => "effects-no-masks",
+        (false, true) => "effects-no-mask",
+        (false, false) => "effects-all-masks",
     };
     let mut all = vec![(None, tr(none).to_owned())];
     let own = l.masks.iter().enumerate();
@@ -208,7 +215,7 @@ impl Row<'_> {
             Value::Mask(m) => {
                 let now = now(ui.ctx());
                 let all = now.as_ref().and_then(|n| self.layer(n));
-                let all = all.map(|l| masks(l, *m)).unwrap_or_default();
+                let all = all.map(|l| masks(l, *m, self.key)).unwrap_or_default();
                 let text = all.into_iter().find(|a| a.0 == *m);
                 let text = text.map_or_else(String::new, |a| a.1);
                 field(area);
@@ -282,9 +289,9 @@ impl Row<'_> {
                 all.extend(layers.map(|(i, (id, l))| (Some(id), format!("{}. {}", i + 1, l.name))));
                 Some((Value::Layer(self.pick(ui, id, all, *own, width)?), None))
             }
-            (Some(ParamKind::Mask), Value::Mask(own)) => {
+            (Some(ParamKind::Mask | ParamKind::Outline { .. }), Value::Mask(own)) => {
                 let seen = now(ui.ctx())?;
-                let all = masks(self.layer(&seen)?, *own);
+                let all = masks(self.layer(&seen)?, *own, self.key);
                 Some((Value::Mask(self.pick(ui, id, all, *own, width)?), None))
             }
             (Some(ParamKind::Names { .. }), Value::Text(now)) => self.names(ui, id, now, width),

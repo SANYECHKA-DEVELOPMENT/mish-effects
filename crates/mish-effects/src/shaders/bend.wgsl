@@ -60,6 +60,13 @@ fn unbent(p: vec2<f32>, half: vec2<f32>) -> vec2<f32> {
         to.y = y / (1.0 - 0.8 * b * swing(x));
     } else if (param.kind == 8u) {
         to.y = y + b * sine(0.25 * clamp(x, -1.0, 1.0));
+    } else if (param.kind >= 11u) {
+        // One edge stays, the other opens like a fan and goes out in the middle.
+        let side = select(-1.0, 1.0, param.kind == 11u);
+        let open = 0.5 * (1.0 + clamp(side * y, -1.0, 1.5));
+        to.x = x / (1.0 + 0.5 * b * open * open);
+        let s = 0.25 * b * hill(to.x);
+        to.y = side * (side * y - s) / (1.0 + s);
     } else {
         let k = vec2<f32>(select(-0.35, 0.35, param.kind == 9u), 0.35) * b;
         to = nearer(to, p, k);

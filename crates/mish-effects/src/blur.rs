@@ -81,15 +81,52 @@ fn stroke(input: Input, dir: [f64; 2], long: f64, gap: f64, small: u32) -> Pass 
     }
 }
 
+/// The steps of an even blur so long that what lies between them has to be brought together.
+fn strides(long: f64) -> Vec<f64> {
+    if long <= 32.0 {
+        return Vec::new();
+    }
+    steps((2.0 * long).sqrt().max(2.0 * long / 90.0))
+}
+
 /// The passes for an even blur of `long` pixels to either side along `dir`, which is one long.
 pub fn line(dir: [f64; 2], long: f64) -> Vec<Pass> {
-    if long <= 32.0 {
-        return vec![stroke(Input::Source, dir, long, 1.0, 1)];
+    even(Input::Source, 0, dir, long, 1).0
+}
+
+/// The same of `input`, a picture that is `small` times smaller and in its pixels, and what the
+/// last pass made. `made` is how many passes there are before.
+pub fn even(input: Input, made: usize, dir: [f64; 2], long: f64, small: u32) -> (Vec<Pass>, Input) {
+    let steps = strides(long);
+    let (mut all, close) = together(input, made, dir, &steps, small);
+    let gap = steps.last().copied().unwrap_or(1.0);
+    all.push(stroke(close, dir, long, gap, small));
+    let last = Input::Pass(made + all.len() - 1);
+    (all, last)
+}
+
+/// How far [`even`] reaches to either side.
+pub fn even_reach(long: f64) -> f64 {
+    let steps = strides(long);
+    let gap = steps.last().copied().unwrap_or(1.0);
+    (long / gap).ceil() * gap + steps.iter().sum::<f64>() / 2.0 + 1.0
+}
+
+/// How many times smaller a picture is made for an even blur: its edges are straight lines, so
+/// they need more pixels than a bell does.
+pub fn even_shrink(radius: [f64; 2]) -> u32 {
+    small(radius, 6.0)
+}
+
+/// Halves `input` until it is `small` times smaller.
+pub fn halved(input: Input, made: usize, small: u32) -> (Vec<Pass>, Input) {
+    let (mut all, mut from, mut size) = (Vec::new(), input, 2);
+    while size <= small {
+        all.push(half(size, from));
+        from = Input::Pass(made + all.len() - 1);
+        size *= 2;
     }
-    let steps = steps((2.0 * long).sqrt().max(2.0 * long / 90.0));
-    let (mut all, close) = together(Input::Source, 0, dir, &steps, 1);
-    all.push(stroke(close, dir, long, steps[steps.len() - 1], 1));
-    all
+    (all, from)
 }
 
 /// Steps that grow up to about `gap` pixels, each a whole number of times as long as the one
@@ -128,18 +165,11 @@ fn together(
 /// the effect has before them. The result is to be read with `soft..`, for it may be smaller.
 /// The radius is how far a pixel reaches across and down.
 pub fn passes(input: Input, made: usize, radius: [f64; 2]) -> (Vec<Pass>, Input) {
-    let mut all: Vec<Pass> = Vec::new();
-    let mut from = input;
     if radius.iter().all(|r| *r <= 0.0) {
-        return (all, from);
+        return (Vec::new(), input);
     }
     let small = shrink(radius);
-    let mut size = 2;
-    while size <= small {
-        all.push(half(size, from));
-        from = Input::Pass(made + all.len() - 1);
-        size *= 2;
-    }
+    let (mut all, from) = halved(input, made, small);
     let (more, to) = bells(from, made + all.len(), radius, small);
     all.extend(more);
     (all, to)

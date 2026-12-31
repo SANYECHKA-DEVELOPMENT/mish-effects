@@ -50,6 +50,25 @@ table-choose = Файлды таңдау…
 table-missing = { $file } файлы табылмады, эффект ештеңені өзгертпейді
 table-unreadable = { $file } файлын LUT ретінде оқу мүмкін болмады, эффект ештеңені өзгертпейді
 
+effect-box_blur = Шаршы бұлыңғырлау
+effect-box_blur-radius = Радиус
+effect-box_blur-iterations = Қайталау саны
+effect-box_blur-directions = Бағыттары
+effect-box_blur-directions-both = Екеуі де
+effect-box_blur-directions-across = Көлденең
+effect-box_blur-directions-down = Тік
+effect-box_blur-keep_shape = Контур сақтау
+
+effect-channel_blur = Арналарды бұлыңғырлау
+effect-channel_blur-red = Қызыл радиусы
+effect-channel_blur-green = Жасыл радиусы
+effect-channel_blur-blue = Көк радиусы
+effect-channel_blur-alpha = Мөлдірсіздік радиусы
+effect-channel_blur-directions = Бағыттары
+effect-channel_blur-directions-both = Екеуі де
+effect-channel_blur-directions-across = Көлденең
+effect-channel_blur-directions-down = Тік
+
 effect-directional_blur = Бағытталған бұлдыр
 effect-directional_blur-direction = Бағыт
 effect-directional_blur-length = Ұзындығы
@@ -76,6 +95,11 @@ effect-lens_blur-rotation = Бұрылу
 effect-lens_blur-roundness = Дөңгелектігі
 effect-lens_blur-highlights = Ашық реңк күші
 effect-lens_blur-threshold = Ашық реңк шегі
+effect-lens_blur-map = Тереңдік картасы
+effect-lens_blur-place = Картаның орны
+effect-lens_blur-place-stretched = Қабатқа созу
+effect-lens_blur-place-in_place = Өз орнында
+effect-lens_blur-focus = Фокустағы тереңдік
 
 effect-map_blur = Карта бойынша бұлдыр
 effect-map_blur-radius = Радиус
@@ -93,6 +117,14 @@ effect-sharpen-threshold = Шек
 effect-spin_blur = Айналма бұлдыр
 effect-spin_blur-center = Ортасы
 effect-spin_blur-angle = Бұрыш
+
+effect-surface_blur = Жиектерді сақтайтын бұлыңғырлау
+effect-surface_blur-radius = Радиус
+effect-surface_blur-threshold = Шек
+effect-surface_blur-view = Көрініс
+effect-surface_blur-view-picture = Сурет
+effect-surface_blur-view-edges = Жиектер
+effect-surface_blur-view-both = Сурет үстіндегі жиектер
 
 effect-zoom_blur = Ортадан бұлдыр
 effect-zoom_blur-center = Ортасы

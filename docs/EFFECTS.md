@@ -9,6 +9,29 @@ Values outside the range count as its nearest end. All parameters can be animate
 
 ## Blur & Sharpen
 
+### Box Blur (Размытие по квадрату)
+
+In projects: `box_blur`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Radius | `radius` | 0 to 2000 px | 20 px |
+| Iterations | `iterations` | 1 to 10 | 1 |
+| Directions | `directions` | Both, Horizontal, Vertical | Both |
+| Keep Outline | `keep_shape` | on, off | off |
+
+### Channel Blur (Размытие по каналам)
+
+In projects: `channel_blur`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Red Radius | `red` | 0 to 2000 px | 0 px |
+| Green Radius | `green` | 0 to 2000 px | 0 px |
+| Blue Radius | `blue` | 0 to 2000 px | 0 px |
+| Opacity Radius | `alpha` | 0 to 2000 px | 0 px |
+| Directions | `directions` | Both, Horizontal, Vertical | Both |
+
 ### Directional Blur (Направленное размытие)
 
 In projects: `directional_blur`.
@@ -40,6 +63,9 @@ In projects: `lens_blur`.
 | Roundness | `roundness` | 0 to 100 % | 0 % |
 | Highlight Gain | `highlights` | 0 to 2000 % | 0 % |
 | Highlight Threshold | `threshold` | 0 to 100 % | 85 % |
+| Depth Map | `map` | a layer of the composition | none |
+| Map Placement | `place` | Stretched over the Layer, In Its Place | Stretched over the Layer |
+| Depth in Focus | `focus` | 0 to 100 % | 0 % |
 
 ### Blur by Map (Размытие по карте)
 
@@ -70,6 +96,16 @@ In projects: `spin_blur`.
 |---|---|---|---|
 | Centre | `center` | a point | 50 %, 50 % of the layer |
 | Angle | `angle` | 0 to 359° | 15° |
+
+### Edge-Preserving Blur (Размытие с сохранением краёв)
+
+In projects: `surface_blur`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Radius | `radius` | 0 to 500 px | 10 px |
+| Threshold | `threshold` | 0 to 100 % | 15 % |
+| View | `view` | Picture, Edges, Edges over the Picture | Picture |
 
 ### Zoom Blur (Размытие от центра)
 

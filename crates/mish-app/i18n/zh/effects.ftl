@@ -49,6 +49,25 @@ table-choose = 选择文件…
 table-missing = 找不到 { $file }，效果不起作用
 table-unreadable = 无法将 { $file } 作为 LUT 读取，效果不起作用
 
+effect-box_blur = 方框模糊
+effect-box_blur-radius = 半径
+effect-box_blur-iterations = 重复次数
+effect-box_blur-directions = 方向
+effect-box_blur-directions-both = 水平和垂直
+effect-box_blur-directions-across = 水平
+effect-box_blur-directions-down = 垂直
+effect-box_blur-keep_shape = 保持轮廓
+
+effect-channel_blur = 通道模糊
+effect-channel_blur-red = 红色半径
+effect-channel_blur-green = 绿色半径
+effect-channel_blur-blue = 蓝色半径
+effect-channel_blur-alpha = 不透明度半径
+effect-channel_blur-directions = 方向
+effect-channel_blur-directions-both = 水平和垂直
+effect-channel_blur-directions-across = 水平
+effect-channel_blur-directions-down = 垂直
+
 effect-directional_blur = 方向模糊
 effect-directional_blur-direction = 方向
 effect-directional_blur-length = 长度
@@ -75,6 +94,11 @@ effect-lens_blur-rotation = 旋转
 effect-lens_blur-roundness = 圆度
 effect-lens_blur-highlights = 高光增益
 effect-lens_blur-threshold = 高光阈值
+effect-lens_blur-map = 深度图
+effect-lens_blur-place = 贴图位置
+effect-lens_blur-place-stretched = 拉伸至图层
+effect-lens_blur-place-in_place = 原位
+effect-lens_blur-focus = 对焦深度
 
 effect-map_blur = 贴图模糊
 effect-map_blur-radius = 半径
@@ -92,6 +116,14 @@ effect-sharpen-threshold = 阈值
 effect-spin_blur = 旋转模糊
 effect-spin_blur-center = 中心
 effect-spin_blur-angle = 角度
+
+effect-surface_blur = 保留边缘的模糊
+effect-surface_blur-radius = 半径
+effect-surface_blur-threshold = 阈值
+effect-surface_blur-view = 显示
+effect-surface_blur-view-picture = 画面
+effect-surface_blur-view-edges = 边缘
+effect-surface_blur-view-both = 画面叠加边缘
 
 effect-zoom_blur = 缩放模糊
 effect-zoom_blur-center = 中心

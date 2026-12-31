@@ -10,7 +10,7 @@ use crate::{
 };
 use crate::{blur, grown, same};
 
-const fn length(id: &'static str, default: f64, most: f64, slider: f64) -> Param {
+pub(crate) const fn length(id: &'static str, default: f64, most: f64, slider: f64) -> Param {
     Param::new(
         id,
         ParamKind::Number {
@@ -22,9 +22,18 @@ const fn length(id: &'static str, default: f64, most: f64, slider: f64) -> Param
     )
 }
 
-/// How far a Gaussian blur goes across and down.
-fn spread(v: &Values) -> [f64; 2] {
-    let [x, y] = v.pair("radius");
+/// Across and down, or along one of both.
+pub(crate) const DIRECTIONS: Param = Param::new(
+    "directions",
+    ParamKind::Menu {
+        default: 0,
+        items: &["both", "across", "down"],
+    },
+);
+
+/// How far the radius `id` goes across and down with these [`DIRECTIONS`].
+pub(crate) fn spread(v: &Values, id: &str) -> [f64; 2] {
+    let [x, y] = v.pair(id);
     match v.choice("directions") {
         1 => [x, 0.0],
         2 => [0.0, y],
@@ -37,13 +46,7 @@ pub static GAUSSIAN: Description = Description {
     category: Category::Blur,
     params: &[
         length("radius", 20.0, 2000.0, 200.0),
-        Param::new(
-            "directions",
-            ParamKind::Menu {
-                default: 0,
-                items: &["both", "across", "down"],
-            },
-        ),
+        DIRECTIONS,
         // The colours are blurred and the outline stays.
         Param::new("keep_shape", ParamKind::Switch { default: false }),
     ],
@@ -52,12 +55,12 @@ pub static GAUSSIAN: Description = Description {
         if v.is_on("keep_shape") {
             a
         } else {
-            blur::around(a, spread(v))
+            blur::around(a, spread(v, "radius"))
         }
     },
-    reads: |v, a| blur::around(a, spread(v)),
+    reads: |v, a| blur::around(a, spread(v, "radius")),
     passes: |v, _| {
-        let (mut all, soft) = blur::passes(Input::Source, 0, spread(v));
+        let (mut all, soft) = blur::passes(Input::Source, 0, spread(v, "radius"));
         let small = all.last().map(|p| p.shrink);
         if small.is_some_and(|s| s > 1 || v.is_on("keep_shape")) {
             all.push(Pass {
@@ -305,146 +308,6 @@ pub static ZOOM: Description = Description {
     },
 };
 
-/// How many places the shader of the lens looks at in one pass, the same number there.
-const GATHER: usize = 96;
-/// The radius in pixels of the picture that is gathered from. A larger one makes it smaller.
-const SMOOTH: f64 = 10.0;
-/// More are not looked at each way, then there are gaps.
-const MOST: f64 = 31.0;
-
-/// How a lens is gathered.
-struct Lens {
-    shrink: u32,
-    /// Places to each side of the middle, and pixels between them.
-    side: usize,
-    gap: f64,
-    /// Of all places together.
-    weight: f64,
-}
-
-/// How much of a place at `at` lies in the opening, whose radius is `r` pixels across and
-/// down. The shader has the same.
-fn opening(v: &Values, r: [f64; 2], at: [f64; 2]) -> f64 {
-    let q = [at[0] / r[0], at[1] / r[1]];
-    let far = q[0].hypot(q[1]);
-    let sides = f64::from(v.choice("shape")) + 2.0;
-    // The edge in this direction, and how much of a step towards it goes straight at it.
-    let (mut edge, mut straight) = (1.0, 1.0);
-    if sides > 2.5 && far > 0.0 {
-        let part = std::f64::consts::TAU / sides;
-        let turn = q[0].atan2(-q[1]) - v.number("rotation");
-        let turn = turn - part * (turn / part).floor() - part / 2.0;
-        let round = v.number("roundness");
-        edge = (part / 2.0).cos() / turn.cos();
-        edge += (1.0 - edge) * round;
-        straight = turn.cos() + (1.0 - turn.cos()) * round;
-    }
-    ((edge - far) * straight * r[0].min(r[1]) + 0.5).clamp(0.0, 1.0)
-}
-
-fn lens(v: &Values) -> Lens {
-    let r = v.pair("radius");
-    let long = r[0].max(r[1]);
-    let fits = [1, 2, 4, 8, 16]
-        .into_iter()
-        .find(|s| long <= SMOOTH * f64::from(*s));
-    let shrink = fits.unwrap_or(16);
-    let small = r.map(|n| (n / f64::from(shrink)).max(0.01));
-    let long = small[0].max(small[1]);
-    let gap = (long / MOST).max(1.0);
-    let side = (long / gap + 0.5).ceil() as usize;
-    let at = |i: usize| (i as f64 - side as f64) * gap;
-    let places = (0..=2 * side).flat_map(|y| (0..=2 * side).map(move |x| [at(x), at(y)]));
-    Lens {
-        shrink,
-        side,
-        gap,
-        weight: places.map(|p| opening(v, small, p)).sum(),
-    }
-}
-
-fn lens_around(v: &Values, a: Area) -> Area {
-    let l = lens(v);
-    let more = (3.0 + l.gap) * f64::from(l.shrink);
-    grown(a, v.pair("radius").map(|r| r + more))
-}
-
-/// What is out of focus: every point becomes a picture of the opening of the lens.
-pub static LENS: Description = Description {
-    id: "lens_blur",
-    category: Category::Blur,
-    params: &[
-        length("radius", 20.0, 500.0, 100.0),
-        Param::new(
-            "shape",
-            ParamKind::Menu {
-                default: 0,
-                items: &["circle", "three", "four", "five", "six", "seven", "eight"],
-            },
-        ),
-        Param::new("rotation", ParamKind::Angle { default: 0.0 }),
-        Param::percent("roundness", 0.0),
-        // Light that a picture cannot hold: without it bright points drown.
-        Param::new(
-            "highlights",
-            ParamKind::Number {
-                default: 0.0,
-                range: [0.0, 2000.0],
-                slider: [0.0, 500.0],
-                unit: Unit::Percent,
-            },
-        ),
-        Param::percent("threshold", 85.0),
-    ],
-    shader: include_str!("shaders/lens_blur.wgsl"),
-    covers: lens_around,
-    reads: lens_around,
-    passes: |v, _| {
-        let r = v.pair("radius");
-        if r[0].max(r[1]) <= 0.0 {
-            return Vec::new();
-        }
-        let l = lens(v);
-        let mut all = vec![Pass::new("fs_light")];
-        let mut size = 2;
-        while size <= l.shrink {
-            all.push(Pass {
-                inputs: vec![Input::Pass(all.len() - 1)],
-                shrink: size,
-                ..Pass::new("fs_half")
-            });
-            size *= 2;
-        }
-        let small = Input::Pass(all.len() - 1);
-        let places = (2 * l.side + 1).pow(2);
-        for first in (0..places).step_by(GATHER) {
-            let (entry, inputs) = if first == 0 {
-                ("fs_gather", vec![small])
-            } else {
-                ("fs_gather_more", vec![small, Input::Pass(all.len() - 1)])
-            };
-            all.push(Pass {
-                inputs,
-                shrink: l.shrink,
-                numbers: [
-                    first as f32,
-                    l.side as f32,
-                    l.gap as f32,
-                    (1.0 / l.weight.max(1e-6)) as f32,
-                ],
-                work: 24.0,
-                ..Pass::new(entry)
-            });
-        }
-        all.push(Pass {
-            inputs: vec![Input::Pass(all.len() - 1)],
-            work: 4.0,
-            ..Pass::new("fs_shown")
-        });
-        all
-    },
-};
-
 /// More of what a blur would take away.
 pub static SHARPEN: Description = Description {
     id: "sharpen",
@@ -483,6 +346,7 @@ pub static SHARPEN: Description = Description {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lens::LENS;
     use mish_core::value::Value;
 
     fn with(d: &'static Description, own: &[(&str, Value)]) -> Values {
@@ -555,30 +419,6 @@ mod tests {
                 }
             }
         }
-    }
-
-    #[test]
-    fn an_opening_has_its_corners_where_it_is_turned_to() {
-        let six = [("shape", Value::Enum(4)), ("radius", Value::Scalar(8.0))];
-        let v = with(&LENS, &six);
-        let r = v.pair("radius");
-        // A corner is above, a side to the right.
-        let near = 0.5 + 0.1 * (std::f64::consts::PI / 6.0).cos();
-        assert!((opening(&v, r, [0.0, -7.9]) - near).abs() < 1e-9);
-        assert_eq!(opening(&v, r, [7.9, 0.0]), 0.0);
-        assert_eq!(opening(&v, r, [0.0, 0.0]), 1.0);
-        let l = lens(&v);
-        let area = 1.5 * 3f64.sqrt() * 64.0;
-        assert!((l.weight / area - 1.0).abs() < 0.03, "{}", l.weight);
-        // Wholly round, all of them are the same.
-        let round = [
-            six[0].clone(),
-            six[1].clone(),
-            ("roundness", Value::Scalar(100.0)),
-        ];
-        let l = lens(&with(&LENS, &round));
-        let area = std::f64::consts::PI * 64.0;
-        assert!((l.weight / area - 1.0).abs() < 0.03, "{}", l.weight);
     }
 
     #[test]

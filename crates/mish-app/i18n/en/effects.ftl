@@ -51,6 +51,25 @@ table-choose = Choose a file…
 table-missing = { $file } was not found, the effect changes nothing
 table-unreadable = { $file } cannot be read as a LUT, the effect changes nothing
 
+effect-box_blur = Box Blur
+effect-box_blur-radius = Radius
+effect-box_blur-iterations = Iterations
+effect-box_blur-directions = Directions
+effect-box_blur-directions-both = Both
+effect-box_blur-directions-across = Horizontal
+effect-box_blur-directions-down = Vertical
+effect-box_blur-keep_shape = Keep Outline
+
+effect-channel_blur = Channel Blur
+effect-channel_blur-red = Red Radius
+effect-channel_blur-green = Green Radius
+effect-channel_blur-blue = Blue Radius
+effect-channel_blur-alpha = Opacity Radius
+effect-channel_blur-directions = Directions
+effect-channel_blur-directions-both = Both
+effect-channel_blur-directions-across = Horizontal
+effect-channel_blur-directions-down = Vertical
+
 effect-directional_blur = Directional Blur
 effect-directional_blur-direction = Direction
 effect-directional_blur-length = Length
@@ -77,6 +96,11 @@ effect-lens_blur-rotation = Rotation
 effect-lens_blur-roundness = Roundness
 effect-lens_blur-highlights = Highlight Gain
 effect-lens_blur-threshold = Highlight Threshold
+effect-lens_blur-map = Depth Map
+effect-lens_blur-place = Map Placement
+effect-lens_blur-place-stretched = Stretched over the Layer
+effect-lens_blur-place-in_place = In Its Place
+effect-lens_blur-focus = Depth in Focus
 
 effect-map_blur = Blur by Map
 effect-map_blur-radius = Radius
@@ -94,6 +118,14 @@ effect-sharpen-threshold = Threshold
 effect-spin_blur = Spin Blur
 effect-spin_blur-center = Centre
 effect-spin_blur-angle = Angle
+
+effect-surface_blur = Edge-Preserving Blur
+effect-surface_blur-radius = Radius
+effect-surface_blur-threshold = Threshold
+effect-surface_blur-view = View
+effect-surface_blur-view-picture = Picture
+effect-surface_blur-view-edges = Edges
+effect-surface_blur-view-both = Edges over the Picture
 
 effect-zoom_blur = Zoom Blur
 effect-zoom_blur-center = Centre

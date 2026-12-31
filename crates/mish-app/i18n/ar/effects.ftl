@@ -49,6 +49,25 @@ table-choose = اختيار ملف…
 table-missing = لم يُعثر على { $file }، والتأثير لا يغيّر شيئًا
 table-unreadable = تعذّرت قراءة { $file } بوصفه LUT، والتأثير لا يغيّر شيئًا
 
+effect-box_blur = ضبابية مربعة
+effect-box_blur-radius = نصف القطر
+effect-box_blur-iterations = التكرارات
+effect-box_blur-directions = الاتجاهات
+effect-box_blur-directions-both = كلاهما
+effect-box_blur-directions-across = أفقي
+effect-box_blur-directions-down = رأسي
+effect-box_blur-keep_shape = إبقاء الحدود
+
+effect-channel_blur = ضبابية القنوات
+effect-channel_blur-red = نصف قطر الأحمر
+effect-channel_blur-green = نصف قطر الأخضر
+effect-channel_blur-blue = نصف قطر الأزرق
+effect-channel_blur-alpha = نصف قطر الشفافية
+effect-channel_blur-directions = الاتجاهات
+effect-channel_blur-directions-both = كلاهما
+effect-channel_blur-directions-across = أفقي
+effect-channel_blur-directions-down = رأسي
+
 effect-directional_blur = ضبابية اتجاهية
 effect-directional_blur-direction = الاتجاه
 effect-directional_blur-length = الطول
@@ -75,6 +94,11 @@ effect-lens_blur-rotation = الدوران
 effect-lens_blur-roundness = الاستدارة
 effect-lens_blur-highlights = تعزيز الإضاءات
 effect-lens_blur-threshold = عتبة الإضاءات
+effect-lens_blur-map = خريطة العمق
+effect-lens_blur-place = موضع الخريطة
+effect-lens_blur-place-stretched = ممدودة على الطبقة
+effect-lens_blur-place-in_place = في مكانها
+effect-lens_blur-focus = العمق في البؤرة
 
 effect-map_blur = ضبابية حسب خريطة
 effect-map_blur-radius = نصف القطر
@@ -92,6 +116,14 @@ effect-sharpen-threshold = العتبة
 effect-spin_blur = ضبابية دورانية
 effect-spin_blur-center = المركز
 effect-spin_blur-angle = الزاوية
+
+effect-surface_blur = ضبابية تحفظ الحواف
+effect-surface_blur-radius = نصف القطر
+effect-surface_blur-threshold = العتبة
+effect-surface_blur-view = العرض
+effect-surface_blur-view-picture = الصورة
+effect-surface_blur-view-edges = الحواف
+effect-surface_blur-view-both = الحواف فوق الصورة
 
 effect-zoom_blur = ضبابية التقريب
 effect-zoom_blur-center = المركز

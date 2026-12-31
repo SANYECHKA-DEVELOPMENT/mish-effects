@@ -52,6 +52,25 @@ table-choose = Выбрать файл…
 table-missing = Файл { $file } не найден, эффект ничего не меняет
 table-unreadable = Не удалось прочитать { $file } как LUT, эффект ничего не меняет
 
+effect-box_blur = Размытие по квадрату
+effect-box_blur-radius = Радиус
+effect-box_blur-iterations = Повторы
+effect-box_blur-directions = Направления
+effect-box_blur-directions-both = По обеим осям
+effect-box_blur-directions-across = По горизонтали
+effect-box_blur-directions-down = По вертикали
+effect-box_blur-keep_shape = Сохранить контур
+
+effect-channel_blur = Размытие по каналам
+effect-channel_blur-red = Радиус красного
+effect-channel_blur-green = Радиус зелёного
+effect-channel_blur-blue = Радиус синего
+effect-channel_blur-alpha = Радиус непрозрачности
+effect-channel_blur-directions = Направления
+effect-channel_blur-directions-both = По обеим осям
+effect-channel_blur-directions-across = По горизонтали
+effect-channel_blur-directions-down = По вертикали
+
 effect-directional_blur = Направленное размытие
 effect-directional_blur-direction = Направление
 effect-directional_blur-length = Длина
@@ -78,6 +97,11 @@ effect-lens_blur-rotation = Поворот
 effect-lens_blur-roundness = Скруглённость
 effect-lens_blur-highlights = Яркость бликов
 effect-lens_blur-threshold = Порог бликов
+effect-lens_blur-map = Карта глубины
+effect-lens_blur-place = Положение карты
+effect-lens_blur-place-stretched = Растянуть на слой
+effect-lens_blur-place-in_place = На своём месте
+effect-lens_blur-focus = Глубина в фокусе
 
 effect-map_blur = Размытие по карте
 effect-map_blur-radius = Радиус
@@ -95,6 +119,14 @@ effect-sharpen-threshold = Порог
 effect-spin_blur = Круговое размытие
 effect-spin_blur-center = Центр
 effect-spin_blur-angle = Угол
+
+effect-surface_blur = Размытие с сохранением краёв
+effect-surface_blur-radius = Радиус
+effect-surface_blur-threshold = Порог
+effect-surface_blur-view = Показать
+effect-surface_blur-view-picture = Картинку
+effect-surface_blur-view-edges = Края
+effect-surface_blur-view-both = Края поверх картинки
 
 effect-zoom_blur = Размытие от центра
 effect-zoom_blur-center = Центр

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Twenty-four scenes, the same pixels on every backend.
+//! Twenty-five scenes, the same pixels on every backend.
 //!
 //! `examples/compositing.mish` uses every feature of the compositor: blending modes, a
 //! track matte from a lower layer, a collapsed and a minified nested composition, an
@@ -17,8 +17,8 @@
 //! the same card with bars and a ramp of greys. `examples/light.mish` has glow, shadows, fills
 //! and gradients, and a composition with motion blur: a fast layer, and one that turns in a
 //! composition that moves. `examples/blurs.mish` has every blur and the sharpening on the same
-//! card. `examples/motion.mish` has the wipes on their way, and what shows a picture elsewhere:
-//! mirror, offset, tiles and transform; and fractal noise. `examples/distort.mish` has a card for
+//! card, in two compositions. `examples/motion.mish` has the wipes on their way, and what shows a
+//! picture elsewhere: mirror, offset, tiles and transform; and fractal noise. `examples/distort.mish` has a card for
 //! each effect that bends the picture, `examples/drawn.mish` one for each that draws, and
 //! `examples/strokes.mish` for what a brush does along masks. `examples/bends.mish` has every shape
 //! that a layer is bent into. `examples/keys.mish` has every key on the same subject before a
@@ -227,6 +227,11 @@ fn expressions_example_matches_the_reference_on_this_backend() {
 #[test]
 fn blurs_example_matches_the_reference_on_this_backend() {
     matches("blurs", "Blurs", "blurs");
+}
+
+#[test]
+fn more_blurs_match_the_reference_on_this_backend() {
+    matches("blurs", "More", "more-blurs");
 }
 
 #[test]

@@ -17,6 +17,7 @@
 - The effects that came after the first release, for keys, mattes, channels, bends and time, the work with keyframes and the new frames from motion speak all fourteen languages.
 - Keys move and soften their own edge, without a second effect. The effect for the edge of a matte can move it once more when it is soft. A new one quiets an edge that trembles from frame to frame, and leaves what really moves as it is.
 - Spill can be taken away more strongly, and the light that is kept can have the colour of the new background.
+- Box Blur, once or several times over; Channel Blur, with a radius for red, green, blue and opacity each; and Edge-Preserving Blur, which smooths skin and noise and leaves edges sharp, or shows only the edges. Lens Blur can take its strength from a depth map: any layer, with the depth that is in focus.
 - Channels can be turned into hue, saturation and lightness, or into YUV, for effects that then work on one of them, and back.
 - A proxy takes only the memory of its own pixels. It was scaled up to the size of its file first: for a picture of 20 000 pixels a side that was 6 GB.
 - `examples/greenscreen.mish`: a green-screen shot finished as a film, with the key, its edge, a background and a title that goes with a tracked card.

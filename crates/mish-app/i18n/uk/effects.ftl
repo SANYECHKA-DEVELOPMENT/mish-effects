@@ -51,6 +51,25 @@ table-choose = Вибрати файл…
 table-missing = Файл { $file } не знайдено, ефект нічого не змінює
 table-unreadable = Не вдалося прочитати { $file } як LUT, ефект нічого не змінює
 
+effect-box_blur = Розмиття за квадратом
+effect-box_blur-radius = Радіус
+effect-box_blur-iterations = Повтори
+effect-box_blur-directions = Напрямки
+effect-box_blur-directions-both = Обидва
+effect-box_blur-directions-across = По горизонталі
+effect-box_blur-directions-down = По вертикалі
+effect-box_blur-keep_shape = Зберегти краї
+
+effect-channel_blur = Розмиття за каналами
+effect-channel_blur-red = Радіус червоного
+effect-channel_blur-green = Радіус зеленого
+effect-channel_blur-blue = Радіус синього
+effect-channel_blur-alpha = Радіус непрозорості
+effect-channel_blur-directions = Напрямки
+effect-channel_blur-directions-both = Обидва
+effect-channel_blur-directions-across = По горизонталі
+effect-channel_blur-directions-down = По вертикалі
+
 effect-directional_blur = Спрямоване розмиття
 effect-directional_blur-direction = Напрямок
 effect-directional_blur-length = Довжина
@@ -77,6 +96,11 @@ effect-lens_blur-rotation = Поворот
 effect-lens_blur-roundness = Округлість
 effect-lens_blur-highlights = Сила відблисків
 effect-lens_blur-threshold = Поріг відблисків
+effect-lens_blur-map = Карта глибини
+effect-lens_blur-place = Положення карти
+effect-lens_blur-place-stretched = Розтягнути на шар
+effect-lens_blur-place-in_place = На своєму місці
+effect-lens_blur-focus = Глибина у фокусі
 
 effect-map_blur = Розмиття за картою
 effect-map_blur-radius = Радіус
@@ -94,6 +118,14 @@ effect-sharpen-threshold = Поріг
 effect-spin_blur = Кругове розмиття
 effect-spin_blur-center = Центр
 effect-spin_blur-angle = Кут
+
+effect-surface_blur = Розмиття зі збереженням країв
+effect-surface_blur-radius = Радіус
+effect-surface_blur-threshold = Поріг
+effect-surface_blur-view = Показати
+effect-surface_blur-view-picture = Зображення
+effect-surface_blur-view-edges = Краї
+effect-surface_blur-view-both = Краї поверх зображення
 
 effect-zoom_blur = Розмиття від центру
 effect-zoom_blur-center = Центр

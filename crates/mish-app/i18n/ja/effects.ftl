@@ -49,6 +49,25 @@ table-choose = ファイルを選択…
 table-missing = { $file } が見つからないため、エフェクトは何も変更しません
 table-unreadable = { $file } を LUT として読み込めないため、エフェクトは何も変更しません
 
+effect-box_blur = ボックスブラー
+effect-box_blur-radius = 半径
+effect-box_blur-iterations = 繰り返し
+effect-box_blur-directions = 方向
+effect-box_blur-directions-both = 水平と垂直
+effect-box_blur-directions-across = 水平
+effect-box_blur-directions-down = 垂直
+effect-box_blur-keep_shape = 輪郭を維持
+
+effect-channel_blur = チャンネルブラー
+effect-channel_blur-red = 赤の半径
+effect-channel_blur-green = 緑の半径
+effect-channel_blur-blue = 青の半径
+effect-channel_blur-alpha = 不透明度の半径
+effect-channel_blur-directions = 方向
+effect-channel_blur-directions-both = 水平と垂直
+effect-channel_blur-directions-across = 水平
+effect-channel_blur-directions-down = 垂直
+
 effect-directional_blur = 方向ブラー
 effect-directional_blur-direction = 方向
 effect-directional_blur-length = 長さ
@@ -75,6 +94,11 @@ effect-lens_blur-rotation = 回転
 effect-lens_blur-roundness = 丸み
 effect-lens_blur-highlights = 明部の強さ
 effect-lens_blur-threshold = 明部しきい値
+effect-lens_blur-map = 深度マップ
+effect-lens_blur-place = マップの配置
+effect-lens_blur-place-stretched = レイヤーに合わせて伸縮
+effect-lens_blur-place-in_place = 元の位置
+effect-lens_blur-focus = ピントの合う深度
 
 effect-map_blur = マップブラー
 effect-map_blur-radius = 半径
@@ -92,6 +116,14 @@ effect-sharpen-threshold = しきい値
 effect-spin_blur = 回転ブラー
 effect-spin_blur-center = 中心
 effect-spin_blur-angle = 角度
+
+effect-surface_blur = 輪郭を保つブラー
+effect-surface_blur-radius = 半径
+effect-surface_blur-threshold = しきい値
+effect-surface_blur-view = 表示
+effect-surface_blur-view-picture = 画像
+effect-surface_blur-view-edges = 輪郭
+effect-surface_blur-view-both = 画像に輪郭を重ねる
 
 effect-zoom_blur = ズームブラー
 effect-zoom_blur-center = 中心

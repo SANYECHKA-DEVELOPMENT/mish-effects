@@ -17,6 +17,7 @@ mod color;
 mod control;
 mod curve;
 mod draw;
+mod enlarge;
 mod flow;
 mod generate;
 mod grade;
@@ -29,6 +30,7 @@ mod matte;
 mod median;
 mod motion;
 mod noise;
+mod outline;
 #[cfg(any(test, feature = "probe"))]
 mod probe;
 mod shader;
@@ -52,7 +54,7 @@ pub use live::{replace_shader, shader_text, shader_version};
 pub use probe::PROBE;
 pub use shader::{FxU, INPUTS, InputU, param_block, wgsl, wgsl_with};
 pub use sound::{Along, Listen, RATE, Style};
-pub use values::{Chosen, Clock, Picture, Values};
+pub use values::{Chosen, Clock, OUTLINE, Picture, Shape, Values};
 
 use mish_core::property::{PropGroup, Property};
 use mish_core::value::{BezierPath, Value, ValueKind};
@@ -98,14 +100,17 @@ pub static ALL: &[&Description] = &[
     &warp::BULGE,
     &warp::CORNER_PIN,
     &warp::DISPLACEMENT_MAP,
+    &enlarge::ENLARGE,
     &warp::LENS_DISTORTION,
     &warp::MAGNIFY,
     &motion::MIRROR,
     &motion::MOTION_TILE,
     &motion::OFFSET,
     &warp::POLAR,
+    &outline::RESHAPE,
     &warp::RIPPLE,
     &shutter::ROLLING_SHUTTER,
+    &outline::SMEAR,
     &warp::SPHERIZE,
     &motion::TRANSFORM,
     &warp::TURBULENT_DISPLACE,
@@ -282,6 +287,14 @@ pub enum ParamKind {
     /// A mask of the layer that has the effect, or none, which is all of them. The shader does not
     /// see which: a pass goes along it with a [`Brush`].
     Mask,
+    /// A mask of the layer that has the effect, or none. The shader gets its line: an array of
+    /// [`OUTLINE`] places in pixels of the picture, at even distances, with 1 in `z` if there is
+    /// such a mask and in `w` if it is closed.
+    Outline {
+        /// The points are not at even distances but where those of this other outline go if one
+        /// becomes the other. The second name is a parameter that takes them on along it, in percent.
+        like: Option<(&'static str, &'static str)>,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -375,7 +388,7 @@ impl Param {
             | ParamKind::ObjectSet
             | ParamKind::Objects => ValueKind::Text,
             ParamKind::Layer | ParamKind::Sound | ParamKind::ObjectLayer => ValueKind::Layer,
-            ParamKind::Mask => ValueKind::Mask,
+            ParamKind::Mask | ParamKind::Outline { .. } => ValueKind::Mask,
         }
     }
 
@@ -405,7 +418,7 @@ impl Param {
             }
             ParamKind::Names { default } => Value::Text(default.into()),
             ParamKind::Layer | ParamKind::Sound | ParamKind::ObjectLayer => Value::Layer(None),
-            ParamKind::Mask => Value::Mask(None),
+            ParamKind::Mask | ParamKind::Outline { .. } => Value::Mask(None),
         }
     }
 }

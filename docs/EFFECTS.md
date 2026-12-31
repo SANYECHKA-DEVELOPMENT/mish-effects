@@ -421,7 +421,7 @@ In projects: `bend`.
 
 | Parameter | In projects | Values | Default |
 |---|---|---|---|
-| Shape | `kind` | Arc, Lower Edge, Upper Edge, Arch, Barrel, Flag, Wave Inside, Fish, Rise, Inflate, Squeeze | Arc |
+| Shape | `kind` | Arc, Lower Edge, Upper Edge, Arch, Barrel, Flag, Wave Inside, Fish, Rise, Inflate, Squeeze, Lower Shell, Upper Shell | Arc |
 | Along | `axis` | The Width, The Height | The Width |
 | Bend | `bend` | -100 to 100 % | 50 % |
 | Lean to the Side | `horizontal` | -100 to 100 % | 0 % |
@@ -463,6 +463,17 @@ In projects: `displacement_map`.
 | Vertical, Most | `vertical` | -10000 to 10000 px | 30 px |
 | Wrap Around | `wrap` | on, off | off |
 
+### Enlarge with Details (Увеличение с деталями)
+
+In projects: `enlarge`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Centre | `center` | a point | 50 %, 50 % of the layer |
+| Scale | `scale` | 100 to 10000 % | 200 % |
+| Detail | `detail` | 0 to 100 % | 50 % |
+| Remove Noise | `noise` | 0 to 100 % | 0 % |
+
 ### Lens Distortion (Искажение объектива)
 
 In projects: `lens_distortion`.
@@ -483,9 +494,11 @@ In projects: `magnify`.
 | Centre | `center` | a point | 50 %, 50 % of the layer |
 | Magnification | `magnification` | 1 to 10000 % | 150 % |
 | Size | `size` | 0 to 10000 px | 150 px |
+| Grows with Magnification | `link` | Nothing, Size, Size and Feather | Nothing |
 | Shape | `shape` | Circle, Square | Circle |
 | Feather | `feather` | 0 to 10000 px | 0 px |
 | Opacity | `opacity` | 0 to 100 % | 100 % |
+| Blending Mode | `blend` | Normal, Darken, Multiply, Color Burn, Linear Burn, Darker Color, Add, Lighten, Screen, Color Dodge, Lighter Color, Overlay, Soft Light, Hard Light, Linear Light, Vivid Light, Pin Light, Hard Mix, Difference, Exclusion, Subtract, Divide, Hue, Saturation, Color, Luminosity | Normal |
 
 ### Mirror (Зеркало)
 
@@ -529,6 +542,18 @@ In projects: `polar`.
 | Conversion | `kind` | Layer to Disc, Disc to Layer | Layer to Disc |
 | Amount | `amount` | 0 to 100 % | 100 % |
 
+### Reshape (Превращение контура)
+
+In projects: `reshape`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| First Outline | `first` | a mask of the layer | none |
+| Second Outline | `second` | a mask of the layer | none |
+| Limit | `limit` | a mask of the layer | none |
+| Amount | `amount` | 0 to 100 % | 100 % |
+| Shift Along the Outline | `shift` | -100 to 100 % | 0 % |
+
 ### Ripple (Круги на воде)
 
 In projects: `ripple`.
@@ -552,6 +577,19 @@ In projects: `rolling_shutter`.
 | Last Row Is | `scan` | At the Bottom, At the Top, On the Right, On the Left | At the Bottom |
 | Go By | `method` | Camera Motion, Motion of Each Pixel | Camera Motion |
 | Fill the Edges | `fill` | on, off | on |
+
+### Smear (Размазывание)
+
+In projects: `smear`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Part | `part` | a mask of the layer | none |
+| Path | `way` | a mask of the layer | none |
+| Amount | `amount` | 0 to 100 % | 100 % |
+| Reach | `reach` | 0 to 10000 px | 60 px |
+| Turn | `turn` | -3600 to 3600° | 0° |
+| Size at the End | `size` | 1 to 1000 % | 100 % |
 
 ### Spherize (Сфера)
 

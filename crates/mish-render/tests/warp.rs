@@ -5,10 +5,12 @@
 mod common;
 
 use common::{B, at, render_with, smooth};
+use mish_core::drawing::{Mask, MaskMode};
 use mish_core::effect::Effect;
 use mish_core::layer::{BlendMode, LayerKind};
 use mish_core::project::BitDepth;
 use mish_core::property::{PropGroup, Property};
+use mish_core::value::BezierPath;
 use mish_core::{Command, Id, LayerRef, Value};
 use mish_render::{Engine, RenderSettings};
 use std::f64::consts::{FRAC_PI_2, TAU};
@@ -96,7 +98,12 @@ const UNSURE: P = [f64::NAN; 2];
 #[track_caller]
 fn check(e: &mut Engine, effects: &[(&str, Own<'_>)], most: f64, from: impl Fn(P) -> Option<P>) {
     let (b, c, _) = scene(effects);
-    let (w, px) = see(e, &b, c, 1);
+    compare(e, &b, c, most, from);
+}
+
+#[track_caller]
+fn compare(e: &mut Engine, b: &B, c: Id, most: f64, from: impl Fn(P) -> Option<P>) {
+    let (w, px) = see(e, b, c, 1);
     let far = |a: P, b: P| (a[0] - b[0]).hypot(a[1] - b[1]);
     let (iw, ih) = (f64::from(W), f64::from(H));
     let (mut seen, mut empty, mut worst) = (0, 0, 0.0f64);
@@ -156,10 +163,7 @@ fn check(e: &mut Engine, effects: &[(&str, Own<'_>)], most: f64, from: impl Fn(P
             assert!(far(got, want) < most, "{x} {y}: from {got:?}, not {want:?}");
         }
     }
-    println!(
-        "{}: {seen} pixels, {empty} empty, worst {worst:.4}",
-        effects[0].0
-    );
+    println!("{seen} pixels, {empty} empty, worst {worst:.4}");
     assert!(seen > 300, "{seen}");
 }
 
@@ -381,6 +385,309 @@ fn a_layer_becomes_a_disc_and_a_disc_a_layer() {
         let to = [32.0 + s * far, 24.0 - c * far];
         let there = p[0] > 0.0 && p[1] > 0.0 && p[0] < w && p[1] < h;
         there.then(|| [mix(p[0], to[0], 0.35), mix(p[1], to[1], 0.35)])
+    });
+}
+
+fn glass(more: &[(&'static str, Value)]) -> Vec<(&'static str, Value)> {
+    let mut own = vec![("magnification", n(200.0)), ("size", n(8.0))];
+    own.extend_from_slice(more);
+    own
+}
+
+/// The glass grows with what is seen in it, if it is told to, and lies over the picture as a layer
+/// with that mode does.
+#[test]
+fn a_glass_grows_and_blends() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    for (link, reach) in [(0, 8.0), (1, 16.0), (2, 16.0)] {
+        let own = glass(&[("link", Value::Enum(link))]);
+        check(&mut e, &[("magnify", &own)], 0.02, |p| {
+            let d = from_middle(p);
+            Some(match d[0].hypot(d[1]) {
+                far if far > reach + 1.0 => p,
+                far if far > reach - 1.0 => UNSURE,
+                _ => [MIDDLE[0] + d[0] * 0.5, MIDDLE[1] + d[1] * 0.5],
+            })
+        });
+    }
+    // The soft edge grows too, or it does not.
+    for (link, soft) in [(1, 4.0), (2, 8.0)] {
+        let own = glass(&[
+            ("link", Value::Enum(link)),
+            ("feather", n(4.0)),
+            ("shape", Value::Enum(1)),
+        ]);
+        let (b, c, _) = scene(&[("magnify", &own)]);
+        let (w, px) = see(&mut e, &b, c, 1);
+        for i in 0..14 {
+            let (x, d) = (X + W / 2 + i, f64::from(i) + 0.5);
+            let part = ((16.0 - d) / soft).clamp(0.0, 1.0);
+            let want = MIDDLE[0] + mix(d, d * 0.5, part);
+            let (got, _) = came(&px, w, x, Y + H / 2);
+            assert!(
+                (got[0] - want).abs() < 0.1,
+                "{link} {i}: {got:?}, not {want}"
+            );
+        }
+    }
+    // By the place in the menu, for one colour of the picture and one of the glass.
+    type Mode = fn(f64, f64) -> f64;
+    let modes: [(u32, Mode); 6] = [
+        (2, |b, s| b * s),
+        (6, |b, s| b + s),
+        (8, |b, s| b + s - b * s),
+        (18, |b, s| (b - s).abs()),
+        (19, |b, s| b + s - 2.0 * b * s),
+        (20, |b, s| b - s),
+    ];
+    for (mode, made) in modes {
+        let own = glass(&[("blend", Value::Enum(mode)), ("opacity", n(60.0))]);
+        let (b, c, _) = scene(&[("magnify", &own)]);
+        let (w, px) = see(&mut e, &b, c, 1);
+        for (x, y) in [(3, 1), (-4, 2), (0, -5)] {
+            let d = [f64::from(x) + 0.5, f64::from(y) + 0.5];
+            let (got, there) = came(&px, w, X + W / 2 + x, Y + H / 2 + y);
+            assert!((there - 1.0).abs() < 1e-3);
+            for (i, size) in [f64::from(W), f64::from(H)].into_iter().enumerate() {
+                let (below, over) = (0.5 + d[i] / size, 0.5 + d[i] * 0.5 / size);
+                let want = mix(below, made(below, over), 0.6);
+                let got = got[i] / size;
+                assert!(
+                    (got - want).abs() < 2e-3,
+                    "{mode} {x} {y}: {got}, not {want}"
+                );
+            }
+        }
+    }
+}
+
+/// Masks that cut nothing, by which an effect goes.
+fn with_masks(kind: &str, masks: &[(&str, BezierPath)], values: Own<'_>) -> (B, Id, LayerRef) {
+    let (mut b, c, l) = scene(&[]);
+    let mut own = values.to_vec();
+    for (index, (name, path)) in masks.iter().enumerate() {
+        let id = b.p().peek_id();
+        b.ap(Command::AddMask {
+            at: l,
+            index,
+            mask: Mask {
+                mode: MaskMode::None,
+                ..Mask::new(id, "m")
+            },
+            props: Mask::props(path.clone()),
+        });
+        own.push((name, Value::Mask(Some(id))));
+    }
+    add(&mut b, l, kind, &own);
+    (b, c, l)
+}
+
+fn polygon(points: &[P], closed: bool) -> BezierPath {
+    BezierPath {
+        vertices: points.to_vec(),
+        in_tangents: vec![[0.0; 2]; points.len()],
+        out_tangents: vec![[0.0; 2]; points.len()],
+        closed,
+        ..BezierPath::default()
+    }
+}
+
+/// Many corners around the middle, the first of them so many of `TAU` on, one way or the other.
+fn circle(r: f64, first: f64, way: f64) -> BezierPath {
+    let one = |i: i32| {
+        let (sin, cos) = ((f64::from(i) / 128.0 * way + first) * TAU).sin_cos();
+        [MIDDLE[0] + r * cos, MIDDLE[1] + r * sin]
+    };
+    polygon(&(0..128).map(one).collect::<Vec<_>>(), true)
+}
+
+fn rectangle([x0, y0, x1, y1]: [f64; 4]) -> BezierPath {
+    polygon(&[[x0, y0], [x1, y0], [x1, y1], [x0, y1]], true)
+}
+
+#[test]
+fn an_outline_becomes_another() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    // A circle that grows takes all in it along evenly, and what is around it the less the farther
+    // it is. It does not matter where and which way round the other one was drawn, and halfway it
+    // is halfway.
+    for (first, way, amount) in [(0.0, 1.0, 100.0), (0.375, -1.0, 100.0), (0.0, 1.0, 50.0)] {
+        let masks = [
+            ("first", circle(8.0, 0.0, 1.0)),
+            ("second", circle(16.0, first, way)),
+        ];
+        let (b, c, _) = with_masks("reshape", &masks, &[("amount", n(amount))]);
+        let now = 8.0 + 8.0 * amount / 100.0;
+        compare(&mut e, &b, c, 0.05, |p| {
+            let d = from_middle(p);
+            let far = d[0].hypot(d[1]);
+            if (far - now).abs() < 1.0 {
+                return Some(UNSURE);
+            }
+            let less = (now - 8.0) / now * if far > now { (now / far).powi(2) } else { 1.0 };
+            Some([p[0] - d[0] * less, p[1] - d[1] * less])
+        });
+    }
+    // A quarter of a turn: the shift takes every point on around the circle.
+    let masks = [
+        ("first", circle(12.0, 0.0, 1.0)),
+        ("second", circle(12.0, 0.0, 1.0)),
+    ];
+    let (b, c, _) = with_masks("reshape", &masks, &[("shift", n(25.0))]);
+    let (w, px) = see(&mut e, &b, c, 1);
+    let (got, _) = came(&px, w, X + W / 2, Y + H / 2 + 11);
+    assert!(
+        (got[0] - MIDDLE[0] - 11.5).abs() < 0.7 && (got[1] - MIDDLE[1]).abs() < 0.7,
+        "{got:?}"
+    );
+    // The corners of a frame go to those of another, and nothing beyond the limit moves.
+    let small = rectangle([24.0, 16.0, 40.0, 32.0]);
+    let large = rectangle([18.0, 14.0, 48.0, 36.0]);
+    let limit = rectangle([10.0, 8.0, 56.0, 42.0]);
+    let masks = [("first", small), ("second", large), ("limit", limit)];
+    let (b, c, _) = with_masks("reshape", &masks, &[]);
+    let (w, px) = see(&mut e, &b, c, 1);
+    for (to, from) in [
+        ([18.5, 14.5], [24.0, 16.0]),
+        ([47.5, 35.5], [40.0, 32.0]),
+        ([33.5, 14.5], [32.0, 16.0]),
+    ] {
+        let (got, _) = came(&px, w, X + to[0] as i32, Y + to[1] as i32);
+        let off = (got[0] - from[0]).hypot(got[1] - from[1]);
+        assert!(off < 1.0, "{to:?} from {got:?}, not {from:?}");
+    }
+    for y in 0..H {
+        for x in 0..W {
+            let p = [f64::from(x) + 0.5, f64::from(y) + 0.5];
+            if p[0] < 10.0 || p[0] > 56.0 || p[1] < 8.0 || p[1] > 42.0 {
+                let (got, _) = came(&px, w, X + x, Y + y);
+                let off = (got[0] - p[0]).hypot(got[1] - p[1]);
+                assert!(off < 0.02, "{p:?} moved to {got:?}");
+            }
+        }
+    }
+    // Without one of the two nothing happens.
+    for one in ["first", "second"] {
+        let (b, c, _) = with_masks("reshape", &[(one, circle(9.0, 0.0, 1.0))], &[]);
+        compare(&mut e, &b, c, 0.02, Some);
+    }
+}
+
+#[test]
+fn a_part_is_pulled_along_a_line() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let part = || ("part", rectangle([12.0, 16.0, 20.0, 24.0]));
+    let way = || {
+        (
+            "way",
+            polygon(&[[5.0, 5.0], [25.0, 5.0], [25.0, 17.0]], false),
+        )
+    };
+    // What is in the part arrives whole, and far from it all nothing moves.
+    for (amount, by) in [
+        (100.0, [20.0, 12.0]),
+        (50.0, [16.0, 0.0]),
+        (31.25, [10.0, 0.0]),
+    ] {
+        let own = [("amount", n(amount)), ("reach", n(6.0))];
+        let (b, c, _) = with_masks("smear", &[part(), way()], &own);
+        compare(&mut e, &b, c, 0.05, |p| {
+            let q = [p[0] - by[0], p[1] - by[1]];
+            let inside = |a: f64, b: f64, v: f64| v > a + 1.0 && v < b - 1.0;
+            if inside(12.0, 20.0, q[0]) && inside(16.0, 24.0, q[1]) {
+                return Some(q);
+            }
+            let beside = p[0] < 5.0 || p[1] < 9.0 || p[0] > 47.0 || p[1] > 43.0;
+            Some(if beside { p } else { UNSURE })
+        });
+    }
+    // It turns and grows around its middle on the way.
+    let own = [("reach", n(6.0)), ("turn", n(90.0)), ("size", n(150.0))];
+    let (b, c, _) = with_masks("smear", &[part(), way()], &own);
+    compare(&mut e, &b, c, 0.05, |p| {
+        let d = [p[0] - 36.0, p[1] - 32.0];
+        let near = d[0].abs() < 5.0 && d[1].abs() < 5.0;
+        // Back by a quarter.
+        let from = [16.0 + d[1] / 1.5, 20.0 - d[0] / 1.5];
+        let beside = p[0] < 3.0 || p[0] > 57.0;
+        Some(match near {
+            true => from,
+            false if beside => p,
+            false => UNSURE,
+        })
+    });
+    let (b, c, _) = with_masks("smear", &[part()], &[]);
+    compare(&mut e, &b, c, 0.02, Some);
+}
+
+/// A slanted line in a picture of 32 by 24, made four times as large.
+#[test]
+fn a_small_picture_keeps_its_lines() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let run = |e: &mut Engine, kind: &str, values: Own<'_>| {
+        let mut b = B::new();
+        b.depth(BitDepth::ThirtyTwo, false, None);
+        let inner = b.comp(32, 24, [0.0; 3]);
+        b.solid(inner, [0.2, 0.2, 0.2, 1.0], 32, 24, [0.0; 2]);
+        let l = b.solid(inner, [0.8, 0.8, 0.8, 1.0], 32, 100, [16.0, 12.0]);
+        b.set(
+            l,
+            mish_core::layer::props::ANCHOR,
+            Value::Vec3([0.0, 50.0, 0.0]),
+        );
+        b.set(l, mish_core::layer::props::ROTATION_Z, n(20.0));
+        let c = b.comp(128, 96, [0.0; 3]);
+        let l = b.layer(c, LayerKind::Comp { item: inner }, [0.0; 2]);
+        add(&mut b, l, kind, values);
+        let (w, px) = see(e, &b, c, 1);
+        // How far from the line as it would be in a large picture, away from the edges.
+        let (sin, cos) = 20f64.to_radians().sin_cos();
+        let (mut off, mut most, mut least) = (0.0, 0.0f64, 1.0f64);
+        for y in 16..80 {
+            for x in 16..112 {
+                let d = [f64::from(x) + 0.5 - 64.0, f64::from(y) + 0.5 - 48.0];
+                let part = (d[0] * cos + d[1] * sin + 0.5).clamp(0.0, 1.0);
+                let got = f64::from(at(&px, w, x, y)[0]);
+                off += (got - mix(0.2, 0.8, part)).abs();
+                (most, least) = (most.max(got), least.min(got));
+            }
+        }
+        (off / f64::from(64 * 96), most, least)
+    };
+    let corner = Value::Vec2([0.0; 2]);
+    let own = [("scale", n(400.0)), ("center", corner.clone())];
+    let (off, most, least) = run(&mut e, "enlarge", &own);
+    let plain = [
+        ("scale", n(400.0)),
+        ("anchor", corner.clone()),
+        ("position", corner.clone()),
+    ];
+    let (usual, ..) = run(&mut e, "transform", &plain);
+    println!("{off} against {usual}, from {least} to {most}");
+    assert!(off < 0.75 * usual, "{off} against {usual}");
+    assert!(most < 0.805 && least > 0.195, "a seam: {least} {most}");
+    // As large as it is, without more detail, it is the picture.
+    let own = [("scale", n(100.0)), ("detail", n(0.0))];
+    check(&mut e, &[("enlarge", &own)], 0.02, Some);
+    // A picture that rises evenly does so still, and around it there is nothing.
+    let own = [("scale", n(130.0)), ("detail", n(100.0))];
+    check(&mut e, &[("enlarge", &own)], 0.05, |p| {
+        let d = from_middle(p);
+        let q = [MIDDLE[0] + d[0] / 1.3, MIDDLE[1] + d[1] / 1.3];
+        let near = |v: f64, end: f64| v.abs().min((v - end).abs()) < 3.0;
+        Some(if near(q[0], f64::from(W)) || near(q[1], f64::from(H)) {
+            UNSURE
+        } else {
+            q
+        })
     });
 }
 
@@ -674,10 +981,20 @@ fn drawn_as(kind: u32, b: f64, half: P, [x, y]: P) -> P {
             x * (1.0 + 0.35 * b * hill(y)),
             y * (1.0 + 0.35 * b * hill(x)),
         ],
-        _ => [
+        10 => [
             x * (1.0 - 0.35 * b * hill(y)),
             y * (1.0 + 0.35 * b * hill(x)),
         ],
+        // A shell: its open end goes out by a half in the middle, and is wider by a half.
+        11 => {
+            let to = mix(y, y + 0.5 * b * hill(x), (y + 1.0) / 2.0);
+            let open = (to.clamp(-1.0, 1.5) + 1.0) / 2.0;
+            [x * (1.0 + 0.5 * b * open * open), to]
+        }
+        _ => {
+            let [x, y] = drawn_as(11, b, half, [x, -y]);
+            [x, -y]
+        }
     }
 }
 
@@ -779,7 +1096,7 @@ fn a_layer_is_bent_into_shapes() {
             Some([(q[0] + 1.0) * half[0], (q[1] + 1.0) * half[1]])
         });
     };
-    for kind in 0..11 {
+    for kind in 0..13 {
         for b in [0.5, -0.7] {
             run(&mut e, kind, false, b, [0.0; 2]);
         }

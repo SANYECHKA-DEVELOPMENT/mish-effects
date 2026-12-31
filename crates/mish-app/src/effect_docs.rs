@@ -66,6 +66,7 @@ fn values(d: &Description, p: &Param) -> [String; 2] {
         ],
         ParamKind::ObjectSet => ["a set of objects in the file".into(), "the first".into()],
         ParamKind::Objects => ["names of objects, one in a line".into(), "none".into()],
+        ParamKind::Outline { .. } => ["a mask of the layer".into(), "none".into()],
         ParamKind::Mask => ["a mask of the layer".into(), "all of them".into()],
         ParamKind::Color { default } => ["a colour".into(), color(default)],
         ParamKind::Switch { default } => {

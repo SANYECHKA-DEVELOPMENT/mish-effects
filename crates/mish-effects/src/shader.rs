@@ -2,7 +2,7 @@
 //! What the shader of an effect gets without writing it: its parameters by name, its inputs,
 //! and where they lie.
 
-use crate::{Description, POINTS, ParamKind, Unit, Values};
+use crate::{Description, OUTLINE, POINTS, ParamKind, Unit, Values};
 use std::fmt::Write;
 
 /// How many pictures a pass can read.
@@ -221,11 +221,16 @@ pub fn wgsl_with(d: &Description, text: &str) -> String {
     let mut out = HEAD.replace("INPUTS", &INPUTS.to_string());
     out.push_str("struct Param {\n");
     for p in d.params {
-        if p.kind == ParamKind::Curve {
-            let size = 16 * POINTS;
+        let points = match p.kind {
+            ParamKind::Curve => POINTS,
+            ParamKind::Outline { .. } => OUTLINE,
+            _ => 1,
+        };
+        if points > 1 {
+            let size = 16 * points;
             let _ = writeln!(
                 out,
-                "    @size({size}) {}: array<vec4<f32>, {POINTS}>,",
+                "    @size({size}) {}: array<vec4<f32>, {points}>,",
                 p.id
             );
             continue;
@@ -245,7 +250,8 @@ pub fn wgsl_with(d: &Description, text: &str) -> String {
             | ParamKind::ObjectLayer
             | ParamKind::ObjectSet
             | ParamKind::Objects
-            | ParamKind::Mask => "f32",
+            | ParamKind::Mask
+            | ParamKind::Outline { .. } => "f32",
             ParamKind::Color { .. } => "vec4<f32>",
             ParamKind::Switch { .. } | ParamKind::Menu { .. } | ParamKind::Choice { .. } => "u32",
         };
@@ -272,7 +278,7 @@ pub fn wgsl_with(d: &Description, text: &str) -> String {
     out
 }
 
-/// The bytes of `param`: 16 for each parameter, and for each point of a curve.
+/// The bytes of `param`: 16 for each parameter, and for each point of a curve or an outline.
 pub fn param_block(v: &Values) -> Vec<u8> {
     let mut out = Vec::new();
     for (p, own) in v.by_param() {
@@ -322,7 +328,19 @@ mod tests {
                 }),
                 // Not in the middle, where some have nothing to do.
                 ParamKind::Point { .. } => Value::Vec2([400.0, 700.0]),
+                ParamKind::Outline { .. } => Value::Mask(Some(Id(id.len() as u64))),
                 _ => p.default_value([1920.0, 1080.0]),
+            })
+        };
+        // Circles, each of another size.
+        let shape = |id: Id| {
+            let one = |i: usize| {
+                let (sin, cos) = (i as f64 / OUTLINE as f64 * std::f64::consts::TAU).sin_cos();
+                [900.0, 500.0].map(|c| c + 40.0 * id.0 as f64 * if c > 600.0 { cos } else { sin })
+            };
+            Some(crate::Shape {
+                points: std::array::from_fn(one),
+                closed: true,
             })
         };
         // Not at the beginning, where time has no steps behind it.
@@ -330,7 +348,9 @@ mod tests {
             now: mish_core::Time(mish_core::time::FLICKS_PER_SECOND * 3 / 7),
             ..Default::default()
         };
-        Values::new(d, [1920.0, 1080.0], get, |c| c).at(clock, None)
+        Values::new(d, [1920.0, 1080.0], get, |c| c)
+            .at(clock, None)
+            .with_lines(shape)
     }
 
     #[test]
@@ -419,7 +439,12 @@ mod tests {
         for d in ALL {
             let v = Values::new(d, [8.0; 2], |_| None, |c| c);
             let curves = d.params.iter().filter(|p| p.kind == ParamKind::Curve);
-            let places = d.params.len() + curves.count() * (POINTS - 1);
+            let lines = d
+                .params
+                .iter()
+                .filter(|p| matches!(p.kind, ParamKind::Outline { .. }));
+            let places =
+                d.params.len() + curves.count() * (POINTS - 1) + lines.count() * (OUTLINE - 1);
             assert_eq!(param_block(&v).len(), 16 * places.max(1));
         }
     }

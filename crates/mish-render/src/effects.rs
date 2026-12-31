@@ -9,6 +9,7 @@
 use crate::brush::{Rail, Stroke};
 use crate::heard::Heard;
 use crate::plan::{CompPlan, Key, compose, invert};
+use crate::vector::mask_paths;
 use crate::window::LARGEST;
 use mish_anim::eval::value_at;
 use mish_core::effect::Effect;
@@ -181,6 +182,7 @@ pub(crate) fn active(
         };
         let v = Values::new(d, size, get, &color).in_light(linear).on(area);
         let v = v.at(clock, Some(e.id));
+        let v = v.with_lines(|id| crate::brush::outline(mask_paths(layer, tau, Some(id)).first()?));
         let one = Picture {
             size: size.map(|n| n.clamp(1.0, f64::from(LARGEST)) as u32),
             scale: [1.0; 2],

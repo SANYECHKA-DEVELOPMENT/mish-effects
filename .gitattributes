@@ -6,6 +6,10 @@
 *.json text eol=lf
 *.svg text eol=lf
 
+# Everybody adds a line at the top of the changelog, and two branches that did so conflicted
+# every time. With this both lines stay, and nobody resolves it by hand.
+CHANGELOG.md merge=union
+
 # Binary assets.
 *.png binary
 *.ico binary

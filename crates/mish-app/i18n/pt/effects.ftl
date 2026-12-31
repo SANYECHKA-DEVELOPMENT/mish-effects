@@ -19,6 +19,7 @@ effects-presets = Minhas predefinições
 effects-apply = Aplicar às camadas selecionadas
 effects-add = Adicionar um efeito
 effects-on = O efeito está ativado
+effects-show-times = Mostrar quanto tempo cada efeito leva
 pick-color = Pegar uma cor da imagem
 pick-objects = Escolher objetos na imagem
 effects-reset = Redefinir

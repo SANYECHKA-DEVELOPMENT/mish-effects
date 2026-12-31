@@ -19,6 +19,7 @@ effects-presets = マイプリセット
 effects-apply = 選択したレイヤーに適用
 effects-add = エフェクトを追加
 effects-on = エフェクトはオンです
+effects-show-times = 各エフェクトの処理時間を表示
 pick-color = 画像から色を取る
 pick-objects = 画像からオブジェクトを選ぶ
 effects-reset = リセット

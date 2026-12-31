@@ -23,6 +23,7 @@ profile-ms = { $n } ミリ秒
 profile-cpu = 準備（デコード、テキスト、パス）：{ $time }
 profile-gpu = 描画：{ $time }
 profile-total = 全レイヤー、キャッシュなし：{ $time }
+profile-effects = このレイヤーの全エフェクト：{ $time }
 profile-error = 計測できません：{ $why }
 a11y-layer-time = { $name }: { $time }
 timeline-stopwatch = アニメート：ここにキーフレームを追加、またはすべて削除

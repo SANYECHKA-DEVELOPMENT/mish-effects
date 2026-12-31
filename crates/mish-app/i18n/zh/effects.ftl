@@ -19,6 +19,7 @@ effects-presets = 我的预设
 effects-apply = 应用到所选图层
 effects-add = 添加效果
 effects-on = 效果已启用
+effects-show-times = 显示每个效果的用时
 pick-color = 从画面中取色
 pick-objects = 在画面中选择对象
 effects-reset = 重置

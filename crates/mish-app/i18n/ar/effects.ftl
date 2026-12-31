@@ -19,6 +19,7 @@ effects-presets = إعداداتي المسبقة
 effects-apply = تطبيق على الطبقات المحددة
 effects-add = إضافة تأثير
 effects-on = التأثير مفعّل
+effects-show-times = إظهار الوقت الذي يستغرقه كل تأثير
 pick-color = أخذ لون من الصورة
 pick-objects = اختيار الكائنات في الصورة
 effects-reset = إعادة ضبط

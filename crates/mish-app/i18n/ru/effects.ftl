@@ -19,6 +19,7 @@ effects-presets = Мои пресеты
 effects-apply = Применить к выделенным слоям
 effects-add = Добавить эффект
 effects-on = Эффект включён
+effects-show-times = Показать, сколько времени занимает каждый эффект
 pick-color = Взять цвет с картинки
 pick-objects = Выбрать объекты на картинке
 effects-reset = Сбросить

@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! The times of the layers in the window: measured once the picture has settled, again
-//! after an edit, and gone with their column.
+//! The times of the layers and effects in the window: measured once the picture has settled, again
+//! after an edit, and gone when they are not wanted.
 //!
 //! Needs a GPU; without one it skips, unless MISH_REQUIRE_GPU=1.
 
 use super::viewer_tests::{gpu, wait};
 use super::{Launch, MishApp};
 use crate::i18n::{Lang, tr};
+use crate::panels::Panel;
 use crate::session::Session;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
+use mish_core::effect::Effect;
 use mish_core::layer::{Layer, LayerKind, Switch};
 use mish_core::project::{CompSettings, MotionBlur};
+use mish_core::property::PropGroup;
 use mish_core::time::{FLICKS_PER_SECOND, FrameRate};
 use mish_core::{Command, Id, LayerRef, Time};
 use std::time::Duration;
@@ -70,11 +73,7 @@ fn timed(a: &MishApp) -> Option<Vec<Id>> {
     Some(p.layers.iter().map(|l| l.layer).collect())
 }
 
-#[test]
-fn layers_are_timed_while_the_column_is_shown() {
-    let Some(_turn) = gpu() else {
-        return;
-    };
+fn window(session: Session) -> Harness<'static, MishApp> {
     let mut h = Harness::builder()
         .with_size(egui::vec2(1440.0, 900.0))
         .wgpu()
@@ -82,7 +81,7 @@ fn layers_are_timed_while_the_column_is_shown() {
             MishApp::new(
                 cc,
                 Launch {
-                    session: Some(session()),
+                    session: Some(session),
                     adapter: "test".into(),
                     lang: Some(Lang::En),
                     ..Launch::default()
@@ -91,6 +90,15 @@ fn layers_are_timed_while_the_column_is_shown() {
         });
     h.state_mut().dialog = crate::dialogs::Dialog::None;
     h.run_steps(4);
+    h
+}
+
+#[test]
+fn layers_are_timed_while_the_column_is_shown() {
+    let Some(_turn) = gpu() else {
+        return;
+    };
+    let mut h = window(session());
     let label = tr("timeline-show-times");
     assert!(!h.state().settings.columns.times);
     h.get_by_label(label).click();
@@ -125,4 +133,64 @@ fn layers_are_timed_while_the_column_is_shown() {
     h.run_steps(3);
     let v = h.state().viewer.as_ref().expect("viewer");
     assert!(v.profiler.times(COMP).profile.is_none() && !v.profiler.is_busy());
+}
+
+#[test]
+fn effects_are_timed_in_their_panel() {
+    let Some(_turn) = gpu() else {
+        return;
+    };
+    let mut s = session();
+    let at = LayerRef {
+        comp: COMP,
+        layer: Id(4),
+    };
+    for (index, (id, kind, on)) in [
+        (50, "gaussian_blur", true),
+        (51, "invert", true),
+        (52, "invert", false),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut effect = Effect::new(Id(id), kind);
+        effect.enabled = on;
+        effect.name = ["First", "Second", "Off"][index].into();
+        let props = PropGroup::default();
+        let add = Command::AddEffect {
+            at,
+            index,
+            effect,
+            props,
+        };
+        assert!(s.apply_in(add, None));
+    }
+    let mut h = window(s);
+    h.state_mut().show_panel(Panel::EffectControls, true);
+    let st = h.state_mut().timelines.entry(COMP).or_default();
+    st.selected = [Id(4)].into();
+    h.run_steps(3);
+    assert!(h.query_by_label_contains("First: ").is_none());
+
+    let label = tr("effects-show-times");
+    h.get_by_label(label).click();
+    h.run_steps(2);
+    assert!(h.state().settings.columns.times);
+    let effects = |a: &MishApp| {
+        let t = a.viewer.as_ref()?.profiler.times(COMP);
+        let p = t.profile.filter(|_| t.fresh)?;
+        Some(p.effects.iter().map(|e| e.effect).collect::<Vec<Id>>())
+    };
+    let both = |a: &MishApp| effects(a) == Some(vec![Id(50), Id(51)]);
+    assert!(wait(&mut h, LIMIT, both), "{:?}", effects(h.state()));
+    h.run_steps(2);
+    assert!(h.query_by_label_contains("First: ").is_some());
+    assert!(h.query_by_label_contains("Second: ").is_some());
+    assert!(h.query_by_label_contains("Off: ").is_none());
+    // The layer in the timeline has its own.
+    assert!(h.query_by_label_contains("Front: ").is_some());
+
+    h.get_by_label(label).click();
+    h.run_steps(3);
+    assert!(h.query_by_label_contains("First: ").is_none());
 }

@@ -19,6 +19,7 @@ effects-presets = Менің үлгілерім
 effects-apply = Таңдалған қабаттарға қолдану
 effects-add = Эффект қосу
 effects-on = Эффект қосулы
+effects-show-times = Әр эффект қанша уақыт алатынын көрсету
 pick-color = Суреттен түс алу
 pick-objects = Суреттен нысандарды таңдау
 effects-reset = Қалпына келтіру

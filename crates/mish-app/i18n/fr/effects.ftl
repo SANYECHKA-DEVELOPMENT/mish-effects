@@ -19,6 +19,7 @@ effects-presets = Mes préréglages
 effects-apply = Appliquer aux calques sélectionnés
 effects-add = Ajouter un effet
 effects-on = L’effet est actif
+effects-show-times = Afficher le temps que prend chaque effet
 pick-color = Prélever une couleur dans l’image
 pick-objects = Choisir des objets dans l’image
 effects-reset = Réinitialiser

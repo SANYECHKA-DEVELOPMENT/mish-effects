@@ -30,6 +30,7 @@ profile-ms = { $n } ms
 profile-cpu = Preparation (decoding, text, paths): { $time }
 profile-gpu = Drawing: { $time }
 profile-total = All layers, nothing from the cache: { $time }
+profile-effects = All effects of the layer: { $time }
 profile-error = Not measured: { $why }
 a11y-layer-time = { $name }: { $time }
 timeline-stopwatch = Animate: add a keyframe here, or remove all keyframes

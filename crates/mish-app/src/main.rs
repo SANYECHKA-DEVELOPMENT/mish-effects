@@ -82,7 +82,7 @@ use session::{Access, OpenError, Session};
 use std::process::ExitCode;
 use theme::Theme;
 
-const USAGE: &str = "usage: mish [<project.mish>] [--theme graphite|black|light] [--workspace standard|animation|text|review] [--lang en|ru|uk|kk|de|es|fr|it|pt|zh|ja|ko|hi|ar] \
+const USAGE: &str = "usage: mish [--version] [--update [--restart]] [<project.mish>] [--theme graphite|black|light] [--workspace standard|animation|text|review] [--lang en|ru|uk|kk|de|es|fr|it|pt|zh|ja|ko|hi|ar] \
                      [--comp <name>] [--frame <n>] [--layer <name>] \
                      [--screenshot <out.png>] [--show palette|settings|shortcuts|welcome|comp|unsaved|graph|speed|times|character|paragraph|info|audio|preview|effects|effect-controls|expression|footage] \
                      [--overlays grid,safe,rulers,checker,alpha,compare]";
@@ -108,6 +108,12 @@ struct Args {
     frame: Option<i64>,
     layer: Option<String>,
     overlays: Vec<String>,
+    /// Say which version this is, and end.
+    version: bool,
+    /// Get a newer version without a window, and end.
+    update: bool,
+    /// With `update`: start the program when the newer version is in place.
+    restart: bool,
 }
 
 fn parse_args(args: impl Iterator<Item = std::ffi::OsString>) -> Result<Args, String> {
@@ -161,13 +167,49 @@ fn parse_args(args: impl Iterator<Item = std::ffi::OsString>) -> Result<Args, St
                 }
                 a.show = Some(v);
             }
+            "--version" => a.version = true,
+            "--update" => a.update = true,
+            "--restart" => a.restart = true,
             "-h" | "--help" => return Err(String::new()),
             // A project by its path alone: how file managers open one.
             path if !path.starts_with('-') && a.open.is_none() => a.open = Some(path.into()),
             other => return Err(format!("unknown argument {other}")),
         }
     }
+    if a.restart && !a.update {
+        return Err("--restart goes with --update".to_owned());
+    }
     Ok(a)
+}
+
+/// A newer version without a window. What a script is told by the code it ends with: 0, this is
+/// the newest version or the newer one is in place; 1, it failed; 3, the package is downloaded
+/// and checked, and has to be installed by hand.
+fn update(again: bool) -> ExitCode {
+    use updates::{Done, NotDone};
+    let say = |text: &str| println!("{text}");
+    match updates::at_once(again, &say) {
+        Ok(Done::Newest) => {
+            say("this is the newest version");
+            ExitCode::SUCCESS
+        }
+        Ok(Done::Installed(version)) => {
+            say(&format!("version {version} takes the place of this one"));
+            ExitCode::SUCCESS
+        }
+        Err(NotDone::ByHand(version, file)) => {
+            say(&format!(
+                "version {version} is downloaded and checked, but this copy is not replaced \
+                 from inside. Install it with the installer of the system:"
+            ));
+            say(&file.display().to_string());
+            ExitCode::from(3)
+        }
+        Err(NotDone::Failed(why)) => {
+            eprintln!("error: {why}");
+            ExitCode::FAILURE
+        }
+    }
 }
 
 fn main() -> ExitCode {
@@ -183,6 +225,13 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    if args.version {
+        println!("MISH Effects {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
+    if args.update {
+        return update(args.restart);
+    }
     // Screenshots leave no traces and say nothing about other windows.
     let store = eframe::storage_dir(APP_ID)
         .filter(|_| args.screenshot.is_none())
@@ -447,5 +496,17 @@ mod tests {
         for bad in [&["a.mish", "b.mish"][..], &["--opne"], &["--open"]] {
             assert!(parse(bad).is_err(), "{bad:?}");
         }
+    }
+
+    #[test]
+    fn an_update_is_asked_for_without_a_window() {
+        let a = parse(&["--update"]).expect("an update");
+        assert!(a.update && !a.restart && !a.version);
+        let a = parse(&["--update", "--restart"]).expect("and a start");
+        assert!(a.update && a.restart);
+        assert!(parse(&["--version"]).expect("a version").version);
+        // Starting again is said of an update only.
+        assert!(parse(&["--restart"]).is_err());
+        assert!(parse(&["film.mish", "--restart"]).is_err());
     }
 }

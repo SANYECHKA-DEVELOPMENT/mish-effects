@@ -39,6 +39,7 @@ mod icons;
 mod info;
 mod items;
 mod keeper;
+mod objects;
 mod panels;
 #[cfg(test)]
 mod perf;

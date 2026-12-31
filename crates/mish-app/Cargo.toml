@@ -50,6 +50,7 @@ winresource = { workspace = true }
 
 [dev-dependencies]
 egui_kittest = { workspace = true, features = ["eframe", "wgpu"] }
+exr = { workspace = true }
 
 [lints]
 workspace = true

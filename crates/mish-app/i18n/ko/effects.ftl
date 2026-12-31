@@ -20,6 +20,7 @@ effects-apply = 선택한 레이어에 적용
 effects-add = 효과 추가
 effects-on = 효과가 켜져 있음
 pick-color = 그림에서 색상 가져오기
+pick-objects = 그림에서 오브젝트 선택
 effects-reset = 초기화
 effects-pick-layer = 효과를 적용하려면 화면이 있는 레이어를 선택하세요
 effects-none = 효과 없음
@@ -554,6 +555,16 @@ effect-color_key-view = 표시
 effect-color_key-view-result = 결과
 effect-color_key-view-matte = 남는 부분
 
+effect-cryptomatte = 오브젝트에서 매트
+effect-cryptomatte-layer = 오브젝트가 있는 레이어(없음: 자신)
+effect-cryptomatte-group = 그룹
+effect-cryptomatte-objects = 오브젝트
+effect-cryptomatte-invert = 반전
+effect-cryptomatte-view = 표시
+effect-cryptomatte-view-result = 결과
+effect-cryptomatte-view-matte = 남는 부분
+effect-cryptomatte-view-colours = 모든 오브젝트를 색으로
+
 effect-difference_key = 차이 키
 effect-difference_key-map = 비교 대상
 effect-difference_key-place = 레이어 배치
@@ -645,6 +656,7 @@ effect-fractal_noise-seed = 임의 시드
 effect-fractal_noise-amount = 양
 
 effects-no-layer = 없음
+effects-no-objects = 파일에 오브젝트 없음
 effects-this-layer = 이 레이어
 effects-all-masks = 모든 마스크
 effects-no-masks = 아직 마스크 없음

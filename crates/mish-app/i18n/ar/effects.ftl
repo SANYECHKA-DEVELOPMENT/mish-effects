@@ -20,6 +20,7 @@ effects-apply = تطبيق على الطبقات المحددة
 effects-add = إضافة تأثير
 effects-on = التأثير مفعّل
 pick-color = أخذ لون من الصورة
+pick-objects = اختيار الكائنات في الصورة
 effects-reset = إعادة ضبط
 effects-pick-layer = حدد طبقة لها صورة لإضافة تأثيرات إليها
 effects-none = لا توجد تأثيرات
@@ -554,6 +555,16 @@ effect-color_key-view = إظهار
 effect-color_key-view-result = النتيجة
 effect-color_key-view-matte = ما يبقى
 
+effect-cryptomatte = قناع شفافية من الكائنات
+effect-cryptomatte-layer = طبقة الكائنات (بلا: هذه)
+effect-cryptomatte-group = المجموعة
+effect-cryptomatte-objects = الكائنات
+effect-cryptomatte-invert = عكس
+effect-cryptomatte-view = إظهار
+effect-cryptomatte-view-result = النتيجة
+effect-cryptomatte-view-matte = ما يبقى
+effect-cryptomatte-view-colours = كل الكائنات بالألوان
+
 effect-difference_key = إزالة حسب الفرق
 effect-difference_key-map = مقارنة مع
 effect-difference_key-place = موضع الطبقة
@@ -645,6 +656,7 @@ effect-fractal_noise-seed = البذرة العشوائية
 effect-fractal_noise-amount = المقدار
 
 effects-no-layer = بلا
+effects-no-objects = لا كائنات في الملف
 effects-this-layer = هذه الطبقة
 effects-all-masks = كل الأقنعة
 effects-no-masks = لا أقنعة بعد

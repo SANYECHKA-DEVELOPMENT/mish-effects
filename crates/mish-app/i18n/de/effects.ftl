@@ -20,6 +20,7 @@ effects-apply = Auf ausgewählte Ebenen anwenden
 effects-add = Effekt hinzufügen
 effects-on = Effekt ist an
 pick-color = Farbe aus dem Bild aufnehmen
+pick-objects = Objekte im Bild auswählen
 effects-reset = Zurücksetzen
 effects-pick-layer = Wählen Sie eine Ebene mit Bild
 effects-none = Keine Effekte
@@ -555,6 +556,16 @@ effect-color_key-view = Anzeigen
 effect-color_key-view-result = Ergebnis
 effect-color_key-view-matte = Was bleibt
 
+effect-cryptomatte = Matte aus Objekten
+effect-cryptomatte-layer = Ebene mit Objekten (Keine: diese)
+effect-cryptomatte-group = Gruppe
+effect-cryptomatte-objects = Objekte
+effect-cryptomatte-invert = Umkehren
+effect-cryptomatte-view = Anzeigen
+effect-cryptomatte-view-result = Ergebnis
+effect-cryptomatte-view-matte = Was bleibt
+effect-cryptomatte-view-colours = Alle Objekte in Farben
+
 effect-difference_key = Differenz-Key
 effect-difference_key-map = Vergleichen mit
 effect-difference_key-place = Lage der Ebene
@@ -646,6 +657,7 @@ effect-fractal_noise-seed = Zufallswert
 effect-fractal_noise-amount = Stärke
 
 effects-no-layer = Keine
+effects-no-objects = Keine Objekte in der Datei
 effects-this-layer = Diese Ebene
 effects-all-masks = Alle Masken
 effects-no-masks = Noch keine Masken

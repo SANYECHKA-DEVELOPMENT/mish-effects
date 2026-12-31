@@ -20,6 +20,7 @@ effects-apply = Appliquer aux calques sélectionnés
 effects-add = Ajouter un effet
 effects-on = L’effet est actif
 pick-color = Prélever une couleur dans l’image
+pick-objects = Choisir des objets dans l’image
 effects-reset = Réinitialiser
 effects-pick-layer = Sélectionnez un calque avec une image
 effects-none = Aucun effet
@@ -555,6 +556,16 @@ effect-color_key-view = Afficher
 effect-color_key-view-result = Résultat
 effect-color_key-view-matte = Ce qui reste
 
+effect-cryptomatte = Cache depuis des objets
+effect-cryptomatte-layer = Calque avec objets (Aucun : celui-ci)
+effect-cryptomatte-group = Groupe
+effect-cryptomatte-objects = Objets
+effect-cryptomatte-invert = Inverser
+effect-cryptomatte-view = Afficher
+effect-cryptomatte-view-result = Résultat
+effect-cryptomatte-view-matte = Ce qui reste
+effect-cryptomatte-view-colours = Tous les objets en couleurs
+
 effect-difference_key = Incrustation par différence
 effect-difference_key-map = Comparer avec
 effect-difference_key-place = Place du calque
@@ -646,6 +657,7 @@ effect-fractal_noise-seed = Générateur aléatoire
 effect-fractal_noise-amount = Quantité
 
 effects-no-layer = Aucun
+effects-no-objects = Aucun objet dans le fichier
 effects-this-layer = Ce calque
 effects-all-masks = Tous les masques
 effects-no-masks = Pas encore de masque

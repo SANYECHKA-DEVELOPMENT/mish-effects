@@ -20,6 +20,7 @@ effects-apply = Apply to Selected Layers
 effects-add = Add an effect
 effects-on = Effect is on
 pick-color = Take a Colour from the Picture
+pick-objects = Choose Objects in the Picture
 effects-reset = Reset
 effects-pick-layer = Select a layer with a picture
 effects-none = No effects
@@ -639,6 +640,16 @@ effect-color_key-view = Show
 effect-color_key-view-result = Result
 effect-color_key-view-matte = What Is Kept
 
+effect-cryptomatte = Matte From Objects
+effect-cryptomatte-layer = Layer With Objects (None: This One)
+effect-cryptomatte-group = Group
+effect-cryptomatte-objects = Objects
+effect-cryptomatte-invert = Invert
+effect-cryptomatte-view = Show
+effect-cryptomatte-view-result = Result
+effect-cryptomatte-view-matte = What Is Kept
+effect-cryptomatte-view-colours = All Objects in Colours
+
 effect-difference_key = Difference Key
 effect-difference_key-map = Compare With
 effect-difference_key-place = Placement
@@ -775,6 +786,7 @@ effect-remove_grain-view-result = Result
 effect-remove_grain-view-grain = What Is Removed
 
 effects-no-layer = None
+effects-no-objects = No Objects in the File
 effects-this-layer = This Layer
 effects-all-masks = All Masks
 effects-no-masks = No Masks Yet

@@ -18,6 +18,7 @@
 - `examples/greenscreen.mish`: a green-screen shot finished as a film, with the key, its edge, a background and a title that goes with a tracked card.
 - Sound Spectrum and Sound Wave draw the sound of a layer or of a whole composition: as bars, a line or dots, along a line, around a circle or along a mask. Put on music, which has no picture, they make a layer for it.
 - Rolling Shutter Correction: film from a camera that takes a picture row by row, where houses lean over in a pan and wobble in the hand, is put upright, by the motion of the camera or of each pixel.
+- Matte From Objects cuts any object out of a picture rendered in 3D, with exact edges: OpenEXR files with Cryptomatte say which object is in each pixel. Objects are chosen by clicks in the picture, where each has a colour meanwhile. Files whose picture is in a layer with a name, as Blender writes them, open now.
 - Rotoscoping: a mask changes its shape with what it is around, by the picture inside and by the edge. A shape corrected by hand stays, and between two of those the shapes are found from both sides, so that one correction makes the frames around it right. Keyframes that were found are smaller on the timeline than those set by hand; `.mish` schema 20.
 
 ## 0.1.0, December 2026

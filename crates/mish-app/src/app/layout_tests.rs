@@ -661,7 +661,11 @@ fn values_are_level_with_the_names_of_their_properties() {
             use mish_effects::ParamKind;
             if matches!(
                 p.param.kind,
-                ParamKind::Layer | ParamKind::Sound | ParamKind::Mask
+                ParamKind::Layer
+                    | ParamKind::Sound
+                    | ParamKind::Mask
+                    | ParamKind::ObjectLayer
+                    | ParamKind::ObjectSet
             ) {
                 continue;
             }

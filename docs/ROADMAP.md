@@ -55,7 +55,7 @@ Since 30 December 2026 no line waits until all of it is done. Each is cut into r
 
 ### 0.2 Compositing
 
-What is left of it after 0.1.0: Bezier and mesh warps and a brush that pushes the picture; brush, clone and eraser with strokes that have keyframes; rotoscoping; echo, posterize time and other effects that read another moment; optical flow; grain, taken away, added and matched; Cryptomatte; sound as a picture; rolling shutter. Also what an everyday grade and clean-up still miss: the rest of the colour effects and one for a whole grade with a histogram, blurs, distortions, generated pictures and transitions, masks from letters, and the time each effect takes.
+What is left of it after 0.1.0: Bezier and mesh warps and a brush that pushes the picture; brush, clone and eraser with strokes that have keyframes; rotoscoping; echo, posterize time and other effects that read another moment; optical flow; grain, taken away, added and matched; sound as a picture; rolling shutter. Also what an everyday grade and clean-up still miss: the rest of the colour effects and one for a whole grade with a histogram, blurs, distortions, generated pictures and transitions, masks from letters, and the time each effect takes.
 
 Done when: every effect has a reference image, a NaN test and a 4K timing; a green-screen shot goes from footage to a finished composite in the scenario.
 

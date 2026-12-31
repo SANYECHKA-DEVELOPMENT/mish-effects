@@ -183,6 +183,7 @@ text-shapes-name = { $name }, contornos
 hint-select = Clic: elegir una capa. Arrastrar: moverla. Clic derecho: qué se puede hacer
 hint-pen = Clic: esquina. Arrastrar: punto suave. Clic en el primer punto: cerrar el trazado
 hint-pick = Clic: tomar el color de ahí. Esc: dejarlo como estaba
+hint-pick-objects = Clic: añadir o quitar el objeto. Esc: terminar
 hint-figure = Arrastre para dibujar. En una capa elegida con imagen será una máscara
 hint-text = Clic: línea de texto, o dentro de una que ya hay. Arrastrar: cuadro de texto
 hint-ruler = Clic o arrastrar: ir a otro momento. Shift: ajustar a fotogramas clave y marcadores

@@ -159,6 +159,7 @@ text-shapes-name = { $name }轮廓
 hint-select = 点击：选择图层。拖动：移动。右键：可用的操作
 hint-pen = 点击：角点。拖动：平滑点。点击第一个点可闭合路径
 hint-pick = 点击：取该处的颜色。Esc：保持原样
+hint-pick-objects = 点击：添加或移除对象。Esc：结束选择
 hint-figure = 拖动即可绘制。在选中的有画面的图层上会成为蒙版
 hint-text = 点击：输入一行文字，或编辑已有文字。拖动：文本框
 hint-ruler = 点击或拖动：转到其他时间。Shift：吸附到关键帧和标记

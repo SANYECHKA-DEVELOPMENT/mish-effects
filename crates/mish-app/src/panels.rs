@@ -711,11 +711,12 @@ impl Panels<'_> {
         // Also over what lies on the picture, like the handles of a layer.
         if ui.rect_contains_pointer(area) {
             use crate::drawing::Tool;
-            let picking = crate::pick::now(ui.ctx()).is_some();
+            let picking = crate::pick::now(ui.ctx());
             widgets::explain(
                 ui.ctx(),
                 match self.drawing.tool() {
-                    _ if picking => "hint-pick",
+                    _ if picking.is_some_and(|p| p.objects) => "hint-pick-objects",
+                    _ if picking.is_some() => "hint-pick",
                     Tool::Select => "hint-select",
                     Tool::Pen => "hint-pen",
                     Tool::Text => "hint-text",
@@ -828,7 +829,12 @@ impl Panels<'_> {
                 (tex, place)
             });
             if let Some(p) = picking {
-                pick_color(ui, &resp, v, (p, revision), size, self.probe.at);
+                if p.objects {
+                    let t = cs.frame_rate.frame_to_time(frame);
+                    pick_object(ui, &resp, p, (s.doc.project(), id, t), (img, scale));
+                } else {
+                    pick_color(ui, &resp, v, (p, revision), size, self.probe.at);
+                }
             } else if self.probe.wanted
                 && let Some(at) = self.probe.at
             {
@@ -1062,6 +1068,32 @@ impl Panels<'_> {
             painter.galley(r.min + Vec2::new(6.0, 3.0), text, p.text_dim);
         }
     }
+}
+
+/// A click in the picture that is for an object.
+fn pick_object(
+    ui: &egui::Ui,
+    resp: &egui::Response,
+    pick: crate::pick::Pick,
+    (project, comp, t): (&mish_core::Project, Id, mish_core::Time),
+    (img, scale): (Rect, Vec2),
+) {
+    let ctx = ui.ctx();
+    if ui.input(|i| i.key_pressed(egui::Key::Escape) || i.pointer.secondary_clicked()) {
+        crate::pick::cancel(ctx);
+        return;
+    }
+    if resp.hovered() {
+        ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
+    }
+    let q = resp.interact_pointer_pos().filter(|_| resp.clicked());
+    let Some((q, c)) = q.zip(project.comp(comp)) else {
+        return;
+    };
+    let at = (q - img.min) / scale;
+    let drawn = crate::expressions::drawn(ctx, comp, c);
+    let at = [f64::from(at.x), f64::from(at.y)];
+    pick.look(ctx, project, drawn.as_ref().unwrap_or(c), t, at);
 }
 
 /// The pipette over the picture: a patch with the colour under it, and the click that takes it.

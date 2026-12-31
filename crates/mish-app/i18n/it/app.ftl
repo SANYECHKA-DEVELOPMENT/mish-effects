@@ -183,6 +183,7 @@ text-shapes-name = { $name }, contorni
 hint-select = Clic: scegli un livello. Trascina: spostalo. Clic destro: cosa puoi farne
 hint-pen = Clic: angolo. Trascina: punto morbido. Clic sul primo punto: chiudi il tracciato
 hint-pick = Clic: prendi il colore da lì. Esc: lascia tutto com’era
+hint-pick-objects = Clic: aggiungi o togli l’oggetto. Esc: termina la scelta
 hint-figure = Trascina per disegnare. Su un livello scelto con immagine diventa una maschera
 hint-text = Clic: riga di testo, o dentro una che c’è già. Trascina: riquadro di testo
 hint-ruler = Clic o trascina: vai a un altro momento. Shift: aggancia a fotogrammi chiave e marcatori

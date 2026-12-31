@@ -20,6 +20,7 @@ effects-apply = 应用到所选图层
 effects-add = 添加效果
 effects-on = 效果已启用
 pick-color = 从画面中取色
+pick-objects = 在画面中选择对象
 effects-reset = 重置
 effects-pick-layer = 请选择带有画面的图层以添加效果
 effects-none = 没有效果
@@ -554,6 +555,16 @@ effect-color_key-view = 显示
 effect-color_key-view-result = 结果
 effect-color_key-view-matte = 保留的部分
 
+effect-cryptomatte = 由对象生成遮罩
+effect-cryptomatte-layer = 含对象的图层（无：自身）
+effect-cryptomatte-group = 组
+effect-cryptomatte-objects = 对象
+effect-cryptomatte-invert = 反转
+effect-cryptomatte-view = 显示
+effect-cryptomatte-view-result = 结果
+effect-cryptomatte-view-matte = 保留的部分
+effect-cryptomatte-view-colours = 以颜色显示所有对象
+
 effect-difference_key = 差异抠像
 effect-difference_key-map = 对比图层
 effect-difference_key-place = 图层位置
@@ -645,6 +656,7 @@ effect-fractal_noise-seed = 随机种子
 effect-fractal_noise-amount = 数量
 
 effects-no-layer = 无
+effects-no-objects = 文件中没有对象
 effects-this-layer = 此图层
 effects-all-masks = 所有蒙版
 effects-no-masks = 还没有蒙版

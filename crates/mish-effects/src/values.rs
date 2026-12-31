@@ -42,6 +42,16 @@ impl Default for Clock {
     }
 }
 
+/// The objects that an effect wants to see.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Chosen<'a> {
+    /// The layer whose file has them. None: the one that has the effect.
+    pub layer: Option<Id>,
+    pub set: &'a str,
+    /// Their names, one in a line.
+    pub names: &'a str,
+}
+
 /// Every parameter has one, within its range and finite.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Values {
@@ -52,6 +62,8 @@ pub struct Values {
     file: Option<PathBuf>,
     other: Option<Id>,
     mask: Option<Id>,
+    /// A set of objects and those that are chosen in it.
+    objects: Option<[String; 2]>,
     linear: bool,
     scale: [f64; 2],
     /// What the layer fills in its own pixels, and the way from there to the picture.
@@ -83,6 +95,8 @@ impl Values {
         let mut file = None;
         let mut other = None;
         let mut mask = None;
+        let mut set = String::new();
+        let mut chosen = None;
         for p in of.params {
             let own = get(p.id).filter(|v| v.kind() == p.value_kind() && v.is_valid());
             let value = own.unwrap_or_else(|| p.default_value(size));
@@ -130,7 +144,18 @@ impl Values {
                     file = (!path.is_empty()).then(|| PathBuf::from(path));
                     [0.0; 4]
                 }
-                (ParamKind::Layer | ParamKind::Sound, Value::Layer(id)) => {
+                (ParamKind::ObjectSet, Value::Text(name)) => {
+                    set = name;
+                    [0.0; 4]
+                }
+                (ParamKind::Objects, Value::Text(names)) => {
+                    chosen = Some(names);
+                    [0.0; 4]
+                }
+                (
+                    ParamKind::Layer | ParamKind::Sound | ParamKind::ObjectLayer,
+                    Value::Layer(id),
+                ) => {
                     other = id;
                     [0.0; 4]
                 }
@@ -148,6 +173,7 @@ impl Values {
             file,
             other,
             mask,
+            objects: chosen.map(|names| [set, names]),
             linear: false,
             scale: [1.0; 2],
             area: [0.0, 0.0, size[0], size[1]],
@@ -226,6 +252,16 @@ impl Values {
     /// The other layer that the effect reads, if one was chosen. It may be gone.
     pub fn other(&self) -> Option<Id> {
         self.other
+    }
+
+    /// The objects that the effect goes by, if it is one that does.
+    pub fn objects(&self) -> Option<Chosen<'_>> {
+        let [set, names] = self.objects.as_ref()?;
+        Some(Chosen {
+            layer: self.other,
+            set,
+            names,
+        })
     }
 
     /// The mask of the layer that the effect goes by, if one was chosen. It may be gone.

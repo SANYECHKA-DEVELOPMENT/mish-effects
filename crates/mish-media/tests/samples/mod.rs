@@ -3,6 +3,7 @@
 #![allow(dead_code)]
 
 use mish_media::frame::{ColorDesc, Family, packed};
+use mish_media::objects::{Found, Wanted};
 use mish_media::planar::Planar;
 use mish_media::proto::*;
 use mish_media::sandbox::Hold;
@@ -64,6 +65,12 @@ pub fn responses() -> Vec<Response> {
         frame(Family::Yuv, 10, true, [1, 0]),
         frame(Family::Gbr, 32, true, [0, 0]),
         frame(Family::Gray, 16, false, [0, 0]),
+        Response::Object {
+            found: Found {
+                sets: vec!["objects".into()],
+                object: Some("one".into()),
+            },
+        },
         Response::Audio { count: 64 },
         Response::NeedSpace { len: 1 << 20 },
         Response::EncodeStarted {
@@ -113,6 +120,21 @@ pub fn requests() -> Vec<Request> {
         },
         Request::Close { file: 1 },
         Request::Video { file: 1, frame: 3 },
+        Request::Objects {
+            file: 1,
+            frame: 0,
+            wanted: Wanted {
+                set: String::new(),
+                ids: vec![1, 2],
+                colors: false,
+            },
+        },
+        Request::ObjectAt {
+            file: 1,
+            frame: 0,
+            set: "objects".into(),
+            at: [0.5, 0.5],
+        },
         Request::Audio {
             file: 1,
             start: 100,

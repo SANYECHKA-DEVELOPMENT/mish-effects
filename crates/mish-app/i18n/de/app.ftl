@@ -183,6 +183,7 @@ text-shapes-name = { $name }, Umrisse
 hint-select = Klick: Ebene auswählen. Ziehen: verschieben. Rechtsklick: was damit möglich ist
 hint-pen = Klick: Ecke. Ziehen: glatter Punkt. Klick auf den ersten Punkt schließt den Pfad
 hint-pick = Klick: Farbe dort aufnehmen. Esc: alles lassen, wie es war
+hint-pick-objects = Klick: Objekt hinzufügen oder entfernen. Esc: Auswahl beenden
 hint-figure = Zum Zeichnen ziehen. Auf einer ausgewählten Ebene mit Bild wird es eine Maske
 hint-text = Klick: Textzeile oder in eine vorhandene. Ziehen: Rahmen für Text
 hint-ruler = Klicken oder ziehen: zu einer anderen Zeit gehen. Shift: an Keyframes und Marken einrasten

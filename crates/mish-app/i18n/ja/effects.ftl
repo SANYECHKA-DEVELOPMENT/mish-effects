@@ -20,6 +20,7 @@ effects-apply = 選択したレイヤーに適用
 effects-add = エフェクトを追加
 effects-on = エフェクトはオンです
 pick-color = 画像から色を取る
+pick-objects = 画像からオブジェクトを選ぶ
 effects-reset = リセット
 effects-pick-layer = エフェクトをかけるには、画像のあるレイヤーを選択してください
 effects-none = エフェクトがありません
@@ -554,6 +555,16 @@ effect-color_key-view = 表示
 effect-color_key-view-result = 結果
 effect-color_key-view-matte = 残る部分
 
+effect-cryptomatte = オブジェクトからマット
+effect-cryptomatte-layer = オブジェクトのあるレイヤー（なし：自身）
+effect-cryptomatte-group = グループ
+effect-cryptomatte-objects = オブジェクト
+effect-cryptomatte-invert = 反転
+effect-cryptomatte-view = 表示
+effect-cryptomatte-view-result = 結果
+effect-cryptomatte-view-matte = 残る部分
+effect-cryptomatte-view-colours = 全オブジェクトを色分け
+
 effect-difference_key = 差分キー
 effect-difference_key-map = 比較先
 effect-difference_key-place = 配置
@@ -645,6 +656,7 @@ effect-fractal_noise-seed = ランダムシード
 effect-fractal_noise-amount = 量
 
 effects-no-layer = なし
+effects-no-objects = ファイルにオブジェクトなし
 effects-this-layer = このレイヤー
 effects-all-masks = すべてのマスク
 effects-no-masks = マスクはまだありません

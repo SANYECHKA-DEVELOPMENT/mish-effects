@@ -183,6 +183,7 @@ text-shapes-name = { $name }, contours
 hint-select = Clic : choisir un calque. Glisser : le déplacer. Clic droit : ce qu’on peut en faire
 hint-pen = Clic : angle. Glisser : point lisse. Clic sur le premier point : fermer le tracé
 hint-pick = Clic : prendre la couleur à cet endroit. Échap : la laisser telle quelle
+hint-pick-objects = Clic : ajouter ou retirer l’objet. Échap : terminer
 hint-figure = Glissez pour dessiner. Sur un calque choisi avec image, cela fait un masque
 hint-text = Clic : ligne de texte, ou dans un texte existant. Glisser : cadre de texte
 hint-ruler = Cliquer ou glisser : aller à un autre moment. Shift : aligner sur les images clés et les marqueurs

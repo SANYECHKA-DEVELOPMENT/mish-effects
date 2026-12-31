@@ -46,6 +46,12 @@ impl Source {
         &self.path
     }
 
+    /// Read it without FFmpeg, from its beginning.
+    pub fn reader(&self) -> io::BufReader<impl Read + Seek + use<>> {
+        let file = self.file.clone();
+        io::BufReader::with_capacity(BUFFER, Cursor { file, at: 0 })
+    }
+
     /// Open it from its beginning.
     pub fn input(&self) -> Result<Input, Fail> {
         #[cfg(test)]

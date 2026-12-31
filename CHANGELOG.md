@@ -36,6 +36,7 @@
 - Rolling Shutter Correction: film from a camera that takes a picture row by row, where houses lean over in a pan and wobble in the hand, is put upright, by the motion of the camera or of each pixel.
 - Matte From Objects cuts any object out of a picture rendered in 3D, with exact edges: OpenEXR files with Cryptomatte say which object is in each pixel. Objects are chosen by clicks in the picture, where each has a colour meanwhile. Files whose picture is in a layer with a name, as Blender writes them, open now.
 - Rotoscoping: a mask changes its shape with what it is around, by the picture inside and by the edge. A shape corrected by hand stays, and between two of those the shapes are found from both sides, so that one correction makes the frames around it right. Keyframes that were found are smaller on the timeline than those set by hand; `.mish` schema 20.
+- Motion blur of a very large nested composition, more than 8192 pixels a side: when it moves and things move in it, both now share one shutter, as in smaller ones. Before, what was in it was blurred twice.
 
 ## 0.1.0, December 2026
 

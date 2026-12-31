@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The names of effects in the languages, and docs/EFFECTS.md, against their descriptions.
 
+use crate::effects::item_key;
 use crate::i18n::{Lang, tr_in};
 use mish_effects::{ALL, Description, Param, ParamKind, Unit};
 use std::fmt::Write;
@@ -14,7 +15,7 @@ fn keys(d: &Description) -> Vec<String> {
     for p in d.params {
         let own = format!("effect-{}-{}", d.id, p.id);
         if let ParamKind::Menu { items, .. } = p.kind {
-            out.extend(items.iter().map(|i| format!("{own}-{i}")));
+            out.extend(items.iter().map(|i| item_key(&own, items, i)));
         }
         out.push(own);
     }
@@ -69,7 +70,8 @@ fn values(d: &Description, p: &Param) -> [String; 2] {
             ["on, off".into(), if default { "on" } else { "off" }.into()]
         }
         ParamKind::Menu { default, items } => {
-            let name = |i: &str| tr_in(Lang::En, &format!("effect-{}-{}-{i}", d.id, p.id));
+            let own = format!("effect-{}-{}", d.id, p.id);
+            let name = |i: &str| tr_in(Lang::En, &item_key(&own, items, i));
             let all: Vec<_> = items.iter().map(|i| name(i)).collect();
             [all.join(", "), all[default as usize].to_string()]
         }

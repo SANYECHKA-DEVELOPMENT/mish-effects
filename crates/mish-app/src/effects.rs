@@ -40,6 +40,15 @@ pub struct NamedParam {
 pub static ALL: LazyLock<Vec<Named>> =
     LazyLock::new(|| mish_effects::ALL.iter().map(|d| named(d)).collect());
 
+/// The key of a choice. The blending modes are called as those of layers.
+pub fn item_key(param: &str, items: &[&str], item: &str) -> String {
+    if items == mish_effects::MODE_NAMES {
+        format!("blend-{}", item.replace('_', "-"))
+    } else {
+        format!("{param}-{item}")
+    }
+}
+
 fn named(of: &'static Description) -> Named {
     let keep = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
     let params = of.params.iter().map(|param| {
@@ -52,7 +61,10 @@ fn named(of: &'static Description) -> Named {
             of,
             param,
             key,
-            items: items.iter().map(|i| keep(format!("{key}-{i}"))).collect(),
+            items: items
+                .iter()
+                .map(|i| keep(item_key(key, items, i)))
+                .collect(),
         }
     });
     Named {

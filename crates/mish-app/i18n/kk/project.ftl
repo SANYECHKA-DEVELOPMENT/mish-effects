@@ -40,7 +40,7 @@ comp-blur = Қозғалыс бұлдыры
 comp-blur-on = Бұл қосылған қабаттарды бұлдырату
 comp-blur-angle = Ысырма бұрышы
 comp-blur-phase = Ысырма фазасы
-comp-blur-samples = Сэмплдер
+comp-blur-samples = Сэмплдер, кемінде
 
 project-settings-title = Жоба параметрлері
 project-depth = Түс тереңдігі

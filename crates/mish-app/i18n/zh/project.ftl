@@ -40,7 +40,7 @@ comp-blur = 运动模糊
 comp-blur-on = 对已开启运动模糊的图层进行模糊
 comp-blur-angle = 快门角度
 comp-blur-phase = 快门相位
-comp-blur-samples = 采样数
+comp-blur-samples = 最少采样数
 
 project-settings-title = 项目设置
 project-depth = 颜色深度

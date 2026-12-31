@@ -345,7 +345,7 @@ fn schema_1_is_read_with_defaults() {
     assert!(!c.settings.motion_blur.enabled);
     assert!(c.layers.values().all(|l| l.blend_mode == mish_core::layer::BlendMode::Normal && l.track_matte.is_none()));
     let again = to_bytes(&p, Path::new("/")).expect("encode");
-    assert!(String::from_utf8_lossy(&again).starts_with("{\n  \"schema\": 19,"));
+    assert!(String::from_utf8_lossy(&again).starts_with("{\n  \"schema\": 20,"));
 }
 
 #[test]
@@ -369,14 +369,14 @@ fn schema_2_footage_gets_the_new_fields() {
     assert!(f.meta.is_none());
     let again = to_bytes(&p, base).expect("encode");
     let text = String::from_utf8_lossy(&again);
-    assert!(text.starts_with("{\n  \"schema\": 19,"));
+    assert!(text.starts_with("{\n  \"schema\": 20,"));
     assert!(text.contains("\"path\": \"media/plate.mov\""), "{text}");
 }
 
 #[test]
 fn schema_3_has_no_guides_and_schema_4_keeps_them() {
     let text = include_str!("../../../examples/hello.mish").replacen(
-        "\"schema\": 19,",
+        "\"schema\": 20,",
         "\"schema\": 3,",
         1,
     );
@@ -445,7 +445,7 @@ fn schemas_18_and_19_keep_the_switches_that_blend_frames() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/effects.mish");
     let base = mish_project::base_dir(&path);
     let old = std::fs::read_to_string(&path).expect("read");
-    let old = old.replacen("\"schema\": 19", "\"schema\": 17", 1);
+    let old = old.replacen("\"schema\": 20", "\"schema\": 17", 1);
     let mut doc = Doc::new(from_bytes(old.as_bytes(), &base).expect("schema 17 loads"));
     let (comp, _, c) = doc
         .project()
@@ -463,6 +463,41 @@ fn schemas_18_and_19_keep_the_switches_that_blend_frames() {
         let bytes = to_bytes(doc.project(), &base).expect("encode");
         assert_eq!(&from_bytes(&bytes, &base).expect("decode"), doc.project());
     }
+}
+
+#[test]
+fn schema_20_keeps_which_keyframes_were_found() {
+    use mish_core::layer::props;
+    use mish_core::property::Keyframe;
+    use mish_core::{Command, LayerRef, Time};
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/effects.mish");
+    let base = mish_project::base_dir(&path);
+    let old = std::fs::read_to_string(&path).expect("read");
+    assert!(
+        !old.contains("\"found\""),
+        "it is written only where it is so"
+    );
+    let mut doc = Doc::new(from_bytes(old.as_bytes(), &base).expect("loads"));
+    let (comp, _, c) = doc
+        .project()
+        .comps()
+        .find(|(_, _, c)| !c.layers.is_empty())
+        .expect("comp");
+    let at = LayerRef {
+        comp,
+        layer: *c.layers.keys().next().expect("layer"),
+    };
+    let path = vec![props::TRANSFORM.to_owned(), props::OPACITY.to_owned()];
+    for (t, found) in [(0, false), (1000, true)] {
+        let mut key = Keyframe::linear(Time(t), Value::Scalar(50.0), 1);
+        key.found = found;
+        let path = path.clone();
+        doc.apply(Command::SetKey { at, path, key }).expect("set");
+    }
+    let bytes = to_bytes(doc.project(), &base).expect("encode");
+    let text = String::from_utf8_lossy(&bytes);
+    assert_eq!(text.matches("\"found\": true").count(), 1);
+    assert_eq!(&from_bytes(&bytes, &base).expect("decode"), doc.project());
 }
 
 #[test]
@@ -805,7 +840,7 @@ fn schema_13_keeps_how_letters_are_set() {
     use mish_core::property::path;
     use mish_core::{Command, Keyframe, Property, Time};
     let now = include_str!("../../../examples/text.mish");
-    let older = now.replacen("\"schema\": 19", "\"schema\": 12", 1);
+    let older = now.replacen("\"schema\": 20", "\"schema\": 12", 1);
     let load = |text: &str| from_bytes(text.as_bytes(), Path::new("/"));
     let p = load(now).expect("loads");
     assert_eq!(load(&older).expect("schema 12"), p);

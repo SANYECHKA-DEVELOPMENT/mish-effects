@@ -73,3 +73,12 @@ Root: HKA; Subkey: "Software\Classes\.mish\OpenWithProgids"; ValueType: string; 
 
 [Run]
 Filename: "{app}\mish.exe"; Description: "{cm:LaunchProgram,{#App}}"; Flags: nowait postinstall skipifsilent
+; An update the program asked for itself runs without windows, and with /again=1 the program
+; comes back when it is done (crates/mish-app/src/updates/install.rs).
+Filename: "{app}\mish.exe"; Flags: nowait runasoriginaluser; Check: Again
+
+[Code]
+function Again(): Boolean;
+begin
+  Result := ExpandConstant('{param:again|0}') = '1';
+end;

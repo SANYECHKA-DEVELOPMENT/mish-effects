@@ -2,6 +2,7 @@
 
 ## Next
 
+- A newer version is installed from the program: "Download and install" in the window that tells of it gets the package, takes it only if the project signed for it, and puts it in place when the program closes. "Restart now" comes back as the new version, after the question about unsaved work. With a `.deb` or an `.rpm`, and where you may not change the program, the checked package is shown to be installed by hand.
 - Keyframes on the timeline are larger, and their form says what they do: each side is a point where the value goes evenly, a curve where it is eased and a wall where it is held. Selected ones have a second outline, a line runs from one to the next, and close ones share the room between them.
 - A drag over the rows of the timeline draws a rectangle that selects keyframes, also those on closed layers; with Shift it adds them. A double click on the name of a property selects all of its keyframes, and a menu selects those before, after or with the same value.
 - With Shift the playhead, keyframes, layers, markers and the work area stick to keyframes and markers in view. With Alt the selected keyframes are stretched in proportion, with the speeds of their curves, and with Ctrl or ⌘ a copy goes and they stay. A tag at the pointer says the time and how far or how much.
@@ -9,7 +10,7 @@
 - Rows with keyframes have steps to the one before and the one after, and a button that sets one here or takes it away, K for all that is selected. A keyframe set in the middle of a movement does not change it.
 - Selected keyframes can be reversed (Alt+R), played there and back (Shift+Alt+R), spaced evenly, moved by ten frames, and staggered: each layer a frame later than the one above it with every press of Ctrl+Shift+→ or ⌘⇧→.
 - The view of the timeline ends where the composition does, and a layer cannot be dragged out of it any more.
-- Themes have letters and a picture of their own, starting with Japan, Ukraine and Safety pin: Hokusai's Great Wave, an evening by Kuindzhi and the drawing of a patent from 1880 lie behind the panels, toned so that everything is read as before. The letters fit all fourteen languages, numbers keep theirs, and a font or a picture chosen in the settings goes first.
+- Themes have letters and a picture of their own, starting with Japan, Ukraine and Safety pin: Hokusai's Great Wave, an evening by Kuindzhi and the drawing of a patent from 1880 lie behind the panels, toned so that everything is read as before. The letters fit all fourteen languages, numbers keep theirs, and a font or a picture chosen in the settings goes first. The eight others for holidays have theirs as well, from a Christmas tree by Viggo Johansen and roses by Redouté to the Headless Horseman by Quidor. So have the countries: Toledo by El Greco, Venice by Canaletto, rivers and mountains by Wang Ximeng, a village by Kustodiev.
 - The effects that came after the first release, for keys, mattes, channels, bends and time, the work with keyframes and the new frames from motion speak all fourteen languages.
 - Keys move and soften their own edge, without a second effect. The effect for the edge of a matte can move it once more when it is soft. A new one quiets an edge that trembles from frame to frame, and leaves what really moves as it is.
 - Spill can be taken away more strongly, and the light that is kept can have the colour of the new background.
@@ -21,6 +22,7 @@
 - Sound Spectrum and Sound Wave draw the sound of a layer or of a whole composition: as bars, a line or dots, along a line, around a circle or along a mask. Put on music, which has no picture, they make a layer for it.
 - Rolling Shutter Correction: film from a camera that takes a picture row by row, where houses lean over in a pan and wobble in the hand, is put upright, by the motion of the camera or of each pixel.
 - Matte From Objects cuts any object out of a picture rendered in 3D, with exact edges: OpenEXR files with Cryptomatte say which object is in each pixel. Objects are chosen by clicks in the picture, where each has a colour meanwhile. Files whose picture is in a layer with a name, as Blender writes them, open now.
+- Rotoscoping: a mask changes its shape with what it is around, by the picture inside and by the edge. A shape corrected by hand stays, and between two of those the shapes are found from both sides, so that one correction makes the frames around it right. Keyframes that were found are smaller on the timeline than those set by hand; `.mish` schema 20.
 
 ## 0.1.0, December 2026
 

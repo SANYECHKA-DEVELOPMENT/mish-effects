@@ -40,7 +40,7 @@ comp-blur = ضبابية الحركة
 comp-blur-on = تطبيق الضبابية على الطبقات المفعّلة لها
 comp-blur-angle = زاوية الغالق
 comp-blur-phase = طور الغالق
-comp-blur-samples = العينات
+comp-blur-samples = العينات، على الأقل
 
 project-settings-title = إعدادات المشروع
 project-depth = عمق اللون

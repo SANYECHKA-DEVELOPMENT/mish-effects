@@ -14,10 +14,25 @@ use mish_track::{Motion, Warp};
 /// Into so many pieces a curve is cut for the outline.
 const PIECES: usize = 12;
 
+/// What changes from frame to frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Change {
+    /// All of the mask by one movement.
+    Whole(Motion),
+    /// Its shape.
+    Shape,
+}
+
+impl Default for Change {
+    fn default() -> Change {
+        Change::Whole(Motion::default())
+    }
+}
+
 /// How masks are followed: the same for all of them until it is changed.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Way {
-    pub motion: Motion,
+    pub change: Change,
     /// Pixels from one frame to the next; by the size of the picture without a number.
     pub reach: Option<f64>,
 }
@@ -49,7 +64,23 @@ impl Moving {
             last: t,
         };
         new.put(t, path.clone(), Time(1));
+        // The one it goes on from is as right as it was.
+        let known = new.before.key_at(t).map(|i| new.before.keys[i].found);
+        if let Some(i) = new.now.key_at(t) {
+            new.now.keys[i].found = known.unwrap_or(false);
+        }
         Some((new, path))
+    }
+
+    /// The same for its shape, of which only what is found changes.
+    pub fn shape(l: &Layer, mask: Id, t: Time) -> Option<Moving> {
+        let before = l.props.get(&Mask::prop(mask, props::PATH))?.clone();
+        Some(Moving {
+            mask,
+            now: before.clone(),
+            before,
+            last: t,
+        })
     }
 
     /// Its path at a time. The keyframes on the way there were for something else.
@@ -62,7 +93,8 @@ impl Moving {
         };
         self.now.keys = self.now.keys.iter().filter(stays).cloned().collect();
         let dims = self.now.temporal_dims();
-        let key = Keyframe::linear(t, Value::Path(path), dims);
+        let mut key = Keyframe::linear(t, Value::Path(path), dims);
+        key.found = true;
         self.now.set_key(key);
         self.last = t;
     }

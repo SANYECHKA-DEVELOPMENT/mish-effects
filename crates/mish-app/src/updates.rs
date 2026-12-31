@@ -5,14 +5,24 @@
 //! start if they chose that; it says nothing about the user or their projects. The answer
 //! comes from outside, so links in it are followed only to the project's own release pages.
 //!
-//! Nothing is installed from here: the window opens the page of the release.
-// TODO(TopNots): install a signed update from the program (needed for 1.0).
+//! A copy that came from a release can get the newer one from here: the package is downloaded
+//! (`fetch`), taken only if the project signed for it (`trust`), made ready beside the program
+//! and put in its place when the program leaves (`install`). A copy that was built by hand is
+//! shown the page of the release.
 
+pub mod fetch;
+pub mod install;
+pub mod trust;
+
+use fetch::{Fetch, Step, Why};
+use install::{Failed, Waiting};
 use semver::Version;
 use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
+use trust::Package;
 
 const RELEASES: &str =
     "https://api.github.com/repos/SANYECHKA-DEVELOPMENT/mish-effects/releases?per_page=30";
@@ -42,6 +52,16 @@ pub struct Release {
     /// What changed, as Markdown.
     pub notes: String,
     pub page: String,
+    /// What can be downloaded of it: only files of the project's own releases.
+    pub files: Vec<File>,
+}
+
+/// A file of a release.
+#[derive(Clone, Debug, PartialEq)]
+pub struct File {
+    pub name: String,
+    pub url: String,
+    pub size: u64,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -64,12 +84,88 @@ pub enum State {
     Failed(Problem),
 }
 
+/// What makes a package ready beside the program: `install::prepare`, or what a test says.
+type Prepare = fn(Package, &Path, &Path, &Path) -> Result<Waiting, Failed>;
+
+/// How far a newer version is on its way into the place of this copy.
+#[derive(Debug, Default)]
+enum Coming {
+    #[default]
+    No,
+    Getting(Fetch),
+    /// With the package that is made ready.
+    Preparing(Receiver<Result<Waiting, Failed>>, PathBuf),
+    Ready(Waiting),
+    NotFetched(Why),
+    NotPlaced(Failed, PathBuf),
+}
+
+/// The same, as the window tells it.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Stage {
+    /// It can be got from here, and nothing was asked for yet.
+    Offered,
+    /// The signed list of the release is asked for.
+    Asking,
+    /// So many bytes of the package are there, of so many.
+    Getting {
+        done: u64,
+        of: u64,
+    },
+    /// The package is whole and ours, and is made ready beside the program.
+    Preparing,
+    /// It takes the place of the program when the program leaves.
+    Ready,
+    NotFetched(Why),
+    /// The package is whole and ours and lies there, but it is not put in place from here.
+    NotPlaced(Failed, PathBuf),
+}
+
 #[derive(Debug)]
 pub struct Updates {
     url: String,
     ctx: egui::Context,
     state: State,
     rx: Option<Receiver<State>>,
+    /// How this copy came to the computer and where it is, if a release can take its place.
+    here: Option<(Package, PathBuf)>,
+    /// Those that may have signed a release.
+    keys: Vec<[u8; 32]>,
+    /// Where a package lies until it is in place.
+    folder: PathBuf,
+    prepare: Prepare,
+    coming: Coming,
+}
+
+/// Beside what the program can make again.
+fn folder() -> PathBuf {
+    let kept = crate::keeper::folder().and_then(|f| Some(f.parent()?.join("updates")));
+    kept.unwrap_or_else(|| std::env::temp_dir().join("mish-effects-updates"))
+}
+
+/// Make the package ready beside the program, away from the window: a whole program is copied.
+fn make_ready(
+    prepare: Prepare,
+    (package, at): (Package, PathBuf),
+    file: PathBuf,
+    room: PathBuf,
+    ctx: egui::Context,
+) -> Coming {
+    let (tx, rx) = mpsc::channel();
+    let from = file.clone();
+    let work = move || {
+        let _ = tx.send(prepare(package, &from, &at, &room));
+        ctx.request_repaint();
+    };
+    // Not waited for when the window closes: what it leaves half made is thrown away by the
+    // next one that is made ready.
+    let started = std::thread::Builder::new()
+        .name("update".into())
+        .spawn(work);
+    match started {
+        Ok(_) => Coming::Preparing(rx, file),
+        Err(e) => Coming::NotPlaced(Failed::Other(e.to_string()), file),
+    }
 }
 
 /// The version of this build.
@@ -85,6 +181,11 @@ impl Updates {
             ctx,
             state: State::Unknown,
             rx: None,
+            here: install::here(),
+            keys: trust::KEYS.to_vec(),
+            folder: folder(),
+            prepare: install::prepare,
+            coming: Coming::No,
         }
     }
 
@@ -128,8 +229,9 @@ impl Updates {
         }
     }
 
-    /// Take the answer if it has come.
+    /// Take the answer if it has come, and what became of a version on its way.
     pub fn poll(&mut self) {
+        self.follow();
         let Some(rx) = &self.rx else { return };
         match rx.try_recv() {
             Ok(state) => self.state = state,
@@ -141,13 +243,142 @@ impl Updates {
         self.rx = None;
     }
 
+    /// How far the newest version is on its way here. `None` for a copy that nothing of a
+    /// release can take the place of.
+    pub fn stage(&self) -> Option<Stage> {
+        self.here.as_ref()?;
+        Some(match &self.coming {
+            Coming::No => Stage::Offered,
+            Coming::Getting(fetch) => match fetch.step() {
+                Step::Getting { done, of } => Stage::Getting {
+                    done: *done,
+                    of: *of,
+                },
+                // What comes after the last byte is taken by `follow`.
+                _ => Stage::Asking,
+            },
+            Coming::Preparing(..) => Stage::Preparing,
+            Coming::Ready(_) => Stage::Ready,
+            Coming::NotFetched(why) => Stage::NotFetched(why.clone()),
+            Coming::NotPlaced(why, file) => Stage::NotPlaced(why.clone(), file.clone()),
+        })
+    }
+
+    /// Get the newest version and make it ready. One that is on its way goes on.
+    pub fn get(&mut self) {
+        let under_way = matches!(
+            self.coming,
+            Coming::Getting(_) | Coming::Preparing(..) | Coming::Ready(_)
+        );
+        let (Some((package, _)), Some(release), false) = (&self.here, self.newer(), under_way)
+        else {
+            return;
+        };
+        // What earlier tries left there.
+        let _ = std::fs::remove_dir_all(&self.folder);
+        let (ctx, folder, keys) = (self.ctx.clone(), self.folder.clone(), self.keys.clone());
+        self.coming = Coming::Getting(Fetch::start(ctx, release, *package, folder, keys));
+    }
+
+    /// Give a download up: what is there of the package is thrown away.
+    pub fn stop(&mut self) {
+        if let Coming::Getting(fetch) = &self.coming {
+            fetch.stop();
+            self.coming = Coming::No;
+        }
+    }
+
+    /// Show the package that is not put in place from here, for its owner to install it.
+    pub fn show_package(&self) {
+        if let Coming::NotPlaced(_, file) = &self.coming
+            && let Err(e) = install::show(file)
+        {
+            eprintln!("warning: {} is not shown: {e}", file.display());
+        }
+    }
+
+    /// The program leaves: a version that waits takes its place, and with `again` the program
+    /// is started once more.
+    pub fn leave(&mut self, again: bool) {
+        if let Coming::Ready(waiting) = std::mem::take(&mut self.coming)
+            && let Err(why) = waiting.take_place(again)
+        {
+            eprintln!("warning: the newer version is not in place: {why:?}");
+        }
+        if again
+            && let Some((package, at)) = &self.here
+            && let Err(e) = install::start_again(*package, at)
+        {
+            eprintln!("warning: the program is not started again: {e}");
+        }
+    }
+
+    fn follow(&mut self) {
+        let next = match &mut self.coming {
+            Coming::Getting(fetch) => {
+                fetch.poll();
+                match (fetch.step().clone(), &self.here) {
+                    (Step::Ready(file), Some(here)) => {
+                        let (room, ctx) = (self.folder.clone(), self.ctx.clone());
+                        make_ready(self.prepare, here.clone(), file, room, ctx)
+                    }
+                    (Step::Ready(_), None) => Coming::No,
+                    (Step::Failed(why), _) => Coming::NotFetched(why),
+                    (Step::Asking | Step::Getting { .. }, _) => return,
+                }
+            }
+            Coming::Preparing(rx, file) => match rx.try_recv() {
+                Ok(Ok(waiting)) => Coming::Ready(waiting),
+                Ok(Err(why)) => Coming::NotPlaced(why, file.clone()),
+                Err(mpsc::TryRecvError::Empty) => return,
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    Coming::NotPlaced(Failed::Other(String::new()), file.clone())
+                }
+            },
+            _ => return,
+        };
+        self.coming = next;
+    }
+
     #[cfg(test)]
     pub fn use_server(&mut self, url: String) {
         self.url = url;
     }
+
+    /// As if GitHub had told of these versions.
+    #[cfg(test)]
+    pub fn use_found(&mut self, list: Vec<Release>) {
+        self.state = State::Found(list);
+    }
+
+    /// As a copy that came from a release would have it: where it is, who signs for it, where
+    /// packages go and what makes them ready.
+    #[cfg(test)]
+    pub fn use_copy(
+        &mut self,
+        here: (Package, PathBuf),
+        keys: Vec<[u8; 32]>,
+        folder: PathBuf,
+        prepare: Prepare,
+    ) {
+        (self.here, self.keys) = (Some(here), keys);
+        (self.folder, self.prepare) = (folder, prepare);
+    }
 }
 
-fn ask(url: &str) -> Result<String, Problem> {
+/// How long a part of a request may take.
+struct Patience {
+    /// All of it, from the name lookup to the last byte.
+    whole: Option<Duration>,
+    /// Until the answer begins.
+    answer: Option<Duration>,
+}
+
+fn request(
+    url: &str,
+    accept: &str,
+    wait: Patience,
+) -> Result<ureq::http::Response<ureq::Body>, Problem> {
     use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
     let tls = TlsConfig::builder()
         .provider(TlsProvider::Rustls)
@@ -159,23 +390,35 @@ fn ask(url: &str) -> Result<String, Problem> {
         .tls_config(tls)
         // A redirect must not lead to an unprotected address either.
         .https_only(url.starts_with("https:"))
-        .timeout_global(Some(LIMIT))
+        .timeout_global(wait.whole)
+        .timeout_recv_response(wait.answer)
         .build()
-        .header("Accept", "application/vnd.github+json")
+        .header("Accept", accept)
         .call()
-        .and_then(|mut r| {
-            r.body_mut()
-                .with_config()
-                .limit(MAX_ANSWER)
-                .read_to_string()
-        })
-        .map_err(|e| match e {
-            ureq::Error::StatusCode(403 | 429) => Problem::TooMany,
-            ureq::Error::StatusCode(_) | ureq::Error::BodyExceedsLimit(_) => {
-                Problem::BadAnswer(e.to_string())
-            }
-            e => Problem::NoConnection(e.to_string()),
-        })
+        .map_err(problem)
+}
+
+fn problem(e: ureq::Error) -> Problem {
+    match e {
+        ureq::Error::StatusCode(403 | 429) => Problem::TooMany,
+        ureq::Error::StatusCode(_) | ureq::Error::BodyExceedsLimit(_) => {
+            Problem::BadAnswer(e.to_string())
+        }
+        e => Problem::NoConnection(e.to_string()),
+    }
+}
+
+fn ask(url: &str) -> Result<String, Problem> {
+    let wait = Patience {
+        whole: Some(LIMIT),
+        answer: None,
+    };
+    request(url, "application/vnd.github+json", wait)?
+        .body_mut()
+        .with_config()
+        .limit(MAX_ANSWER)
+        .read_to_string()
+        .map_err(problem)
 }
 
 /// Releases in the answer that are newer than `current`, the newest first. Drafts and tags
@@ -192,6 +435,16 @@ fn newer_than(current: &Version, answer: &str) -> Result<Vec<Release>, Problem> 
         draft: bool,
         #[serde(default)]
         prerelease: bool,
+        #[serde(default)]
+        assets: Vec<Asset>,
+    }
+    #[derive(Deserialize)]
+    struct Asset {
+        name: String,
+        #[serde(default)]
+        browser_download_url: String,
+        #[serde(default)]
+        size: u64,
     }
     let list: Vec<Entry> =
         serde_json::from_str(answer).map_err(|e| Problem::BadAnswer(e.to_string()))?;
@@ -206,10 +459,22 @@ fn newer_than(current: &Version, answer: &str) -> Result<Vec<Release>, Problem> 
                 return None;
             }
             let ours = e.html_url.starts_with(&format!("{PAGE}/"));
+            // A file is asked for only where the project's releases are, whatever the answer says.
+            let files = e.assets.into_iter().filter_map(|a| {
+                let from_us = a
+                    .browser_download_url
+                    .starts_with(&format!("{PAGE}/download/"));
+                from_us.then_some(File {
+                    name: a.name,
+                    url: a.browser_download_url,
+                    size: a.size,
+                })
+            });
             Some(Release {
                 version,
                 notes: e.body.unwrap_or_default().chars().take(MAX_NOTES).collect(),
                 page: if ours { e.html_url } else { PAGE.to_owned() },
+                files: files.collect(),
             })
         })
         .collect();
@@ -311,6 +576,27 @@ pub(crate) mod tests {
             newer_than(&v("0.1.0"), "<html>"),
             Err(Problem::BadAnswer(_))
         ));
+    }
+
+    /// Whatever the answer says, a file is asked for only where the project's releases are.
+    #[test]
+    fn files_are_taken_only_from_the_releases_of_the_project() {
+        let answer = format!(
+            r#"[{{"tag_name":"v9.0.0","assets":[
+                {{"name":"a.dmg","browser_download_url":"{PAGE}/download/v9.0.0/a.dmg","size":7}},
+                {{"name":"b.dmg","browser_download_url":"https://example.com/b.dmg","size":8}},
+                {{"name":"c.dmg","browser_download_url":"{PAGE}x/download/v9.0.0/c.dmg","size":9}},
+                {{"name":"d.dmg"}}]}},
+              {{"tag_name":"v9.1.0"}}]"#
+        );
+        let list = newer_than(&v("0.1.0"), &answer).expect("list");
+        assert_eq!(list[0].files, []);
+        let only = File {
+            name: "a.dmg".into(),
+            url: format!("{PAGE}/download/v9.0.0/a.dmg"),
+            size: 7,
+        };
+        assert_eq!(list[1].files, [only]);
     }
 
     /// The real address: `cargo test -p mish-app real_releases -- --ignored`.

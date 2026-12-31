@@ -43,7 +43,7 @@ comp-blur = Effetto movimento
 comp-blur-on = Sfoca i livelli in cui è attivo
 comp-blur-angle = Angolo otturatore
 comp-blur-phase = Fase otturatore
-comp-blur-samples = Campioni
+comp-blur-samples = Campioni, almeno
 
 project-settings-title = Impostazioni progetto
 project-depth = Profondità colore

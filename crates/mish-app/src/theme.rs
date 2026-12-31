@@ -31,8 +31,12 @@ mod schemes;
 /// button. Everywhere else the accent is the palette's, which can be read on its theme.
 pub const LEMON: Color32 = Color32::from_rgb(0xE6, 0xFF, 0x5C);
 
-/// Font family of the semibold face, for panel titles and names that lead a row.
+/// Font family of the semibold face, for the titles of dialogs and pages. A theme may write them by
+/// hand.
 pub const SEMIBOLD: &str = "semibold";
+/// The same for a name in a list, which may be long and in any language: always like the names
+/// beside it, only stronger.
+pub const STRONG: &str = "strong";
 /// Font family of the medium face, for menu bar entries and buttons.
 pub const MEDIUM: &str = "medium";
 
@@ -854,6 +858,7 @@ pub fn install_fonts(ctx: &egui::Context, lang: Lang, letters: &Letters, faces: 
             ("plex-sans", faces.text, false),
             ("plex-sans-medium", faces.text, false),
             ("plex-sans-semibold", faces.title, true),
+            ("strong", faces.text, true),
         ] {
             let face = face.in_language(lang);
             let mut font = FontData::from_owned(face.with_usual_lines(bold));
@@ -889,6 +894,13 @@ pub fn install_fonts(ctx: &egui::Context, lang: Lang, letters: &Letters, faces: 
         FontFamily::Name(SEMIBOLD.into()),
         family("plex-sans-semibold"),
     );
+    let mut strong = family("plex-sans-semibold");
+    if let Some(own) = chosen.get("strong") {
+        strong.insert(0, own.clone());
+    }
+    fonts
+        .families
+        .insert(FontFamily::Name(STRONG.into()), strong);
     ctx.set_fonts(fonts);
 }
 

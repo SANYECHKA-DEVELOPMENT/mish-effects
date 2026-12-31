@@ -2,7 +2,7 @@
 //! The modal window that is open, and what follows from its buttons.
 
 use super::MishApp;
-use crate::dialogs::{self, After, Dialog, Outcome};
+use crate::dialogs::{self, After, Dialog, Outcome, UpdateAsk};
 use crate::files::Told;
 use crate::session::Session;
 use crate::updates::{self, Mode};
@@ -228,10 +228,22 @@ impl MishApp {
                 o
             }
             Dialog::Update => {
-                let o = dialogs::update(ctx, self.updates.state());
-                if o == Outcome::Accept {
-                    let page = self.updates.newer().map(|r| r.page.as_str());
-                    ctx.open_url(egui::OpenUrl::new_tab(page.unwrap_or(updates::PAGE)));
+                let (o, ask) = dialogs::update(ctx, &self.updates);
+                match ask {
+                    UpdateAsk::Nothing => {}
+                    UpdateAsk::Page => {
+                        let page = self.updates.newer().map(|r| r.page.as_str());
+                        ctx.open_url(egui::OpenUrl::new_tab(page.unwrap_or(updates::PAGE)));
+                    }
+                    UpdateAsk::Get => self.updates.get(),
+                    UpdateAsk::Stop => self.updates.stop(),
+                    UpdateAsk::Show => self.updates.show_package(),
+                    UpdateAsk::Restart => {
+                        // As any other way out: unsaved work is asked about first.
+                        self.dialog = Dialog::None;
+                        self.leave(After::Restart);
+                        return;
+                    }
                 }
                 o
             }

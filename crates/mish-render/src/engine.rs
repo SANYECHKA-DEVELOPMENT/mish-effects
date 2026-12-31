@@ -37,7 +37,10 @@ use wgpu::util::DeviceExt;
 
 const COMMON: &str = include_str!("shaders/common.wgsl");
 const LAYER: &str = include_str!("shaders/layer.wgsl");
-const BLEND: &str = include_str!("shaders/blend.wgsl");
+const BLEND: &str = concat!(
+    include_str!("../../mish-effects/src/shaders/modes.wgsl"),
+    include_str!("shaders/blend.wgsl")
+);
 const MIP: &str = include_str!("shaders/mip.wgsl");
 const CONVERT: &str = include_str!("shaders/convert.wgsl");
 /// Where the convert pass takes its pixels: from a picture, or from the planes of a frame.

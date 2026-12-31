@@ -1,6 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // After `smooth_noise.wgsl`.
 
+// One number for a whole cell, which goes over into the next one with the evolution.
+fn block(p: vec3<f32>, seed: u32, cycle: i32) -> f32 {
+    let k = vec3<i32>(floor(p));
+    var next = k.z + 1;
+    var now = k.z;
+    if (cycle > 0) {
+        now = ((now % cycle) + cycle) % cycle;
+        next = ((next % cycle) + cycle) % cycle;
+    }
+    let a = f32(scrambled(vec3<i32>(k.xy, now), seed) >> 8u) / 16777216.0;
+    let b = f32(scrambled(vec3<i32>(k.xy, next), seed) >> 8u) / 16777216.0;
+    return mix(a, b, smoothstep(0.0, 1.0, p.z - floor(p.z))) * 2.0 - 1.0;
+}
+
 @fragment
 fn fs_fractal_noise(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let p = place(pos);
@@ -31,10 +45,19 @@ fn fs_fractal_noise(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32>
         if (seen > 0.0) {
             let seed = u32(param.seed) * 16u + u32(i);
             // Each lies somewhere else, or all would be nothing in the same places.
-            v = smooth_noise(vec3<f32>(q + 0.37 * f32(i), evolution), seed, cycle);
+            let there = vec3<f32>(q + 0.37 * f32(i), evolution);
+            if (param.kind == 3u) {
+                v = block(there, seed, cycle);
+            } else {
+                v = smooth_noise(there, seed, cycle);
+            }
         }
-        if (param.kind == 0u) {
+        if (param.kind == 0u || param.kind == 3u || param.kind == 5u) {
             sum = sum + part * seen * v;
+        } else if (param.kind == 4u) {
+            // Thin where it goes through nothing.
+            let thin = 1.0 - min(abs(v) * 2.0, 1.0);
+            sum = sum + part * mix(0.3, thin * thin * thin, seen);
         } else {
             // Folded at nothing. Far away it is as bright as it is on average.
             sum = sum + part * mix(0.25, abs(v), seen);
@@ -45,7 +68,10 @@ fn fs_fractal_noise(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32>
     }
     sum = sum / max(all, 1e-6);
     var v = 0.5 + 0.5 * sum;
-    if (param.kind == 1u) {
+    if (param.kind == 5u) {
+        v = floor(clamp(v, 0.0, 0.9999) * 8.0) / 7.0;
+    }
+    if (param.kind == 1u || param.kind == 4u) {
         v = sum;
     }
     if (param.kind == 2u) {
@@ -55,6 +81,6 @@ fn fs_fractal_noise(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32>
     if (param.invert == 1u) {
         v = 1.0 - v;
     }
-    let grey = from_screen(vec3<f32>(v)) * own.a;
-    return finished(vec4<f32>(mix(own.rgb, grey, param.amount), own.a));
+    let grey = from_screen(vec3<f32>(v));
+    return laid(u32(fx.numbers.x), own, grey, param.amount);
 }

@@ -789,10 +789,40 @@ fn time_of_effects_in_4k() {
             };
             values.push((p.id, v));
         }
-        if d.params
+        use mish_effects::ParamKind;
+        let lines = d
+            .params
             .iter()
-            .any(|p| p.kind == mish_effects::ParamKind::Mask)
-        {
+            .filter(|p| matches!(p.kind, ParamKind::Outline { .. }));
+        let lines: Vec<_> = lines.map(|p| p.id).collect();
+        for (index, name) in lines.iter().enumerate() {
+            // Each as large as a part of the picture, and all of them have the same middle.
+            let r = 1000.0 / (index + 1) as f64;
+            let at = |i: u32| {
+                let (sin, cos) = (f64::from(i) * std::f64::consts::TAU / 8.0).sin_cos();
+                [1920.0 + r * sin, 1080.0 + r * cos]
+            };
+            let path = BezierPath {
+                vertices: (0..8).map(at).collect(),
+                in_tangents: vec![[0.0; 2]; 8],
+                out_tangents: vec![[0.0; 2]; 8],
+                closed: true,
+                ..BezierPath::default()
+            };
+            let id = b.p().peek_id();
+            b.ap(Command::AddMask {
+                at: l,
+                index,
+                mask: Mask {
+                    mode: MaskMode::None,
+                    ..Mask::new(id, "m")
+                },
+                props: Mask::props(path),
+            });
+            values.retain(|v| v.0 != *name);
+            values.push((name, Value::Mask(Some(id))));
+        }
+        if d.params.iter().any(|p| p.kind == ParamKind::Mask) {
             // A star of 60 points from edge to edge.
             let at = |i: u32| {
                 let (sin, cos) = (f64::from(i) * std::f64::consts::PI / 60.0).sin_cos();

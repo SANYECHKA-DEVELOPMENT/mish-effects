@@ -421,7 +421,7 @@ In projects: `bend`.
 
 | Parameter | In projects | Values | Default |
 |---|---|---|---|
-| Shape | `kind` | Arc, Lower Edge, Upper Edge, Arch, Barrel, Flag, Wave Inside, Fish, Rise, Inflate, Squeeze | Arc |
+| Shape | `kind` | Arc, Lower Edge, Upper Edge, Arch, Barrel, Flag, Wave Inside, Fish, Rise, Inflate, Squeeze, Lower Shell, Upper Shell | Arc |
 | Along | `axis` | The Width, The Height | The Width |
 | Bend | `bend` | -100 to 100 % | 50 % |
 | Lean to the Side | `horizontal` | -100 to 100 % | 0 % |
@@ -463,6 +463,17 @@ In projects: `displacement_map`.
 | Vertical, Most | `vertical` | -10000 to 10000 px | 30 px |
 | Wrap Around | `wrap` | on, off | off |
 
+### Enlarge with Details (Увеличение с деталями)
+
+In projects: `enlarge`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Centre | `center` | a point | 50 %, 50 % of the layer |
+| Scale | `scale` | 100 to 10000 % | 200 % |
+| Detail | `detail` | 0 to 100 % | 50 % |
+| Remove Noise | `noise` | 0 to 100 % | 0 % |
+
 ### Lens Distortion (Искажение объектива)
 
 In projects: `lens_distortion`.
@@ -483,9 +494,11 @@ In projects: `magnify`.
 | Centre | `center` | a point | 50 %, 50 % of the layer |
 | Magnification | `magnification` | 1 to 10000 % | 150 % |
 | Size | `size` | 0 to 10000 px | 150 px |
+| Grows with Magnification | `link` | Nothing, Size, Size and Feather | Nothing |
 | Shape | `shape` | Circle, Square | Circle |
 | Feather | `feather` | 0 to 10000 px | 0 px |
 | Opacity | `opacity` | 0 to 100 % | 100 % |
+| Blending Mode | `blend` | Normal, Darken, Multiply, Color Burn, Linear Burn, Darker Color, Add, Lighten, Screen, Color Dodge, Lighter Color, Overlay, Soft Light, Hard Light, Linear Light, Vivid Light, Pin Light, Hard Mix, Difference, Exclusion, Subtract, Divide, Hue, Saturation, Color, Luminosity | Normal |
 
 ### Mirror (Зеркало)
 
@@ -529,6 +542,18 @@ In projects: `polar`.
 | Conversion | `kind` | Layer to Disc, Disc to Layer | Layer to Disc |
 | Amount | `amount` | 0 to 100 % | 100 % |
 
+### Reshape (Превращение контура)
+
+In projects: `reshape`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| First Outline | `first` | a mask of the layer | none |
+| Second Outline | `second` | a mask of the layer | none |
+| Limit | `limit` | a mask of the layer | none |
+| Amount | `amount` | 0 to 100 % | 100 % |
+| Shift Along the Outline | `shift` | -100 to 100 % | 0 % |
+
 ### Ripple (Круги на воде)
 
 In projects: `ripple`.
@@ -552,6 +577,19 @@ In projects: `rolling_shutter`.
 | Last Row Is | `scan` | At the Bottom, At the Top, On the Right, On the Left | At the Bottom |
 | Go By | `method` | Camera Motion, Motion of Each Pixel | Camera Motion |
 | Fill the Edges | `fill` | on, off | on |
+
+### Smear (Размазывание)
+
+In projects: `smear`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Part | `part` | a mask of the layer | none |
+| Path | `way` | a mask of the layer | none |
+| Amount | `amount` | 0 to 100 % | 100 % |
+| Reach | `reach` | 0 to 10000 px | 60 px |
+| Turn | `turn` | -3600 to 3600° | 0° |
+| Size at the End | `size` | 1 to 1000 % | 100 % |
 
 ### Spherize (Сфера)
 
@@ -643,7 +681,7 @@ In projects: `cells`.
 
 | Parameter | In projects | Values | Default |
 |---|---|---|---|
-| Type | `kind` | Bubbles, Borders, Plates | Bubbles |
+| Type | `kind` | Bubbles, Borders, Plates, Diamonds, Squares, Facets | Bubbles |
 | Size | `size` | 1 to 10000 | 80 |
 | Offset | `offset` | a point | 0 %, 0 % of the layer |
 | Disorder | `disorder` | 0 to 100 % | 100 % |
@@ -655,6 +693,7 @@ In projects: `cells`.
 | Bright Colour | `bright` | a colour | 1, 1, 1, alpha 1 |
 | Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
 | Amount | `amount` | 0 to 100 % | 100 % |
+| Blending Mode | `mode` | Normal, Darken, Multiply, Color Burn, Linear Burn, Darker Color, Add, Lighten, Screen, Color Dodge, Lighter Color, Overlay, Soft Light, Hard Light, Linear Light, Vivid Light, Pin Light, Hard Mix, Difference, Exclusion, Subtract, Divide, Hue, Saturation, Color, Luminosity | Normal |
 
 ### Checkerboard (Шахматная доска)
 
@@ -693,6 +732,9 @@ In projects: `fill`.
 |---|---|---|---|
 | Colour | `color` | a colour | 0.9, 0.25, 0.2, alpha 1 |
 | Amount | `amount` | 0 to 100 % | 100 % |
+| Fill | `within` | The Whole Layer, Inside the Mask, Around the Mask | The Whole Layer |
+| Mask | `mask` | a mask of the layer | all of them |
+| Feather | `feather` | 0 to 1000 px | 0 px |
 
 ### Four-Colour Gradient (Градиент из 4 цветов)
 
@@ -711,6 +753,7 @@ In projects: `four_colors`.
 | Softness | `softness` | 0 to 100 % | 50 % |
 | Scatter | `scatter` | 0 to 100 % | 0 % |
 | Amount | `amount` | 0 to 100 % | 100 % |
+| Blending Mode | `blend` | Normal, Darken, Multiply, Color Burn, Linear Burn, Darker Color, Add, Lighten, Screen, Color Dodge, Lighter Color, Overlay, Soft Light, Hard Light, Linear Light, Vivid Light, Pin Light, Hard Mix, Difference, Exclusion, Subtract, Divide, Hue, Saturation, Color, Luminosity | Normal |
 
 ### Gradient (Градиент)
 
@@ -753,7 +796,8 @@ In projects: `lens_flare`.
 | Rays | `rays` | 0 to 64 | 8 |
 | Turn of the Rays | `turn` | any angle | 0° |
 | Reflections | `ghosts` | 0 to 100 % | 60 % |
-| Mode | `blend` | Add, Screen, Without the Layer | Add |
+| Mode | `blend` | Add, Screen, Without the Layer, Lighten, Color Dodge | Add |
+| Lens | `lens` | Classic, Wide, Long, Anamorphic | Classic |
 
 ### Lightning (Молния)
 
@@ -790,6 +834,94 @@ In projects: `mask_stroke`.
 | Start | `start` | 0 to 100 % | 0 % |
 | End | `end` | 0 to 100 % | 100 % |
 | Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer, Reveals the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
+### Numbers (Числа)
+
+In projects: `numbers`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Format | `format` | Number, Hexadecimal, Time | Number |
+| Value | `value` | -1000000000000 to 1000000000000 | 0 |
+| Decimals | `decimals` | 0 to 9 | 0 |
+| Least Digits | `digits` | 1 to 20 | 1 |
+| Group Thousands | `grouped` | on, off | off |
+| Show Plus | `plus` | on, off | off |
+| Random Change | `random` | 0 to 1000000000000 | 0 |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+| Font | `font` | Regular, Medium, Semibold, Monospaced | Medium |
+| Size | `size` | 1 to 10000 | 120 |
+| Tracking | `tracking` | -1000 to 10000 | 0 |
+| Position | `position` | a point | 50 %, 50 % of the layer |
+| Alignment | `justify` | Left, Centre, Right | Centre |
+| Colour | `color` | a colour | 1, 1, 1, alpha 1 |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
+### Spreading Rings (Расходящиеся кольца)
+
+In projects: `rings`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Centre | `center` | a point | 50 %, 50 % of the layer |
+| Shape | `shape` | Circle, Polygon, Star | Circle |
+| Sides | `sides` | 3 to 64 | 5 |
+| Inner Radius | `depth` | 5 to 100 % | 50 % |
+| Angle | `angle` | any angle | 0° |
+| Turn per Second | `spin` | -360000 to 360000° | 0° |
+| Rings per Second | `rate` | 0.01 to 100 | 2 |
+| Speed | `speed` | 1 to 10000 | 200 |
+| Lifetime, Seconds | `lasts` | 0.01 to 1000 | 3 |
+| Width at the Start | `start_width` | 0 to 10000 | 10 |
+| Width at the End | `end_width` | 0 to 10000 | 2 |
+| Fade In | `fade_in` | 0 to 100 % | 0 % |
+| Fade Out | `fade_out` | 0 to 100 % | 50 % |
+| Colour | `color` | a colour | 1, 1, 1, alpha 1 |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
+### Running Lights (Бегущие огни)
+
+In projects: `running_lights`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Mask | `mask` | a mask of the layer | all of them |
+| One Mask after Another | `in_turn` | on, off | off |
+| Number of Lights | `count` | 1 to 1000 | 6 |
+| Length | `length` | 0 to 100 % | 60 % |
+| Way Travelled | `turn` | -360000 to 360000° | 0° |
+| Unevenness | `uneven` | 0 to 100 % | 0 % |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+| Width | `width` | 0 to 10000 | 8 |
+| Softness | `softness` | 0 to 100 % | 50 % |
+| Fading Tail | `tail` | 0 to 100 % | 100 % |
+| Colour | `color` | a colour | 1, 0.8, 0.3, alpha 1 |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
+### Scribble (Штриховка)
+
+In projects: `scribble`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Mask | `mask` | a mask of the layer | all of them |
+| One Mask after Another | `in_turn` | on, off | on |
+| Angle | `angle` | -360000 to 360000° | 45° |
+| Gap between Strokes | `gap` | 0.5 to 10000 | 14 |
+| Width | `width` | 0 to 10000 | 5 |
+| Softness | `softness` | 0 to 100 % | 0 % |
+| Wander | `wander` | 0 to 100 % | 15 % |
+| Roundness of Turns | `round` | 0 to 100 % | 50 % |
+| Evolution | `evolution` | -360000 to 360000° | 0° |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+| Start | `start` | 0 to 100 % | 0 % |
+| End | `end` | 0 to 100 % | 100 % |
+| Colour | `color` | a colour | 1, 1, 1, alpha 1 |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
 | Amount | `amount` | 0 to 100 % | 100 % |
 
 ### Sound Spectrum (Спектр звука)
@@ -839,6 +971,42 @@ In projects: `sound_wave`.
 | Thickness | `thickness` | 0 to 10000 | 3 |
 | Softness | `softness` | 0 to 100 % | 0 % |
 | Color | `color` | a colour | 1, 1, 1, alpha 1 |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
+### Timecode (Таймкод)
+
+In projects: `timecode`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Format | `format` | Timecode, Frames, Seconds | Timecode |
+| Count From | `clock` | Start of Composition, Start of Layer | Start of Composition |
+| Frames per Second (0: as in Composition) | `rate` | 0 to 1000 | 0 |
+| Drop Frame | `drop` | on, off | off |
+| Number of the First Frame | `start` | -1000000000 to 1000000000 | 0 |
+| Size | `size` | 1 to 10000 | 48 |
+| Position | `position` | a point | 50 %, 92 % of the layer |
+| Alignment | `justify` | Left, Centre, Right | Centre |
+| Colour | `color` | a colour | 1, 1, 1, alpha 1 |
+| Box Colour | `box_color` | a colour | 0, 0, 0, alpha 1 |
+| Box Opacity | `box` | 0 to 100 % | 60 % |
+| Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
+### Writing Brush (Пишущая кисть)
+
+In projects: `write_on`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Brush Position | `brush` | a point | 50 %, 50 % of the layer |
+| Width | `width` | 0 to 10000 | 12 |
+| Softness | `softness` | 0 to 100 % | 20 % |
+| Spacing of Dabs | `spacing` | 0 to 10000 % | 0 % |
+| Stays, Seconds | `lasts` | 0 to 10000 | 0 |
+| Fade with Age | `fade` | 0 to 100 % | 0 % |
+| Colour | `color` | a colour | 1, 1, 1, alpha 1 |
 | Drawn | `blend` | Over the Layer, Where the Layer Is, Without the Layer | Over the Layer |
 | Amount | `amount` | 0 to 100 % | 100 % |
 
@@ -989,6 +1157,25 @@ In projects: `spill`.
 
 ## Noise & Grain
 
+### Curl Noise (Струящийся шум)
+
+In projects: `curl_noise`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Size | `size` | 1 to 10000 | 250 |
+| Offset | `offset` | a point | 0 %, 0 % of the layer |
+| Thickness | `thickness` | 0.5 to 1000 | 6 |
+| Length | `length` | 0 to 100 % | 50 % |
+| Contrast | `contrast` | 0 to 10000 % | 100 % |
+| Brightness | `brightness` | -1000 to 1000 % | 0 % |
+| Invert | `invert` | on, off | off |
+| Evolution | `evolution` | -360000 to 360000° | 0° |
+| Loop, Turns | `cycle` | 0 to 100 | 0 |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+| Amount | `amount` | 0 to 100 % | 100 % |
+| Blending Mode | `blend` | Normal, Darken, Multiply, Color Burn, Linear Burn, Darker Color, Add, Lighten, Screen, Color Dodge, Lighter Color, Overlay, Soft Light, Hard Light, Linear Light, Vivid Light, Pin Light, Hard Mix, Difference, Exclusion, Subtract, Divide, Hue, Saturation, Color, Luminosity | Normal |
+
 ### Dust & Scratches (Пыль и царапины)
 
 In projects: `dust_and_scratches`.
@@ -1004,7 +1191,7 @@ In projects: `fractal_noise`.
 
 | Parameter | In projects | Values | Default |
 |---|---|---|---|
-| Type | `kind` | Basic, Turbulent, Ridged | Basic |
+| Type | `kind` | Basic, Turbulent, Ridged, Blocks, Veins, Terraces | Basic |
 | Invert | `invert` | on, off | off |
 | Contrast | `contrast` | 0 to 10000 % | 100 % |
 | Brightness | `brightness` | -1000 to 1000 % | 0 % |
@@ -1019,6 +1206,7 @@ In projects: `fractal_noise`.
 | Loop, Turns | `cycle` | 0 to 100 | 0 |
 | Random Seed | `seed` | 0 to 100000 | 0 |
 | Amount | `amount` | 0 to 100 % | 100 % |
+| Blending Mode | `blend` | Normal, Darken, Multiply, Color Burn, Linear Burn, Darker Color, Add, Lighten, Screen, Color Dodge, Lighter Color, Overlay, Soft Light, Hard Light, Linear Light, Vivid Light, Pin Light, Hard Mix, Difference, Exclusion, Subtract, Divide, Hue, Saturation, Color, Luminosity | Normal |
 
 ### Add Grain (Добавить зерно)
 
@@ -1079,6 +1267,27 @@ In projects: `remove_grain`.
 | Color Grain | `color` | 0 to 1000 % | 100 % |
 | Use Neighboring Frames | `frames` | on, off | on |
 | View | `view` | Result, What Is Removed | Result |
+
+### Turbulent Noise (Вихревой шум)
+
+In projects: `turbulent_noise`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Size | `size` | 1 to 10000 | 150 |
+| Offset | `offset` | a point | 0 %, 0 % of the layer |
+| Swirl | `swirl` | 0 to 1000 % | 100 % |
+| Complexity | `complexity` | 1 to 10 | 6 |
+| Detail Strength | `influence` | 0 to 100 % | 60 % |
+| Detail Size | `detail` | 10 to 100 % | 50 % |
+| Contrast | `contrast` | 0 to 10000 % | 100 % |
+| Brightness | `brightness` | -1000 to 1000 % | 0 % |
+| Invert | `invert` | on, off | off |
+| Evolution | `evolution` | -360000 to 360000° | 0° |
+| Loop, Turns | `cycle` | 0 to 100 | 0 |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+| Amount | `amount` | 0 to 100 % | 100 % |
+| Blending Mode | `blend` | Normal, Darken, Multiply, Color Burn, Linear Burn, Darker Color, Add, Lighten, Screen, Color Dodge, Lighter Color, Overlay, Soft Light, Hard Light, Linear Light, Vivid Light, Pin Light, Hard Mix, Difference, Exclusion, Subtract, Divide, Hue, Saturation, Color, Luminosity | Normal |
 
 ## Stylize
 

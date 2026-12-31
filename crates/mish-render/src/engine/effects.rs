@@ -162,6 +162,8 @@ impl Engine {
         let size = size_of(step.rect);
         // Those that a later pass still reads, and the last one.
         let mut made: Vec<Option<(Held, u32)>> = Vec::new();
+        // Where the picture of what is filled begins: it is only as large as that.
+        let mut begins = [0i32; 2];
         let [mx, my] = map.map_or([[0.0; 4]; 2], |(_, m)| {
             [[m[0], m[1], m[2], 0.0], [m[3], m[4], m[5], 0.0]].map(|row| row.map(|v| v as f32))
         });
@@ -180,6 +182,12 @@ impl Engine {
             let [w, h] = size.map(|n| n.div_ceil(shrink));
             if let (Some(_), Some(s)) = (&p.brush, &step.stroke) {
                 made.push(Some((self.brushed(s, [w, h], shrink, run), shrink)));
+                continue;
+            }
+            if let (Some(_), Some(shape)) = (&p.inside, &step.inside) {
+                let (part, from) = self.filled(shape, size);
+                begins = from;
+                made.push(Some((part, 1)));
                 continue;
             }
             if let Some(l) = &p.sound {
@@ -251,6 +259,9 @@ impl Engine {
                     Input::Pass(n) => match made.get(*n).and_then(Option::as_ref) {
                         Some((t, shrink)) => {
                             at.scale = [1.0 / *shrink as f32; 2];
+                            if step.passes[*n].inside.is_some() {
+                                at.offset = begins.map(|v| -v as f32);
+                            }
                             t.tex()
                         }
                         None => &self.dummy,

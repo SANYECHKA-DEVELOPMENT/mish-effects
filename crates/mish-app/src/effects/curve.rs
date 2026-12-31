@@ -2,10 +2,11 @@
 //! A curve as a small picture of itself, and the window under it where its points are placed.
 
 use crate::fields::{self, Format};
+use crate::histogram::{self, Which};
 use crate::i18n::{tr, trf};
 use crate::properties::picker_gesture;
 use crate::widgets;
-use egui::{Color32, CornerRadius, Pos2, Rect, Sense, Stroke, Ui, Vec2, pos2};
+use egui::{CornerRadius, Pos2, Rect, Sense, Stroke, Ui, Vec2, pos2};
 use mish_core::Gesture;
 use mish_core::value::{BezierPath, Value};
 use mish_effects::{Description, POINTS, Values};
@@ -62,9 +63,9 @@ fn paint(ui: &Ui, r: Rect, id: &str, v: &Values, width: f32) {
     });
     let p = widgets::palette(ui);
     let color = match id {
-        "red" => Color32::from_rgb(0xe0, 0x6c, 0x60),
-        "green" => Color32::from_rgb(0x6d, 0xb8, 0x6b),
-        "blue" => Color32::from_rgb(0x6c, 0x9b, 0xe8),
+        "red" | "curve_red" => histogram::RED,
+        "green" | "curve_green" => histogram::GREEN,
+        "blue" | "curve_blue" => histogram::BLUE,
         _ => p.text,
     };
     ui.painter().line(line.collect(), Stroke::new(width, color));
@@ -115,6 +116,19 @@ fn editor(
     let (all, resp) = ui.allocate_exact_size(Vec2::splat(SIDE + 12.0), Sense::click());
     let r = all.shrink(6.0);
     ui.painter().rect_filled(r, CornerRadius::ZERO, p.base);
+    if let Some(counts) = histogram::behind(ui.ctx()) {
+        let which = match param {
+            "red" => Which::Red,
+            "green" => Which::Green,
+            "blue" => Which::Blue,
+            "alpha" => Which::Alpha,
+            _ => Which::Colors,
+        };
+        histogram::paint(ui, r, &counts, which);
+        // The line is what counts here.
+        ui.painter()
+            .rect_filled(r, CornerRadius::ZERO, p.base.gamma_multiply(0.55));
+    }
     let thin = Stroke::new(1.0, p.line);
     for i in 0..=4 {
         let at = i as f32 / 4.0;

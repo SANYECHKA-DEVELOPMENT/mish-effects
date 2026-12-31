@@ -171,6 +171,17 @@ In projects: `unmult`.
 
 ## Colour
 
+### Auto Tones (Автотона)
+
+In projects: `auto_tones`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Find | `way` | Levels, Contrast, Colour | Levels |
+| Clip Black | `cut_black` | 0 to 49 % | 0.1 % |
+| Clip White | `cut_white` | 0 to 49 % | 0.1 % |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
 ### Colour Balance (Цветовой баланс)
 
 In projects: `color_balance`.
@@ -209,6 +220,56 @@ In projects: `exposure`.
 | Stops | `stops` | -20 to 20 | 0 |
 | Offset | `offset` | -10 to 10 | 0 |
 | Gamma | `gamma` | 0.01 to 100 | 1 |
+| Red: Stops | `red_stops` | -20 to 20 | 0 |
+| Red: Offset | `red_offset` | -10 to 10 | 0 |
+| Red: Gamma | `red_gamma` | 0.01 to 100 | 1 |
+| Green: Stops | `green_stops` | -20 to 20 | 0 |
+| Green: Offset | `green_offset` | -10 to 10 | 0 |
+| Green: Gamma | `green_gamma` | 0.01 to 100 | 1 |
+| Blue: Stops | `blue_stops` | -20 to 20 | 0 |
+| Blue: Offset | `blue_offset` | -10 to 10 | 0 |
+| Blue: Gamma | `blue_gamma` | 0.01 to 100 | 1 |
+
+### Grade (Цветокоррекция)
+
+In projects: `grade`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Temperature | `temperature` | -100 to 100 % | 0 % |
+| Tint | `tint` | -100 to 100 % | 0 % |
+| Exposure | `exposure` | -20 to 20 | 0 |
+| Contrast | `contrast` | -100 to 100 % | 0 % |
+| Highlights | `highlights` | -100 to 100 % | 0 % |
+| Shadows | `shadows` | -100 to 100 % | 0 % |
+| Whites | `whites` | -100 to 100 % | 0 % |
+| Blacks | `blacks` | -100 to 100 % | 0 % |
+| Saturation | `saturation` | -100 to 400 % | 0 % |
+| Vibrance | `vibrance` | -100 to 100 % | 0 % |
+| Curve: All Colours | `curve` | a curve from 0 to 1 | a straight line |
+| Curve: Red | `curve_red` | a curve from 0 to 1 | a straight line |
+| Curve: Green | `curve_green` | a curve from 0 to 1 | a straight line |
+| Curve: Blue | `curve_blue` | a curve from 0 to 1 | a straight line |
+| Shadows: Tint | `shadow_wheel` | a place on a colour wheel | its middle |
+| Shadows: Brightness | `shadow_level` | -100 to 100 % | 0 % |
+| Midtones: Tint | `middle_wheel` | a place on a colour wheel | its middle |
+| Midtones: Brightness | `middle_level` | -100 to 100 % | 0 % |
+| Highlights: Tint | `light_wheel` | a place on a colour wheel | its middle |
+| Highlights: Brightness | `light_level` | -100 to 100 % | 0 % |
+| Second Colour | `second` | on, off | off |
+| Which Colour | `second_color` | a colour | 0.85, 0.55, 0.4, alpha 1 |
+| Hue Range | `second_hue` | 0 to 180° | 20° |
+| Saturation Range | `second_strength` | 0 to 100 % | 30 % |
+| Brightness Range | `second_light` | 0 to 100 % | 40 % |
+| Range Softness | `second_softness` | 0 to 100 % | 20 % |
+| Second: Hue | `second_turn` | -36000 to 36000° | 0° |
+| Second: Saturation | `second_saturation` | -100 to 400 % | 0 % |
+| Second: Exposure | `second_exposure` | -20 to 20 | 0 |
+| Show What Is Chosen | `second_show` | on, off | off |
+| Vignette | `vignette` | -100 to 100 % | 0 % |
+| Vignette: Size | `vignette_size` | 0 to 100 % | 50 % |
+| Vignette: Roundness | `vignette_round` | -100 to 100 % | 0 % |
+| Vignette: Softness | `vignette_softness` | 0 to 100 % | 50 % |
 
 ### Hue/Saturation (Цветовой тон/Насыщенность)
 
@@ -221,6 +282,9 @@ In projects: `hue_saturation`.
 | Saturation | `saturation` | -100 to 1000 % | 0 % |
 | Lightness | `lightness` | -100 to 100 % | 0 % |
 | Colorize | `colorize` | on, off | off |
+| Range Shift | `range_shift` | -180 to 180° | 0° |
+| Range Width | `range_width` | 0 to 360° | 60° |
+| Range Softness | `range_softness` | 0 to 180° | 30° |
 
 ### Levels (Уровни)
 
@@ -255,6 +319,19 @@ In projects: `photo_filter`.
 | Colour | `color` | a colour | 0.95, 0.6, 0.2, alpha 1 |
 | Density | `density` | 0 to 100 % | 25 % |
 | Preserve Luminosity | `keep_light` | on, off | on |
+
+### Shadows/Highlights (Тени/Света)
+
+In projects: `shadows_highlights`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Shadows | `shadows` | 0 to 100 % | 50 % |
+| Shadow Range | `shadow_tones` | 0 to 100 % | 50 % |
+| Highlights | `highlights` | 0 to 100 % | 0 % |
+| Highlight Range | `highlight_tones` | 0 to 100 % | 50 % |
+| Radius | `radius` | 0 to 1000 px | 30 px |
+| Colour Strength | `color` | -100 to 100 % | 0 % |
 
 ### Tint (Тонирование)
 
@@ -984,7 +1061,7 @@ In projects: `luma_key`.
 
 | Parameter | In projects | Values | Default |
 |---|---|---|---|
-| By | `channel` | Brightness, Red, Green, Blue | Brightness |
+| By | `channel` | Brightness, Red, Green, Blue, Alpha | Brightness |
 | Keep From | `low` | 0 to 100 % | 20 % |
 | Softness Below | `low_softness` | 0 to 100 % | 10 % |
 | Keep Up To | `high` | 0 to 100 % | 100 % |

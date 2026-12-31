@@ -239,7 +239,8 @@ pub fn wgsl_with(d: &Description, text: &str) -> String {
             ParamKind::Number {
                 unit: Unit::Pixels, ..
             }
-            | ParamKind::Point { .. } => "vec2<f32>",
+            | ParamKind::Point { .. }
+            | ParamKind::Wheel => "vec2<f32>",
             ParamKind::Number { .. } | ParamKind::Angle { .. } => "f32",
             ParamKind::Curve
             | ParamKind::File

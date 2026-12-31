@@ -6,7 +6,7 @@ struct VectorU {
     // Paint: 0 colour, 1 linear gradient, 2 radial one, 3 pixels as they are. Masks: the mode.
     kind: u32,
     // Bit 0: there is something below or before. Bit 1: inverted. Bit 2: the mask is on
-    // another grid than this one. Bit 3: along y.
+    // another grid than this one. Bit 3: along y. Bit 4: the coverage is in tiles.
     flags: u32,
     reach: u32,
     pad: u32,
@@ -26,9 +26,27 @@ struct VectorU {
 @group(0) @binding(1) var cover: texture_2d<f32>;
 @group(0) @binding(2) var before: texture_2d<f32>;
 @group(0) @binding(3) var ramp: texture_2d<f32>;
+@group(0) @binding(4) var places: texture_2d<u32>;
 
 fn covered(p: vec2<i32>) -> f32 {
     let q = p - u.origin;
+    if ((u.flags & 16u) != 0u) {
+        // Tiles of 16 by 16 pixels. A tile with nothing in it is 0, one covered all over is
+        // 1, and from 2 on it is the place of its pixels in `cover`: each tile is a run of
+        // 256 there, 16 of them in a row.
+        let all = vec2<i32>(textureDimensions(places));
+        let tile = q >> vec2<u32>(4u);
+        if (q.x < 0 || q.y < 0 || tile.x >= all.x || tile.y >= all.y) {
+            return 0.0;
+        }
+        let place = textureLoad(places, tile, 0).x;
+        if (place < 2u) {
+            return f32(place);
+        }
+        let n = i32(place - 2u);
+        let within = (q.y & 15) * 16 + (q.x & 15);
+        return textureLoad(cover, vec2<i32>((n & 15) * 256 + within, n >> 4u), 0).x;
+    }
     let d = vec2<i32>(textureDimensions(cover));
     if (q.x < 0 || q.y < 0 || q.x >= d.x || q.y >= d.y) {
         return 0.0;

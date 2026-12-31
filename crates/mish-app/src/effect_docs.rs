@@ -17,6 +17,9 @@ fn keys(d: &Description) -> Vec<String> {
         if let ParamKind::Menu { items, .. } = p.kind {
             out.extend(items.iter().map(|i| item_key(&own, items, i)));
         }
+        if let Some(name) = d.section(p.id) {
+            out.push(format!("effect-{}-{name}", d.id));
+        }
         out.push(own);
     }
     out
@@ -44,6 +47,7 @@ fn values(d: &Description, p: &Param) -> [String; 2] {
             "a point".into(),
             format!("{} %, {} % of the layer", x * 100.0, y * 100.0),
         ],
+        ParamKind::Wheel => ["a place on a colour wheel".into(), "its middle".into()],
         ParamKind::Curve => ["a curve from 0 to 1".into(), "a straight line".into()],
         ParamKind::File => ["a file".into(), "none".into()],
         ParamKind::Names { default } => {

@@ -20,6 +20,7 @@ mod draw;
 mod enlarge;
 mod flow;
 mod generate;
+mod grade;
 mod grain;
 mod key;
 mod lens;
@@ -40,6 +41,7 @@ mod soft;
 mod sound;
 mod time;
 mod tint;
+mod tones;
 mod values;
 mod warp;
 mod wipes;
@@ -79,13 +81,16 @@ pub static ALL: &[&Description] = &[
     &channel::INVERT,
     &channel::LAYER_MATTE,
     &channel::UNMULT,
+    &tones::AUTO,
     &color::COLOR_BALANCE,
     &color::CURVES,
     &color::EXPOSURE,
+    &grade::GRADE,
     &color::HUE_SATURATION,
     &color::LEVELS,
     &color::LUT,
     &color::PHOTO_FILTER,
+    &tones::SHADOWS_HIGHLIGHTS,
     &tint::TINT,
     &color::TRITONE,
     &control::ANGLE,
@@ -265,6 +270,10 @@ pub enum ParamKind {
     /// points, a path whose tangents do not count. A new one changes nothing. The shader calls
     /// `along_<id>(x)`.
     Curve,
+    /// A place on a colour wheel, in percent of its radius from the middle: to the right and up.
+    /// Red is on the right, and the hues go round against the clock. A `vec2<f32>` that is at
+    /// most 1 long.
+    Wheel,
     /// The path of a colour table that [`Pass::table`] applies. An effect has one at most, and
     /// it is called [`FILE`](mish_core::effect::FILE). The shader does not see it.
     File,
@@ -380,7 +389,7 @@ impl Param {
     pub fn value_kind(&self) -> ValueKind {
         match self.kind {
             ParamKind::Number { .. } | ParamKind::Angle { .. } => ValueKind::Scalar,
-            ParamKind::Point { .. } => ValueKind::Vec2,
+            ParamKind::Point { .. } | ParamKind::Wheel => ValueKind::Vec2,
             ParamKind::Color { .. } => ValueKind::Color,
             ParamKind::Switch { .. } | ParamKind::Menu { .. } | ParamKind::Choice { .. } => {
                 ValueKind::Enum
@@ -404,6 +413,7 @@ impl Param {
             ParamKind::Point { default } => {
                 Value::Vec2([default[0] * size[0], default[1] * size[1]])
             }
+            ParamKind::Wheel => Value::Vec2([0.0; 2]),
             ParamKind::Color { default } => Value::Color(default),
             ParamKind::Switch { default } => Value::Enum(default.into()),
             ParamKind::Menu { default, .. } | ParamKind::Choice { default, .. } => {
@@ -694,6 +704,17 @@ impl PartialEq for Description {
 }
 
 impl Description {
+    /// The name of the section that begins with this parameter, in an effect with so many that
+    /// they are shown in sections.
+    pub fn section(&self, param: &str) -> Option<&'static str> {
+        let all = if self.id == grade::GRADE.id {
+            grade::SECTIONS
+        } else {
+            &[]
+        };
+        all.iter().find(|(first, _)| *first == param).map(|s| s.1)
+    }
+
     pub fn param(&self, id: &str) -> Option<&'static Param> {
         self.params.iter().find(|p| p.id == id)
     }

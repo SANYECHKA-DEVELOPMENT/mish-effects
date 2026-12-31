@@ -299,6 +299,7 @@ fn a_brightness_key_keeps_what_lies_between() {
         (1, 20.0, 10.0, 100.0, 10.0, true, false),
         (2, 60.0, 0.0, 70.0, 50.0, false, true),
         (3, 0.0, 10.0, 20.0, 10.0, false, false),
+        (4, 40.0, 30.0, 90.0, 20.0, false, false),
     ] {
         let values = || {
             vec![

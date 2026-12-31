@@ -5,6 +5,7 @@
 
 use super::{Target, What};
 use crate::actions::{Action, Keymap};
+use crate::histogram::{self, Counts, Wanted, Which};
 use crate::i18n::{tr, trf};
 use crate::icons::{self, Icon};
 use crate::items::{self, Set};
@@ -16,8 +17,10 @@ use mish_anim::drawing::{self, Item};
 use mish_anim::layer_time;
 use mish_core::effect::Effect;
 use mish_core::project::{Comp, Project};
+use mish_core::value::Value;
 use mish_core::{Command, Id, Layer, LayerRef, Time};
 use std::collections::{BTreeSet, HashSet};
+use std::sync::Arc;
 
 /// Everything the panel needs for one draw.
 pub struct Ctx<'a> {
@@ -132,11 +135,22 @@ fn effect(ui: &mut Ui, cx: &mut Ctx<'_>, at: LayerRef, l: &Layer, e: &Effect, fr
         top: 2,
         bottom: 6,
     };
+    let later = super::later(l, e, || source(ui, cx, at, l));
     egui::Frame::new().inner_margin(inner).show(ui, |ui| {
         ui.add_enabled_ui(free, |ui| {
+            let counts = histogram_of(ui, at, l, e, tau);
+            histogram::set_behind(ui.ctx(), counts.filter(|_| e.kind == "curves"));
+            let mut shown = true;
             for n in &known.params {
+                if let Some(name) = known.of.section(n.param.id) {
+                    shown = section(ui, (at, e.id, name), n.key, name);
+                }
+                if !shown {
+                    continue;
+                }
                 let path = Effect::prop(e.id, n.param.id);
-                let Some(prop) = l.props.get(&path) else {
+                let new = later.iter().find(|(p, _)| *p == path).map(|(_, prop)| prop);
+                let Some(prop) = l.props.get(&path).or(new) else {
                     continue;
                 };
                 let owner = ("effects", cx.comp_id, cx.layer);
@@ -144,9 +158,120 @@ fn effect(ui: &mut Ui, cx: &mut Ctx<'_>, at: LayerRef, l: &Layer, e: &Effect, fr
                     ui, owner, at, n.key, &path, prop, encoded, tau,
                 );
                 cx.edits.extend(edit);
+                // Its expression can only be written if it is there.
+                if let Some(prop) = new
+                    && crate::expressions::asked(ui.ctx(), at, &path)
+                {
+                    let prop = prop.clone();
+                    cx.edits
+                        .push((Command::InsertProperty { at, path, prop }, None));
+                }
             }
+            histogram::set_behind(ui.ctx(), None);
         });
     });
+}
+
+/// The histogram of the effects that go by how bright the picture is, with where their ends are.
+fn histogram_of(
+    ui: &mut Ui,
+    at: LayerRef,
+    l: &Layer,
+    e: &Effect,
+    tau: Time,
+) -> Option<Arc<Counts>> {
+    let value = |name: &str| {
+        let prop = l.props.get(&Effect::prop(e.id, name))?;
+        Some(mish_anim::eval::value_at(prop, tau))
+    };
+    let number = |name: &str| match value(name) {
+        Some(Value::Scalar(v)) => v / 100.0,
+        _ => 0.0,
+    };
+    let channel = match value("channel") {
+        Some(Value::Enum(v)) => v,
+        _ => 0,
+    };
+    let one = |first| match channel {
+        1 => Which::Red,
+        2 => Which::Green,
+        3 => Which::Blue,
+        4 => Which::Alpha,
+        _ => first,
+    };
+    let (which, marks) = match e.kind.as_str() {
+        "auto_tones" | "curves" | "grade" => (Which::Colors, Vec::new()),
+        "levels" => (one(Which::Colors), vec![number("black"), number("white")]),
+        "luma_key" => (one(Which::Lightness), vec![number("low"), number("high")]),
+        "range_key" => {
+            // In turns, as they are drawn.
+            let [middle, wide] = ["hue", "hue_width"].map(|p| number(p) / 3.6);
+            let ends = [middle - wide / 2.0, middle + wide / 2.0];
+            (Which::Hue, ends.map(|v| v.rem_euclid(1.0)).to_vec())
+        }
+        _ => return None,
+    };
+    // A grade is looked at as a whole, the others go by what they get.
+    let after = e.kind == "grade";
+    let counts = histogram::want(
+        ui.ctx(),
+        Wanted {
+            at,
+            effect: e.id,
+            after,
+        },
+    );
+    histogram::show(ui, counts.as_deref(), which, &marks);
+    counts
+}
+
+/// The line above the parameters that belong together. True if they are shown.
+fn section(
+    ui: &mut Ui,
+    (at, effect, name): (LayerRef, Id, &str),
+    first: &str,
+    section: &str,
+) -> bool {
+    // It is called after its effect, as the parameters are.
+    let kind = first.split('-').nth(1).unwrap_or_default();
+    let title = tr(&format!("effect-{kind}-{section}"));
+    let id = egui::Id::unique(("effect-section", at.comp, at.layer, effect, name));
+    // Those that nearly every picture needs.
+    let usual = matches!(name, "section_white" | "section_tones");
+    let mut open = ui.data(|d| d.get_temp(id)).unwrap_or(usual);
+    let size = Vec2::new(ui.available_width(), ROW);
+    let (r, _) = ui.allocate_exact_size(size, Sense::hover());
+    let resp = ui.interact(r, id, Sense::click());
+    if resp.clicked() {
+        open = !open;
+        ui.data_mut(|d| d.insert_temp(id, open));
+    }
+    let p = widgets::palette(ui);
+    let tint = if resp.hovered() { p.text } else { p.text_dim };
+    let icon = if open {
+        Icon::ChevronDown
+    } else {
+        Icon::ChevronRight
+    };
+    let mark = Rect::from_center_size(pos2(r.left() + 10.0, r.center().y), Vec2::splat(12.0));
+    icons::paint(ui, icon, mark, tint);
+    let room = Rect::from_min_max(pos2(r.left() + 22.0, r.top()), r.max);
+    widgets::text_in(ui, room, title, FontId::proportional(12.0), tint);
+    ui.painter()
+        .hline(r.x_range(), r.top(), Stroke::new(1.0, p.line));
+    resp.widget_info(|| {
+        let label = trf("a11y-expand", &[("name", title.into())]);
+        egui::WidgetInfo::selected(egui::Role::CheckBox, true, open, label)
+    });
+    open
+}
+
+/// What the picture of the layer fills now.
+fn source(ui: &Ui, cx: &Ctx<'_>, at: LayerRef, l: &Layer) -> [f64; 4] {
+    let drawn = crate::expressions::drawn(ui.ctx(), at.comp, cx.comp);
+    let c = drawn.as_ref().unwrap_or(cx.comp);
+    let now = c.layers.get(&at.layer).unwrap_or(l);
+    crate::handles::source_rect(cx.project, c, now, layer_time(l, cx.t)).unwrap_or_default()
 }
 
 /// The line with the name: it opens and closes the effect, turns it on and off, and is what
@@ -240,12 +365,7 @@ fn head(
             egui::WidgetInfo::labeled(egui::Role::Button, free, named("effects-reset"))
         });
         if back.on_hover_text(tr("effects-reset")).clicked() {
-            let tau = layer_time(l, cx.t);
-            let drawn = crate::expressions::drawn(ui.ctx(), at.comp, cx.comp);
-            let c = drawn.as_ref().unwrap_or(cx.comp);
-            let now = c.layers.get(&at.layer).unwrap_or(l);
-            let rect = crate::handles::source_rect(cx.project, c, now, tau);
-            let reset = super::reset(at, l, e.id, rect.unwrap_or_default());
+            let reset = super::reset(at, l, e.id, source(ui, cx, at, l));
             cx.edits.extend(reset.map(|c| (c, None)));
         }
     }

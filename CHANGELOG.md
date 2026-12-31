@@ -2,6 +2,7 @@
 
 ## Next
 
+- Large shapes and masks are drawn about twice as fast: of a figure as large as the frame only the tiles along its edge go to the graphics card as pixels, and a row is worked out only where its lines are.
 - A newer version is installed from the program: "Download and install" in the window that tells of it gets the package, takes it only if the project signed for it, and puts it in place when the program closes. "Restart now" comes back as the new version, after the question about unsaved work. With a `.deb` or an `.rpm`, and where you may not change the program, the checked package is shown to be installed by hand.
 - Keyframes on the timeline are larger, and their form says what they do: each side is a point where the value goes evenly, a curve where it is eased and a wall where it is held. Selected ones have a second outline, a line runs from one to the next, and close ones share the room between them.
 - A drag over the rows of the timeline draws a rectangle that selects keyframes, also those on closed layers; with Shift it adds them. A double click on the name of a property selects all of its keyframes, and a menu selects those before, after or with the same value.

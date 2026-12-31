@@ -222,7 +222,7 @@ fn deb(job: &Job, stage: &Path, base: &str, depends: &[String]) -> Result<PathBu
              Homepage: https://github.com/SANYECHKA-DEVELOPMENT/mish-effects\n\
              Maintainer: SANYECHKA DEVELOPMENT <199264889+j4sm1num@users.noreply.github.com>\n\
              Description: {SUMMARY}\n {ABOUT}\n",
-            job.version,
+            job.sorted(),
             arch.trim(),
             size.div_ceil(1024),
             depends.join(", ")
@@ -284,7 +284,7 @@ fn rpm(job: &Job, stage: &Path, base: &str, requires: &[String]) -> Result<PathB
          /usr/share/icons/hicolor/*/apps/mish-effects*\n\
          /usr/share/icons/hicolor/*/mimetypes/application-x-mish-project*\n\
          /usr/share/doc/mish-effects\n",
-        version = job.version,
+        version = job.sorted(),
         stage = stage.display(),
     );
     let file = top.join("mish-effects.spec");

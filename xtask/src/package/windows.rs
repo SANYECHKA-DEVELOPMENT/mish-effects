@@ -126,6 +126,7 @@ pub fn package(job: &Job) -> Result<Vec<PathBuf>> {
         &[
             &"/Qp",
             &define("Version", &job.version),
+            &define("Numbers", job.numbers()),
             &define("Stage", &path(&stage)),
             &define("Out", &path(&job.out)),
             &define("Name", &name),

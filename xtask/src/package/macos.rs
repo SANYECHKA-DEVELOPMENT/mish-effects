@@ -74,6 +74,7 @@ pub fn package(job: &Job) -> Result<Vec<PathBuf>> {
 
     let plist = read(&job.root.join("packaging/macos/Info.plist"))?
         .replace("@VERSION@", &job.version)
+        .replace("@NUMBERS@", job.numbers())
         .replace("@MACOS@", &format!("{}.{}", oldest.0, oldest.1));
     write(&contents.join("Info.plist"), &plist)?;
     let resources = contents.join("Resources");

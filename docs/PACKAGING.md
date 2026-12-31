@@ -99,6 +99,26 @@ powershell -ExecutionPolicy Bypass -File scripts/package-smoke-windows.ps1 (Get-
 - **Later** (docs/ROADMAP.md, phase 16): one image for both kinds of Mac, AppImage,
   Flatpak, ARM Linux.
 
+## A trial version
+
+A version with a dash, such as `0.2.0-rc.1`, is a trial one: it is released to try something on
+real computers before the release it leads to, first of all the update from inside the program,
+which needs two releases to be tried at all.
+
+- **In the packages** it is written as each system takes it. macOS and Windows compare numbers
+  only, so `CFBundleVersion` and the version of the installer are `0.2.0`; what the user sees is
+  the whole of it. For `dpkg` and `rpm` it is `0.2.0~rc.1`, which they sort before `0.2.0`; the
+  names of the files keep the dash, as the program asks for them.
+- **The release** is marked as a pre-release by `scripts/release-draft.sh`, with the text of
+  `packaging/release-notes-trial.md`. GitHub does not show it as the latest, and the links to
+  the latest release in the README go on leading to the one before.
+- **The program** offers a trial version only to a copy that is a trial version itself, and to
+  such a copy the release it leads to as well: `0.2.0-rc.1` is offered `0.2.0-rc.2`, and then
+  `0.2.0`.
+- **To make one:** set the version in `Cargo.toml`, merge, run the `package` workflow with
+  "Make a draft release", and publish the draft. For the next one do the same with the next
+  number, then go through "Download and install" on each system from the one before.
+
 ## Updates from inside the program
 
 A copy that came from a release gets the next one itself: "Download and install" in the

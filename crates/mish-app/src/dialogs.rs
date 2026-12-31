@@ -9,7 +9,10 @@ use crate::panels::{parse_timecode, signed_timecode};
 use crate::session::Session;
 use crate::settings::Settings;
 use crate::theme::{MEDIUM, SEMIBOLD, Theme};
-use crate::updates::{self, Mode, Problem, Release, State};
+use crate::updates::fetch::Why;
+use crate::updates::install::Failed;
+use crate::updates::trust::Refused;
+use crate::updates::{self, Mode, Problem, Release, Stage, State, Updates};
 use crate::widgets::Marks as _;
 use crate::widgets::{self, ROW};
 use egui::{
@@ -74,6 +77,8 @@ pub enum After {
     /// Go on with one of the projects a killed program left behind.
     Recover(usize),
     Quit,
+    /// Quit, and start again as the newer version that waits beside the program.
+    Restart,
 }
 
 /// Earlier versions to choose from.
@@ -861,8 +866,27 @@ pub fn welcome(ctx: &egui::Context, s: &mut Settings, logo: &egui::TextureHandle
 }
 
 /// The check for updates: under way, nothing new, what is new, or why it failed.
-pub fn update(ctx: &egui::Context, state: &State) -> Outcome {
-    let mut out = Outcome::Stay;
+/// What the window about updates asks for, besides what every window does.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum UpdateAsk {
+    Nothing,
+    /// Open the page of the release.
+    Page,
+    /// Download the newest version and make it ready.
+    Get,
+    /// Give the download up.
+    Stop,
+    /// Leave now and come back as the new version.
+    Restart,
+    /// Show the package, to be installed by hand.
+    Show,
+}
+
+/// A button of that window: its text, what becomes of the window, and what is asked for.
+type Asked = (&'static str, Outcome, UpdateAsk);
+
+pub fn update(ctx: &egui::Context, updates: &Updates) -> (Outcome, UpdateAsk) {
+    let (mut out, mut ask) = (Outcome::Stay, UpdateAsk::Nothing);
     let resp = egui::Modal::new(egui::Id::unique("update"))
         .frame(frame(ctx))
         .show(ctx, |ui| {
@@ -873,9 +897,9 @@ pub fn update(ctx: &egui::Context, state: &State) -> Outcome {
                 "update-have",
                 &[("version", updates::current().to_string().into())],
             );
-            // The button that goes on, if there is one.
-            let mut main = None;
-            match state {
+            // The button that goes on, if there is one, and one beside it.
+            let mut buttons: [Option<Asked>; 2] = [None, None];
+            match updates.state() {
                 State::Unknown | State::Checking => {
                     title(ui, tr("update-checking"));
                     ui.add_space(4.0);
@@ -890,10 +914,9 @@ pub fn update(ctx: &egui::Context, state: &State) -> Outcome {
                     ui.label(dim(have));
                 }
                 State::Found(list) => {
-                    if let Some(r) = list.first() {
-                        let version = r.version.to_string();
-                        title(ui, &trf("update-found", &[("version", version.into())]));
-                    }
+                    let newest = list.first().map(|r| r.version.to_string());
+                    let version = newest.unwrap_or_default();
+                    title(ui, &trf("update-found", &[("version", (&*version).into())]));
                     ui.add_space(4.0);
                     ui.label(dim(have));
                     ui.add_space(8.0);
@@ -903,43 +926,158 @@ pub fn update(ctx: &egui::Context, state: &State) -> Outcome {
                             release_notes(ui, r);
                         }
                     });
-                    main = Some((tr("update-open-page"), Outcome::Accept));
+                    let page = (tr("update-open-page"), Outcome::Accept, UpdateAsk::Page);
+                    buttons = match updates.stage() {
+                        Some(stage) => on_its_way(ui, &stage, &version),
+                        // A copy that was built by hand: only its owner can build the next one.
+                        None => [Some(page), None],
+                    };
                 }
                 State::Failed(problem) => {
                     title(ui, tr("update-failed"));
                     ui.add_space(4.0);
-                    let (text, why) = match problem {
-                        Problem::NoConnection(why) => (tr("update-no-connection"), why.as_str()),
-                        Problem::TooMany => (tr("update-too-many"), ""),
-                        Problem::BadAnswer(why) => (tr("update-bad-answer"), why.as_str()),
-                    };
+                    let (text, why) = no_answer(problem);
                     ui.label(dim(text.to_owned()));
                     if !why.is_empty() {
                         ui.label(egui::RichText::new(why).size(11.0).color(p.text_faint));
                     }
-                    main = Some((tr("update-again"), Outcome::Run(Action::CheckUpdates)));
+                    let again = Outcome::Run(Action::CheckUpdates);
+                    buttons[0] = Some((tr("update-again"), again, UpdateAsk::Nothing));
                 }
             }
             ui.add_space(16.0);
             last_row(ui, |ui| {
-                if let Some((text, then)) = main {
+                let [main, beside] = buttons;
+                if let Some((text, then, asked)) = main {
                     let b = egui::Button::new(egui::RichText::new(text).color(Color32::BLACK));
                     if ui.add(b.fill(widgets::palette(ui).main)).clicked() {
-                        out = then;
+                        (out, ask) = (then, asked);
                     }
+                }
+                if let Some((text, then, asked)) = beside
+                    && ui.button(text).clicked()
+                {
+                    (out, ask) = (then, asked);
                 }
                 if ui.button(tr("button-close")).clicked() {
                     out = Outcome::Close;
                 }
             });
         });
-    if out == Outcome::Stay && resp.should_close() {
+    if out == Outcome::Stay && ask == UpdateAsk::Nothing && resp.should_close() {
         out = Outcome::Close;
     }
-    out
+    (out, ask)
 }
 
-/// One version's changes. Of Markdown only headings and list items are told apart.
+/// Why GitHub gave nothing, in words, and what the system said about it.
+fn no_answer(problem: &Problem) -> (&'static str, &str) {
+    match problem {
+        Problem::NoConnection(why) => (tr("update-no-connection"), why.as_str()),
+        Problem::TooMany => (tr("update-too-many"), ""),
+        Problem::BadAnswer(why) => (tr("update-bad-answer"), why.as_str()),
+    }
+}
+
+/// How much of something is there, as a thin bar.
+fn meter(ui: &mut Ui, part: f32) {
+    let p = widgets::palette(ui);
+    let size = Vec2::new(ui.available_width(), 4.0);
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    let round = CornerRadius::same(2);
+    ui.painter().rect_filled(rect, round, p.raised);
+    let mut done = rect;
+    done.set_width(rect.width() * part.clamp(0.0, 1.0));
+    ui.painter().rect_filled(done, round, p.main);
+}
+
+/// What is told about a newer version on its way into the place of this one, and the buttons
+/// that go with it.
+fn on_its_way(ui: &mut Ui, stage: &Stage, version: &str) -> [Option<Asked>; 2] {
+    let p = widgets::palette(ui);
+    let dim = |text: &str| egui::RichText::new(text).color(p.text_dim);
+    let named = |key: &str| trf(key, &[("version", version.into())]);
+    let page = (tr("update-open-page"), Outcome::Accept, UpdateAsk::Page);
+    let get = |key: &str| (tr(key), Outcome::Stay, UpdateAsk::Get);
+    let stop = (tr("update-stop"), Outcome::Stay, UpdateAsk::Stop);
+    let busy = |ui: &mut Ui, text: &str| {
+        ui.horizontal(|ui| {
+            ui.add(egui::Spinner::new().size(14.0).color(p.text_dim));
+            ui.label(dim(text));
+        });
+    };
+    let failed = |ui: &mut Ui, head: &str, text: &str, why: &str| {
+        ui.label(egui::RichText::new(head).color(p.warn));
+        if !text.is_empty() {
+            ui.add(egui::Label::new(dim(text)).wrap());
+        }
+        if !why.is_empty() {
+            let why = egui::RichText::new(why).size(11.0).color(p.text_faint);
+            ui.add(egui::Label::new(why).wrap());
+        }
+    };
+    ui.add_space(12.0);
+    match stage {
+        Stage::Offered => [Some(get("update-install")), Some(page)],
+        Stage::Asking => {
+            busy(ui, tr("update-asking"));
+            [None, Some(stop)]
+        }
+        Stage::Getting { done, of } => {
+            meter(ui, *done as f32 / (*of).max(1) as f32);
+            ui.add_space(4.0);
+            let megabytes = |bytes: u64| format!("{:.1}", bytes as f64 / (1024.0 * 1024.0));
+            let said = trf(
+                "update-getting",
+                &[
+                    ("done", megabytes(*done).into()),
+                    ("all", megabytes(*of).into()),
+                ],
+            );
+            ui.label(dim(&said));
+            [None, Some(stop)]
+        }
+        Stage::Preparing => {
+            busy(ui, &named("update-preparing"));
+            [None, None]
+        }
+        Stage::Ready => {
+            let said = egui::RichText::new(named("update-ready")).color(p.text);
+            ui.add(egui::Label::new(said).wrap());
+            let restart = (tr("update-restart"), Outcome::Stay, UpdateAsk::Restart);
+            [Some(restart), None]
+        }
+        Stage::NotFetched(why) => {
+            let (text, said) = match why {
+                Why::NoFile | Why::Refused(Refused::NotListed) => (tr("update-no-file"), ""),
+                Why::Network(problem) => no_answer(problem),
+                Why::Refused(Refused::NoSignature | Refused::NotOurs) => {
+                    (tr("update-not-signed"), "")
+                }
+                Why::Refused(Refused::Changed) | Why::TooLarge => (tr("update-changed"), ""),
+                Why::Disk(said) => (tr("update-disk"), said.as_str()),
+                // Asked for by whoever looks at this: the window offers it again.
+                Why::Stopped => ("", ""),
+            };
+            failed(ui, tr("update-not-fetched"), text, said);
+            [Some(get("update-again")), Some(page)]
+        }
+        Stage::NotPlaced(Failed::NoRight, _) => {
+            ui.add(egui::Label::new(dim(tr("update-no-right"))).wrap());
+            let show = (tr("update-show-package"), Outcome::Stay, UpdateAsk::Show);
+            [Some(show), Some(page)]
+        }
+        Stage::NotPlaced(why, _) => {
+            let (text, said) = match why {
+                Failed::Other(said) => ("", said.as_str()),
+                Failed::NotOurs | Failed::NoRight => (tr("update-not-ours"), ""),
+            };
+            failed(ui, tr("update-not-placed"), text, said);
+            [Some(get("update-again")), Some(page)]
+        }
+    }
+}
+
 fn release_notes(ui: &mut Ui, r: &Release) {
     let p = widgets::palette(ui);
     section(ui, &r.version.to_string());

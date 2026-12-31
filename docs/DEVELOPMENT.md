@@ -31,6 +31,7 @@ They run on Metal, Vulkan and Direct3D, and each has its own idea of the rules.
 - **No two loops in each other whose ends the compiler can work out:** Direct3D unrolls them and gives up (X3511).
 - **Nothing usual lands on a half before `round`:** one card goes up and the other down. Move the step by 0.00001 and see whether the reference changes.
 - `sin`, `atan` and the like differ between cards in the fourth digit. `turns.wgsl` has our own.
+- **No `dpdx` of what a long loop made.** Mesa's llvmpipe 25.2, which draws on the Linux check, had one pixel of a frame wrong. Put the values into a picture and take the difference of its pixels, as `pulled.wgsl` does. To see it on Windows, unpack a Mesa build and start the test with `WGPU_BACKEND=vulkan` and `VK_DRIVER_FILES` set to its `lvp_icd.x86_64.json`.
 - A pass reads each pixel at most about a hundred times: a card that takes seconds is reset by the system.
 
 ## The window

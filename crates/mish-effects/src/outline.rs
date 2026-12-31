@@ -281,13 +281,25 @@ pub static RESHAPE: Description = Description {
         if v.number("amount") <= 0.0 {
             return Vec::new();
         }
-        vec![Pass {
-            numbers: [f32::from(u8::from(one && two)), 0.0, 0.0, 0.0],
-            work: 60.0,
-            ..Pass::new("fs_pulled")
-        }]
+        vec![
+            Pass {
+                numbers: [f32::from(u8::from(one && two)), 0.0, 0.0, 0.0],
+                work: 60.0,
+                ..Pass::new("fs_places")
+            },
+            pulled_by(0),
+        ]
     },
 };
+
+/// Draws the picture by the places that pass `n` has found.
+fn pulled_by(n: usize) -> Pass {
+    Pass {
+        inputs: vec![Input::Source, Input::Pass(n)],
+        work: 5.0,
+        ..Pass::new("fs_pulled")
+    }
+}
 
 /// How many steps a part goes along its way in. `smear.wgsl` has the same number.
 const STEPS: f64 = 32.0;
@@ -399,8 +411,9 @@ pub static SMEAR: Description = Description {
                 inputs: vec![Input::Source, Input::Pass(0)],
                 numbers: sides,
                 work: 60.0,
-                ..Pass::new("fs_pulled")
+                ..Pass::new("fs_places")
             },
+            pulled_by(1),
         ]
     },
 };

@@ -21,6 +21,8 @@
 - Box Blur, once or several times over; Channel Blur, with a radius for red, green, blue and opacity each; and Edge-Preserving Blur, which smooths skin and noise and leaves edges sharp, or shows only the edges. Lens Blur can take its strength from a depth map: any layer, with the depth that is in focus.
 - Channels can be turned into hue, saturation and lightness, or into YUV, for effects that then work on one of them, and back.
 - A proxy takes only the memory of its own pixels. It was scaled up to the size of its file first: for a picture of 20 000 pixels a side that was 6 GB.
+- Reshape: one outline of the picture becomes another. Both are masks of the layer; corners go to corners, and nothing beyond a third mask moves. Smear pulls a part of the picture along a path, turned and larger or smaller at the end if wanted. Enlarge with Details makes a small picture larger with its lines still sharp. `examples/outlines.mish` (ADR 053).
+- Magnify has blending modes, and its size and soft edge can grow with the magnification. Bend has two shells more.
 - `examples/greenscreen.mish`: a green-screen shot finished as a film, with the key, its edge, a background and a title that goes with a tracked card.
 - Sound Spectrum and Sound Wave draw the sound of a layer or of a whole composition: as bars, a line or dots, along a line, around a circle or along a mask. Put on music, which has no picture, they make a layer for it.
 - Rolling Shutter Correction: film from a camera that takes a picture row by row, where houses lean over in a pan and wobble in the hand, is put upright, by the motion of the camera or of each pixel.

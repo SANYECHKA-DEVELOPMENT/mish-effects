@@ -135,6 +135,7 @@ fn effect(ui: &mut Ui, cx: &mut Ctx<'_>, at: LayerRef, l: &Layer, e: &Effect, fr
         top: 2,
         bottom: 6,
     };
+    let later = super::later(l, e, || source(ui, cx, at, l));
     egui::Frame::new().inner_margin(inner).show(ui, |ui| {
         ui.add_enabled_ui(free, |ui| {
             let counts = histogram_of(ui, at, l, e, tau);
@@ -148,7 +149,8 @@ fn effect(ui: &mut Ui, cx: &mut Ctx<'_>, at: LayerRef, l: &Layer, e: &Effect, fr
                     continue;
                 }
                 let path = Effect::prop(e.id, n.param.id);
-                let Some(prop) = l.props.get(&path) else {
+                let new = later.iter().find(|(p, _)| *p == path).map(|(_, prop)| prop);
+                let Some(prop) = l.props.get(&path).or(new) else {
                     continue;
                 };
                 let owner = ("effects", cx.comp_id, cx.layer);
@@ -156,6 +158,14 @@ fn effect(ui: &mut Ui, cx: &mut Ctx<'_>, at: LayerRef, l: &Layer, e: &Effect, fr
                     ui, owner, at, n.key, &path, prop, encoded, tau,
                 );
                 cx.edits.extend(edit);
+                // Its expression can only be written if it is there.
+                if let Some(prop) = new
+                    && crate::expressions::asked(ui.ctx(), at, &path)
+                {
+                    let prop = prop.clone();
+                    cx.edits
+                        .push((Command::InsertProperty { at, path, prop }, None));
+                }
             }
             histogram::set_behind(ui.ctx(), None);
         });
@@ -256,6 +266,14 @@ fn section(
     open
 }
 
+/// What the picture of the layer fills now.
+fn source(ui: &Ui, cx: &Ctx<'_>, at: LayerRef, l: &Layer) -> [f64; 4] {
+    let drawn = crate::expressions::drawn(ui.ctx(), at.comp, cx.comp);
+    let c = drawn.as_ref().unwrap_or(cx.comp);
+    let now = c.layers.get(&at.layer).unwrap_or(l);
+    crate::handles::source_rect(cx.project, c, now, layer_time(l, cx.t)).unwrap_or_default()
+}
+
 /// The line with the name: it opens and closes the effect, turns it on and off, and is what
 /// is selected and dragged.
 fn head(
@@ -347,12 +365,7 @@ fn head(
             egui::WidgetInfo::labeled(egui::Role::Button, free, named("effects-reset"))
         });
         if back.on_hover_text(tr("effects-reset")).clicked() {
-            let tau = layer_time(l, cx.t);
-            let drawn = crate::expressions::drawn(ui.ctx(), at.comp, cx.comp);
-            let c = drawn.as_ref().unwrap_or(cx.comp);
-            let now = c.layers.get(&at.layer).unwrap_or(l);
-            let rect = crate::handles::source_rect(cx.project, c, now, tau);
-            let reset = super::reset(at, l, e.id, rect.unwrap_or_default());
+            let reset = super::reset(at, l, e.id, source(ui, cx, at, l));
             cx.edits.extend(reset.map(|c| (c, None)));
         }
     }

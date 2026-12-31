@@ -2,6 +2,7 @@
 
 ## Next
 
+- Large shapes and masks are drawn about twice as fast: of a figure as large as the frame only the tiles along its edge go to the graphics card as pixels, and a row is worked out only where its lines are.
 - A newer version is installed from the program: "Download and install" in the window that tells of it gets the package, takes it only if the project signed for it, and puts it in place when the program closes. "Restart now" comes back as the new version, after the question about unsaved work. With a `.deb` or an `.rpm`, and where you may not change the program, the checked package is shown to be installed by hand.
 - Keyframes on the timeline are larger, and their form says what they do: each side is a point where the value goes evenly, a curve where it is eased and a wall where it is held. Selected ones have a second outline, a line runs from one to the next, and close ones share the room between them.
 - A drag over the rows of the timeline draws a rectangle that selects keyframes, also those on closed layers; with Shift it adds them. A double click on the name of a property selects all of its keyframes, and a menu selects those before, after or with the same value.
@@ -15,9 +16,11 @@
 - The view of the timeline ends where the composition does, and a layer cannot be dragged out of it any more.
 - Themes have letters and a picture of their own, starting with Japan, Ukraine and Safety pin: Hokusai's Great Wave, an evening by Kuindzhi and the drawing of a patent from 1880 lie behind the panels, toned so that everything is read as before. The letters fit all fourteen languages, numbers keep theirs, and a font or a picture chosen in the settings goes first. The eight others for holidays have theirs as well, from a Christmas tree by Viggo Johansen and roses by Redouté to the Headless Horseman by Quidor. So have the countries: Toledo by El Greco, Venice by Canaletto, rivers and mountains by Wang Ximeng, a village by Kustodiev.
 - The effects that came after the first release, for keys, mattes, channels, bends and time, the work with keyframes and the new frames from motion speak all fourteen languages.
+- Noise and grain, Rolling Shutter Correction, Sound Spectrum, Sound Wave and the masks that change their shape speak all fourteen languages too, and the hint over a layer on the timeline tells about Alt and Shift in each of them.
 - Keys move and soften their own edge, without a second effect. The effect for the edge of a matte can move it once more when it is soft. A new one quiets an edge that trembles from frame to frame, and leaves what really moves as it is.
 - Spill can be taken away more strongly, and the light that is kept can have the colour of the new background.
 - Box Blur, once or several times over; Channel Blur, with a radius for red, green, blue and opacity each; and Edge-Preserving Blur, which smooths skin and noise and leaves edges sharp, or shows only the edges. Lens Blur can take its strength from a depth map: any layer, with the depth that is in focus.
+- An effect in a project of an older version shows the parameters it has got since then. Before, one had to reset it or add it anew.
 - Channels can be turned into hue, saturation and lightness, or into YUV, for effects that then work on one of them, and back.
 - A proxy takes only the memory of its own pixels. It was scaled up to the size of its file first: for a picture of 20 000 pixels a side that was 6 GB.
 - Grade: white balance, tones, curves, colour wheels, a second colour and a vignette in one effect, in sections that open and close, with a histogram of the result. Auto Tones finds black, white and a colour cast by itself; Shadows/Highlights opens dark and bright places without a halo at the edges. `examples/grading.mish` (ADR 052).

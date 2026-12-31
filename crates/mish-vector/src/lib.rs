@@ -11,5 +11,5 @@ pub mod scene;
 mod sweep;
 
 pub use kurbo;
-pub use raster::{Coverage, Part, coverage};
+pub use raster::{Coverage, Part, TILE, Tiles, coverage, coverage_in_tiles};
 pub use sweep::{End, Taper, Wave};

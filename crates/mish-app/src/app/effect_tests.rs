@@ -412,6 +412,53 @@ fn a_curve_is_bent_in_the_panel() {
     assert_eq!(b.value(BOX, id, "red"), before);
 }
 
+/// An effect from a project of an older version shows what it can do since then. The first change
+/// puts it into the project, in one step that is undone.
+#[test]
+fn a_parameter_that_came_later_is_there() {
+    use mish_core::effect::Effect;
+    use mish_core::{Command, LayerRef};
+    let Some(_turn) = gpu() else {
+        return;
+    };
+    let mut b = Bench::new(two());
+    b.select(&[BOX]);
+    b.keys(Modifiers::COMMAND | Modifiers::SHIFT, Key::F);
+    b.write("lens blur");
+    b.keys(Modifiers::NONE, Key::Enter);
+    let id = b.effects(BOX)[0].id;
+    let path = Effect::prop(id, "focus");
+    let comp = b.h.state().active_comp.expect("open");
+    let at = LayerRef { comp, layer: BOX };
+    let s = b.h.state_mut().session.as_mut().expect("open");
+    let gone = Command::RemoveProperty {
+        at,
+        path: path.clone(),
+    };
+    assert!(s.apply_in(gone, None), "{}", s.status);
+    b.h.run_steps(3);
+    let there = |b: &Bench| {
+        let s = b.h.state().session.as_ref().expect("open");
+        let l = &s.doc.project().comp(comp).expect("comp").layers[&BOX];
+        l.props.get(&path).cloned()
+    };
+    assert!(there(&b).is_none());
+    let name = tr("effect-lens_blur-focus");
+    let watch = crate::i18n::trf("a11y-stopwatch", &[("name", name.into())]);
+    let to = b.row(egui::Role::CheckBox, &watch);
+    b.click(to, Modifiers::NONE);
+    b.h.run_steps(3);
+    assert_eq!(there(&b).expect("there now").keys.len(), 1);
+    b.keys(Modifiers::COMMAND, Key::Z);
+    assert!(there(&b).is_none(), "one step");
+    // Its expression can be written as well.
+    let button = crate::i18n::trf("a11y-expression", &[("name", name.into())]);
+    let to = b.row(egui::Role::Button, &button);
+    b.click(to, Modifiers::NONE);
+    b.h.run_steps(3);
+    assert!(there(&b).is_some());
+}
+
 /// Music has no picture to draw on: it gets a layer above it that shows its sound.
 #[test]
 fn an_effect_that_shows_sound_is_put_on_music() {

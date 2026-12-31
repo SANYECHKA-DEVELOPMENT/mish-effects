@@ -80,7 +80,8 @@ enum Of {
 }
 
 /// So many pictures of themes are kept as they were shown: going back to one takes no time,
-/// which is what happens when themes are tried one after the other.
+/// which is what happens when themes are tried one after the other. They are kept only as long
+/// as a picture of a theme is shown: without one nothing of them stays in memory.
 const KEPT: usize = 6;
 
 /// The picture that the settings name, or that of the theme, read in the background.
@@ -128,6 +129,9 @@ impl Backdrop {
                 (None, None) => None,
             };
             self.before = was.filter(|_| self.is_coming());
+            if !matches!(of, Some(Of::Theme(..))) {
+                self.kept.clear();
+            }
             self.of = of;
         }
         if let Some(Load::Reading(rx)) = &self.load {
@@ -485,9 +489,18 @@ mod tests {
             assert!(!backdrop.is_coming(), "{t:?}");
             assert_eq!(shown(), Some(texture), "{t:?}");
         }
-        // A theme without a picture has none from the first moment.
+        // A theme without a picture has none from the first moment, and what was kept of the
+        // others goes: nothing of a picture stays in memory when none is shown.
+        let in_memory = || {
+            let all = ctx.tex_manager();
+            let all = all.read();
+            all.allocated()
+                .filter(|(_, m)| m.name == "backdrop")
+                .count()
+        };
+        assert_eq!(in_memory(), 2);
         backdrop.follow(&ctx, &own, None, &a.palette());
-        assert_eq!(shown(), None);
+        assert_eq!((shown(), in_memory()), (None, 0));
         // The same picture in other colours is another picture.
         backdrop.follow(&ctx, &own, a.picture(), &b.palette());
         assert!(backdrop.is_coming());

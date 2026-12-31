@@ -266,16 +266,20 @@ pub fn outline(path: &BezPath, line: &Line, scale: f64) -> BezPath {
             style = style.with_dashes(line.offset.rem_euclid(dash + gap), [dash, gap]);
         }
     }
-    // FIXME: on a few bends that `is_tight` lets through, this one is off by up to 1.3 units.
-    // M-10,-10 C8,-28 29,-8 20,10 with a width of 23.608866628 and round ends and joins does
-    // not cover (-12.43, 0.29), which is 1.2 inside. `a_round_line_is_all_that_is_near_its_path`
-    // finds one in about 15 000 cases, so it fails in one run of 250.
-    kurbo::stroke(
-        path.iter(),
-        &style,
-        &StrokeOpts::default(),
-        tolerance.max(1e-6),
-    )
+    let tolerance = tolerance.max(1e-6);
+    let usual = |p: &BezPath| kurbo::stroke(p.iter(), &style, &StrokeOpts::default(), tolerance);
+    let all = usual(path);
+    // HACK(kurbo 0.13.1): of some curves that have a tangent at one end only its outline is not
+    // made of numbers, and nothing or anything is drawn. To go when it is fixed there.
+    if all.is_finite() {
+        all
+    } else if simple {
+        let mut lines = BezPath::new();
+        kurbo::flatten(path.iter(), tolerance, |el| lines.push(el));
+        usual(&lines)
+    } else {
+        sweep(path, line, scale)
+    }
 }
 
 /// The largest factor by which a map makes lengths longer.
@@ -420,6 +424,45 @@ mod tests {
         assert!((of(dust) - 120.0).abs() < 1e-6);
         let none = Line { width: 0.0, ..line };
         assert!(outline(&p, &none, 1.0).elements().is_empty());
+    }
+
+    #[test]
+    fn a_curve_with_a_tangent_at_one_end_has_an_outline() {
+        // The width and the place matter to the last digit.
+        for (d, width, inside, outside) in [
+            (
+                "M10,0 C28,0 30,20 30,20",
+                9.362351,
+                (24.0, 8.0),
+                (6.47, 19.19),
+            ),
+            (
+                "M20,10 C2,-8 -20,20 -20,20 C-20,20 11,10 20,10 Z",
+                20.721486,
+                (-18.73, 25.49),
+                (-40.0, 25.49),
+            ),
+        ] {
+            let p = BezPath::from_svg(d).expect("a path");
+            let line = Line {
+                width,
+                cap: LineCap::Round,
+                join: LineJoin::Round,
+                ..Line::default()
+            };
+            // Also as one of very many, where the exact way would take minutes.
+            let mut many = p.clone();
+            for i in 0..=MANY {
+                many.move_to((500.0 + i as f64, 0.0));
+                many.line_to((500.5 + i as f64, 0.0));
+            }
+            for p in [p, many] {
+                let o = outline(&p, &line, 1.0);
+                assert!(o.is_finite(), "{d}");
+                assert!(crate::sweep::tests::turns(&o, inside.into()) != 0, "{d}");
+                assert_eq!(crate::sweep::tests::turns(&o, outside.into()), 0, "{d}");
+            }
+        }
     }
 
     #[test]

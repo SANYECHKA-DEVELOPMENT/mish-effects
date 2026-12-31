@@ -286,6 +286,11 @@ fn outlines_example_matches_the_reference_on_this_backend() {
 }
 
 #[test]
+fn generated_example_matches_the_reference_on_this_backend() {
+    matches("generated", "Generated", "generated");
+}
+
+#[test]
 fn grading_example_matches_the_reference_on_this_backend() {
     matches("grading", "Grading", "grading");
 }

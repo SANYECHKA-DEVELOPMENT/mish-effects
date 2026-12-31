@@ -409,7 +409,8 @@ mod tests {
                 "{}",
                 d.id
             );
-            let shader = !p.table && p.brush.is_none() && p.sound.is_none();
+            let drawn = p.brush.is_some() || p.sound.is_some() || p.inside.is_some();
+            let shader = !p.table && !drawn;
             assert!(shader || p.table || p.inputs.is_empty(), "{}", d.id);
             let known = !shader || module.entry_points.iter().any(|e| e.name == p.entry);
             assert!(known, "{}: no {}", d.id, p.entry);
@@ -420,10 +421,11 @@ mod tests {
         }
         let brushes = passes.iter().filter(|p| p.brush.is_some()).count();
         let sounds = passes.iter().filter(|p| p.sound.is_some()).count();
-        assert!(brushes <= 1 && sounds <= 1, "{}", d.id);
+        let inside = passes.iter().filter(|p| p.inside.is_some()).count();
+        assert!(brushes <= 1 && sounds <= 1 && inside <= 1, "{}", d.id);
         let last = passes
             .last()
-            .is_none_or(|p| p.shrink == 1 && p.brush.is_none() && p.sound.is_none());
+            .is_none_or(|p| p.shrink == 1 && (p.table || !p.inputs.is_empty()));
         assert!(last, "{}", d.id);
     }
 

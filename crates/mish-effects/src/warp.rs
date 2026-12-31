@@ -2,6 +2,7 @@
 //! Effects that bend the picture. Each says which place of the picture is seen at a place of the
 //! result, by a formula of its own; `shaders/warp.wgsl` does the rest.
 
+use crate::modes;
 use crate::motion::{around, corners, whole};
 use crate::{
     Area, Category, Description, Input, PLACE, Param, ParamKind, Pass, Picture, Unit, Values, grown,
@@ -261,45 +262,6 @@ pub static POLAR: Description = Description {
     },
 };
 
-/// What the glass can do with the picture under it, and the number of each in `modes.wgsl`.
-const MODES: [(&str, u32); 26] = [
-    ("normal", 0),
-    ("darken", 3),
-    ("multiply", 4),
-    ("color_burn", 5),
-    ("linear_burn", 7),
-    ("darker_color", 8),
-    ("add", 14),
-    ("lighten", 10),
-    ("screen", 11),
-    ("color_dodge", 12),
-    ("lighter_color", 15),
-    ("overlay", 16),
-    ("soft_light", 17),
-    ("hard_light", 18),
-    ("linear_light", 19),
-    ("vivid_light", 20),
-    ("pin_light", 21),
-    ("hard_mix", 22),
-    ("difference", 23),
-    ("exclusion", 25),
-    ("subtract", 26),
-    ("divide", 27),
-    ("hue", 28),
-    ("saturation", 29),
-    ("color", 30),
-    ("luminosity", 31),
-];
-const MODE_NAMES: [&str; 26] = {
-    let mut out = [""; 26];
-    let mut i = 0;
-    while i < out.len() {
-        out[i] = MODES[i].0;
-        i += 1;
-    }
-    out
-};
-
 /// How far the glass reaches from its middle.
 fn glass(v: &Values) -> [f64; 2] {
     let grown = match v.choice("link") {
@@ -340,13 +302,7 @@ pub static MAGNIFY: Description = Description {
         ),
         length("feather", 0.0, [0.0, 200.0]),
         Param::percent("opacity", 100.0),
-        Param::new(
-            "blend",
-            ParamKind::Menu {
-                default: 0,
-                items: &MODE_NAMES,
-            },
-        ),
+        modes::menu("blend"),
     ],
     shader: concat!(
         include_str!("shaders/places.wgsl"),
@@ -365,13 +321,13 @@ pub static MAGNIFY: Description = Description {
         }
     },
     passes: |v, _: &Picture| {
-        let mode = MODES[v.choice("blend") as usize].1;
-        let still = v.number("magnification") == 1.0 && mode == 0;
+        let mode = modes::number(v, "blend");
+        let still = v.number("magnification") == 1.0 && mode == 0.0;
         if still || v.number("opacity") <= 0.0 || v.number("size") <= 0.0 {
             return Vec::new();
         }
         vec![Pass {
-            numbers: [mode as f32, 0.0, 0.0, 0.0],
+            numbers: [mode, 0.0, 0.0, 0.0],
             work: 4.0,
             ..Pass::new("fs_magnify")
         }]

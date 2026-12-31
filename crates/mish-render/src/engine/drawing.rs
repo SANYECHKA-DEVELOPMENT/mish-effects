@@ -338,6 +338,25 @@ impl Engine {
         }
     }
 
+    /// How much of each pixel of a picture is inside one of these areas: a picture of the part that has
+    /// something, and where that begins.
+    pub(super) fn filled(
+        &mut self,
+        shape: &crate::effects::Shape,
+        size: [u32; 2],
+    ) -> (Held, [i32; 2]) {
+        let part = |path| Part {
+            path,
+            rule: FillRule::NonZero,
+        };
+        let parts: Vec<Part<'_>> = shape.paths.iter().map(part).collect();
+        let clip = [0, 0, size[0] as i32, size[1] as i32];
+        match coverage(&parts, shape.to, clip, |i| i.iter().any(|i| *i)) {
+            Some(c) => (Held::Shared(self.upload(&c).pixels), [c.x, c.y]),
+            None => (Held::Shared(self.dummy.clone()), [i32::MIN / 4; 2]),
+        }
+    }
+
     /// The masks of a layer put together: how much is left of each pixel.
     pub(super) fn mask_picture(&mut self, plan: &MaskPlan, run: &mut Run<'_>) -> Held {
         if let Some(t) = self.cache.get(plan.key) {

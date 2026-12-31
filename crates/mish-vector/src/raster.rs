@@ -598,12 +598,13 @@ impl<'a> Row<'a> {
             if self.low > self.high {
                 continue;
             }
-            match self.touched.last_mut() {
-                Some(before) if self.low <= before.1 + 1 => {
-                    *before = (before.0.min(self.low), before.1.max(self.high));
-                }
-                _ => self.touched.push((self.low, self.high)),
+            // A line that comes from very far away can end well to the left of its reach, and so
+            // of more than the last stretch: what is lost of its numbers there is not a last bit.
+            let (mut low, mut high) = (self.low, self.high);
+            while let Some(before) = self.touched.pop_if(|before| low <= before.1 + 1) {
+                (low, high) = (low.min(before.0), high.max(before.1));
             }
+            self.touched.push((low, high));
         }
         self.spans = spans;
         // Only where a line is does the coverage change from pixel to pixel: the stretches
@@ -1128,6 +1129,29 @@ mod tests {
             assert_eq!((at(&dense, 0, 4), at(&dense, 30, 4)), (1.0, 0.5), "{far}");
             assert_eq!(at(&dense, 31, 4), 0.0, "{far}");
         }
+    }
+
+    /// The corner at 21.8 is lost in the numbers of the line that goes to it from so far away:
+    /// it is drawn from the left side of the area on, below two others that are there already.
+    #[test]
+    fn a_line_from_far_away_may_go_over_others_of_its_row() {
+        let clip = [1, 0, 53, 40];
+        let lines = [
+            [8.5, 0.0],
+            [9.5, 62.0],
+            [21.8, 12.5],
+            [1e300, -33.0],
+            [1.0, 18.4],
+        ];
+        let path = polygon(&lines);
+        let part = Part {
+            path: &path,
+            rule: FillRule::NonZero,
+        };
+        let dense = coverage(&[part], Affine::IDENTITY, clip, |i| i[0]).expect("a figure");
+        assert!(dense.data.iter().all(|v| (0.0..=1.0).contains(v)));
+        let tiles = in_tiles(&path, FillRule::NonZero, clip).expect("a figure");
+        assert_eq!(tiles.dense(), dense);
     }
 
     proptest! {

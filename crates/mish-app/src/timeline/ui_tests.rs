@@ -1781,3 +1781,60 @@ fn a_locked_layer_keeps_what_it_has() {
     h.run_steps(2);
     assert!(*h.state().doc.project() == before);
 }
+
+/// The frames of the work area's ends.
+fn work_area(w: &World) -> [i64; 2] {
+    super::reach::work_area(w.doc.project().comp(COMP).expect("comp"))
+}
+
+fn with_work_area(ends: [i64; 2]) -> Harness<'static, World> {
+    let mut w = world(1);
+    let range = ends.map(|f| FrameRate::FPS_25.frame_to_time(f));
+    let area = Command::SetWorkArea { comp: COMP, range };
+    w.doc.apply(area).expect("area");
+    let mut h = harness(w);
+    h.run_steps(2);
+    h
+}
+
+/// Wherever it is taken, the handle goes and the playhead stays.
+#[test]
+fn an_end_of_the_work_area_is_dragged_by_its_handle() {
+    for (from, to, want) in [(60.0, 80.0, [20, 80]), (20.0, 10.0, [10, 60])] {
+        for dx in [-3.0, 0.0, 3.0] {
+            for up in [1.0, 4.0, 8.0] {
+                let mut h = with_work_area([20, 60]);
+                let steps = h.state().doc.undo_labels().count();
+                let y = h.state().area.top() + RULER - up;
+                let at = |f: f64| pos2(aim(h.state(), f, 0).x + dx, y);
+                let (a, b) = (at(from), at(to));
+                drag(&mut h, a, b);
+                let w = h.state_mut();
+                let now = work_area(w);
+                let off = [now[0] - want[0], now[1] - want[1]].map(i64::abs);
+                assert!(off <= [1, 1], "{now:?}, taken {dx} beside and {up} up");
+                assert_ne!(now, [20, 60]);
+                assert_eq!(w.frame, 0, "the playhead stays");
+                assert_eq!(w.doc.undo_labels().count(), steps + 1, "one step");
+                w.doc.undo();
+                assert_eq!(work_area(w), [20, 60]);
+            }
+        }
+    }
+}
+
+/// Two clicks on a handle give the whole composition again. Beside the handles the ruler moves
+/// the playhead, as before.
+#[test]
+fn the_ruler_and_the_handles_do_not_get_in_each_others_way() {
+    let mut h = with_work_area([20, 60]);
+    let y = h.state().area.top() + RULER - 4.0;
+    let at = pos2(aim(h.state(), 40.0, 0).x, y);
+    drag(&mut h, at, at + Vec2::new(1.0, 0.0));
+    assert_eq!(h.state().frame, 40);
+    assert_eq!(work_area(h.state()), [20, 60]);
+    let end = pos2(aim(h.state(), 60.0, 0).x, y);
+    double_click(&mut h, end);
+    assert_eq!(work_area(h.state()), [0, 100]);
+    assert_eq!(h.state().frame, 40);
+}

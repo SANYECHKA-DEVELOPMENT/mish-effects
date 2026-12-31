@@ -932,6 +932,8 @@ fn upload(gpu: &mish_gpu::Gpu, p: &Picture) -> wgpu::Texture {
 pub struct View {
     /// `None` fits the composition to the panel.
     pub zoom: Option<f32>,
+    /// Fitted, but never larger than its own size.
+    pub up_to_full: bool,
     /// Offset of the composition's centre from the panel's centre, in points.
     pub pan: egui::Vec2,
     /// Size of the viewing area when last drawn, for zoom commands from the keyboard.
@@ -959,6 +961,7 @@ impl Default for View {
     fn default() -> View {
         View {
             zoom: None,
+            up_to_full: false,
             pan: egui::Vec2::ZERO,
             panel: egui::vec2(800.0, 600.0),
             look: Look::default(),
@@ -983,7 +986,14 @@ impl View {
     /// Fit the composition again; the view's other settings stay.
     pub fn fit(&mut self) {
         self.zoom = None;
+        self.up_to_full = false;
         self.pan = egui::Vec2::ZERO;
+    }
+
+    /// The same, but a small composition is not blown up: it stays at 100 %.
+    pub fn fit_up_to_full(&mut self) {
+        self.fit();
+        self.up_to_full = true;
     }
 
     /// Points per composition pixel for a panel of `avail` points, where `ppp` is the
@@ -997,7 +1007,12 @@ impl View {
                 let margin = 24.0;
                 let sx = (avail.x - margin).max(16.0) / (comp[0].max(1) as f32 * pixel);
                 let sy = (avail.y - margin).max(16.0) / comp[1].max(1) as f32;
-                sx.min(sy)
+                let whole = sx.min(sy);
+                if self.up_to_full {
+                    whole.min(1.0 / ppp)
+                } else {
+                    whole
+                }
             }
         }
     }
@@ -1124,5 +1139,22 @@ mod tests {
         let v = View::default();
         let s = v.scale([1920, 1080], 1.0, egui::vec2(984.0, 600.0), 2.0);
         assert!((s - 0.5).abs() < 1e-3, "{s}");
+    }
+
+    #[test]
+    fn a_small_composition_is_not_blown_up() {
+        let mut v = View::default();
+        let of = |v: &View, comp| v.zoom_of(comp, 1.0, egui::vec2(984.0, 600.0), 2.0);
+        assert!(of(&v, [320, 180]) > 5.0);
+        v.zoom_at(1.0, 4.0, egui::vec2(30.0, 0.0), 2.0);
+        v.fit_up_to_full();
+        assert_eq!(of(&v, [320, 180]), 1.0);
+        assert_eq!(v.pan, egui::Vec2::ZERO);
+        // One that is too large is made smaller as usual, by its height as well.
+        assert!((of(&v, [3840, 2160]) - 0.5).abs() < 1e-3);
+        let upright = of(&v, [1080, 1920]);
+        assert!((upright - 576.0 * 2.0 / 1920.0).abs() < 1e-3, "{upright}");
+        v.fit();
+        assert!(of(&v, [320, 180]) > 5.0);
     }
 }

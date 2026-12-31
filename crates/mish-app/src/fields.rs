@@ -283,6 +283,15 @@ fn dots(ui: &Ui, [left, right]: [f32; 2], y: f32, color: egui::Color32) {
     ui.painter().add(line);
 }
 
+/// The number field `id` is to be typed into, as if it was clicked: `text` is in it.
+pub fn begin(ui: &Ui, id: egui::Id, text: String) {
+    ui.data_mut(|d| {
+        let st: &mut State = d.get_temp_mut_or_default(id.with("number-field"));
+        st.editing = Some(text);
+        st.error = false;
+    });
+}
+
 /// A number field of `width` points, named `label` for screen readers. Returns the
 /// value to set, if it changed.
 pub fn number(

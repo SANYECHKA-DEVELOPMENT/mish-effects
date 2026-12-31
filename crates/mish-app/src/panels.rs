@@ -1024,12 +1024,7 @@ impl Panels<'_> {
         );
         // There may be none.
         let left = left.with_max_x(left.max.x.max(left.min.x));
-        let res = crate::preview_panel::resolution_name(downsample);
-        let end = painter.layout_no_wrap(
-            format!("{res}   {:.0} %", zoom * 100.0),
-            FontId::proportional(11.0),
-            p.text_dim,
-        );
+        let end = viewport::Ends::new(ui, downsample, zoom);
         // The last thing in the bar, whatever else has room.
         let corner = Rect::from_center_size(egui::pos2(bar.right() - 14.0, cy), Vec2::splat(20.0));
         let whole = crate::actions::Action::FullScreen;
@@ -1039,14 +1034,14 @@ impl Panels<'_> {
         if button.clicked() {
             self.requests.push(Request::Run(whole));
         }
-        let at = egui::pos2(corner.left() - 6.0 - end.size().x, cy - end.size().y / 2.0);
+        let at = egui::pos2(corner.left() - 4.0 - end.width(), cy);
         let mut right = Rect::from_min_max(
             egui::pos2(bar.center().x + 68.0, bar.top() + 1.0),
-            egui::pos2((at.x - 12.0).min(bar.right() - 112.0), bar.bottom() - 1.0),
+            egui::pos2((at.x - 8.0).min(bar.right() - 112.0), bar.bottom() - 1.0),
         );
         // The tools say why the picture looks as it does, which matters more than its size.
         if right.width() >= viewport::LEAST {
-            painter.galley(at, end, p.text_dim);
+            end.show(ui, at, view, self.preview, ppp);
         } else {
             right.max.x = corner.left() - 4.0;
         }

@@ -11,6 +11,7 @@ use crate::fields::{self, Format};
 use crate::i18n::tr;
 use crate::icons::Icon;
 use crate::region;
+use crate::settings::Preview;
 use crate::theme::LEMON;
 use crate::timeline::Edit;
 use crate::viewer::View;
@@ -44,6 +45,113 @@ pub const ZOOMS: [Action; 4] = [
     Action::ZoomIn,
     Action::ZoomOut,
 ];
+
+/// The zooms to choose from in the bar under the picture.
+const CHOICES: [f32; 9] = [0.125, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 4.0, 8.0];
+
+/// What ends the bar under the picture: the resolution it is rendered at and its zoom, each a
+/// list to choose from.
+pub struct Ends {
+    texts: [std::sync::Arc<egui::Galley>; 2],
+    zoom: f32,
+}
+
+impl Ends {
+    /// Room beside a text: the arrow, and what is left free around both.
+    const MORE: f32 = 20.0;
+
+    /// At 1/`downsample` and `zoom`.
+    pub fn new(ui: &Ui, downsample: u32, zoom: f32) -> Ends {
+        let resolution = crate::preview_panel::resolution_name(downsample);
+        let texts = [resolution, percent(zoom)].map(|text| {
+            let font = FontId::proportional(11.0);
+            ui.painter()
+                .layout_no_wrap(text, font, widgets::palette(ui).text_dim)
+        });
+        Ends { texts, zoom }
+    }
+
+    pub fn width(&self) -> f32 {
+        self.texts.iter().map(|t| t.size().x + Self::MORE).sum()
+    }
+
+    /// Drawn from `at` to the right, around that height.
+    pub fn show(self, ui: &Ui, at: Pos2, view: &mut View, preview: &mut Preview, ppp: f32) {
+        let mut left = at.x;
+        let [resolution, zoom] = self.texts.map(|text| {
+            let size = Vec2::new(text.size().x + Self::MORE, 20.0);
+            let r = Rect::from_min_size(pos2(left, at.y - size.y / 2.0), size);
+            left = r.right();
+            (text, r)
+        });
+        let r = drop_down(ui, resolution, "preview-resolution");
+        egui::Popup::menu(&r).show(|ui| {
+            for d in Preview::RESOLUTIONS {
+                let name = crate::preview_panel::resolution_name(d);
+                if ui.choice(preview.downsample == d, name).clicked() {
+                    preview.downsample = d;
+                }
+            }
+        });
+        r.on_hover_text(tr("preview-resolution-tip"));
+        let r = drop_down(ui, zoom, "viewer-zoom");
+        let from = self.zoom;
+        egui::Popup::menu(&r).show(|ui| {
+            let fitted = view.zoom.is_none();
+            let whole = tr(Action::ZoomFit.label_key());
+            if ui.choice(fitted && !view.up_to_full, whole).clicked() {
+                view.fit();
+            }
+            let up_to = tr("viewer-fit-up-to-100");
+            if ui.choice(fitted && view.up_to_full, up_to).clicked() {
+                view.fit_up_to_full();
+            }
+            ui.separator();
+            for z in CHOICES {
+                let now = view.zoom.is_some_and(|now| (now - z).abs() < 1e-3);
+                if ui.choice(now, percent(z)).clicked() {
+                    view.zoom_at(from, z, Vec2::ZERO, ppp);
+                }
+            }
+        });
+        r.on_hover_text(tr("viewer-zoom"));
+    }
+}
+
+/// `44 %`, and `12.5 %` where the half matters.
+fn percent(zoom: f32) -> String {
+    if zoom == 0.125 {
+        return "12.5 %".to_owned();
+    }
+    format!("{:.0} %", zoom * 100.0)
+}
+
+/// A text with an arrow that opens a list.
+fn drop_down(
+    ui: &Ui,
+    (text, r): (std::sync::Arc<egui::Galley>, Rect),
+    key: &'static str,
+) -> egui::Response {
+    let p = widgets::palette(ui);
+    let resp = ui.interact(r, egui::Id::unique(("viewer_bar", key)), Sense::click());
+    if resp.hovered() || egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&resp))
+    {
+        ui.painter()
+            .rect_filled(r, widgets::corners(ui, 3), p.hover);
+    }
+    let said = text.text().to_owned();
+    resp.widget_info(|| {
+        let mut info = egui::WidgetInfo::labeled(egui::Role::ComboBox, true, tr(key));
+        info.current_text_value = Some(said.clone());
+        info
+    });
+    let y = r.center().y - text.size().y / 2.0;
+    ui.painter()
+        .galley(pos2(r.left() + 4.0, y), text, p.text_dim);
+    let arrow = Rect::from_center_size(pos2(r.right() - 8.0, r.center().y), Vec2::splat(10.0));
+    crate::icons::paint(ui, Icon::ChevronDown, arrow, p.text_dim);
+    resp
+}
 
 /// The menu of the picture: about `layer`, which is under the pointer and selected, or about the
 /// composition. Gives the command that was asked for.

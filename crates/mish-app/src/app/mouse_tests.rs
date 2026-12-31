@@ -205,6 +205,66 @@ fn pictures_of_the_sizes_of_a_composition() {
     }
 }
 
+/// The list with that name in the bar under the picture, which is the lowest there is.
+fn under_the_picture(h: &Window, name: &str) -> Pos2 {
+    let all = h.query_all_by_role_and_label(Role::ComboBox, name);
+    let low = all
+        .map(|n| n.rect().center())
+        .max_by(|a, b| a.y.total_cmp(&b.y));
+    low.expect("a list in the bar")
+}
+
+/// The resolution and the zoom are chosen where they are shown.
+#[test]
+fn the_resolution_and_the_zoom_are_chosen_under_the_picture() {
+    let Some(_turn) = super::viewer_tests::gpu() else {
+        return;
+    };
+    // The picture and its bar need a graphics card.
+    let mut h = opened(Harness::builder().wgpu(), LARGE, Lang::En, 1.0);
+    add_a_text(&mut h, Lang::En);
+    let id = h.state().active_comp.expect("open");
+    let pick = |h: &mut Window, list: &str, name: &str| {
+        let at = under_the_picture(h, list);
+        click_at(h, at);
+        let entry = h.get_by_role_and_label(Role::RadioButton, name).rect();
+        click_at(h, entry.center());
+    };
+    assert_eq!(h.state().settings.preview.downsample, 0);
+    pick(&mut h, "Resolution", "1/4");
+    assert_eq!(h.state().settings.preview.downsample, 4);
+    pick(&mut h, "Resolution", "Automatic");
+    assert_eq!(h.state().settings.preview.downsample, 0);
+
+    pick(&mut h, "Zoom", "200 %");
+    assert_eq!(h.state().views[&id].zoom, Some(2.0));
+    pick(&mut h, "Zoom", "Fit up to 100 %");
+    let v = h.state().views[&id];
+    assert_eq!((v.zoom, v.up_to_full), (None, true));
+    pick(&mut h, "Zoom", "Fit in View");
+    let v = h.state().views[&id];
+    assert_eq!((v.zoom, v.up_to_full), (None, false));
+}
+
+/// What the lists under the picture look like.
+#[test]
+#[ignore = "writes pictures to look at, into the folder MISH_LOOK"]
+fn pictures_of_the_lists_under_the_picture() {
+    let dir = std::path::PathBuf::from(std::env::var_os("MISH_LOOK").expect("a folder"));
+    for (lang, name) in [(Lang::Ru, "ru"), (Lang::De, "de"), (Lang::Ja, "ja")] {
+        for key in ["viewer-zoom", "preview-resolution"] {
+            let mut h = opened(Harness::builder().wgpu(), LARGE, lang, 1.0);
+            add_a_text(&mut h, lang);
+            let at = under_the_picture(&h, tr_in(lang, key));
+            click_at(&mut h, at);
+            h.run_steps(20);
+            let image = h.render().expect("a picture");
+            let file = dir.join(format!("bar-{name}-{key}.png"));
+            image.save(file).expect("written");
+        }
+    }
+}
+
 /// Click the entry of an open menu.
 fn choose(h: &mut Window, name: &str) {
     let at = h.get_by_role_and_label(Role::MenuItem, name).rect();

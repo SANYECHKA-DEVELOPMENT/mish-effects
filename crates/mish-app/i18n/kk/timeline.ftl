@@ -23,6 +23,7 @@ profile-ms = { $n } мс
 profile-cpu = Дайындық (декодтау, мәтін, контурлар): { $time }
 profile-gpu = Салу: { $time }
 profile-total = Барлық қабаттар, кэшсіз: { $time }
+profile-effects = Қабаттың барлық эффектілері: { $time }
 profile-error = Өлшенбеді: { $why }
 a11y-layer-time = { $name }: { $time }
 timeline-stopwatch = Анимациялау: осында негізгі кадр қосу немесе барлығын алып тастау

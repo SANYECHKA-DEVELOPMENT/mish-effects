@@ -32,6 +32,7 @@ profile-ms = { $n } мс
 profile-cpu = Подготовка (декодирование, текст, контуры): { $time }
 profile-gpu = Рисование: { $time }
 profile-total = Все слои, без кэша: { $time }
+profile-effects = Все эффекты слоя: { $time }
 profile-error = Не измерено: { $why }
 a11y-layer-time = { $name }: { $time }
 timeline-stopwatch = Анимировать: ключ в этом кадре или убрать все ключи

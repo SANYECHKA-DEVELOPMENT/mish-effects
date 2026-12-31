@@ -30,6 +30,7 @@ profile-ms = { $n } م.ث
 profile-cpu = التحضير (فك الترميز، النص، المسارات): { $time }
 profile-gpu = الرسم: { $time }
 profile-total = كل الطبقات، بلا ذاكرة مؤقتة: { $time }
+profile-effects = كل تأثيرات الطبقة: { $time }
 profile-error = لم يُقَس: { $why }
 a11y-layer-time = { $name }: { $time }
 timeline-stopwatch = تحريك: أضف إطارًا رئيسيًا هنا، أو أزل كل الإطارات الرئيسية

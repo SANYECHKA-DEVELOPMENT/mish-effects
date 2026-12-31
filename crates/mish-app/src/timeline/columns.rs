@@ -259,7 +259,8 @@ pub(super) fn cells(
     }
     if let Some(x) = lay.times {
         let key = egui::Id::unique(("tl-time", cx.comp_id, id));
-        crate::profiler::cell(ui, key, &l.name, id, &cx.times, cell(x, TIME - GAP));
+        let part = crate::profiler::Part::Layer(id);
+        crate::profiler::cell(ui, key, &l.name, part, &cx.times, cell(x, TIME - GAP));
     }
 }
 

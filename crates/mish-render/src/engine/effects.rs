@@ -7,7 +7,7 @@ use super::{
 };
 use crate::effects::{EffectsPlan, Pixels, Step, size_of};
 use mish_color::Conversion;
-use mish_core::Time;
+use mish_core::{Id, Time};
 use mish_effects::{Description, FxU, INPUTS, Input, InputU, param_block, wgsl};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -42,7 +42,7 @@ impl Engine {
     /// step's place. With mip levels if it is going to be drawn smaller.
     pub(super) fn effects_source(
         &mut self,
-        e: &EffectsPlan,
+        (layer, e): (Id, &EffectsPlan),
         below: Option<&wgpu::Texture>,
         mips: bool,
         format: wgpu::TextureFormat,
@@ -60,6 +60,9 @@ impl Engine {
             (None, None) => Held::Shared(self.dummy.clone()),
         };
         let mut from = e.from;
+        self.time(run, |c, finish| {
+            c.part(finish);
+        });
         for step in &e.steps {
             if run.cancel.is_cancelled() {
                 self.release(now);
@@ -88,6 +91,9 @@ impl Engine {
             };
             self.release(std::mem::replace(&mut now, next));
             from = step.rect;
+            if let Some(effect) = step.values.effect() {
+                self.time(run, |c, finish| c.effect(layer, effect, finish));
+            }
         }
         if mips && mip_levels(now.tex().width(), now.tex().height()) > 1 {
             let mipped = self.with_mips(now.tex(), format, run);
@@ -107,12 +113,12 @@ impl Engine {
     /// The picture below an adjustment layer with its effects, as large as it was.
     pub(super) fn adjusted(
         &mut self,
-        e: &EffectsPlan,
+        (layer, e): (Id, &EffectsPlan),
         below: &wgpu::Texture,
         format: wgpu::TextureFormat,
         run: &mut Run<'_>,
     ) -> Result<Held, RenderError> {
-        let all = self.effects_source(e, Some(below), false, format, run)?;
+        let all = self.effects_source((layer, e), Some(below), false, format, run)?;
         let to = e.steps.last().map_or(e.from, |s| s.rect);
         if to == e.from {
             return Ok(all);

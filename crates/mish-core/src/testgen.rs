@@ -163,12 +163,14 @@ fn value(rng: &mut Rng, kind: ValueKind, layers: &[Id]) -> Value {
             let mut pts = || (0..n).map(|_| [rng.num(), rng.num()]).collect::<Vec<_>>();
             let (vertices, in_tangents, out_tangents) = (pts(), pts(), pts());
             let soft = if rng.chance(30) { n } else { 0 };
+            let round = if rng.chance(20) { vertices.len() } else { 0 };
             Value::Path(BezierPath {
                 vertices,
                 in_tangents,
                 out_tangents,
                 closed: rng.chance(50),
                 feather: (0..soft).map(|_| rng.num()).collect(),
+                round: (0..round).map(|i| f64::from(i as u32 % 3) / 2.0).collect(),
             })
         }
         ValueKind::Gradient => {

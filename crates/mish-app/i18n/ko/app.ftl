@@ -153,8 +153,10 @@ why-too-deep = 컴포지션이 너무 깊게 중첩되어 있습니다
 why-too-many-layers = 프레임에 레이어가 너무 많습니다
 why-no-comp = 컴포지션이 더 이상 프로젝트에 없습니다
 why-kept = { $why }. 렌더링 결과는 { $file }에 있습니다
-status-no-letters = 모양으로 만들 글자가 없습니다
+status-no-letters = 여기에는 글자가 없습니다
 text-shapes-name = { $name } 윤곽선
+text-masks-name = { $name } 마스크
+status-masks-plain = 마스크는 한 가지 색만 가집니다. 글자의 선, 다른 색 또는 텍스트의 마스크는 빠졌습니다
 
 hint-select = 클릭: 레이어 선택. 드래그: 이동. 오른쪽 클릭: 할 수 있는 작업
 hint-pen = 클릭: 모서리. 드래그: 매끄러운 점. 첫 점을 클릭하면 패스가 닫힙니다

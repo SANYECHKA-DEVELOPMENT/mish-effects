@@ -177,8 +177,10 @@ why-too-deep = die Kompositionen sind zu tief verschachtelt
 why-too-many-layers = das Bild hat zu viele Ebenen
 why-no-comp = die Komposition ist nicht mehr im Projekt
 why-kept = { $why }; das Ergebnis liegt in { $file }
-status-no-letters = Hier gibt es keine Buchstaben, aus denen Formen werden können
+status-no-letters = Hier gibt es keine Buchstaben
 text-shapes-name = { $name }, Umrisse
+text-masks-name = { $name }, Masken
+status-masks-plain = Masken haben nur eine Farbe: Konturen der Buchstaben, weitere Farben oder Masken des Textes fehlen
 
 hint-select = Klick: Ebene auswählen. Ziehen: verschieben. Rechtsklick: was damit möglich ist
 hint-pen = Klick: Ecke. Ziehen: glatter Punkt. Klick auf den ersten Punkt schließt den Pfad

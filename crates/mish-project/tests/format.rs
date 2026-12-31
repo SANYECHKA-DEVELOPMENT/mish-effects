@@ -345,7 +345,7 @@ fn schema_1_is_read_with_defaults() {
     assert!(!c.settings.motion_blur.enabled);
     assert!(c.layers.values().all(|l| l.blend_mode == mish_core::layer::BlendMode::Normal && l.track_matte.is_none()));
     let again = to_bytes(&p, Path::new("/")).expect("encode");
-    assert!(String::from_utf8_lossy(&again).starts_with("{\n  \"schema\": 20,"));
+    assert!(String::from_utf8_lossy(&again).starts_with("{\n  \"schema\": 21,"));
 }
 
 #[test]
@@ -369,14 +369,14 @@ fn schema_2_footage_gets_the_new_fields() {
     assert!(f.meta.is_none());
     let again = to_bytes(&p, base).expect("encode");
     let text = String::from_utf8_lossy(&again);
-    assert!(text.starts_with("{\n  \"schema\": 20,"));
+    assert!(text.starts_with("{\n  \"schema\": 21,"));
     assert!(text.contains("\"path\": \"media/plate.mov\""), "{text}");
 }
 
 #[test]
 fn schema_3_has_no_guides_and_schema_4_keeps_them() {
     let text = include_str!("../../../examples/hello.mish").replacen(
-        "\"schema\": 20,",
+        "\"schema\": 21,",
         "\"schema\": 3,",
         1,
     );
@@ -445,7 +445,7 @@ fn schemas_18_and_19_keep_the_switches_that_blend_frames() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/effects.mish");
     let base = mish_project::base_dir(&path);
     let old = std::fs::read_to_string(&path).expect("read");
-    let old = old.replacen("\"schema\": 20", "\"schema\": 17", 1);
+    let old = old.replacen("\"schema\": 21", "\"schema\": 17", 1);
     let mut doc = Doc::new(from_bytes(old.as_bytes(), &base).expect("schema 17 loads"));
     let (comp, _, c) = doc
         .project()
@@ -501,6 +501,27 @@ fn schema_20_keeps_which_keyframes_were_found() {
 }
 
 #[test]
+fn schema_21_keeps_curves_drawn_by_their_vertices() {
+    use mish_core::value::{BezierPath, Value};
+    let mut round = BezierPath {
+        vertices: vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0]],
+        closed: true,
+        round: vec![1.0, 0.0, 0.5],
+        ..BezierPath::default()
+    };
+    round.settle();
+    let text = serde_json::to_string(&Value::Path(round.clone())).expect("encode");
+    let again: Value = serde_json::from_str(&text).expect("decode");
+    assert_eq!(again, Value::Path(round.clone()));
+    // One with tangents of its own is written as before, and read so.
+    round.round.clear();
+    let text = serde_json::to_string(&Value::Path(round.clone())).expect("encode");
+    assert!(!text.contains("round"), "{text}");
+    let again: Value = serde_json::from_str(&text).expect("decode");
+    assert_eq!(again, Value::Path(round));
+}
+
+#[test]
 fn schema_4_has_no_masks_and_schema_5_keeps_them() {
     use mish_core::drawing::{Mask, PaintKind, Shape, ShapeKind};
     use mish_core::layer::{Layer, LayerKind, props};
@@ -544,6 +565,7 @@ fn schema_4_has_no_masks_and_schema_5_keeps_them() {
         out_tangents: vec![[0.0; 2]; 3],
         closed: true,
         feather: Vec::new(),
+        round: Vec::new(),
     };
     for c in [
         Command::AddLayer {
@@ -840,7 +862,7 @@ fn schema_13_keeps_how_letters_are_set() {
     use mish_core::property::path;
     use mish_core::{Command, Keyframe, Property, Time};
     let now = include_str!("../../../examples/text.mish");
-    let older = now.replacen("\"schema\": 20", "\"schema\": 12", 1);
+    let older = now.replacen("\"schema\": 21", "\"schema\": 12", 1);
     let load = |text: &str| from_bytes(text.as_bytes(), Path::new("/"));
     let p = load(now).expect("loads");
     assert_eq!(load(&older).expect("schema 12"), p);

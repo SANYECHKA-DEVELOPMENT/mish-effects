@@ -51,4 +51,5 @@ tool-polygon = Polígono
 tool-star = Estrela
 tool-text = Texto
 tool-fill = Preenchimento das novas formas
+tool-pen-round = Curvas só com pontos, sem alças
 tool-stroke = Traçado das novas formas

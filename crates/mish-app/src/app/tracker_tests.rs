@@ -591,6 +591,7 @@ fn masked(f: i64) -> Bench {
         in_tangents: vec![[0.0; 2]; vertices.len()],
         out_tangents: vec![[0.0; 2]; vertices.len()],
         feather: Vec::new(),
+        round: Vec::new(),
         closed: true,
         vertices,
     };

@@ -23,6 +23,7 @@ profile-ms = { $n } मि.से.
 profile-cpu = तैयारी (डिकोडिंग, टेक्स्ट, पथ): { $time }
 profile-gpu = चित्रण: { $time }
 profile-total = सभी लेयर, कैश के बिना: { $time }
+profile-effects = लेयर के सभी प्रभाव: { $time }
 profile-error = मापा नहीं गया: { $why }
 a11y-layer-time = { $name }: { $time }
 timeline-stopwatch = ऐनिमेट करें: यहाँ कीफ़्रेम जोड़ें, या सभी हटाएँ

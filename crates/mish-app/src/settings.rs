@@ -112,7 +112,7 @@ pub struct Columns {
     pub switches: bool,
     /// Blending mode, matte and parent.
     pub modes: bool,
-    /// The time each layer takes to draw.
+    /// The time each layer takes to draw, and in the panel of the effects each of them.
     pub times: bool,
     /// Width of the names, in points.
     pub names: f32,

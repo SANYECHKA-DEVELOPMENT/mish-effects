@@ -29,6 +29,7 @@ profile-ms = { $n } ms
 profile-cpu = Preparação (decodificação, texto, caminhos): { $time }
 profile-gpu = Desenho: { $time }
 profile-total = Todas as camadas, nada do cache: { $time }
+profile-effects = Todos os efeitos da camada: { $time }
 profile-error = Não medido: { $why }
 a11y-layer-time = { $name }: { $time }
 timeline-stopwatch = Animar: adicionar um quadro-chave aqui ou remover todos

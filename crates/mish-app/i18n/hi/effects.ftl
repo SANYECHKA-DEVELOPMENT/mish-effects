@@ -19,6 +19,7 @@ effects-presets = मेरे प्रीसेट
 effects-apply = चुनी गई लेयर पर लगाएँ
 effects-add = प्रभाव जोड़ें
 effects-on = प्रभाव चालू है
+effects-show-times = दिखाएँ कि हर प्रभाव कितना समय लेता है
 pick-color = तस्वीर से रंग लें
 pick-objects = तस्वीर में वस्तुएँ चुनें
 effects-reset = रीसेट करें

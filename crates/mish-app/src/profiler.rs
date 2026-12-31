@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! The time each layer takes, for the timeline: measured in the background once the
+//! The time each layer takes, for the timeline, and each effect, for its panel: measured in the background once the
 //! picture has settled, on a graphics device of its own, so that the window never waits.
 //!
-//! The thread, its device and its media helper are there only while the column is shown.
+//! The thread, its device and its media helper are there only while the times are shown.
 
 use crate::i18n::trf;
 use crate::theme::Palette;
@@ -18,7 +18,7 @@ use std::time::Duration;
 
 /// How long nothing may have changed before it measures.
 const QUIET: Duration = Duration::from_millis(300);
-/// Frames measured; each layer gets the middle one. They follow each other, so footage is
+/// Frames measured; each layer and each effect gets the middle one. They follow each other, so footage is
 /// decoded anew for each as it is in playback.
 const FRAMES: i64 = 3;
 
@@ -56,7 +56,7 @@ pub struct Profiler {
     error: Option<String>,
 }
 
-/// What the timeline shows.
+/// What the timeline and the panel of the effects show.
 #[derive(Clone, Copy, Default)]
 pub struct Times<'a> {
     pub profile: Option<&'a Profile>,
@@ -103,7 +103,7 @@ impl Profiler {
         }
     }
 
-    /// The column is hidden: give everything back.
+    /// The times are hidden: give everything back.
     pub fn stop(&mut self) {
         self.cancel.cancel();
         *self = Profiler::default();
@@ -235,8 +235,49 @@ pub fn ms(d: Duration) -> String {
     trf("profile-ms", &[("n", n.into())])
 }
 
-/// The cell of a layer: its time over a bar that shows its part of the slowest layer.
-pub fn cell(ui: &egui::Ui, id: egui::Id, name: &str, layer: Id, t: &Times<'_>, r: Rect) {
+/// What a time belongs to.
+#[derive(Clone, Copy, Debug)]
+pub enum Part {
+    Layer(Id),
+    /// Of this layer, this effect.
+    Effect(Id, Id),
+}
+
+/// What a cell shows: preparation and drawing, the longest time of those it stands among, and
+/// what they all are a part of, with its text.
+struct Shown {
+    own: [Duration; 2],
+    most: Duration,
+    whole: (&'static str, Duration),
+}
+
+impl Part {
+    fn shown(self, p: &Profile) -> Option<Shown> {
+        match self {
+            Part::Layer(id) => {
+                let own = p.of(id)?;
+                Some(Shown {
+                    own: [own.cpu, own.gpu],
+                    most: p.layers.iter().map(|l| l.total()).max()?,
+                    whole: ("profile-total", p.total()),
+                })
+            }
+            Part::Effect(layer, id) => {
+                let own = p.of_effect(layer, id)?;
+                let among = p.effects.iter().filter(|e| e.layer == layer);
+                let effects: Duration = among.clone().map(|e| e.total()).sum();
+                Some(Shown {
+                    own: [own.cpu, own.gpu],
+                    most: among.map(|e| e.total()).max()?,
+                    whole: ("profile-effects", effects),
+                })
+            }
+        }
+    }
+}
+
+/// The time of a layer or an effect, over a bar that shows its part of the slowest one.
+pub fn cell(ui: &egui::Ui, id: egui::Id, name: &str, part: Part, t: &Times<'_>, r: Rect) {
     let p: Palette = crate::widgets::palette(ui);
     let text = |s: &str, c| {
         ui.painter().text(
@@ -254,9 +295,9 @@ pub fn cell(ui: &egui::Ui, id: egui::Id, name: &str, layer: Id, t: &Times<'_>, r
         return;
     }
     let Some(profile) = t.profile else { return };
-    let Some(own) = profile.of(layer) else { return };
-    let most = profile.layers.iter().map(|l| l.total()).max();
-    let part = own.total().as_secs_f64() / most.unwrap_or_default().as_secs_f64().max(1e-9);
+    let Some(s) = part.shown(profile) else { return };
+    let [cpu, gpu] = s.own;
+    let part = (cpu + gpu).as_secs_f64() / s.most.as_secs_f64().max(1e-9);
     let area = r.shrink2(Vec2::new(0.0, 4.0));
     let bar = Rect::from_min_max(
         pos2(area.right() - area.width() * part as f32, area.top()),
@@ -264,7 +305,7 @@ pub fn cell(ui: &egui::Ui, id: egui::Id, name: &str, layer: Id, t: &Times<'_>, r
     );
     ui.painter()
         .rect_filled(bar, CornerRadius::same(2), p.accent.gamma_multiply(0.14));
-    let shown = ms(own.total());
+    let shown = ms(cpu + gpu);
     text(&shown, if t.fresh { p.text } else { p.text_faint });
     let resp = ui.interact(r, id, egui::Sense::hover());
     resp.widget_info(|| {
@@ -278,11 +319,9 @@ pub fn cell(ui: &egui::Ui, id: egui::Id, name: &str, layer: Id, t: &Times<'_>, r
         egui::WidgetInfo::labeled(egui::Role::Label, true, label)
     });
     resp.on_hover_ui(|ui| {
-        ui.label(trf("profile-cpu", &[("time", ms(own.cpu).into())]));
-        ui.label(trf("profile-gpu", &[("time", ms(own.gpu).into())]));
-        ui.label(trf(
-            "profile-total",
-            &[("time", ms(profile.total()).into())],
-        ));
+        ui.label(trf("profile-cpu", &[("time", ms(cpu).into())]));
+        ui.label(trf("profile-gpu", &[("time", ms(gpu).into())]));
+        let (key, all) = s.whole;
+        ui.label(trf(key, &[("time", ms(all).into())]));
     });
 }

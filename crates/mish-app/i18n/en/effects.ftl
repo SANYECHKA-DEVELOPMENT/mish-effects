@@ -19,6 +19,7 @@ effects-presets = My Presets
 effects-apply = Apply to Selected Layers
 effects-add = Add an effect
 effects-on = Effect is on
+effects-show-times = Show how long each effect takes
 pick-color = Take a Colour from the Picture
 pick-objects = Choose Objects in the Picture
 effects-reset = Reset

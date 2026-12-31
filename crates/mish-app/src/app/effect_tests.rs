@@ -479,3 +479,81 @@ fn an_effect_that_shows_sound_is_put_on_music() {
     b.undo();
     assert_eq!(layers(&b).order.len(), 3);
 }
+
+/// A grade has sections that open, and above them the histogram of what it makes.
+#[test]
+fn a_grade_shows_its_sections_and_what_it_makes() {
+    let Some(_turn) = gpu() else {
+        return;
+    };
+    let mut b = Bench::new(two());
+    b.select(&[BOX]);
+    let at = mish_core::LayerRef {
+        comp: COMP,
+        layer: BOX,
+    };
+    let of = mish_effects::find("grade").expect("built in");
+    let id = Id(900);
+    let s = b.h.state_mut().session.as_mut().expect("open");
+    let add = mish_core::Command::AddEffect {
+        at,
+        index: 0,
+        effect: Effect::new(id, of.id),
+        props: of.props([100.0, 100.0]),
+    };
+    s.doc.apply(add).expect("added");
+    b.h.state_mut().show_panel(Panel::EffectControls, true);
+    b.h.run_steps(5);
+    let watch = |b: &Bench, name: &str| {
+        let name = trf("a11y-stopwatch", &[("name", tr(name).into())]);
+        let all = b.h.query_all_by_label(&name);
+        all.count()
+    };
+    assert_eq!(watch(&b, "effect-grade-exposure"), 1);
+    assert_eq!(watch(&b, "effect-grade-vignette_size"), 0);
+    let title = tr("effect-grade-section_vignette");
+    let line = trf("a11y-expand", &[("name", title.into())]);
+    b.h.get_by_label(&line).scroll_to_me();
+    b.h.run_steps(20);
+    b.h.get_by_label(&line).click();
+    b.h.run_steps(5);
+    assert_eq!(watch(&b, "effect-grade-vignette_size"), 1);
+    let title = tr("effect-grade-section_wheels");
+    let line = trf("a11y-expand", &[("name", title.into())]);
+    b.h.get_by_label(&line).click();
+    b.h.run_steps(5);
+    // The wheel is there, not two numbers.
+    let wheel = tr("effect-grade-shadow_wheel");
+    let wheels = b.h.query_all_by_role_and_label(egui::Role::Button, wheel);
+    assert_eq!(wheels.count(), 1);
+    // The box has one colour, and after the grade another.
+    let wanted = crate::histogram::Wanted {
+        at,
+        effect: id,
+        after: true,
+    };
+    let counted = |b: &mut Bench| {
+        for _ in 0..300 {
+            b.h.run_steps(1);
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            let v = b.h.state().viewer.as_ref().expect("a viewer");
+            if !v.working() {
+                break;
+            }
+        }
+        let ctx = b.h.ctx.clone();
+        crate::histogram::want(&ctx, wanted).expect("counted")
+    };
+    let before = counted(&mut b);
+    assert!(before.is_one_tone(), "{before:?}");
+    let s = b.h.state_mut().session.as_mut().expect("open");
+    let darker = mish_core::Command::SetValue {
+        at,
+        path: Effect::prop(id, "exposure"),
+        value: Value::Scalar(-2.0),
+    };
+    s.doc.apply(darker).expect("set");
+    b.h.run_steps(3);
+    let after = counted(&mut b);
+    assert!(after.is_one_tone() && after != before);
+}

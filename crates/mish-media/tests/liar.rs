@@ -59,6 +59,8 @@ fn lie(seed: u64) {
             Request::EncodeFinish { .. } => of(|r| *r == Response::Done),
             Request::Open { .. } => of(|r| matches!(r, Response::Opened { .. })),
             Request::Video { .. } => of(|r| matches!(r, Response::Frame { .. })) + rng.below(4),
+            Request::Objects { .. } => of(|r| matches!(r, Response::Frame { .. })),
+            Request::ObjectAt { .. } => of(|r| matches!(r, Response::Object { .. })),
             Request::Audio { .. } => of(|r| matches!(r, Response::Audio { .. })),
             Request::EncodeStart { .. } => of(|r| matches!(r, Response::EncodeStarted { .. })),
         };
@@ -117,6 +119,7 @@ fn listen() {
                     to_rgba(desc, bytes, &mut out).expect("the client found it valid");
                 });
                 frames += u32::from(frame.is_ok());
+                let _ = c.object_at(h, i, "", [0.5; 2]);
                 let mut sound = [0.0; 128];
                 let _ = c.audio(h, i as i64 * 64, 48_000, &mut sound);
             }

@@ -2638,10 +2638,12 @@ dependencies = [
 name = "mish-app"
 version = "0.1.0"
 dependencies = [
+ "aws-lc-rs",
  "eframe",
  "egui",
  "egui_dock",
  "egui_kittest",
+ "exr",
  "fluent-bundle",
  "fluent-syntax",
  "image",
@@ -2799,6 +2801,7 @@ dependencies = [
 name = "mish-media-helper"
 version = "0.1.0"
 dependencies = [
+ "exr",
  "ffmpeg-next",
  "mish-core",
  "mish-media",
@@ -2826,6 +2829,7 @@ name = "mish-render"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+ "exr",
  "image",
  "lz4_flex",
  "mish-anim",

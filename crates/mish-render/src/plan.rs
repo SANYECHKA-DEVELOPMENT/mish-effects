@@ -22,6 +22,7 @@ use mish_core::property::PropNode;
 use mish_core::value::Value;
 use mish_core::{Comp, FrameRate, Id, Layer, Project, Time};
 use mish_expr::Evaluator;
+use mish_media::objects::{Wanted, ids_of};
 use mish_vector::kurbo::{Affine as Map, Point, Rect};
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
@@ -333,6 +334,8 @@ pub struct FootagePlan {
     pub conversion: Option<Conversion>,
     /// Linearize from sRGB (unmanaged, linear blending).
     pub linearize: bool,
+    /// Not the picture, but the objects in it.
+    pub objects: Option<Arc<Wanted>>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -401,7 +404,7 @@ impl FootageOf {
         for op in ops {
             match &op.source {
                 SourcePlan::Footage(f) => {
-                    if self.frames.insert((f.item, f.seconds.to_bits())) {
+                    if f.objects.is_none() && self.frames.insert((f.item, f.seconds.to_bits())) {
                         self.all.push((f.item, f.seconds));
                     }
                 }
@@ -1836,6 +1839,10 @@ fn maps_of(
 ) -> Result<Vec<Option<MapPlan>>, PlanError> {
     let mut out = Vec::new();
     for v in chain.values() {
+        if let Some(chosen) = v.objects() {
+            out.push(plan_objects(ctx, id, v, chosen, per, area));
+            continue;
+        }
         let Some(other) = Step::reads_layer(v) else {
             out.push(None);
             continue;
@@ -1844,6 +1851,81 @@ fn maps_of(
         out.push(map);
     }
     Ok(out)
+}
+
+/// The objects that an effect of layer `id` wants to see, stretched over the layer.
+fn plan_objects(
+    ctx: &Ctx<'_>,
+    id: Id,
+    values: &mish_effects::Values,
+    chosen: mish_effects::Chosen<'_>,
+    per: &Motion<'_>,
+    area: Option<Rect>,
+) -> Option<MapPlan> {
+    let (comp, t) = (per.at.1, per.now.2);
+    let layer = comp.layers.get(&chosen.layer.unwrap_or(id))?;
+    let LayerKind::Footage { item } = &layer.kind else {
+        return None;
+    };
+    let ItemKind::Footage(fp) = &ctx.project.items.get(item)?.kind else {
+        return None;
+    };
+    let m = fp.meta.as_ref().filter(|m| m.has_video)?;
+    let area = area.filter(|a| a.width() > 0.0 && a.height() > 0.0)?;
+    if !is_active(layer, t) {
+        return None;
+    }
+    let colors = mish_effects::shows_colours(values);
+    let mut reading = Key::new();
+    reading.str(&format!("{fp:?}"));
+    // How much of a pixel something covers is a number and no colour.
+    let (conversion, linearize) = match &ctx.color {
+        _ if !colors => (None, false),
+        WorkingColor::Unmanaged { linear } => (None, *linear),
+        WorkingColor::Managed { space, .. } if space == PICTURES => (None, false),
+        WorkingColor::Managed { config, space } => {
+            let conversion = Conversion::Spaces {
+                config: config.clone(),
+                from: PICTURES.to_owned(),
+                to: space.clone(),
+            };
+            (Some(conversion), false)
+        }
+    };
+    let frame = FootagePlan {
+        item: *item,
+        reading: reading.finish(),
+        seconds: source_seconds(layer, t),
+        alpha: AlphaMode::Ignore,
+        conversion,
+        linearize,
+        objects: Some(Arc::new(Wanted {
+            set: chosen.set.to_owned(),
+            ids: ids_of(chosen.names),
+            colors,
+        })),
+    };
+    let whole = [m.width, m.height];
+    // No finer than the composition is drawn.
+    let k = made_of(ctx, whole).1 / f64::from(ctx.settings.downsample.max(1));
+    let size = whole.map(|v| ((f64::from(v) * k).ceil() as u32).max(1));
+    let ops = vec![frame_over(id, k, frame, 1.0)];
+    let mut key = Key::new();
+    key.str("objects");
+    key.u64(ops[0].key);
+    key.u64(size[0].into());
+    key.u64(size[1].into());
+    // Eight bits would round an edge.
+    let made = CompPlan::new(key.finish(), id, size, [0.0; 4], ops, Depth::ThirtyTwo);
+    let [w, h] = whole.map(|v| f64::from(v) * k);
+    let to = compose(
+        &scale_affine_xy(w / area.width(), h / area.height()),
+        &moved([-area.x0, -area.y0]),
+    );
+    Some(MapPlan {
+        comp: Arc::new(made),
+        to,
+    })
 }
 
 /// What each of these effects of layer `id` hears.
@@ -2575,6 +2657,7 @@ fn plan_layer_alone(
                 alpha: fp.alpha,
                 conversion: conversion.clone(),
                 linearize,
+                objects: None,
             };
             let (mixed, slow) = if layer.switches.frame_blend {
                 mixed_frames(layer, fp, center, per.at.1.settings.frame_rate)
@@ -2892,6 +2975,15 @@ fn source_key(s: &SourcePlan, k: &mut Key) {
             k.f64s(&[f.seconds]);
             k.u64(f.alpha as u64);
             k.u64(u64::from(f.linearize));
+            if let Some(w) = &f.objects {
+                k.str("objects");
+                k.str(&w.set);
+                k.u64(w.colors.into());
+                k.u64(w.ids.len() as u64);
+                for id in &w.ids {
+                    k.u64((*id).into());
+                }
+            }
             if let Some(c) = &f.conversion {
                 k.str(&format!("{c:?}"));
             }

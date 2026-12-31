@@ -127,6 +127,8 @@ pub struct MishApp {
     notice: Option<String>,
     /// The window may close: unsaved changes were dealt with.
     allow_close: bool,
+    /// It closes to come back as the newer version.
+    start_again: bool,
     /// What the window was last given as its title.
     titled: String,
     /// Counts projects opened in this window, so their frames are never mixed up.
@@ -229,6 +231,8 @@ mod navigate;
 mod nesting;
 #[cfg(test)]
 mod nesting_tests;
+#[cfg(test)]
+mod objects_tests;
 mod ops;
 #[cfg(test)]
 mod panel_tests;
@@ -446,6 +450,7 @@ impl MishApp {
             notice: None,
             titled: String::new(),
             allow_close: false,
+            start_again: false,
             generation: 0,
             project: ProjectState::default(),
             gone: Gone::default(),
@@ -789,6 +794,13 @@ impl eframe::App for MishApp {
     /// Only the settings above are kept, not egui's internal state.
     fn persist_egui_memory(&self) -> bool {
         false
+    }
+
+    /// The window is gone, and nothing of the program is started from its folder any more: a
+    /// newer version that waits beside it takes its place now.
+    fn on_exit(&mut self) {
+        // Once, however often the window library says that it is over.
+        self.updates.leave(std::mem::take(&mut self.start_again));
     }
 }
 

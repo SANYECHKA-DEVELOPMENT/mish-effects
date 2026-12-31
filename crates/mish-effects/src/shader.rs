@@ -241,6 +241,9 @@ pub fn wgsl_with(d: &Description, text: &str) -> String {
             | ParamKind::Names { .. }
             | ParamKind::Layer
             | ParamKind::Sound
+            | ParamKind::ObjectLayer
+            | ParamKind::ObjectSet
+            | ParamKind::Objects
             | ParamKind::Mask => "f32",
             ParamKind::Color { .. } => "vec4<f32>",
             ParamKind::Switch { .. } | ParamKind::Menu { .. } | ParamKind::Choice { .. } => "u32",
@@ -308,7 +311,8 @@ mod tests {
                     Value::Scalar(range[0] + (range[1] - range[0]) * 0.7)
                 }
                 ParamKind::File => Value::Text("a.cube".into()),
-                ParamKind::Layer | ParamKind::Sound => Value::Layer(by),
+                ParamKind::Layer | ParamKind::Sound | ParamKind::ObjectLayer => Value::Layer(by),
+                ParamKind::Objects => Value::Text("Ball".into()),
                 ParamKind::Curve => Value::Path(BezierPath {
                     vertices: vec![[0.0, 1.0], [1.0, 0.0]],
                     in_tangents: vec![[0.0; 2]; 2],
@@ -350,7 +354,14 @@ mod tests {
             };
             let alone = (d.passes)(&busy(d, None), &picture);
             let layer = |p: &crate::Pass| p.inputs.contains(&Input::Layer);
-            assert!(!alone.iter().any(layer), "{} has no other layer", d.id);
+            // The objects are in a file, and the layer itself can have that.
+            let objects = d.params.iter().any(|p| p.kind == ParamKind::Objects);
+            assert_eq!(
+                alone.iter().any(layer),
+                objects,
+                "{} has no other layer",
+                d.id
+            );
             if d.param(crate::PLACE.id) == Some(&crate::PLACE) {
                 let by = (d.passes)(&busy(d, Some(Id(7))), &picture);
                 assert!(by.iter().any(layer), "{} does not read it", d.id);

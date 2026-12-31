@@ -7,7 +7,7 @@ Cut anew on 28 December 2026, after 0.1.0: it held most of what 0.2 to 0.5 were 
 ## Rules
 
 1. **A feature is done when it is in the window.** Model, rendering, control, undo, both languages, the keyboard, a test. An engine feature without a control counts as partial in the parity table.
-2. **Every release has a scenario** that an automated test plays through the interface, from an empty project to a finished file.
+2. **Every line of releases has a scenario** that an automated test plays through the interface, from an empty project to a finished file. It is played by the time the last release of the line is out.
 3. **Safety of work comes first.** A fault that can lose or damage a project stops everything else.
 4. **Debts have a release.** What a decision record puts off is listed below with the release that pays for it.
 5. **Nothing waits for the whole.** Parallel tracks touch different crates; what they share is listed in the release.
@@ -23,7 +23,7 @@ Still open: nothing has been compared with After Effects, and nobody has install
 | Release | For whom it is enough | Contents |
 |---|---|---|
 | **0.1.0** | someone who cuts, titles, animates and keys a short film | the first release |
-| **0.1.x** | those who have it | what people report |
+| **Anytime** | whoever can help | trials on other machines, translations read by those who speak the language: it does not hold a release |
 | **0.2 Compositing** | cleaning up shots | warps on a mesh, paint, clone and eraser, rotoscoping, time effects, grain |
 | **0.3 Moving in, handing over** | people who come from After Effects, and studios | project migration, SVG, PSD, Lottie, every output format, HDR, render in the background |
 | **0.4 Space** | 3D titles and product shots | classic and advanced 3D, per-character 3D |
@@ -31,9 +31,31 @@ Still open: nothing has been compared with After Effects, and nobody has install
 | **0.6 Open** | plugin authors, pipelines | OpenFX host, WGSL and WASM plugins, scripting, automation server |
 | **1.0** | everyone | accuracy, speed, robustness, signed installers, documentation |
 
+### One release after another
+
+Since 30 December 2026 no line waits until all of it is done. Each is cut into releases, a release is a milestone, and it is out as soon as its tasks are closed. What is reported about a release that is out goes into the next one.
+
+| Release | What it brings |
+|---|---|
+| **0.2.0** | what came since 0.1.0: effects of time, new frames from motion, grain, rolling shutter, sound as a picture; rotoscoping, mattes and Cryptomatte, very large pictures; themes with letters and pictures; updates that the program downloads and installs by itself |
+| **0.2.1** | the effects that are missing: colour, blurs, distortions, generated pictures, transitions, grading with a histogram, and the time each effect takes |
+| **0.2.2** | paint, clone and eraser, a brush that pushes the picture, warps on a mesh, masks from letters; the debts below are looked through |
+| **0.3.0** | moving in: projects from After Effects by a script, SVG, PSD, Lottie, AI and PDF, and what the program finds out about footage by itself |
+| **0.3.1** | handing over: every output format, several sound tracks, a render queue for real work, rendering in a process of its own, HDR, colour management, proxies |
+| **0.3.2** | at home: the rest of the graph editor, panels in windows of their own, text and expressions, `.aep` read directly, a cut from an editing program |
+| **0.4.0** | space: layers, cameras, lights and shadows, handles and several views |
+| **0.4.1** | models, materials, text and shapes with depth, letters in space, depth and normals as pictures, and the scenario of the line |
+| **0.5.0** | looks, nine layer styles, effects for sound, pictures all around |
+| **0.5.1** | particles, rain and snow, a picture that breaks, puppet |
+| **0.5.2** | trackers for flat things, faces and the camera, an object chosen with a click, a hole that is filled, and the scenario of the line |
+| **0.6.0** | plugins: OpenFX, effects of one's own, WebAssembly, a guide for their authors |
+| **0.6.1** | scripts and a console, panels of one's own, templates, a server for automation |
+| **0.9.0** | proof: every row of the parity table, ten scenes against After Effects, made-up files for everything that reads, hours of random work |
+| **1.0** | an audit from outside, signed installers, the documentation, demo projects, and the program for everybody |
+
 ### 0.2 Compositing
 
-What is left of it after 0.1.0: Bezier and mesh warps and a brush that pushes the picture; brush, clone and eraser with strokes that have keyframes; rotoscoping; echo, posterize time and other effects that read another moment; optical flow; grain, taken away, added and matched; Cryptomatte; sound as a picture; rolling shutter. Also what an everyday grade and clean-up still miss: the rest of the colour effects and one for a whole grade with a histogram, blurs, distortions, generated pictures and transitions, masks from letters, and the time each effect takes.
+What is left of it after 0.1.0: Bezier and mesh warps and a brush that pushes the picture; brush, clone and eraser with strokes that have keyframes; rotoscoping; echo, posterize time and other effects that read another moment; optical flow; grain, taken away, added and matched; sound as a picture; rolling shutter. Also what an everyday grade and clean-up still miss: the rest of the colour effects and one for a whole grade with a histogram, blurs, distortions, generated pictures and transitions, masks from letters, and the time each effect takes.
 
 Done when: every effect has a reference image, a NaN test and a 4K timing; a green-screen shot goes from footage to a finished composite in the scenario.
 
@@ -71,18 +93,18 @@ Done when: no open crashes; all budgets met; a clean machine of each system inst
 
 | Debt | From | Release |
 |---|---|---|
-| Saving on the interface's thread | review | check before 0.2 |
-| Playback opens device and files on every loop | review | check before 0.2 |
-| Plan of a composition used many times grows without limit | review | check before 0.2 |
-| Mip levels of odd and one-pixel sides | review | check before 0.2 |
-| Images larger than the GPU's texture limit | [ADR 008](adr/008-render-graph-blending-color.md) | check before 0.2 |
-| Adaptive motion blur samples, nested compositions under motion blur | ADR 008 | check before 0.2 |
-| Export writes over the old file from the first frame | review | check before 0.2 |
-| Only one of several sound tracks | ADR 009 | 0.3 |
-| VAAPI encoding, VP9 alpha | ADR 009 | 0.3 |
-| Hardware decoding on D3D11VA, VAAPI and CUDA never tried by hand | ADR 009 | check before 0.2 |
+| Saving on the interface's thread | review | looked at in 0.2.2 |
+| Playback opens device and files on every loop | review | looked at in 0.2.2 |
+| Plan of a composition used many times grows without limit | review | looked at in 0.2.2 |
+| Mip levels of odd and one-pixel sides | review | looked at in 0.2.2 |
+| Images larger than the GPU's texture limit | [ADR 008](adr/008-render-graph-blending-color.md) | looked at in 0.2.2 |
+| Adaptive motion blur samples, nested compositions under motion blur | ADR 008 | looked at in 0.2.2 |
+| Export writes over the old file from the first frame | review | looked at in 0.2.2 |
+| Only one of several sound tracks | ADR 009 | 0.3.1 |
+| VAAPI encoding, VP9 alpha | ADR 009 | 0.3.1 |
+| Hardware decoding on D3D11VA, VAAPI and CUDA never tried by hand | ADR 009 | looked at in 0.2.2 |
 | Nothing compared with After Effects yet: 0 rows | [FIDELITY.md](FIDELITY.md) | as soon as someone with After Effects runs the script |
-| Source files over 800 lines (timeline, engine, window) | review | check before 0.2 |
+| Source files over 800 lines (timeline, engine, window) | review | looked at in 0.2.2 |
 
 ## Tracks, and where help is wanted
 

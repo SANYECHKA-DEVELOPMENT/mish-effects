@@ -5,7 +5,7 @@
 use crate::actions::{Action, Chord, Keymap};
 use crate::i18n::tr;
 use crate::icons::{self, Icon};
-use crate::theme::{Palette, SEMIBOLD};
+use crate::theme::{Palette, STRONG};
 use egui::text::LayoutJob;
 use egui::{
     Color32, CornerRadius, FontFamily, FontId, Galley, IntoAtoms, Rect, Response, Sense, Stroke,
@@ -432,7 +432,7 @@ impl Row<'_> {
             egui::pos2(rect.right() - 8.0 - detail_w, rect.bottom()),
         );
         let font = if self.open {
-            FontId::new(13.0, FontFamily::Name(SEMIBOLD.into()))
+            FontId::new(13.0, FontFamily::Name(STRONG.into()))
         } else {
             FontId::proportional(13.0)
         };

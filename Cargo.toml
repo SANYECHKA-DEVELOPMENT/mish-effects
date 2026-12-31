@@ -42,6 +42,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 imbl = { version = "7", features = ["serde"] }
 thiserror = "2"
+exr = { version = "1.74", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png"] }
 resvg = "0.51"
 rquickjs = "0.15"
@@ -68,6 +69,8 @@ winresource = "0.1"
 # The update check. The system decides which certificates to trust; no OpenSSL.
 ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "platform-verifier", "gzip", "win-system-proxy"] }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
+# The same library that rustls reckons with: signatures and checksums of updates.
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
 semver = "1"
 ron = "0.12"
 # Text: letters and line breaks, with the dictionaries for languages that put no spaces between

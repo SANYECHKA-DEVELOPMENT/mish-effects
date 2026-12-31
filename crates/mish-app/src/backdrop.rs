@@ -131,6 +131,11 @@ impl Backdrop {
         });
     }
 
+    /// It is on its way, so the window does not look yet as it will.
+    pub fn is_coming(&self) -> bool {
+        matches!(self.load, Some(Load::Reading(_)))
+    }
+
     /// Why there is none though one was chosen, in the language of the window.
     pub fn problem(&self) -> Option<String> {
         match self.load {
@@ -324,10 +329,7 @@ mod tests {
     /// the panels without one. There is still something to be seen of it, and it is not large.
     #[test]
     fn pictures_of_themes_leave_the_text_as_it_is() {
-        let mut bytes = 0;
-        for t in Theme::all() {
-            let Some(picture) = t.picture() else { continue };
-            bytes += picture.len();
+        let check = |t: Theme, picture: &'static [u8]| {
             assert!(picture.len() < 400_000, "{t:?}: {}", picture.len());
             let p = t.palette();
             let shown = of_theme(picture, &p).expect("a picture");
@@ -346,7 +348,17 @@ mod tests {
             let most = colours.iter().map(|c| contrast(*c, p.panel));
             let most = most.fold(1.0, f64::max);
             assert!(most > 1.5, "{t:?} is hardly to be seen: {most}");
-        }
+        };
+        let all = Theme::all().filter_map(|t| Some((t, t.picture()?)));
+        let all: Vec<_> = all.collect();
+        // There are dozens, and each takes a while without optimisation.
+        let at_once = std::thread::available_parallelism().map_or(1, |n| n.get());
+        std::thread::scope(|s| {
+            for some in all.chunks(all.len().div_ceil(at_once)) {
+                s.spawn(move || some.iter().for_each(|(t, picture)| check(*t, picture)));
+            }
+        });
+        let bytes: usize = all.iter().map(|(_, picture)| picture.len()).sum();
         assert!(bytes < 12_000_000, "all of them: {bytes}");
     }
 }

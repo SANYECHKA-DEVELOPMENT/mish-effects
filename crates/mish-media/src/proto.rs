@@ -7,6 +7,7 @@
 //! for finding out the format and for messages to the user.
 
 use crate::frame::{ColorDesc, FrameDesc};
+use crate::objects::{Found, Wanted};
 use crate::planar::Planar;
 use crate::sandbox::Hold;
 use serde::{Deserialize, Serialize};
@@ -15,7 +16,7 @@ use std::io::{self, Read, Write};
 /// Bumped on any change that the other side does not understand; the client checks it in the
 /// answer to `Hello`. That answer has to stay readable for all of them: what is added to it has
 /// a default.
-pub const PROTOCOL: u32 = 4;
+pub const PROTOCOL: u32 = 5;
 
 /// Largest message either side reads. Frame times of a long variable-rate video fit.
 pub const MAX_MESSAGE: usize = 32 << 20;
@@ -62,6 +63,20 @@ pub enum Request {
         count: u32,
         rate: u32,
     },
+    /// The objects of frame `frame`, as a [`FrameDesc`] says. For a sequence it comes with the
+    /// file of the frame, as `Video` does.
+    Objects {
+        file: u32,
+        frame: u64,
+        wanted: Wanted,
+    },
+    /// What is at a place of frame `frame`, in parts of its size. Comes with the same.
+    ObjectAt {
+        file: u32,
+        frame: u64,
+        set: String,
+        at: [f64; 2],
+    },
     /// Start writing a movie. Only for a helper that was started with [`WRITES`].
     EncodeStart {
         path: String,
@@ -104,6 +119,9 @@ pub enum Response {
     },
     Frame {
         desc: FrameDesc,
+    },
+    Object {
+        found: Found,
     },
     Audio {
         count: u32,

@@ -58,7 +58,7 @@ impl State {
     }
 
     /// The sections with what the search leaves in them. Effects are found by their English
-    /// names too: lessons use those.
+    /// names too, which lessons use, and by what they are called in a project.
     fn found(&self) -> Vec<(&'static str, Vec<What>)> {
         let q = self.search.trim().to_lowercase();
         let hit = |name: &str| name.to_lowercase().contains(&q);
@@ -68,7 +68,7 @@ impl State {
             if out.last().is_none_or(|(key, _)| *key != n.category) {
                 out.push((n.category, Vec::new()));
             }
-            let names = [tr(n.key), tr_in(Lang::En, n.key), tr(n.category)];
+            let names = [tr(n.key), tr_in(Lang::En, n.key), tr(n.category), n.of.id];
             if let Some((_, all)) = out.last_mut()
                 && names.into_iter().any(hit)
             {
@@ -281,6 +281,8 @@ mod tests {
         let mut h = Harness::builder()
             // As fast as a screen, for double clicks.
             .with_step_dt(1.0 / 60.0)
+            // Room for the first sections with all their rows.
+            .with_size([400.0, 1200.0])
             .build_ui_state(
                 |ui, (st, ready, out): &mut (State, bool, Vec<Request>)| show(ui, st, *ready, out),
                 (State::default(), false, Vec::new()),

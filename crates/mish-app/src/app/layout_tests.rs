@@ -157,6 +157,9 @@ fn versions() -> Dialog {
 }
 
 fn dialogs() -> Vec<Dialog> {
+    // With the button that saves its size.
+    let mut odd = crate::dialogs::CompForm::new("Main".into());
+    (odd.width, odd.height) = (12_345.0, 12_345.0);
     let mut all = vec![
         Dialog::Shortcuts(Default::default()),
         versions(),
@@ -164,6 +167,7 @@ fn dialogs() -> Vec<Dialog> {
         Dialog::Palette(Default::default()),
         Dialog::Unsaved(crate::dialogs::After::Quit),
         Dialog::Comp(Box::new(crate::dialogs::CompForm::new("Main".into()))),
+        Dialog::Comp(Box::new(odd)),
         Dialog::Precompose(crate::precompose::Form::new("Main".into(), true)),
         Dialog::Stretch(crate::stretch::Form::new(100.0, 10.0)),
     ];

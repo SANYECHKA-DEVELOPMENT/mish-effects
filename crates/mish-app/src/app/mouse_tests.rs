@@ -118,6 +118,93 @@ fn an_empty_window_is_begun_with_the_pointer() {
     }
 }
 
+/// A size of one's own is typed, saved, chosen for the next composition and taken away again.
+#[test]
+fn a_size_of_a_composition_is_saved() {
+    let mut h = empty_window(LARGE, Lang::En, 1.0);
+    let open = |h: &mut Window| {
+        h.state_mut().run(crate::actions::Action::NewComp);
+        h.run_steps(20);
+    };
+    let pick = |h: &mut Window, name: &str| {
+        let list = h.get_by_role_and_label(Role::ComboBox, "Size").rect();
+        click_at(h, list.center());
+        click(h, name);
+    };
+    // The toolbar has a button with that name too.
+    let beside = |h: &Window, name: &str| {
+        let row = h.get_by_role_and_label(Role::ComboBox, "Size").rect();
+        let level = |r: &Rect| (r.center().y - row.center().y).abs() < 6.0;
+        buttons(h, name).into_iter().find(level)
+    };
+    let press = |h: &mut Window, name: &str| {
+        let at = beside(h, name).expect("a button beside the list");
+        click_at(h, at.center());
+    };
+    let size = |h: &Window| {
+        let Dialog::Comp(form) = &h.state().dialog else {
+            panic!("the composition window is open");
+        };
+        [form.width, form.height]
+    };
+    let write = |h: &mut Window, text: &str| {
+        h.event(egui::Event::Text(text.into()));
+        h.run_steps(2);
+        h.key_press(egui::Key::Enter);
+        h.run_steps(3);
+    };
+    open(&mut h);
+    assert!(beside(&h, "Save").is_none(), "it is among the usual ones");
+    pick(&mut h, "Custom");
+    write(&mut h, "1440");
+    assert_eq!(size(&h), [1440.0, 1080.0]);
+    let height = h.get_by_role_and_label(Role::Slider, "Height").rect();
+    click_at(&mut h, height.center());
+    write(&mut h, "1800");
+    assert_eq!(size(&h), [1440.0, 1800.0]);
+    press(&mut h, "Save");
+    assert_eq!(h.state().settings.comp_sizes, [[1440, 1800]]);
+    assert!(beside(&h, "Save").is_none(), "it is there already");
+    click(&mut h, "Cancel");
+
+    open(&mut h);
+    assert_eq!(size(&h), [1920.0, 1080.0]);
+    pick(&mut h, "1440×1800");
+    click(&mut h, "OK");
+    let s = &comp(&h).settings;
+    assert_eq!([s.width, s.height], [1440, 1800]);
+
+    open(&mut h);
+    pick(&mut h, "1440×1800");
+    press(&mut h, "Delete");
+    assert!(h.state().settings.comp_sizes.is_empty());
+    assert_eq!(size(&h), [1440.0, 1800.0], "only the list is shorter");
+    pick(&mut h, "4K UHD  3840×2160");
+    assert_eq!(size(&h), [3840.0, 2160.0]);
+}
+
+/// What the settings of a composition look like with sizes that were saved.
+#[test]
+#[ignore = "writes pictures to look at, into the folder MISH_LOOK"]
+fn pictures_of_the_sizes_of_a_composition() {
+    let dir = std::path::PathBuf::from(std::env::var_os("MISH_LOOK").expect("a folder"));
+    for (lang, name) in [(Lang::Ru, "ru"), (Lang::De, "de"), (Lang::Kk, "kk")] {
+        let mut h = empty_window(LARGE, lang, 1.0);
+        h.state_mut().settings.comp_sizes = vec![[1440, 1800], [2560, 1080]];
+        let mut form = crate::dialogs::CompForm::new("Main".into());
+        (form.width, form.height) = (1440.0, 1440.0);
+        h.state_mut().dialog = Dialog::Comp(Box::new(form));
+        h.run_steps(20);
+        let list = h.get_by_role_and_label(Role::ComboBox, tr_in(lang, "comp-size"));
+        let at = list.rect().center();
+        click_at(&mut h, at);
+        h.run_steps(20);
+        let image = h.render().expect("a picture");
+        let file = dir.join(format!("sizes-{name}.png"));
+        image.save(file).expect("written");
+    }
+}
+
 /// Click the entry of an open menu.
 fn choose(h: &mut Window, name: &str) {
     let at = h.get_by_role_and_label(Role::MenuItem, name).rect();

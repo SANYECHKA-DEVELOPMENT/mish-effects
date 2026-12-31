@@ -34,6 +34,11 @@ pub const TEXT_MAX: f32 = 18.0 / TEXT_POINTS;
 /// that were saved.
 pub const VERSION_MINUTES: [u32; 5] = [0, 1, 5, 15, 30];
 
+/// How wide and how high a composition can be.
+pub const COMP_SIDE: std::ops::RangeInclusive<u32> = 1..=30_000;
+/// How many sizes of compositions are kept.
+pub const COMP_SIZES: usize = 50;
+
 /// What playback runs over.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -255,6 +260,8 @@ pub struct Settings {
     pub shortcuts: BTreeMap<String, Vec<String>>,
     /// How the panels are laid out.
     pub workspaces: Workspaces,
+    /// Sizes of compositions that were saved, width and height, in that order.
+    pub comp_sizes: Vec<[u32; 2]>,
     /// The first-run questions were answered.
     pub welcomed: bool,
     pub preview: Preview,
@@ -285,6 +292,7 @@ impl Default for Settings {
             last_project: None,
             shortcuts: BTreeMap::new(),
             workspaces: Workspaces::default(),
+            comp_sizes: Vec::new(),
             welcomed: false,
             preview: Preview::default(),
             columns: Columns::default(),
@@ -375,6 +383,16 @@ impl Settings {
         if let Some(v) = field("workspaces").and_then(|v| serde_json::from_value(v).ok()) {
             s.workspaces = v;
         }
+        if let Some(serde_json::Value::Array(all)) = field("comp_sizes") {
+            for v in all {
+                let size = serde_json::from_value::<[u32; 2]>(v).ok();
+                let good = size.filter(|s| s.iter().all(|side| COMP_SIDE.contains(side)));
+                if let Some(size) = good.filter(|size| !s.comp_sizes.contains(size)) {
+                    s.comp_sizes.push(size);
+                }
+            }
+            s.comp_sizes.truncate(COMP_SIZES);
+        }
         if let Some(v) = field("welcomed").and_then(|v| v.as_bool()) {
             s.welcomed = v;
         }
@@ -429,6 +447,7 @@ mod tests {
                 size: 1.1,
             },
             motion: false,
+            comp_sizes: vec![[1440, 1440], [2560, 1080]],
             scroll_bars: true,
             tips: Tips::Late,
             surround: Surround::Grey,
@@ -452,6 +471,19 @@ mod tests {
         assert!(s.answered());
         let json = serde_json::to_string(&s).expect("json");
         assert_eq!(Settings::from_json(&json), s);
+    }
+
+    #[test]
+    fn a_size_that_cannot_be_is_left_out_and_the_others_stay() {
+        let s = Settings::from_json(
+            r#"{"comp_sizes":[[1440,1440],[0,5],[1440,1440],[7],"wide",[99999,10],[2560,1080]]}"#,
+        );
+        assert_eq!(s.comp_sizes, [[1440, 1440], [2560, 1080]]);
+        assert!(
+            Settings::from_json(r#"{"comp_sizes":4}"#)
+                .comp_sizes
+                .is_empty()
+        );
     }
 
     #[test]

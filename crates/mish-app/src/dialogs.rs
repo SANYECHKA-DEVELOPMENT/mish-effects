@@ -1435,9 +1435,72 @@ fn motion_blur(ui: &mut Ui, b: &mut MotionBlur) {
     });
 }
 
+/// The sizes to choose from: the usual ones, those that were saved, and one that is typed. That
+/// one is saved with the button beside it, which takes a saved one away again.
+fn sizes(ui: &mut Ui, f: &mut CompForm, own: &mut Vec<[u32; 2]>) {
+    let now = [f.width, f.height].map(|side| side as u32);
+    let usual = SIZES.iter().find(|(_, w, h)| [*w, *h] == now);
+    let saved = own.iter().position(|s| *s == now);
+    let written = |[w, h]: [u32; 2]| format!("{w}×{h}");
+    let current = match (usual, saved) {
+        (Some((k, _, _)), _) => tr(k).to_owned(),
+        (None, Some(_)) => written(now),
+        (None, None) => tr("size-custom").to_owned(),
+    };
+    let list = egui::ComboBox::from_id_salt("comp_size_presets")
+        .selected_text(current)
+        .height(320.0)
+        .show_ui(ui, |ui| {
+            // First, where it is seen however many were saved.
+            let typed = usual.is_none() && saved.is_none();
+            if ui.selectable_label(typed, tr("size-custom")).clicked() {
+                crate::fields::begin(ui, egui::Id::unique("comp_w"), f.width.to_string());
+            }
+            let mut to = None;
+            for (k, w, h) in SIZES {
+                let text = format!("{}  {}", tr(k), written([w, h]));
+                if ui.selectable_label([w, h] == now, text).clicked() {
+                    to = Some([w, h]);
+                }
+            }
+            for size in own.iter() {
+                if ui.selectable_label(*size == now, written(*size)).clicked() {
+                    to = Some(*size);
+                }
+            }
+            if let Some([w, h]) = to {
+                (f.width, f.height) = (f64::from(w), f64::from(h));
+            }
+        });
+    crate::focus::name(&list.response, tr("comp-size"));
+    if usual.is_some() {
+        return;
+    }
+    match saved {
+        Some(i) => {
+            if ui.button(tr("action-delete")).clicked() {
+                own.remove(i);
+            }
+        }
+        None => {
+            let room = own.len() < crate::settings::COMP_SIZES;
+            let save = egui::Button::new(tr("button-save"));
+            if ui.add_enabled(room, save).clicked() {
+                own.push(now);
+            }
+        }
+    }
+}
+
 /// New composition or composition settings.
-/// `encoded` says how the project keeps colours, see [`crate::colour`].
-pub fn comp(ctx: &egui::Context, f: &mut CompForm, encoded: bool) -> Outcome {
+/// `encoded` says how the project keeps colours, see [`crate::colour`]. `own` are the sizes that
+/// were saved.
+pub fn comp(
+    ctx: &egui::Context,
+    f: &mut CompForm,
+    encoded: bool,
+    own: &mut Vec<[u32; 2]>,
+) -> Outcome {
     use crate::fields::{self, Format};
     let mut out = Outcome::Stay;
     let resp = egui::Modal::new(egui::Id::unique("comp_settings"))
@@ -1483,28 +1546,7 @@ pub fn comp(ctx: &egui::Context, f: &mut CompForm, encoded: bool) -> Outcome {
                     ) {
                         f.height = c.value.round();
                     }
-                    let current = SIZES
-                        .iter()
-                        .find(|(_, w, h)| f64::from(*w) == f.width && f64::from(*h) == f.height)
-                        .map_or(tr("size-custom"), |(k, _, _)| tr(k));
-                    let sizes = egui::ComboBox::from_id_salt("comp_size_presets")
-                        .selected_text(current)
-                        .show_ui(ui, |ui| {
-                            for (k, w, h) in SIZES {
-                                let text = format!("{}  {w}×{h}", tr(k));
-                                if ui
-                                    .selectable_label(
-                                        f.width == f64::from(w) && f.height == f64::from(h),
-                                        text,
-                                    )
-                                    .clicked()
-                                {
-                                    f.width = f64::from(w);
-                                    f.height = f64::from(h);
-                                }
-                            }
-                        });
-                    crate::focus::name(&sizes.response, tr("comp-size"));
+                    sizes(ui, f, own);
                 });
                 section(ui, tr("footage-pixels"));
                 crate::footage::pixels(ui, "comp_pixels", &mut f.pixels);

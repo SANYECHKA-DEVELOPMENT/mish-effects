@@ -28,6 +28,8 @@ pub(super) struct Kind {
     sides: [Side; 2],
     /// It has no time of its own, and is a small ring.
     roving: bool,
+    /// It was found by following something: smaller and paler than one set by hand.
+    found: bool,
 }
 
 impl Kind {
@@ -40,6 +42,7 @@ impl Kind {
         Kind {
             sides: [side(k.in_interp), side(k.out_interp)],
             roving: k.roving,
+            found: k.found,
         }
     }
 }
@@ -64,8 +67,16 @@ pub(super) fn paint(painter: &Painter, at: Pos2, kind: Kind, now: Now, gap: f32,
         _ => 0.0,
     };
     let half = half + more;
-    let half = if kind.roving { half * 0.75 } else { half };
-    let fill = if now.selected { p.accent } else { p.text };
+    let half = match kind {
+        Kind { roving: true, .. } => half * 0.75,
+        Kind { found: true, .. } => (half * 0.62).max(1.5),
+        _ => half,
+    };
+    let fill = match (now.selected, kind.found) {
+        (true, _) => p.accent,
+        (_, true) => p.text_dim,
+        _ => p.text,
+    };
     let edge = Stroke::new(if room { 1.5 } else { 1.0 }, p.base);
     // A second outline around a selected one, and a thin one under the pointer: not only another
     // colour.
@@ -84,13 +95,22 @@ pub(super) fn paint(painter: &Painter, at: Pos2, kind: Kind, now: Now, gap: f32,
     }
 }
 
-/// One of a closed layer, mask or shape: it only says that there is something, and that it is
-/// selected.
-pub(super) fn small(painter: &Painter, at: Pos2, fill: Color32, selected: bool, p: &Palette) {
+/// What the keyframes of something closed have in common in one frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Small {
+    pub selected: bool,
+    /// None of them was set by hand.
+    pub found: bool,
+}
+
+/// One of a closed layer, mask or shape: it only says that there is something, that it is
+/// selected, and that it was found.
+pub(super) fn small(painter: &Painter, at: Pos2, fill: Color32, now: Small, p: &Palette) {
     let edge = Stroke::new(1.0, p.base);
-    let (half, fill) = match selected {
-        true => (SMALL + 1.5, p.accent),
-        false => (SMALL, fill),
+    let (half, fill) = match now {
+        Small { selected: true, .. } => (SMALL + 1.5, p.accent),
+        Small { found: true, .. } => (SMALL * 0.6, fill.gamma_multiply(0.75)),
+        _ => (SMALL, fill),
     };
     painter.add(outline(at, half, [Side::Point; 2], fill, edge));
 }

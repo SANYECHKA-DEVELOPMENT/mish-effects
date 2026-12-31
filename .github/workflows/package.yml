@@ -280,4 +280,6 @@ jobs:
       - name: Make it
         env:
           GH_TOKEN: ${{ github.token }}
+          # Signs the list of checksums, so that the program takes these files for an update.
+          MISH_UPDATE_KEY: ${{ secrets.MISH_UPDATE_KEY }}
         run: scripts/release-draft.sh out/installers out/sources

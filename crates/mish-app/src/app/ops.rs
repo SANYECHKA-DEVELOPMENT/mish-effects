@@ -53,12 +53,13 @@ impl MishApp {
                     self.replace_session(s);
                 }
             }
-            After::Quit => {
+            After::Quit | After::Restart => {
                 if std::mem::take(&mut self.abandon)
                     && let Some(s) = &mut self.session
                 {
                     s.abandon();
                 }
+                self.start_again = after == After::Restart;
                 self.allow_close = true;
                 self.ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }

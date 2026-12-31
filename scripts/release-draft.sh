@@ -4,7 +4,8 @@
 # workflow makes: it is from SANYECHKA DEVELOPMENT and not from one person's account. Nobody sees a
 # draft until somebody presses "Publish release".
 #   release-draft.sh <folder with installers> <folder with the source of the libraries>
-# Needs GH_TOKEN, GITHUB_REPOSITORY and GITHUB_SHA.
+# Needs GH_TOKEN, GITHUB_REPOSITORY and GITHUB_SHA, and MISH_UPDATE_KEY: the secret half of the
+# key that the program trusts (crates/mish-app/src/updates/trust.rs), as OpenSSL writes it.
 set -euo pipefail
 
 installers=$1
@@ -43,6 +44,24 @@ for f in "${files[@]}"; do
 done
 cat "$sums"
 
+# The program installs an update only if its checksum is in this list, and only if the list is
+# signed with the key whose public half it carries. So a release without the signature is none.
+if [ -z "${MISH_UPDATE_KEY:-}" ]; then
+  echo "::error::MISH_UPDATE_KEY is not set: the list of checksums cannot be signed"
+  exit 1
+fi
+signature="$sums.sig"
+key=$(mktemp)
+trap 'rm "$key"' EXIT
+(umask 077 && printf '%s\n' "$MISH_UPDATE_KEY" > "$key")
+# 64 bytes, written as 128 hexadecimal digits on one line.
+openssl pkeyutl -sign -inkey "$key" -rawin -in "$sums" | od -An -v -tx1 | tr -d ' \n' > "$signature"
+echo >> "$signature"
+if [ "$(tr -d '\n' < "$signature" | wc -c)" -ne 128 ]; then
+  echo "::error::the signature of the list is not 64 bytes"
+  exit 1
+fi
+
 gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
   --title "MISH Effects $version" --notes-file packaging/release-notes.md \
-  "${files[@]}" "$sums"
+  "${files[@]}" "$sums" "$signature"

@@ -40,7 +40,7 @@ comp-blur = गति धुंधलापन
 comp-blur-on = जिन लेयर में यह चालू है, उन्हें धुंधला करें
 comp-blur-angle = शटर कोण
 comp-blur-phase = शटर चरण
-comp-blur-samples = सैंपल
+comp-blur-samples = सैंपल, कम से कम
 
 project-settings-title = प्रोजेक्ट सेटिंग
 project-depth = रंग गहराई

@@ -7,6 +7,7 @@ pub mod browser;
 pub mod controls;
 mod curve;
 pub mod table;
+mod wheel;
 
 use crate::fields::Format;
 use crate::i18n::tr;
@@ -124,6 +125,7 @@ pub fn format(p: &Param) -> Format {
             f.range(min, max)
         }
         ParamKind::Angle { .. } => Format::plain(1.0).suffix("°"),
+        ParamKind::Wheel => Format::plain(0.5).suffix(" %"),
         _ => Format::plain(1.0).suffix(" px"),
     }
 }
@@ -170,6 +172,10 @@ pub fn special(
             let own = (p.of, p.param.id);
             let (v, g) = curve::button(ui, id, own.0, own.1, tr(p.key), now, width)?;
             Some((Value::Path(v), Some(g)))
+        }
+        (ParamKind::Wheel, Value::Vec2(now)) => {
+            let (v, g) = wheel::button(ui, id, tr(p.key), *now, width)?;
+            Some((Value::Vec2(v), Some(g)))
         }
         (ParamKind::File, Value::Text(now)) => {
             let v = table::button(ui, tr(p.key), now, width)?;

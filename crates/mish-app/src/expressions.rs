@@ -109,6 +109,12 @@ pub fn open(ctx: &egui::Context, place: Place) {
     ctx.data_mut(|d| d.insert_temp(egui::Id::unique("expressions-open"), Open(place)));
 }
 
+/// Whether the editor was asked for with this property.
+pub fn asked(ctx: &egui::Context, at: LayerRef, path: &[String]) -> bool {
+    let open = ctx.data(|d| d.get_temp::<Open>(egui::Id::unique("expressions-open")));
+    open.is_some_and(|Open(o)| o.at == at && o.path == path)
+}
+
 /// What was asked for since the last time.
 pub fn opened(ctx: &egui::Context) -> Option<Place> {
     let id = egui::Id::unique("expressions-open");

@@ -285,6 +285,11 @@ fn outlines_example_matches_the_reference_on_this_backend() {
     matches("outlines", "Outlines", "outlines");
 }
 
+#[test]
+fn generated_example_matches_the_reference_on_this_backend() {
+    matches("generated", "Generated", "generated");
+}
+
 fn matches(example: &str, comp: &str, name: &str) {
     let path = root().join(format!("../../examples/{example}.mish"));
     let mut project = mish_project::load(&path).expect("example loads");

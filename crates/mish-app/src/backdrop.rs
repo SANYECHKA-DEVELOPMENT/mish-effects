@@ -79,11 +79,20 @@ enum Of {
     Theme(&'static [u8], Palette),
 }
 
+/// So many pictures of themes are kept as they were shown: going back to one takes no time,
+/// which is what happens when themes are tried one after the other.
+const KEPT: usize = 6;
+
 /// The picture that the settings name, or that of the theme, read in the background.
 #[derive(Default)]
 pub struct Backdrop {
     of: Option<Of>,
     load: Option<Load>,
+    /// Those of themes that were shown last, in their colours, the newest last.
+    kept: Vec<(Of, TextureHandle)>,
+    /// The one of the theme before, shown until the one of this theme is there: a window
+    /// without any for a moment is seen more than one in the tones of the theme before.
+    before: Option<TextureHandle>,
 }
 
 impl Backdrop {
@@ -94,16 +103,42 @@ impl Backdrop {
             None => theme.map(|t| Of::Theme(t, *p)),
         };
         if self.of != of {
-            self.load = of.as_ref().map(|of| match of.clone() {
-                Of::File(f) => start(ctx, move || read(Path::new(&f))),
-                Of::Theme(bytes, p) => start(ctx, move || of_theme(bytes, &p)),
+            let was = match (&self.of, &self.load, &of) {
+                // From the picture of one theme to that of another.
+                (Some(Of::Theme(..)), Some(Load::Here(t)), Some(Of::Theme(..))) => Some(t.clone()),
+                _ => None,
+            };
+            let kept = of.as_ref().and_then(|of| {
+                let found = self.kept.iter().position(|(which, _)| which == of)?;
+                // Asked for again, so it is the last one to go.
+                let again = self.kept.remove(found);
+                self.kept.push(again);
+                self.kept.last().map(|(_, t)| t.clone())
             });
+            self.load = match (kept, &of) {
+                (Some(t), _) => Some(Load::Here(t)),
+                (None, Some(Of::File(f))) => {
+                    let f = f.clone();
+                    Some(start(ctx, move || read(Path::new(&f))))
+                }
+                (None, Some(Of::Theme(bytes, p))) => {
+                    let (bytes, p) = (*bytes, *p);
+                    Some(start(ctx, move || of_theme(bytes, &p)))
+                }
+                (None, None) => None,
+            };
+            self.before = was.filter(|_| self.is_coming());
             self.of = of;
         }
         if let Some(Load::Reading(rx)) = &self.load {
             match rx.try_recv() {
                 Ok(Ok(image)) => {
                     let t = ctx.load_texture("backdrop", image, TextureOptions::LINEAR);
+                    if let Some(of @ Of::Theme(..)) = &self.of {
+                        self.kept.push((of.clone(), t.clone()));
+                        let more = self.kept.len().saturating_sub(KEPT);
+                        self.kept.drain(..more);
+                    }
                     self.load = Some(Load::Here(t));
                 }
                 Ok(Err(e)) => self.load = Some(Load::Failed(e)),
@@ -112,17 +147,20 @@ impl Backdrop {
                 }
                 Err(TryRecvError::Empty) => {}
             }
+            if !self.is_coming() {
+                self.before = None;
+            }
         }
-        let shown = match &self.load {
-            Some(Load::Here(t)) => Some(Shown {
-                texture: t.clone(),
-                alpha: match self.of {
-                    Some(Of::Theme(..)) => 255,
-                    _ => (own.strength * strongest(p) * 255.0).round() as u8,
-                },
-            }),
+        let alpha = match self.of {
+            Some(Of::Theme(..)) => 255,
+            _ => (own.strength * strongest(p) * 255.0).round() as u8,
+        };
+        let texture = match &self.load {
+            Some(Load::Here(t)) => Some(t.clone()),
+            Some(Load::Reading(_)) => self.before.clone(),
             _ => None,
         };
+        let shown = texture.map(|texture| Shown { texture, alpha });
         ctx.data_mut(|d| match shown {
             Some(s) => {
                 d.insert_temp(slot(), s);
@@ -192,12 +230,19 @@ fn read(file: &Path) -> Result<ColorImage, Problem> {
 /// goes with the theme, keeps its own colours between the two, and is read over everywhere.
 fn of_theme(bytes: &[u8], p: &Palette) -> Result<ColorImage, Problem> {
     let image = image::load_from_memory(bytes).map_err(|_| Problem::Unreadable)?;
-    let mut image = image.into_rgba8();
+    // Without opacity: no picture of a theme has any, and it is a pass over the pixels less.
+    let mut image = image.into_rgb8();
     // How far from the ground its tones go, but for a few points.
     let from = |v: u8| if p.light { 255 - v } else { v };
     let mut count = [0usize; 256];
-    for q in image.pixels() {
-        count[usize::from(q.0[..3].iter().map(|v| from(*v)).max().unwrap_or(0))] += 1;
+    for [r, g, b] in image.as_chunks::<3>().0 {
+        // The furthest of the three: the lightest in a dark theme, the darkest in a light one.
+        let far = if p.light {
+            255 - *r.min(g).min(b)
+        } else {
+            *r.max(g).max(b)
+        };
+        count[usize::from(far)] += 1;
     }
     let few = (image.width() * image.height()) as usize / 500;
     let mut left = 0;
@@ -207,18 +252,24 @@ fn of_theme(bytes: &[u8], p: &Palette) -> Result<ColorImage, Problem> {
     });
     let most = most.unwrap_or(255) as f32;
     let end = furthest(p);
-    for q in image.pixels_mut() {
-        for (v, (ground, end)) in q.0[..3]
-            .iter_mut()
-            .zip(p.panel.to_array().into_iter().zip(end))
-        {
-            let part = (f32::from(from(*v)) / most).min(1.0);
-            let ground = f32::from(ground);
-            *v = (ground + (f32::from(end) - ground) * part).round() as u8;
-        }
+    let ground = p.panel.to_array();
+    // A tone becomes another by its own value alone: 256 answers for each of red, green and
+    // blue are worked out once, and a pixel only looks its three up. This is done for more
+    // than a million pixels, in a program built without optimisation too.
+    let tone: [[u8; 256]; 3] = std::array::from_fn(|c| {
+        std::array::from_fn(|v| {
+            let part = (f32::from(from(v as u8)) / most).min(1.0);
+            let ground = f32::from(ground[c]);
+            (ground + (f32::from(end[c]) - ground) * part).round() as u8
+        })
+    });
+    for [r, g, b] in image.as_chunks_mut::<3>().0 {
+        *r = tone[0][usize::from(*r)];
+        *g = tone[1][usize::from(*g)];
+        *b = tone[2][usize::from(*b)];
     }
     let size = [image.width() as usize, image.height() as usize];
-    Ok(ColorImage::from_rgba_unmultiplied(size, image.as_raw()))
+    Ok(ColorImage::from_rgb(size, image.as_raw()))
 }
 
 /// The lightest colour there can be under the text of a dark theme, or the darkest under that of a
@@ -323,6 +374,123 @@ mod tests {
             };
             assert_eq!(own.checked().strength, want, "{given}");
         }
+    }
+
+    /// The tones of a picture worked out pixel by pixel, as they are meant.
+    fn toned_plainly(bytes: &[u8], p: &Palette) -> ColorImage {
+        let mut image = image::load_from_memory(bytes)
+            .expect("a picture")
+            .into_rgba8();
+        let from = |v: u8| if p.light { 255 - v } else { v };
+        let mut count = [0usize; 256];
+        for q in image.pixels() {
+            count[usize::from(q.0[..3].iter().map(|v| from(*v)).max().unwrap_or(0))] += 1;
+        }
+        let few = (image.width() * image.height()) as usize / 500;
+        let mut left = 0;
+        let most = (1..256usize).rev().find(|v| {
+            left += count[*v];
+            left > few
+        });
+        let most = most.unwrap_or(255) as f32;
+        let end = furthest(p);
+        for q in image.pixels_mut() {
+            for (v, (ground, end)) in q.0[..3]
+                .iter_mut()
+                .zip(p.panel.to_array().into_iter().zip(end))
+            {
+                let part = (f32::from(from(*v)) / most).min(1.0);
+                let ground = f32::from(ground);
+                *v = (ground + (f32::from(end) - ground) * part).round() as u8;
+            }
+        }
+        let size = [image.width() as usize, image.height() as usize];
+        ColorImage::from_rgba_unmultiplied(size, image.as_raw())
+    }
+
+    /// Looking the tones up gives the pixels that working each of them out gives, in a dark
+    /// theme and in a light one.
+    #[test]
+    fn tones_looked_up_are_the_tones_worked_out() {
+        let with_pictures: Vec<Theme> = Theme::all().filter(|t| t.picture().is_some()).collect();
+        let dark = with_pictures.iter().find(|t| !t.palette().light);
+        let light = with_pictures.iter().find(|t| t.palette().light);
+        for t in [dark, light].into_iter().flatten() {
+            let (picture, p) = (t.picture().expect("a picture"), t.palette());
+            let looked_up = of_theme(picture, &p).expect("a picture");
+            assert!(looked_up == toned_plainly(picture, &p), "{t:?}");
+        }
+        assert!(dark.is_some() && light.is_some(), "one of each to look at");
+    }
+
+    #[test]
+    #[ignore = "prints how long the picture of a theme takes"]
+    fn how_long_the_picture_of_a_theme_takes() {
+        let t = Theme::all().find(|t| t.picture().is_some()).expect("one");
+        let (picture, p) = (t.picture().expect("a picture"), t.palette());
+        let median = |work: &dyn Fn()| {
+            let mut times: Vec<f64> = (0..7)
+                .map(|_| {
+                    let start = std::time::Instant::now();
+                    work();
+                    start.elapsed().as_secs_f64() * 1000.0
+                })
+                .collect();
+            times.sort_by(f64::total_cmp);
+            times[times.len() / 2]
+        };
+        let plainly = median(&|| drop(toned_plainly(picture, &p)));
+        let looked_up = median(&|| drop(of_theme(picture, &p)));
+        println!("{t:?}: worked out {plainly:.0} ms, looked up {looked_up:.0} ms");
+    }
+
+    /// Themes are tried one after the other: one that was shown is there at once when it is
+    /// chosen again, and until a new one has come the one before stays.
+    #[test]
+    fn a_picture_shown_before_is_there_at_once() {
+        let ctx = Context::default();
+        let with_pictures: Vec<Theme> = Theme::all().filter(|t| t.picture().is_some()).collect();
+        let (a, b) = (with_pictures[0], with_pictures[1]);
+        let (own, mut backdrop) = (Own::default(), Backdrop::default());
+        let shown = || {
+            ctx.data(|d| d.get_temp::<Shown>(slot()))
+                .map(|s| s.texture.id())
+        };
+        let show = |backdrop: &mut Backdrop, t: Theme| {
+            backdrop.follow(&ctx, &own, t.picture(), &t.palette());
+        };
+        let arrive = |backdrop: &mut Backdrop, t: Theme| {
+            let start = std::time::Instant::now();
+            while backdrop.is_coming() {
+                assert!(start.elapsed().as_secs() < 60, "{t:?} does not come");
+                std::thread::sleep(std::time::Duration::from_millis(5));
+                show(backdrop, t);
+            }
+        };
+
+        show(&mut backdrop, a);
+        assert!(backdrop.is_coming() && shown().is_none());
+        arrive(&mut backdrop, a);
+        let first = shown().expect("the first one");
+        // Another theme: its picture is on its way, and the one before is still seen.
+        show(&mut backdrop, b);
+        assert!(backdrop.is_coming());
+        assert_eq!(shown(), Some(first));
+        arrive(&mut backdrop, b);
+        let second = shown().expect("the second one");
+        assert_ne!(second, first);
+        // Back and forth: nothing is read again.
+        for (t, texture) in [(a, first), (b, second), (a, first)] {
+            show(&mut backdrop, t);
+            assert!(!backdrop.is_coming(), "{t:?}");
+            assert_eq!(shown(), Some(texture), "{t:?}");
+        }
+        // A theme without a picture has none from the first moment.
+        backdrop.follow(&ctx, &own, None, &a.palette());
+        assert_eq!(shown(), None);
+        // The same picture in other colours is another picture.
+        backdrop.follow(&ctx, &own, a.picture(), &b.palette());
+        assert!(backdrop.is_coming());
     }
 
     /// Whatever is in the picture of a theme, all that is written over it is read as well as on

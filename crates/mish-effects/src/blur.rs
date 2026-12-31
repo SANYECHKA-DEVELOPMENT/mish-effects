@@ -212,6 +212,14 @@ fn bells(input: Input, made: usize, radius: [f64; 2], small: u32) -> (Vec<Pass>,
     (all, from)
 }
 
+/// The same for a picture that is `small` times smaller already.
+pub fn again(input: Input, made: usize, radius: [f64; 2], small: u32) -> (Vec<Pass>, Input) {
+    if radius.iter().all(|r| *r <= 0.0) {
+        return (Vec::new(), input);
+    }
+    bells(input, made, radius, small)
+}
+
 /// What a picture that fills `area` fills when it is blurred, and what is needed of it for
 /// `area`.
 pub fn around(area: Area, radius: [f64; 2]) -> Area {

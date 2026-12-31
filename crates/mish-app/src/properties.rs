@@ -247,8 +247,10 @@ fn editor(
     width: f32,
     encoded: bool,
 ) -> Option<(Value, Option<Gesture>)> {
-    if let Value::Path(_) | Value::Text(_) = value
-        && let Some(p) = crate::effects::param(key)
+    let own = crate::effects::param(key);
+    let wheel = own.is_some_and(|p| p.param.kind == mish_effects::ParamKind::Wheel);
+    if (wheel || matches!(value, Value::Path(_) | Value::Text(_)))
+        && let Some(p) = own
     {
         return crate::effects::special(ui, id, p, value, width);
     }

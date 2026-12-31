@@ -16,7 +16,17 @@ const fn level(id: &'static str, default: f64) -> Param {
     )
 }
 
-const GAMMA: Param = Param::number("gamma", 1.0, [0.01, 100.0], [0.1, 4.0]);
+const fn gamma(id: &'static str) -> Param {
+    Param::number(id, 1.0, [0.01, 100.0], [0.1, 4.0])
+}
+
+const fn stops(id: &'static str) -> Param {
+    Param::number(id, 0.0, [-20.0, 20.0], [-5.0, 5.0])
+}
+
+const fn offset(id: &'static str) -> Param {
+    Param::number(id, 0.0, [-10.0, 10.0], [-0.5, 0.5])
+}
 
 /// Shifts the colours of the dark, the middle and the light parts.
 pub static COLOR_BALANCE: Description = Description {
@@ -76,15 +86,26 @@ pub static EXPOSURE: Description = Description {
     id: "exposure",
     category: Category::Color,
     params: &[
-        Param::number("stops", 0.0, [-20.0, 20.0], [-5.0, 5.0]),
-        Param::number("offset", 0.0, [-10.0, 10.0], [-0.5, 0.5]),
-        GAMMA,
+        stops("stops"),
+        offset("offset"),
+        gamma("gamma"),
+        // Each channel by itself, after all of them.
+        stops("red_stops"),
+        offset("red_offset"),
+        gamma("red_gamma"),
+        stops("green_stops"),
+        offset("green_offset"),
+        gamma("green_gamma"),
+        stops("blue_stops"),
+        offset("blue_offset"),
+        gamma("blue_gamma"),
     ],
     shader: include_str!("shaders/exposure.wgsl"),
     covers: same,
     reads: same,
     passes: |v, _| {
-        if v.number("stops") == 0.0 && v.number("offset") == 0.0 && v.number("gamma") == 1.0 {
+        let usual = |p: &Param| matches!(p.kind, ParamKind::Number { default, .. } if v.number(p.id) == default);
+        if EXPOSURE.params.iter().all(usual) {
             return Vec::new();
         }
         vec![Pass::new("fs_exposure")]
@@ -125,6 +146,23 @@ pub static HUE_SATURATION: Description = Description {
         ),
         Param::signed("lightness"),
         Param::new("colorize", ParamKind::Switch { default: false }),
+        // Where the chosen range lies: its middle beside the hue that it is called after, how far
+        // it is whole, and how far it takes to end on either side.
+        Param::of(
+            "range_shift",
+            Unit::Degrees,
+            0.0,
+            [-180.0, 180.0],
+            [-60.0, 60.0],
+        ),
+        Param::of("range_width", Unit::Turns, 60.0, [0.0, 360.0], [0.0, 180.0]),
+        Param::of(
+            "range_softness",
+            Unit::Turns,
+            30.0,
+            [0.0, 180.0],
+            [0.0, 90.0],
+        ),
     ],
     shader: concat!(
         include_str!("shaders/hue.wgsl"),
@@ -158,7 +196,7 @@ pub static LEVELS: Description = Description {
         ),
         level("black", 0.0),
         level("white", 100.0),
-        GAMMA,
+        gamma("gamma"),
         level("out_black", 0.0),
         level("out_white", 100.0),
         Param::new("clip_black", ParamKind::Switch { default: true }),

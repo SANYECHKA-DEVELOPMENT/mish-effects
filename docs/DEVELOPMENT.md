@@ -14,6 +14,8 @@ cargo xtask icons       # all icons from assets/brand
 - Tests that need a graphics card or FFmpeg are skipped without them. `MISH_REQUIRE_GPU=1 MISH_REQUIRE_FFMPEG=1` makes them fail instead.
 - To run all tests quickly, build them once with `cargo test --workspace --no-run`. `-p` for some crates makes cargo build everything again, because their features differ.
 - `target/debug/incremental` grows to tens of gigabytes. It can be deleted at any time.
+- Every checkout builds into a `target` of its own. Do not point `CARGO_TARGET_DIR` of a second checkout, or of a git worktree, at the `target` of the first: cargo names the crates of the workspace by their paths from its root and goes by the times of files, so it takes libraries built from the other checkout for its own. A test then fails on code that is not there, or passes on it, and says nothing of either. A checkout where no Rust was changed needs no build at all: check its commit in the first one, `git switch --detach <commit>`.
+- A `target` is 25 to 35 GB. `cargo clean` in a checkout that is done gives them back.
 - `MISH_NO_SYSTEM_FONTS=1 cargo test -p mish-app` runs as on a computer without fonts for Arabic, Chinese and others.
 
 ## Pictures

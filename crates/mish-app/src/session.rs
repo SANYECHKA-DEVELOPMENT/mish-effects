@@ -265,6 +265,7 @@ impl Session {
     /// Apply as part of a drag: commands of one gesture make one undo step. False if the
     /// command was refused; the status bar says why.
     pub fn apply_in(&mut self, cmd: Command, gesture: Option<mish_core::history::Gesture>) -> bool {
+        let cmd = crate::effects::complete(self.doc.project(), cmd);
         match self.doc.apply_in(cmd, gesture) {
             Ok(_) => true,
             Err(e) => {

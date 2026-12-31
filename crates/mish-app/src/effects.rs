@@ -7,12 +7,13 @@ pub mod browser;
 pub mod controls;
 mod curve;
 pub mod table;
+mod wheel;
 
 use crate::fields::Format;
 use crate::i18n::tr;
 use crate::widgets::Marks as _;
 use egui::Ui;
-use mish_anim::drawing::{self, DrawClip};
+use mish_anim::drawing::{self, DrawClip, Item};
 use mish_core::effect::Effect;
 use mish_core::property::Property;
 use mish_core::value::Value;
@@ -124,6 +125,7 @@ pub fn format(p: &Param) -> Format {
             f.range(min, max)
         }
         ParamKind::Angle { .. } => Format::plain(1.0).suffix("°"),
+        ParamKind::Wheel => Format::plain(0.5).suffix(" %"),
         _ => Format::plain(1.0).suffix(" px"),
     }
 }
@@ -170,6 +172,10 @@ pub fn special(
             let own = (p.of, p.param.id);
             let (v, g) = curve::button(ui, id, own.0, own.1, tr(p.key), now, width)?;
             Some((Value::Path(v), Some(g)))
+        }
+        (ParamKind::Wheel, Value::Vec2(now)) => {
+            let (v, g) = wheel::button(ui, id, tr(p.key), *now, width)?;
+            Some((Value::Vec2(v), Some(g)))
         }
         (ParamKind::File, Value::Text(now)) => {
             let v = table::button(ui, tr(p.key), now, width)?;
@@ -229,6 +235,77 @@ pub fn reset(at: LayerRef, l: &Layer, id: Id, rect: [f64; 4]) -> Option<Command>
         label: "cmd-reset-effect".into(),
         commands,
     })
+}
+
+/// The parameters that this effect does not have in the project, for an older version of the
+/// program put it there: their paths and first values, which are what it is drawn with.
+pub fn later(
+    l: &Layer,
+    e: &Effect,
+    rect: impl FnOnce() -> [f64; 4],
+) -> Vec<(Vec<String>, Property)> {
+    let Some(known) = find(&e.kind) else {
+        return Vec::new();
+    };
+    let there = |id: &str| l.props.get(&Effect::prop(e.id, id)).is_some();
+    if known.params.iter().all(|n| there(n.param.id)) {
+        return Vec::new();
+    }
+    let all = defaults(known.of, rect()).into_iter();
+    all.filter(|(id, _)| !there(id))
+        .map(|(id, prop)| (Effect::prop(e.id, id), prop))
+        .collect()
+}
+
+/// The command, and before it those parameters it is about that the project does not have yet, see
+/// [`later`].
+pub fn complete(p: &Project, command: Command) -> Command {
+    let mut missing = Vec::new();
+    gather(p, &command, &mut missing);
+    if missing.is_empty() {
+        return command;
+    }
+    let label = command.label();
+    let mut commands = missing;
+    commands.push(command);
+    Command::Batch { label, commands }
+}
+
+fn gather(p: &Project, command: &Command, missing: &mut Vec<Command>) {
+    let (at, path) = match command {
+        Command::Batch { commands, .. } => {
+            for c in commands {
+                gather(p, c, missing);
+            }
+            return;
+        }
+        Command::SetValue { at, path, .. }
+        | Command::SetKey { at, path, .. }
+        | Command::SetExpression { at, path, .. }
+        | Command::SetProperty { at, path, .. } => (*at, path),
+        _ => return,
+    };
+    let Some(Item::Effect(id)) = Item::of(path) else {
+        return;
+    };
+    let Some(c) = p.comp(at.comp) else { return };
+    let Some(l) = c
+        .layers
+        .get(&at.layer)
+        .filter(|l| l.props.get(path).is_none())
+    else {
+        return;
+    };
+    let same = |c: &Command| matches!(c, Command::InsertProperty { at: a, path: b, .. } if *a == at && b == path);
+    if missing.iter().any(same) {
+        return;
+    }
+    let Some(e) = drawing::effect(l, id) else {
+        return;
+    };
+    let rect = || crate::handles::source_rect(p, c, l, mish_core::Time(0)).unwrap_or_default();
+    let new = later(l, e, rect).into_iter().find(|(own, _)| own == path);
+    missing.extend(new.map(|(path, prop)| Command::InsertProperty { at, path, prop }));
 }
 
 /// Something of the Effects & Presets panel: what is applied, and what is dragged.

@@ -177,8 +177,10 @@ why-too-deep = les compositions sont imbriquées trop profondément
 why-too-many-layers = il y a trop de calques dans l’image
 why-no-comp = la composition n’est plus dans le projet
 why-kept = { $why } ; le résultat est dans { $file }
-status-no-letters = Il n’y a pas de lettres dont faire des formes
+status-no-letters = Il n’y a pas de lettres ici
 text-shapes-name = { $name }, contours
+text-masks-name = { $name }, masques
+status-masks-plain = Les masques n’ont qu’une couleur : les contours des lettres, les autres couleurs ou les masques du texte manquent
 
 hint-select = Clic : choisir un calque. Glisser : le déplacer. Clic droit : ce qu’on peut en faire
 hint-pen = Clic : angle. Glisser : point lisse. Clic sur le premier point : fermer le tracé

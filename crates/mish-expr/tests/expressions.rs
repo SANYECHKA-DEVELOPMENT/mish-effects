@@ -66,6 +66,7 @@ fn scene() -> (World, LayerRef) {
         out_tangents: vec![[0.0; 2]; 4],
         closed: true,
         feather: Vec::new(),
+        round: Vec::new(),
     };
     w.run(Command::AddMask {
         at: other,

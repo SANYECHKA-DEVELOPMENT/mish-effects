@@ -454,6 +454,7 @@ mod tests {
             out_tangents: vec![[0.0; 2]; 4],
             closed: true,
             feather: feather.to_vec(),
+            round: Vec::new(),
         }
     }
 
@@ -521,6 +522,7 @@ mod tests {
         let hard = drawn(&square([0.0; 4]), 0.0, Affine::translate((0.3, 0.7)));
         let none = BezierPath {
             feather: Vec::new(),
+            round: Vec::new(),
             ..square([0.0; 4])
         };
         assert_eq!(hard, drawn(&none, 0.0, Affine::translate((0.3, 0.7))));
@@ -595,6 +597,7 @@ mod tests {
                 out_tangents: v.iter().map(|v| v.1.map(|t| f64::from(t) * 12.0)).collect(),
                 closed: true,
                 feather: v.iter().map(|v| v.2).collect(),
+                round: Vec::new(),
             };
             let to_px = Affine::scale(zoom);
             let path = crate::geometry::bezier(&p);

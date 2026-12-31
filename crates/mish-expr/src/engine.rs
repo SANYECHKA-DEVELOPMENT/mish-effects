@@ -962,6 +962,7 @@ fn from_js(st: &mut State, h: usize, t: Time, v: &Js<'_>) -> Result<Value, Strin
                     out_tangents: points(o, "o")?,
                     closed: o.get("c").ok()?,
                     feather: Vec::new(),
+                    round: Vec::new(),
                 })
             };
             match v.as_object().and_then(read) {

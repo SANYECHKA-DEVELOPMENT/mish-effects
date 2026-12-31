@@ -29,6 +29,7 @@ mod paths;
 mod pen;
 pub mod soft;
 mod text;
+pub mod text_masks;
 pub mod text_shapes;
 mod writing;
 
@@ -98,6 +99,8 @@ pub struct Drawing {
     /// Enter and Escape are for the tool: no window, menu or text has them in this frame.
     pub keys: bool,
     pub style: Style,
+    /// The pen draws curves by their vertices alone.
+    pub round: bool,
     /// The open path that the pen goes on with.
     pen: Option<(Id, Item)>,
     /// The figure drawn last. It is selected, but the next one does not go into it.
@@ -314,6 +317,13 @@ pub fn strip(
         };
         if widgets::toggle(ui, t.icon(), d.tool == t, &tip).clicked() {
             out = Some(a);
+        }
+    }
+    if d.tool == Tool::Pen {
+        ui.add_space(6.0);
+        let tip = tr("tool-pen-round");
+        if widgets::toggle(ui, Icon::RoundCurve, d.round, tip).clicked() {
+            d.round = !d.round;
         }
     }
     ui.add_space(6.0);

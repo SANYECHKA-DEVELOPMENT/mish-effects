@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Changing a path: vertices and their tangents.
 
-use mish_core::Property;
+use mish_anim::drawing::{Item, tops};
+use mish_core::drawing::{Shape, ShapeKind, find};
+use mish_core::layer::props;
 use mish_core::value::{BezierPath, Value};
+use mish_core::{Layer, Property};
 use mish_vector::geometry;
 use mish_vector::kurbo::{Affine, CubicBez, ParamCurve, ParamCurveNearest, Point};
 use std::collections::BTreeSet;
@@ -39,6 +42,53 @@ pub fn vertices_everywhere(
     })
 }
 
+/// The paths of these masks and shapes, and of the shapes in the groups among them, with their
+/// places. Locked masks are left out.
+pub fn paths_among<'a>(l: &'a Layer, items: &BTreeSet<Item>) -> Vec<(Vec<String>, &'a Property)> {
+    let mut out = Vec::new();
+    for top in tops(l, items) {
+        match top {
+            Item::Mask(id) if l.masks.iter().any(|m| m.id == id && !m.locked) => out.push(top),
+            Item::Shape(id) => {
+                let all = find(&l.shapes, id).map(Shape::walk).unwrap_or_default();
+                let paths = all.into_iter().filter(|s| s.kind == ShapeKind::Path);
+                out.extend(paths.map(|s| Item::Shape(s.id)));
+            }
+            _ => {}
+        }
+    }
+    let prop = |i: Item| {
+        let path = i.prop(props::PATH);
+        l.props.get(&path).map(|p| (path, p))
+    };
+    out.into_iter().filter_map(prop).collect()
+}
+
+/// It is drawn by its vertices alone, in its keyframes, too.
+pub fn is_round(prop: &Property) -> bool {
+    let keys = prop.keys.iter().map(|k| &k.value);
+    let own = prop.keys.is_empty().then_some(&prop.value);
+    keys.chain(own)
+        .all(|v| matches!(v, Value::Path(p) if p.is_round()))
+}
+
+/// Draw a path by its vertices alone, or let it keep the tangents it has then. One with
+/// tangents keeps its corners; one of corners alone becomes round everywhere.
+pub fn set_round(p: &mut BezierPath, on: bool) {
+    if !on {
+        p.round.clear();
+    } else if !p.is_round() {
+        let n = p.vertices.len();
+        let curved: Vec<bool> = (0..n).map(|i| has_tangents(p, i)).collect();
+        let any = curved.contains(&true);
+        p.round = curved
+            .into_iter()
+            .map(|c| if c || !any { 1.0 } else { 0.0 })
+            .collect();
+        p.settle();
+    }
+}
+
 /// A vertex at the end, without tangents.
 pub fn append(p: &mut BezierPath, at: [f64; 2]) {
     p.vertices.push(at);
@@ -46,6 +96,10 @@ pub fn append(p: &mut BezierPath, at: [f64; 2]) {
     p.out_tangents.push([0.0; 2]);
     if !p.feather.is_empty() {
         p.feather.push(0.0);
+    }
+    if p.is_round() {
+        p.round.push(1.0);
+        p.settle();
     }
 }
 
@@ -68,7 +122,8 @@ fn segment(p: &BezierPath, i: usize) -> Option<CubicBez> {
     ))
 }
 
-/// A vertex on segment `i` at `t` of it; the path keeps its form. Returns its index.
+/// A vertex on segment `i` at `t` of it; the path keeps its form, or nearly so if it is drawn by
+/// its vertices alone. Returns its index.
 pub fn insert(p: &mut BezierPath, i: usize, t: f64) -> Option<usize> {
     let n = p.vertices.len();
     let seg = segment(p, i)?;
@@ -97,6 +152,12 @@ pub fn insert(p: &mut BezierPath, i: usize, t: f64) -> Option<usize> {
     p.vertices.insert(i + 1, [at.x, at.y]);
     p.in_tangents.insert(i + 1, tin);
     p.out_tangents.insert(i + 1, tout);
+    if p.is_round() {
+        // Between two corners it lies on a line, and stays there.
+        let own = p.round[i].max(p.round[j]);
+        p.round.insert(i + 1, own);
+        p.settle();
+    }
     Some(i + 1)
 }
 
@@ -112,8 +173,10 @@ pub fn remove(p: &mut BezierPath, which: &BTreeSet<usize>) {
     keep(&mut p.in_tangents, which);
     keep(&mut p.out_tangents, which);
     keep(&mut p.feather, which);
+    keep(&mut p.round, which);
     // One vertex encloses nothing.
     p.closed &= p.vertices.len() > 1;
+    p.settle();
 }
 
 pub fn shift(p: &mut BezierPath, which: Option<&BTreeSet<usize>>, by: [f64; 2]) {
@@ -122,6 +185,9 @@ pub fn shift(p: &mut BezierPath, which: Option<&BTreeSet<usize>>, by: [f64; 2]) 
             v[0] += by[0];
             v[1] += by[1];
         }
+    }
+    if which.is_some() {
+        p.settle();
     }
 }
 
@@ -140,6 +206,7 @@ pub fn transform(p: &mut BezierPath, which: &BTreeSet<usize>, by: &Affine) {
             p.feather[i] *= by.determinant().abs().sqrt();
         }
     }
+    p.settle();
 }
 
 pub fn has_tangents(p: &BezierPath, i: usize) -> bool {
@@ -179,8 +246,24 @@ pub fn set_tangent(p: &mut BezierPath, i: usize, out: bool, to: [f64; 2], smooth
     }
 }
 
+/// How round a curve that is drawn by its vertices alone is at one of them. False for other
+/// paths, which stay as they are.
+pub fn set_roundness(p: &mut BezierPath, i: usize, to: f64) -> bool {
+    if !p.is_round() {
+        return false;
+    }
+    if let Some(r) = p.round.get_mut(i) {
+        *r = to.clamp(0.0, 1.0);
+    }
+    p.settle();
+    true
+}
+
 /// A corner loses its tangents.
 pub fn make_corner(p: &mut BezierPath, i: usize) {
+    if set_roundness(p, i, 0.0) {
+        return;
+    }
     for list in [&mut p.in_tangents, &mut p.out_tangents] {
         if let Some(t) = list.get_mut(i) {
             *t = [0.0; 2];
@@ -191,6 +274,9 @@ pub fn make_corner(p: &mut BezierPath, i: usize) {
 /// A smooth vertex gets tangents along the line between its neighbours, a third of the way
 /// to each.
 pub fn make_smooth(p: &mut BezierPath, i: usize) {
+    if set_roundness(p, i, 1.0) {
+        return;
+    }
     let n = p.vertices.len();
     if i >= n || n < 2 {
         return;
@@ -221,6 +307,7 @@ pub fn reverse(p: &mut BezierPath) {
     p.in_tangents.reverse();
     p.out_tangents.reverse();
     p.feather.reverse();
+    p.round.reverse();
     std::mem::swap(&mut p.in_tangents, &mut p.out_tangents);
 }
 
@@ -249,6 +336,7 @@ mod tests {
             out_tangents: vec![[20.0, -40.0], [0.0; 2], [0.0; 2]],
             closed: true,
             feather: Vec::new(),
+            round: Vec::new(),
         }
     }
 
@@ -334,6 +422,51 @@ mod tests {
         set_tangent(&mut p, 1, true, [1.0, 1.0], false);
         assert_eq!(p.in_tangents[1], [0.0, 10.0]);
         assert!(!is_smooth(&p, 1));
+    }
+
+    #[test]
+    fn a_curve_by_its_vertices_follows_them() {
+        let mut p = arch();
+        // The third vertex has no tangents and stays a corner.
+        set_round(&mut p, true);
+        assert_eq!(p.round, [1.0, 1.0, 0.0]);
+        assert!(has_tangents(&p, 0) && !has_tangents(&p, 2));
+        // Whatever is done to it, the tangents are those that follow from the vertices.
+        let same = |p: &BezierPath| {
+            let mut own = p.clone();
+            own.settle();
+            assert!(p.is_well_formed());
+            assert_eq!(*p, own);
+        };
+        shift(&mut p, Some(&[1].into()), [30.0, -10.0]);
+        same(&p);
+        insert(&mut p, 0, 0.4).expect("in");
+        assert_eq!(p.round, [1.0, 1.0, 1.0, 0.0]);
+        same(&p);
+        transform(&mut p, &[0, 1].into(), &Affine::scale_non_uniform(2.0, 0.5));
+        same(&p);
+        make_smooth(&mut p, 3);
+        make_corner(&mut p, 0);
+        assert_eq!(p.round, [0.0, 1.0, 1.0, 1.0]);
+        same(&p);
+        let form = p.clone();
+        reverse(&mut p);
+        assert!(apart(&p, &form) < 1e-6);
+        same(&p);
+        remove(&mut p, &[2].into());
+        same(&p);
+        p.closed = false;
+        append(&mut p, [1.0, 2.0]);
+        same(&p);
+        // With tangents of its own again it has the same form.
+        let form = p.clone();
+        set_round(&mut p, false);
+        assert!(!p.is_round());
+        assert_eq!(p.out_tangents, form.out_tangents);
+        // One of corners alone becomes round everywhere.
+        (0..p.vertices.len()).for_each(|i| make_corner(&mut p, i));
+        set_round(&mut p, true);
+        assert!(p.round.iter().all(|r| *r == 1.0));
     }
 
     #[test]

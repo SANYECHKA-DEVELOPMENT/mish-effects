@@ -1058,6 +1058,92 @@ fn shapes_made_of_a_text_look_like_it() {
     assert_eq!(look(&b), before);
 }
 
+/// Masks made of a text, on their way and half faded, look the same as the text did, with the
+/// mask that cuts it, and one step takes them back.
+#[test]
+fn masks_made_of_a_text_look_like_it() {
+    use mish_core::drawing::Mask;
+    use mish_core::{Command, LayerRef};
+    let Some(_turn) = gpu() else {
+        return;
+    };
+    let mut one = text("Bod & 8i", 60.0);
+    let place = path(&[props::TRANSFORM, props::POSITION]);
+    one.props.get_mut(&place).expect("a position").value = Value::Vec3([60.0, 200.0, 0.0]);
+    let width = path(&[props::TEXT, props::STROKE_WIDTH]);
+    let none = mish_core::Property::new(Value::Scalar(0.0));
+    one.props.insert(&width, none);
+    let mut b = Bench::new(vec![(BOX, the_box()), (OTHER, one)]);
+    b.select(&[OTHER]);
+    b.go_to(0);
+    let look = |b: &Bench| {
+        let color = std::sync::Arc::new(mish_color::Ocio::new());
+        let mut e = mish_render::Engine::new(mish_gpu::AdapterChoice::Auto, color).expect("a GPU");
+        let s = b.h.state().session.as_ref().expect("a project");
+        let how = mish_render::RenderSettings::default();
+        let out = e.render_rgba8(s.doc.project(), COMP, 0, &how, &mish_render::NoMedia);
+        out.expect("a frame").2
+    };
+    let comp = |b: &Bench| {
+        let s = b.h.state().session.as_ref().expect("a project");
+        s.doc.project().comp(COMP).expect("comp").clone()
+    };
+    let at = LayerRef {
+        comp: COMP,
+        layer: OTHER,
+    };
+    let l = comp(&b).layers[&OTHER].clone();
+    let next = |b: &Bench| {
+        let s = b.h.state().session.as_ref().expect("a project");
+        s.doc.project().peek_id()
+    };
+    let wave = crate::animators::New::Preset(crate::animators::Preset::RiseLetters);
+    let half = Time(-FLICKS_PER_SECOND / 2);
+    let (add, _) = crate::animators::add(next(&b), at, &l, None, wave, half).expect("an animator");
+    let cut = mish_vector::geometry::rectangle([400.0, 40.0], [150.0, -20.0], 0.0);
+    let cut = mish_vector::geometry::to_beziers(&cut).remove(0);
+    let s = b.h.state_mut().session.as_mut().expect("a project");
+    assert!(s.apply_in(add, None));
+    let mask = Command::AddMask {
+        at,
+        index: 0,
+        mask: Mask::new(s.doc.project().peek_id(), "Cut"),
+        props: Mask::props(cut),
+    };
+    assert!(s.apply_in(mask, None));
+    let before = look(&b);
+    b.h.state_mut().run(crate::actions::Action::TextToMasks);
+    b.h.run_steps(3);
+    let c = comp(&b);
+    assert_eq!(c.order.len(), 3);
+    let made = c.layers.values().find(|l| l.kind == LayerKind::Shape);
+    let made = made.expect("a new layer");
+    assert_eq!(made.name, "Bod & 8i masks");
+    assert!(made.masks.len() > 10, "{}", made.masks.len());
+    assert_eq!(b.h.state().notice, None);
+    let after = look(&b);
+    let lit = before.chunks_exact(4).filter(|p| p[0] > 100 && p[1] > 100);
+    let lit = lit.count();
+    assert!(lit > 300, "there are letters: {lit}");
+    let far = before.iter().zip(&after).map(|(a, b)| a.abs_diff(*b)).max();
+    assert!(far <= Some(2), "{far:?}");
+    b.undo();
+    assert_eq!(look(&b), before);
+
+    // A line along the letters has no place in masks, and this is said.
+    let line = Command::SetProperty {
+        at,
+        path: width,
+        prop: mish_core::Property::new(Value::Scalar(5.0)),
+    };
+    let s = b.h.state_mut().session.as_mut().expect("a project");
+    assert!(s.apply_in(line, None));
+    b.select(&[OTHER]);
+    b.h.state_mut().run(crate::actions::Action::TextToMasks);
+    let said = b.h.state().notice.clone();
+    assert!(said.is_some_and(|n| n.contains("one colour")));
+}
+
 /// The stopwatch by the text: what is written later is another keyframe, both show their own
 /// text, and letters of the one that is seen are set.
 #[test]

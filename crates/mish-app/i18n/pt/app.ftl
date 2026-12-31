@@ -177,8 +177,10 @@ why-too-deep = as composições estão aninhadas a uma profundidade grande demai
 why-too-many-layers = há camadas demais no quadro
 why-no-comp = a composição não está mais no projeto
 why-kept = { $why }; o resultado está em { $file }
-status-no-letters = Não há letras para transformar em formas
+status-no-letters = Não há letras aqui
 text-shapes-name = { $name }, contornos
+text-masks-name = { $name }, máscaras
+status-masks-plain = As máscaras têm uma só cor: faltam os contornos das letras, outras cores ou as máscaras do texto
 
 hint-select = Clique: escolher uma camada. Arrastar: mover. Clique direito: o que dá para fazer
 hint-pen = Clique: canto. Arrastar: ponto suave. Clique no primeiro ponto: fechar o traçado

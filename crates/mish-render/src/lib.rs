@@ -33,5 +33,5 @@ pub use plan::{
     CompPlan, Depth, RenderSettings, WorkingColor, expression_problems, plan, region_pixels,
     text_style,
 };
-pub use profile::{LayerTime, Profile};
+pub use profile::{EffectTime, LayerTime, Profile};
 pub use window::LARGEST;

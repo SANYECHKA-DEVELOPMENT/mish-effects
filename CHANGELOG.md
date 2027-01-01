@@ -3,6 +3,7 @@
 ## Next
 
 - Large shapes and masks are drawn about twice as fast: of a figure as large as the frame only the tiles along its edge go to the graphics card as pixels, and a row is worked out only where its lines are.
+- `mish --update` gets a newer version and puts it in place without a window, for scripts and for machines nobody sits at; with `--restart` it starts the program afterwards. `mish --version` says which version a copy is.
 - A newer version is installed from the program: "Download and install" in the window that tells of it gets the package, takes it only if the project signed for it, and puts it in place when the program closes. "Restart now" comes back as the new version, after the question about unsaved work. With a `.deb` or an `.rpm`, and where you may not change the program, the checked package is shown to be installed by hand.
 - The picture of a theme no longer keeps the window waiting: it is made ready several times faster, one that was shown before is back at once, and until a new one is there the one before stays.
 - Keyframes on the timeline are larger, and their form says what they do: each side is a point where the value goes evenly, a curve where it is eased and a wall where it is held. Selected ones have a second outline, a line runs from one to the next, and close ones share the room between them.

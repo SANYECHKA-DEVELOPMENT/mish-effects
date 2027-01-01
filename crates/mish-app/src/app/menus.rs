@@ -59,11 +59,11 @@ impl MishApp {
         let p = self.theme().palette();
         let mut clicked = None;
         let mut effect = None;
-        let decor = self.theme().decor();
+        let decor = self.theme().decor().filter(|_| self.settings.theme_look);
         if let Some(d) = &decor {
             let across = ctx.content_rect().x_range();
             let bar = egui::Rect::from_x_y_ranges(across, ui.max_rect().y_range());
-            d.band(&ctx.layer_painter(ui.layer_id()), bar);
+            d.band(&ctx.layer_painter(ui.layer_id()), bar, &p);
         }
         ui.horizontal_centered(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
@@ -358,7 +358,7 @@ impl MishApp {
                         left..=(room.right() - 12.0).max(left),
                         room.y_range(),
                     );
-                    d.figures(ui.painter(), free);
+                    d.figures(ui.painter(), free, &p);
                 }
             });
         });

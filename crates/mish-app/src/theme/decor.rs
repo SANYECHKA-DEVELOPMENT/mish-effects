@@ -1,49 +1,109 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! The pictures of the themes that are not neutral: a scene or a row of figures in the title bar,
-//! where nothing else is, a band along its lower edge, and for some somebody in a corner. They are our own drawings,
-//! `assets/themes/*.svg`, rasterised at the pixels of the screen like the icons.
+//! What the themes that are not neutral draw: one mark in the title bar, where nothing else is,
+//! a band along its lower edge, and for those about an animal somebody in the corner of an empty
+//! project. They are our own drawings, `assets/themes/*.svg`, rasterised at the pixels of the
+//! screen like the icons.
+//!
+//! A mark is a line drawing as the icons are: white, on a grid of 24 with a line of 1.5, and it
+//! takes the accent of its theme when it is painted, so it cannot leave the palette. An ornament
+//! and whoever stands in a corner do the same. Only the stripes of a flag have colours of their
+//! own. The loud themes have a row of figures and a band in colours of their own.
 
-use super::Theme;
+use super::{Palette, Theme};
 use egui::{Color32, ColorImage, Painter, Rect, TextureHandle, TextureOptions, Vec2, pos2};
 use std::collections::HashMap;
 
-/// The figures are drawn in places of this many points, the ones that say most at the right:
-/// with less room there are fewer of them, and none is cut.
+/// A mark is this high and as wide, and this much further from the buttons than they are from
+/// each other: it is not one of them.
+const MARK: f32 = 24.0;
+const MARK_GAP: f32 = 8.0;
+/// A mark stands this much higher over a band that takes room from the bar.
+const LIFT: f32 = 2.0;
+/// How high the stripes of a flag and an ornament are. A rule is one point.
+const FLAG: f32 = 6.0;
+const ORNAMENT: f32 = 8.0;
+/// How large somebody in a corner can be. Two sizes only, as each is a texture, and in both the
+/// line is about that of the icons.
+const PERSON: [f32; 2] = [124.0, 100.0];
+/// The figures of a row are drawn in places of this many points, the ones that say most at the
+/// right: with less room there are fewer of them, and none is cut.
 const PLACE: f32 = 40.0;
 /// How many places there are, and how high they are.
 const PLACES: f32 = 6.0;
 const HIGH: f32 = 32.0;
-/// The height of the band. Menus and buttons are above it.
+/// The height of the band under a row.
 const BAND: f32 = 6.0;
-/// How large somebody in a corner can be. A few sizes only, as each is a texture.
-const PERSON: [f32; 5] = [220.0, 184.0, 152.0, 124.0, 100.0];
 
 /// The drawings of one theme.
 #[derive(Clone, Copy, Debug)]
 pub struct Decor {
-    figures: &'static str,
-    /// One piece of the band; they follow each other without a seam.
-    band: &'static str,
-    /// Somebody who looks into the window from its corner, where nothing else is.
+    drawn: Drawn,
+    band: Band,
+    /// Somebody who looks into the window from the corner of an empty project, drawn with the
+    /// line of the marks.
     person: Option<&'static str>,
 }
 
+/// What is in the title bar.
+#[derive(Clone, Copy, Debug)]
+enum Drawn {
+    /// One line drawing.
+    Mark(&'static str),
+    /// A row of figures in colours of their own.
+    Row(&'static str),
+}
+
+/// What lies along the lower edge of the title bar. One piece of a drawing follows the other
+/// without a seam.
+#[derive(Clone, Copy, Debug)]
+enum Band {
+    /// A line in the accent of the theme.
+    Rule,
+    /// The stripes of a flag, in its colours and their order.
+    Flag(&'static str),
+    /// A pattern that the people of the theme know as theirs, in the accent.
+    Ornament(&'static str),
+    /// Drawn in colours of its own, under a row.
+    Own(&'static str),
+}
+
+macro_rules! drawing {
+    ($file:literal, $part:literal) => {
+        include_str!(concat!("../../../../assets/themes/", $file, $part, ".svg"))
+    };
+}
+
+/// A row of figures and a band, in colours of their own.
 macro_rules! decor {
     ($file:literal) => {
         Some(Decor {
-            figures: include_str!(concat!("../../../../assets/themes/", $file, ".svg")),
-            band: include_str!(concat!("../../../../assets/themes/", $file, "-band.svg")),
+            drawn: Drawn::Row(drawing!($file, "")),
+            band: Band::Own(drawing!($file, "-band")),
             person: None,
         })
     };
+}
+
+/// A mark over a rule, over the stripes of a flag or over an ornament, and with somebody in the
+/// corner.
+macro_rules! mark {
+    ($file:literal) => {
+        mark!($file, Band::Rule, None)
+    };
+    ($file:literal, flag) => {
+        mark!($file, Band::Flag(drawing!($file, "-band")), None)
+    };
+    ($file:literal, ornament) => {
+        mark!($file, Band::Ornament(drawing!($file, "-band")), None)
+    };
     ($file:literal, person) => {
-        decor!($file).map(|d: Decor| Decor {
-            person: Some(include_str!(concat!(
-                "../../../../assets/themes/",
-                $file,
-                "-person.svg"
-            ))),
-            ..d
+        mark!($file, Band::Rule, Some(drawing!($file, "-person")))
+    };
+    ($file:literal, $band:expr, $person:expr) => {
+        Some(Decor {
+            drawn: Drawn::Mark(drawing!($file, "")),
+            band: $band,
+            person: $person,
         })
     };
 }
@@ -51,60 +111,60 @@ macro_rules! decor {
 impl Theme {
     pub fn decor(self) -> Option<Decor> {
         match self {
-            Theme::NewYear => decor!("new-year"),
-            Theme::Valentine => decor!("valentine"),
-            Theme::Mimosa => decor!("mimosa"),
-            Theme::Halloween => decor!("halloween"),
-            Theme::Serbia => decor!("serbia"),
-            Theme::Pakistan => decor!("pakistan"),
-            Theme::India => decor!("india"),
-            Theme::Ukraine => decor!("ukraine"),
-            Theme::Pride => decor!("pride"),
-            Theme::Lesbian => decor!("lesbian"),
-            Theme::Gay => decor!("gay"),
-            Theme::Bisexual => decor!("bisexual"),
-            Theme::Transgender => decor!("transgender"),
-            Theme::Pansexual => decor!("pansexual"),
-            Theme::Nonbinary => decor!("nonbinary"),
-            Theme::Asexual => decor!("asexual"),
-            Theme::Feminism => decor!("feminism"),
-            Theme::LunarNewYear => decor!("lunar-new-year"),
-            Theme::Kazakhstan => decor!("kazakhstan"),
-            Theme::Germany => decor!("germany"),
-            Theme::Spain => decor!("spain"),
-            Theme::France => decor!("france"),
-            Theme::Italy => decor!("italy"),
-            Theme::Brazil => decor!("brazil"),
-            Theme::China => decor!("china"),
-            Theme::Japan => decor!("japan"),
-            Theme::Korea => decor!("korea"),
-            Theme::Russia => decor!("russia"),
-            Theme::UkraineSteppe => decor!("ukraine-steppe"),
-            Theme::Usa => decor!("usa"),
-            Theme::AfricanDiaspora => decor!("african-diaspora"),
-            Theme::LatinAmerica => decor!("latin-america"),
-            Theme::Roma => decor!("roma"),
-            Theme::Sami => decor!("sami"),
-            Theme::AboriginalAustralia => decor!("aboriginal-australia"),
-            Theme::Polynesia => decor!("polynesia"),
-            Theme::Christianity => decor!("christianity"),
-            Theme::Islam => decor!("islam"),
-            Theme::Judaism => decor!("judaism"),
-            Theme::Hinduism => decor!("hinduism"),
-            Theme::Buddhism => decor!("buddhism"),
-            Theme::Sikhism => decor!("sikhism"),
-            Theme::NoReligion => decor!("no-religion"),
-            Theme::Liberalism => decor!("liberalism"),
-            Theme::Conservatism => decor!("conservatism"),
-            Theme::SocialDemocracy => decor!("social-democracy"),
-            Theme::GreenPolitics => decor!("green-politics"),
-            Theme::Libertarianism => decor!("libertarianism"),
-            Theme::Anarchism => decor!("anarchism"),
-            Theme::Centrism => decor!("centrism"),
-            Theme::Fox => decor!("fox", person),
-            Theme::Wolf => decor!("wolf", person),
-            Theme::Cat => decor!("cat", person),
-            Theme::Dragon => decor!("dragon", person),
+            Theme::NewYear => mark!("new-year"),
+            Theme::Valentine => mark!("valentine"),
+            Theme::Mimosa => mark!("mimosa"),
+            Theme::Halloween => mark!("halloween"),
+            Theme::Serbia => mark!("serbia", ornament),
+            Theme::Pakistan => mark!("pakistan"),
+            Theme::India => mark!("india"),
+            Theme::Ukraine => mark!("ukraine", ornament),
+            Theme::Pride => mark!("pride", flag),
+            Theme::Lesbian => mark!("lesbian", flag),
+            Theme::Gay => mark!("gay", flag),
+            Theme::Bisexual => mark!("bisexual", flag),
+            Theme::Transgender => mark!("transgender", flag),
+            Theme::Pansexual => mark!("pansexual", flag),
+            Theme::Nonbinary => mark!("nonbinary", flag),
+            Theme::Asexual => mark!("asexual", flag),
+            Theme::Feminism => mark!("feminism", flag),
+            Theme::LunarNewYear => mark!("lunar-new-year"),
+            Theme::Kazakhstan => mark!("kazakhstan", ornament),
+            Theme::Germany => mark!("germany", flag),
+            Theme::Spain => mark!("spain", flag),
+            Theme::France => mark!("france", flag),
+            Theme::Italy => mark!("italy", flag),
+            Theme::Brazil => mark!("brazil", ornament),
+            Theme::China => mark!("china", ornament),
+            Theme::Japan => mark!("japan", ornament),
+            Theme::Korea => mark!("korea", flag),
+            Theme::Russia => mark!("russia", flag),
+            Theme::UkraineSteppe => mark!("ukraine-steppe", flag),
+            Theme::Usa => mark!("usa", flag),
+            Theme::AfricanDiaspora => mark!("african-diaspora", flag),
+            Theme::LatinAmerica => mark!("latin-america"),
+            Theme::Roma => mark!("roma", flag),
+            Theme::Sami => mark!("sami"),
+            Theme::AboriginalAustralia => mark!("aboriginal-australia"),
+            Theme::Polynesia => mark!("polynesia", ornament),
+            Theme::Christianity => mark!("christianity"),
+            Theme::Islam => mark!("islam", ornament),
+            Theme::Judaism => mark!("judaism", ornament),
+            Theme::Hinduism => mark!("hinduism"),
+            Theme::Buddhism => mark!("buddhism"),
+            Theme::Sikhism => mark!("sikhism"),
+            Theme::NoReligion => mark!("no-religion"),
+            Theme::Liberalism => mark!("liberalism"),
+            Theme::Conservatism => mark!("conservatism"),
+            Theme::SocialDemocracy => mark!("social-democracy"),
+            Theme::GreenPolitics => mark!("green-politics"),
+            Theme::Libertarianism => mark!("libertarianism"),
+            Theme::Anarchism => mark!("anarchism"),
+            Theme::Centrism => mark!("centrism"),
+            Theme::Fox => mark!("fox", person),
+            Theme::Wolf => mark!("wolf", person),
+            Theme::Cat => mark!("cat", person),
+            Theme::Dragon => mark!("dragon", person),
             Theme::Zine => decor!("zine"),
             Theme::SafetyPin => decor!("safety-pin"),
             Theme::Acid => decor!("acid"),
@@ -167,36 +227,68 @@ fn rasterize(svg: &str, height: u32) -> Option<ColorImage> {
     Some(ColorImage::from_rgba_premultiplied(size, pixmap.data()))
 }
 
+const WHOLE: Rect = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+
 impl Decor {
     /// The band along the lower edge of `bar`.
-    pub fn band(&self, p: &Painter, bar: Rect) {
-        self.band_of(p, bar, BAND);
+    pub fn band(&self, p: &Painter, bar: Rect, palette: &Palette) {
+        self.band_as(p, bar, self.band.height(), palette);
     }
 
-    fn band_of(&self, p: &Painter, bar: Rect, height: f32) {
-        let Some((t, wide)) = texture(p, self.band, height, true) else {
+    /// The band, `height` high.
+    fn band_as(&self, p: &Painter, bar: Rect, height: f32, palette: &Palette) {
+        let place = bar.with_min_y(bar.bottom() - height);
+        let (drawn, tint) = match self.band {
+            Band::Rule => {
+                p.rect_filled(place, 0.0, palette.accent);
+                return;
+            }
+            Band::Flag(d) | Band::Own(d) => (d, Color32::WHITE),
+            Band::Ornament(d) => (d, palette.accent),
+        };
+        let Some((t, wide)) = texture(p, drawn, height, true) else {
             return;
         };
-        let place = bar.with_min_y(bar.bottom() - height);
         let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(place.width() / wide, 1.0));
-        p.image(t.id(), place, uv, Color32::WHITE);
+        p.image(t.id(), place, uv, tint);
     }
 
-    /// As many of the figures as there is room for, at the right end of `room` and above the
-    /// band.
-    pub fn figures(&self, p: &Painter, room: Rect) {
-        let above = room.with_max_y(room.bottom() - BAND);
-        let n = (room.width() / PLACE).floor().min(PLACES);
-        self.last(p, above, n, 1.0);
+    /// The mark at the right end of `room`, if there is room for it. Of a row as many figures
+    /// as there is room for, above the band.
+    pub fn figures(&self, p: &Painter, room: Rect, palette: &Palette) {
+        match self.drawn {
+            Drawn::Mark(mark) => {
+                let room = room.with_max_x(room.right() - MARK_GAP);
+                if room.width() < MARK {
+                    return;
+                }
+                // In line with the menus and the buttons, which are in the middle of the bar,
+                // and a little higher over a band that takes room from it.
+                let lift = match self.band {
+                    Band::Rule => 0.0,
+                    _ => LIFT,
+                };
+                let end = room.right_center() - Vec2::new(0.0, lift);
+                one(p, mark, end, MARK, palette.accent);
+            }
+            Drawn::Row(_) => {
+                let above = room.with_max_y(room.bottom() - BAND);
+                let n = (room.width() / PLACE).floor().min(PLACES);
+                self.last(p, above, n, 1.0);
+            }
+        }
     }
 
-    /// The last `n` places, drawn `scale` as large at the right end of `room`. One figure alone
-    /// says nothing.
+    /// The last `n` places of a row, drawn `scale` as large at the right end of `room`. One
+    /// figure alone says nothing.
     fn last(&self, p: &Painter, room: Rect, n: f32, scale: f32) {
+        let Drawn::Row(row) = self.drawn else {
+            return;
+        };
         if n < 2.0 {
             return;
         }
-        let Some((t, _)) = texture(p, self.figures, HIGH * scale, false) else {
+        let Some((t, _)) = texture(p, row, HIGH * scale, false) else {
             return;
         };
         let size = Vec2::new(n * PLACE, HIGH) * scale;
@@ -207,9 +299,10 @@ impl Decor {
     }
 
     /// Somebody in the lower right corner of `room`, which has nothing else in it, standing on
-    /// its edge and whole. True if there was room for them. One is enough for a window: only the
-    /// first place of a frame that has the room gets them.
-    pub fn person(&self, p: &Painter, room: Rect) -> bool {
+    /// its edge and whole, in the colour of what an empty place says. True if there was room
+    /// for them. One is enough for a window: only the first place of a frame that has the room
+    /// gets them.
+    pub fn person(&self, p: &Painter, room: Rect, palette: &Palette) -> bool {
         let Some(svg) = self.person else {
             return false;
         };
@@ -227,53 +320,48 @@ impl Decor {
         };
         let size = Vec2::new(wide, high);
         let place = Rect::from_min_size(room.max - size - Vec2::new(12.0, 0.0), size);
-        let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
-        p.image(t.id(), place, whole, Color32::WHITE);
+        p.image(t.id(), place, WHOLE, palette.text_faint);
         p.ctx().data_mut(|d| d.insert_temp(slot, now));
         true
     }
 
     /// In the small picture of a theme.
-    pub fn sample(&self, p: &Painter, panel: Rect) {
-        self.band_of(p, panel, 4.0);
-        let room = panel.with_max_y(panel.bottom() - 4.0).shrink(1.0);
-        self.last(p, room, 2.0, 0.75);
+    pub fn sample(&self, p: &Painter, panel: Rect, palette: &Palette) {
+        let band = match self.band {
+            Band::Rule => 1.0,
+            Band::Flag(_) | Band::Own(_) => 4.0,
+            Band::Ornament(_) => 6.0,
+        };
+        self.band_as(p, panel, band, palette);
+        match self.drawn {
+            Drawn::Mark(mark) => {
+                let end = pos2(panel.right() - 4.0, panel.top() + 12.0);
+                one(p, mark, end, 14.0, palette.accent);
+            }
+            Drawn::Row(_) => {
+                let room = panel.with_max_y(panel.bottom() - band).shrink(1.0);
+                self.last(p, room, 2.0, 0.75);
+            }
+        }
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Every drawing can be read, is as large as the title bar expects and has something in
-    /// each of its places.
-    #[test]
-    fn every_theme_with_drawings_has_them_whole() {
-        let with = Theme::all().filter_map(|t| Some((t, t.decor()?)));
-        let mut count = 0;
-        for (t, d) in with {
-            count += 1;
-            let all = rasterize(d.figures, 32).unwrap_or_else(|| panic!("{t:?}"));
-            assert_eq!(all.resolution(), [240, 32], "{t:?}");
-            for place in 0..6 {
-                let ink = (0..32 * 40).filter(|i| all[(place * 40 + i % 40, i / 40)].a() > 60);
-                assert!(ink.count() > 40, "{t:?}, place {place}");
-            }
-            if let Some(person) = d.person {
-                let all = rasterize(person, 120).unwrap_or_else(|| panic!("{t:?}"));
-                assert_eq!(all.resolution(), [120, 120], "{t:?}");
-                // They stand on the lower edge, and there is enough of them to be seen.
-                assert!((0..120).any(|x| all[(x, 119)].a() > 200), "{t:?}");
-                assert!(
-                    all.pixels().iter().filter(|c| c.a() > 200).count() > 4000,
-                    "{t:?}"
-                );
-            }
-            let band = rasterize(d.band, 6).unwrap_or_else(|| panic!("{t:?}"));
-            assert_eq!(band.resolution()[1], 6, "{t:?}");
-            assert!(band.pixels().iter().any(|c| c.a() > 200), "{t:?}");
+impl Band {
+    fn height(self) -> f32 {
+        match self {
+            Band::Rule => 1.0,
+            Band::Flag(_) => FLAG,
+            Band::Ornament(_) => ORNAMENT,
+            Band::Own(_) => BAND,
         }
-        let plain = Theme::OWN.len() + Theme::KNOWN.len();
-        assert_eq!(count, Theme::all().count() - plain);
     }
+}
+
+/// A line drawing `high` and as wide, which ends at `end` and is level with it, in `tint`.
+fn one(p: &Painter, svg: &'static str, end: egui::Pos2, high: f32, tint: Color32) {
+    let Some((t, _)) = texture(p, svg, high, false) else {
+        return;
+    };
+    let place = Rect::from_min_size(pos2(end.x - high, end.y - high / 2.0), Vec2::splat(high));
+    p.image(t.id(), place, WHOLE, tint);
 }

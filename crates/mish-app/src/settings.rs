@@ -238,7 +238,7 @@ pub struct Settings {
     /// `None` follows the system language.
     pub language: Option<Lang>,
     pub theme: Theme,
-    /// The letters and the picture of the theme are there, not only its colours.
+    /// The letters, the picture and the drawings of the theme are there, not only its colours.
     pub theme_look: bool,
     /// Interface scale on top of the screen's own, 1.0 to 3.0.
     pub scale: f32,

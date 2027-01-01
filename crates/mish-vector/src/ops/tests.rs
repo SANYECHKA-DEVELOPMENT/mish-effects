@@ -362,6 +362,7 @@ fn trouble() -> impl Strategy<Value = BezPath> {
                 out_tangents: points.iter().map(|p| t(p.2)).collect(),
                 closed,
                 feather: Vec::new(),
+                round: Vec::new(),
             }));
         }
         out

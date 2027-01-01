@@ -438,11 +438,11 @@ impl<'a> Sweep<'a> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::geometry::{bezier, ellipse, outline, rectangle};
     use crate::ops::merge;
-    use kurbo::{ParamCurveNearest, Shape};
+    use kurbo::{ParamCurveNearest, PathEl, Shape};
     use mish_core::drawing::MergeMode;
     use mish_core::value::BezierPath;
     use proptest::prelude::*;
@@ -612,6 +612,38 @@ mod tests {
         }
     }
 
+    /// How often the lines of a path go around a place.
+    ///
+    /// NOTE: `winding` of the library loses a curve now and then, where a place is about as high
+    /// as one of its ends, and says of one place in 100 000 that it is on the other side.
+    pub(crate) fn turns(path: &BezPath, p: Point) -> i32 {
+        let (mut all, mut last, mut first) = (0, Point::ZERO, Point::ZERO);
+        let mut line = |a: Point, b: Point| {
+            let left = (b - a).cross(p - a) > 0.0;
+            if a.y <= p.y && b.y > p.y && left {
+                all += 1;
+            } else if a.y > p.y && b.y <= p.y && !left {
+                all -= 1;
+            }
+        };
+        kurbo::flatten(path.iter(), 1e-4, |el| match el {
+            PathEl::MoveTo(to) => {
+                line(last, first);
+                (last, first) = (to, to);
+            }
+            PathEl::LineTo(to) => {
+                line(last, to);
+                last = to;
+            }
+            _ => {
+                line(last, first);
+                last = first;
+            }
+        });
+        line(last, first);
+        all
+    }
+
     proptest! {
         #![proptest_config(ProptestConfig { cases: crate::ops::cases(60), failure_persistence: None, ..ProptestConfig::default() })]
 
@@ -629,17 +661,13 @@ mod tests {
                 out_tangents: v.iter().map(|v| of(v.2, 9.0)).collect(),
                 closed,
                 feather: Vec::new(),
+                round: Vec::new(),
             });
             let line = Line { width, cap: LineCap::Round, join: LineJoin::Round, ..Line::default() };
             let drawn = sweep(&path, &line, 1.0);
             let usual = outline(&path, &line, 1.0);
             let segs: Vec<PathSeg> = path.segments().filter(|s| s.arclen_at_all()).collect();
             prop_assume!(!segs.is_empty());
-            // Asked for a place exactly as high as a corner, `winding` may be wrong.
-            let inside = |path: &BezPath, p: Point| {
-                let near = [0.0, 1.3e-4, -1.7e-4].map(|d| Vec2::new(d, d));
-                near.iter().filter(|d| path.winding(p + **d) != 0).count() > 1
-            };
             for x in -9..10 {
                 for y in -9..10 {
                     let p = Point::new(f64::from(x) * 6.3 + 0.17, f64::from(y) * 6.3 + 0.29);
@@ -647,10 +675,10 @@ mod tests {
                     let near = far - width / 2.0;
                     // Too close to the edge to tell. The usual outline is a little less exact.
                     if near.abs() > 0.01 {
-                        prop_assert_eq!(inside(&drawn, p), near < 0.0, "{:?}: {} from the edge", p, near);
+                        prop_assert_eq!(turns(&drawn, p) != 0, near < 0.0, "{:?}: {} from the edge", p, near);
                     }
                     if near.abs() > 0.1 {
-                        prop_assert_eq!(inside(&usual, p), near < 0.0, "the usual line, {:?}: {} from the edge", p, near);
+                        prop_assert_eq!(turns(&usual, p) != 0, near < 0.0, "the usual line, {:?}: {} from the edge", p, near);
                     }
                 }
             }

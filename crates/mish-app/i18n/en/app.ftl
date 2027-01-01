@@ -184,8 +184,10 @@ why-too-deep = compositions are nested too deep
 why-too-many-layers = there are too many layers in the frame
 why-no-comp = the composition is no longer in the project
 why-kept = { $why }; what was rendered is in { $file }
-status-no-letters = There are no letters to make shapes of
+status-no-letters = There are no letters here
 text-shapes-name = { $name } outlines
+text-masks-name = { $name } masks
+status-masks-plain = Masks have one colour: outlines of the letters, other colours or masks of the text were left out
 
 hint-select = Click: select a layer. Drag: move it. Right click: what can be done with it
 hint-pen = Click: a corner. Drag: a smooth point. Click the first point to close the path

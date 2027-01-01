@@ -247,6 +247,7 @@ fn masks_come_first() {
             out_tangents: vec![[0.0; 2]; 4],
             closed: true,
             feather: Vec::new(),
+            round: Vec::new(),
         }),
     });
     blur(&mut b, l, 8.0);

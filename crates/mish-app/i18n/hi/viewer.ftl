@@ -51,4 +51,5 @@ tool-polygon = बहुभुज
 tool-star = तारा
 tool-text = टेक्स्ट
 tool-fill = नई आकृतियों का भराव
+tool-pen-round = केवल बिंदुओं से वक्र, बिना हैंडल
 tool-stroke = नई आकृतियों की रेखा

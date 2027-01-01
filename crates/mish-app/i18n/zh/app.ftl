@@ -153,8 +153,10 @@ why-too-deep = 合成嵌套过深
 why-too-many-layers = 帧中的图层过多
 why-no-comp = 项目中已没有此合成
 why-kept = { $why }；渲染结果在 { $file }
-status-no-letters = 这里没有可以转换为形状的文字
+status-no-letters = 这里没有文字
 text-shapes-name = { $name }轮廓
+text-masks-name = { $name }蒙版
+status-masks-plain = 蒙版只有一种颜色：文字描边、其他颜色或文本自身的蒙版未包含在内
 
 hint-select = 点击：选择图层。拖动：移动。右键：可用的操作
 hint-pen = 点击：角点。拖动：平滑点。点击第一个点可闭合路径

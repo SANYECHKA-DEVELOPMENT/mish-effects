@@ -446,6 +446,42 @@ impl Theme {
                 title: &TENOR,
                 text: &DIDACT,
             },
+            Theme::Pride => Faces {
+                title: &COMFORTAA,
+                text: &TENOR,
+            },
+            Theme::Lesbian => Faces {
+                title: &YESEVA,
+                text: &ALICE,
+            },
+            Theme::Gay => Faces {
+                title: &PRATA,
+                text: &TENOR,
+            },
+            Theme::Bisexual => Faces {
+                title: &CAVEAT,
+                text: &KURALE,
+            },
+            Theme::Transgender => Faces {
+                title: &GABRIELA,
+                text: &MARMELAD,
+            },
+            Theme::Pansexual => Faces {
+                title: &COMFORTAA,
+                text: &MARMELAD,
+            },
+            Theme::Nonbinary => Faces {
+                title: &JURA,
+                text: &DIDACT,
+            },
+            Theme::Asexual => Faces {
+                title: &YESEVA,
+                text: &TENOR,
+            },
+            Theme::Feminism => Faces {
+                title: &PLAYFAIR,
+                text: &GABRIELA,
+            },
             Theme::SafetyPin => Faces {
                 title: &RUSSO,
                 text: &UNDERDOG,

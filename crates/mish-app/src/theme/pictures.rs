@@ -58,6 +58,13 @@ impl Theme {
             Theme::Libertarianism => picture!("libertarianism"),
             Theme::Anarchism => picture!("anarchism"),
             Theme::Centrism => picture!("centrism"),
+            Theme::Pride => picture!("pride"),
+            Theme::Lesbian => picture!("lesbian"),
+            Theme::Gay => picture!("gay"),
+            Theme::Bisexual => picture!("bisexual"),
+            Theme::Transgender => picture!("transgender"),
+            Theme::Asexual => picture!("asexual"),
+            Theme::Feminism => picture!("feminism"),
             Theme::SafetyPin => picture!("safety-pin"),
             _ => return None,
         })

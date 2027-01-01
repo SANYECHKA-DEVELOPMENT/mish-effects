@@ -1348,7 +1348,7 @@ dependencies = [
 
 [[package]]
 name = "exp-hdr"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "pollster 0.4.0",
  "wgpu",
@@ -1357,28 +1357,28 @@ dependencies = [
 
 [[package]]
 name = "exp-ocio"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "ocio",
 ]
 
 [[package]]
 name = "exp-quickjs"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "rquickjs",
 ]
 
 [[package]]
 name = "exp-shm"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "memmap2",
 ]
 
 [[package]]
 name = "exp-timeline"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "egui",
 ]
@@ -2628,7 +2628,7 @@ dependencies = [
 
 [[package]]
 name = "mish-anim"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "mish-core",
  "proptest",
@@ -2636,7 +2636,7 @@ dependencies = [
 
 [[package]]
 name = "mish-app"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "aws-lc-rs",
  "eframe",
@@ -2677,7 +2677,7 @@ dependencies = [
 
 [[package]]
 name = "mish-audio"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "cpal",
  "mish-anim",
@@ -2690,7 +2690,7 @@ dependencies = [
 
 [[package]]
 name = "mish-cli"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "image",
  "mish-audio",
@@ -2708,7 +2708,7 @@ dependencies = [
 
 [[package]]
 name = "mish-color"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "ocio",
  "thiserror 2.0.21",
@@ -2716,7 +2716,7 @@ dependencies = [
 
 [[package]]
 name = "mish-core"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "imbl",
  "mish-core",
@@ -2728,7 +2728,7 @@ dependencies = [
 
 [[package]]
 name = "mish-effects"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "mish-core",
  "wgpu",
@@ -2736,7 +2736,7 @@ dependencies = [
 
 [[package]]
 name = "mish-export"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "image",
  "mish-audio",
@@ -2749,7 +2749,7 @@ dependencies = [
 
 [[package]]
 name = "mish-expr"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "imbl",
  "mish-anim",
@@ -2759,7 +2759,7 @@ dependencies = [
 
 [[package]]
 name = "mish-finder"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
@@ -2769,7 +2769,7 @@ dependencies = [
 
 [[package]]
 name = "mish-gpu"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "pollster 0.4.0",
  "thiserror 2.0.21",
@@ -2778,11 +2778,11 @@ dependencies = [
 
 [[package]]
 name = "mish-interop"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 
 [[package]]
 name = "mish-media"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "landlock",
  "libc",
@@ -2799,7 +2799,7 @@ dependencies = [
 
 [[package]]
 name = "mish-media-helper"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "exr",
  "ffmpeg-next",
@@ -2811,11 +2811,11 @@ dependencies = [
 
 [[package]]
 name = "mish-plugin"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 
 [[package]]
 name = "mish-project"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "mish-core",
  "proptest",
@@ -2826,7 +2826,7 @@ dependencies = [
 
 [[package]]
 name = "mish-render"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "bytemuck",
  "exr",
@@ -2849,11 +2849,11 @@ dependencies = [
 
 [[package]]
 name = "mish-scene3d"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 
 [[package]]
 name = "mish-text"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "fontique",
  "mish-core",
@@ -2866,11 +2866,11 @@ dependencies = [
 
 [[package]]
 name = "mish-track"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 
 [[package]]
 name = "mish-vector"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "i_overlay",
  "kurbo",
@@ -6095,7 +6095,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.2.0-rc.1"
+version = "0.2.0-rc.2"
 dependencies = [
  "icns",
  "ico",

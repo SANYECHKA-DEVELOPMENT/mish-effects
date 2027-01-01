@@ -150,6 +150,77 @@ fn one_tone_stays() {
                 "{color:?}, {way}: {got:?}"
             );
         }
+        for way in 0..2 {
+            let (mut b, c, l) = ramp(false, color, color);
+            add(&mut b, l, 1, "equalize", &[("way", Value::Enum(way))]);
+            let (w, px) = see(&mut e, &b, c, &RenderSettings::default());
+            let [r, g, bl] = color.map(|v| v as f32);
+            let got = at(&px, w, 100, 80);
+            assert!(
+                close(got, [r, g, bl, 1.0], 1e-3),
+                "{color:?}, {way}: {got:?}"
+            );
+        }
+    }
+}
+
+/// Wherever the tones of a picture lie, they are spread from black to white.
+#[test]
+fn tones_are_spread_evenly() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    for linear in [false, true] {
+        for way in 0..2u32 {
+            // Most of it is dark, and each channel lies elsewhere.
+            let (mut b, c, l) = ramp(false, [0.05, 0.1, 0.02], [0.6, 0.7, 0.9]);
+            let bend = [("gamma", n(0.5))];
+            add(&mut b, l, 1, "levels", &bend);
+            b.depth(BitDepth::ThirtyTwo, linear, None);
+            add(&mut b, l, 2, "equalize", &[("way", Value::Enum(way))]);
+            let (w, px) = see(&mut e, &b, c, &RenderSettings::default());
+            let shown = |c: [f32; 4]| {
+                [c[0], c[1], c[2]].map(|v| {
+                    let v = f64::from(v);
+                    if linear {
+                        mish_color::linear_to_srgb(v)
+                    } else {
+                        v
+                    }
+                })
+            };
+            for x in [3, 30, 60, 128, 200, 252] {
+                // As far as it is from the left, so much of the picture is darker.
+                let t = (f64::from(x) + 0.5) / f64::from(SIZE[0]);
+                let [r, g, bl] = shown(at(&px, w, x, 80));
+                let what = format!("linear {linear}, way {way}, {x}: {r} {g} {bl}, not {t}");
+                if way == 0 {
+                    let light = 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+                    assert!((light - t).abs() < 0.02, "{what}");
+                    assert!(r.max(g).max(bl) < 1.001, "{what}");
+                } else {
+                    assert!([r, g, bl].iter().all(|v| (v - t).abs() < 0.02), "{what}");
+                }
+            }
+            // A part of the frame, a small one too, and a smaller frame have found the same.
+            for region in [[100, 40, 32, 32], [110, 50, 12, 12]] {
+                let part = RenderSettings {
+                    region: Some(region),
+                    ..RenderSettings::default()
+                };
+                let (pw, ppx) = see(&mut e, &b, c, &part);
+                let [x, y] = [116 - region[0], 56 - region[1]];
+                let (got, all) = (at(&ppx, pw, x, y), at(&px, w, 116, 56));
+                assert!(close(got, all, 2e-3), "{region:?}: {got:?}, not {all:?}");
+            }
+            let half = RenderSettings {
+                downsample: 2,
+                ..RenderSettings::default()
+            };
+            let (hw, hpx) = see(&mut e, &b, c, &half);
+            let (got, all) = (at(&hpx, hw, 58, 28), at(&px, w, 116, 56));
+            assert!(close(got, all, 0.015), "half: {got:?}, not {all:?}");
+        }
     }
 }
 

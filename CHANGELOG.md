@@ -3,6 +3,7 @@
 ## Next
 
 - SVG files are imported as shapes that can be changed: a composition of the size of the drawing with shape layers in it, with its paths, fills, strokes, gradients, groups, clips, transparency and blending modes. What shapes cannot hold, such as text, pictures, masks and filters, is said in a list after the import. `mish-cli import` takes them too (ADR 058).
+- Eleven more effects on colours: Brightness & Contrast, Channel Mixer, Vibrance, Black & White with a weight for each colour and a tint, Gamma, Pedestal and Gain, Selective Colour, Equalize, and Colour Cycle, which lays a circle of up to six colours over the tones. Change Colour, Replace Colour and Leave One Colour choose a colour by its hue, so that its shadows and lights come along. `examples/shades.mish` (ADR 057).
 
 ## 0.2.0, January 2027
 

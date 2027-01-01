@@ -61,7 +61,30 @@ struct Job {
     /// Where cargo put the programs.
     built: PathBuf,
     out: PathBuf,
+    /// As Cargo.toml has it. A trial version has something after a dash: `0.2.0-rc.1`.
     version: String,
+}
+
+impl Job {
+    /// The version for those that know numbers only, macOS and Windows in what they compare:
+    /// without what says that it is a trial.
+    fn numbers(&self) -> &str {
+        numbers(&self.version)
+    }
+
+    /// The version as dpkg and rpm sort it. A trial version is older than the one it tries,
+    /// which they tell by a tilde where ours has a dash; rpm takes no dash in a version at all.
+    fn sorted(&self) -> String {
+        sorted(&self.version)
+    }
+}
+
+fn numbers(version: &str) -> &str {
+    version.split(['-', '+']).next().unwrap_or(version)
+}
+
+fn sorted(version: &str) -> String {
+    version.replacen('-', "~", 1)
 }
 
 fn make_dir(p: &Path) -> Result {
@@ -229,6 +252,17 @@ fn files_below(dir: &Path, out: &mut Vec<PathBuf>) -> Result {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_trial_version_is_written_as_each_system_takes_it() {
+        assert_eq!(numbers("0.2.0"), "0.2.0");
+        assert_eq!(numbers("0.2.0-rc.1"), "0.2.0");
+        assert_eq!(numbers("1.0.0-beta.2+build.5"), "1.0.0");
+        assert_eq!(sorted("0.2.0"), "0.2.0");
+        assert_eq!(sorted("0.2.0-rc.1"), "0.2.0~rc.1");
+        // Only the dash that begins what says it is a trial.
+        assert_eq!(sorted("1.0.0-beta-two.1"), "1.0.0~beta-two.1");
+    }
 
     /// A font may only be passed on with its license.
     #[test]

@@ -130,7 +130,7 @@ fn part(folder: &Path, name: &str) -> PathBuf {
     folder.join(format!("{name}.part"))
 }
 
-fn get(
+pub(super) fn get(
     release: &Release,
     package: Package,
     folder: &Path,

@@ -157,7 +157,7 @@ fn a_theme_can_be_had_for_its_colours_alone() {
     let mut h = window();
     let page = crate::settings_window::State::at(crate::settings_window::Page::Look);
     h.state_mut().dialog = crate::dialogs::Dialog::Settings(page);
-    let name = "Letters and picture of the theme";
+    let name = "Look of the theme";
     let now = |h: &egui_kittest::Harness<'_, _>| {
         let fonts = h.ctx.fonts(|f| f.definitions().font_data.clone());
         let letters = fonts.keys().any(|k| k.starts_with("theme"));

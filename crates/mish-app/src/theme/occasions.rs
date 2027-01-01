@@ -378,12 +378,12 @@ pub(super) const ZINE: Palette = Palette {
     line: rgb(0x1A1A1A),
     text: rgb(0x0A0A0A),
     text_dim: rgb(0x3A3A38),
-    text_faint: rgb(0x77746A),
+    text_faint: rgb(0x636058),
     row_alt: rgb(0xE4E0D5),
-    accent: rgb(0x9B0050),
-    selected: faint(0x9B0050),
-    warn: rgb(0x6B4300),
-    error: rgb(0x9A1212),
+    accent: rgb(0x8D0049),
+    selected: faint(0x8D0049),
+    warn: rgb(0x643E00),
+    error: rgb(0x8E1111),
     main: rgb(0xFF5CAB),
 };
 
@@ -407,21 +407,21 @@ pub(super) const SAFETY_PIN: Palette = Palette {
     ..DARK
 };
 
-/// Slime green and hot pink on a violet night.
+/// Two fluorescent inks, acid yellow and hot pink, printed on black paper.
 pub(super) const ACID: Palette = Palette {
-    base: rgb(0x08060F),
-    panel: rgb(0x130D20),
-    raised: rgb(0x1F1633),
-    hover: rgb(0x291D43),
-    pressed: rgb(0x3A2A5C),
-    line: rgb(0x3A1F5E),
-    text: rgb(0xF1FFE0),
-    text_dim: rgb(0xB9B2D6),
-    text_faint: rgb(0x857BA8),
-    row_alt: rgb(0x181129),
-    accent: rgb(0xA6FF00),
-    selected: faint(0xA6FF00),
-    warn: rgb(0xFFE14D),
+    base: rgb(0x09080C),
+    panel: rgb(0x131118),
+    raised: rgb(0x1E1B26),
+    hover: rgb(0x282433),
+    pressed: rgb(0x383347),
+    line: rgb(0x33293F),
+    text: rgb(0xF3F7E1),
+    text_dim: rgb(0xBAB6C8),
+    text_faint: rgb(0x8A84A0),
+    row_alt: rgb(0x18151E),
+    accent: rgb(0xC8F000),
+    selected: faint(0xC8F000),
+    warn: rgb(0xFFB14D),
     error: rgb(0xFF7AB8),
     main: rgb(0xFF5FC4),
     ..DARK

@@ -308,6 +308,25 @@ static JURA: Face = Face {
     mood: Mood::Plain,
     but: &[(Lang::Kk, &DIDACT)],
 };
+// Every letter as wide as the next, as a typewriter has them.
+static PT_MONO: Face = Face {
+    name: "PT Mono",
+    regular: face!("PTMono-Regular"),
+    bold: None,
+    axis: false,
+    scale: 0.94,
+    mood: Mood::Plain,
+    but: &[],
+};
+static TEKTUR: Face = Face {
+    name: "Tektur",
+    regular: face!("Tektur"),
+    bold: None,
+    axis: true,
+    scale: 0.94,
+    mood: Mood::Poster,
+    but: &[],
+};
 
 impl Theme {
     /// The letters that go with it. None are those of the program.
@@ -498,10 +517,16 @@ impl Theme {
                 title: &FORUM,
                 text: &KURALE,
             },
+            // Typed, and the headlines of a flyer.
+            Theme::Zine => Faces {
+                title: &OSWALD,
+                text: &PT_MONO,
+            },
             Theme::SafetyPin => Faces {
                 title: &RUSSO,
                 text: &UNDERDOG,
             },
+            Theme::Acid => both(&TEKTUR),
             _ => return None,
         })
     }

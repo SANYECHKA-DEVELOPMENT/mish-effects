@@ -43,6 +43,12 @@ const MAX_GROUPS: usize = 24;
 const MAX_XML_DEPTH: u32 = 128;
 /// A clip of more outlines than this is not kept: each of them is a mask of the layer.
 const MAX_CLIP_OUTLINES: usize = 64;
+/// How many points of clips are gone through, and kept, in one drawing. Every use of a clip
+/// counts again, so a small file can ask for any number of them.
+const MAX_CLIP_POINTS: usize = 1_000_000;
+/// More elements and texts than this are not read. usvg stops at a million elements, but only
+/// once all of them are in memory.
+const MAX_NODES: u32 = 2_000_000;
 
 /// What an SVG file draws.
 #[derive(Clone, Debug, PartialEq)]
@@ -169,6 +175,8 @@ pub enum What {
     GroupOpacity,
     /// A group blended as a whole became several layers, which are blended each for itself.
     GroupBlend,
+    /// Something blended with its group only is blended with what is under the group, too.
+    Isolation,
     /// A radial gradient whose middle is not where its colours begin: they begin in the middle.
     FocalPoint,
     /// A gradient that repeats or turns back goes on in its last colour.
@@ -228,6 +236,8 @@ pub enum Error {
     NotSvg(String),
     #[error("the picture has no size")]
     NoSize,
+    #[error("the picture is larger than {MAX_COMP_SIDE} pixels on a side")]
+    TooWide,
     #[error("more than {MAX_SHAPES} shapes")]
     TooManyShapes,
     #[error("nothing in it can be drawn")]
@@ -263,10 +273,13 @@ pub fn read(data: &[u8], names: &Names<'_>) -> Result<Drawing, Error> {
         },
         ..usvg::Resolvers::default()
     };
-    let tree = usvg::Tree::from_data(data, &options, &resolvers).map_err(|e| match e {
+    let doc = parse(data)?;
+    let tree = usvg::Tree::from_xmltree(&doc, &options, &resolvers).map_err(|e| match e {
         usvg::Error::InvalidSize => Error::NoSize,
         e => Error::NotSvg(e.to_string()),
     })?;
+    let texts = texts(&doc);
+    drop(doc);
     let size = [
         paint::wide(tree.size().width()),
         paint::wide(tree.size().height()),
@@ -274,11 +287,15 @@ pub fn read(data: &[u8], names: &Names<'_>) -> Result<Drawing, Error> {
     if !(size[0] > 0.0 && size[1] > 0.0) {
         return Err(Error::NoSize);
     }
+    if size.iter().any(|s| *s > f64::from(MAX_COMP_SIDE)) {
+        return Err(Error::TooWide);
+    }
     let mut r = Reader {
         names,
         next: 1,
         shapes: 0,
         own_left: MAX_LAYERS / 2,
+        clip_points: MAX_CLIP_POINTS,
         canvas: Rect::new(0.0, 0.0, size[0], size[1]),
         left_out: BTreeMap::new(),
         unnamed: 0,
@@ -286,10 +303,12 @@ pub fn read(data: &[u8], names: &Names<'_>) -> Result<Drawing, Error> {
     for _ in 0..pictures.load(Ordering::Relaxed) {
         r.note(What::Picture, "");
     }
-    for name in texts(data) {
+    for name in texts {
         r.note(What::Text, &name);
     }
-    let parts = r.group(tree.root(), Carry::default(), 0, "");
+    let mut parts = r.group(tree.root(), Carry::default(), 0, "");
+    // The picture is by itself: nothing in it blends with the page it is on.
+    r.isolate(&mut parts, None);
     if r.shapes > MAX_SHAPES {
         return Err(Error::TooManyShapes);
     }
@@ -307,6 +326,10 @@ pub fn read(data: &[u8], names: &Names<'_>) -> Result<Drawing, Error> {
     }
     // The last of the file is the topmost.
     layers.reverse();
+    let all = layers.iter().flat_map(|l| l.props.walk());
+    if all.into_iter().any(|(_, p)| !p.value.is_valid()) {
+        return Err(Error::NotSvg("a number in it is too large".to_owned()));
+    }
     let ids = r.next;
     let left_out = r.left_out.into_iter();
     let left_out = left_out.map(|(what, (times, at))| LeftOut { what, times, at });
@@ -342,6 +365,8 @@ struct Draft {
     clips: Vec<Vec<BezierPath>>,
     opacity: f64,
     blend: BlendMode,
+    /// It is known that it blends with more than it should.
+    leaks: bool,
     name: String,
 }
 
@@ -352,6 +377,7 @@ impl Draft {
             clips: Vec::new(),
             opacity: 1.0,
             blend: BlendMode::Normal,
+            leaks: false,
             name: name.to_owned(),
         }
     }
@@ -367,6 +393,8 @@ enum Part {
 struct Carry {
     by: Affine,
     opacity: f64,
+    /// From the group that was kept last to the picture.
+    place: Affine,
 }
 
 impl Default for Carry {
@@ -374,6 +402,7 @@ impl Default for Carry {
         Carry {
             by: Affine::IDENTITY,
             opacity: 1.0,
+            place: Affine::IDENTITY,
         }
     }
 }
@@ -385,6 +414,8 @@ struct Reader<'a> {
     shapes: usize,
     /// How many more things may get a layer of their own.
     own_left: usize,
+    /// How many more points of clips may be gone through.
+    clip_points: usize,
     canvas: Rect,
     left_out: BTreeMap<What, (usize, String)>,
     /// Figures without a name so far.
@@ -474,6 +505,11 @@ impl Reader<'_> {
                 (false, true) => 1.0,
                 (false, false) => carry.opacity * opacity,
             },
+            place: if keep {
+                carry.place * full
+            } else {
+                carry.place
+            },
         };
         let mut parts: Vec<Part> = Vec::new();
         let push = |parts: &mut Vec<Part>, part: Part| match (parts.last_mut(), part) {
@@ -481,6 +517,9 @@ impl Reader<'_> {
             (_, part) => parts.push(part),
         };
         for node in kids {
+            if self.shapes > MAX_SHAPES {
+                break;
+            }
             match node {
                 usvg::Node::Group(child) => {
                     let given = if lone { title } else { "" };
@@ -517,6 +556,9 @@ impl Reader<'_> {
         if parts.is_empty() {
             return parts;
         }
+        if g.should_isolate() {
+            self.isolate(&mut parts, Some(at));
+        }
         if whole {
             if parts.len() > 1 {
                 self.note(What::GroupOpacity, at);
@@ -540,9 +582,32 @@ impl Reader<'_> {
             }
         }
         if let Some(clip) = g.clip_path() {
-            self.clip(&mut parts, g, clip, full, at);
+            self.clip(&mut parts, clip, full, carry.place, at);
         }
         parts
+    }
+
+    /// What `parts` are blended with ends at their group, or with the picture if they are all
+    /// of it. The lowest has nothing under it there, so it is as it is. The others would need
+    /// the group as a picture of its own; `at` is its name.
+    fn isolate(&mut self, parts: &mut [Part], at: Option<&str>) {
+        for (i, part) in parts.iter_mut().enumerate() {
+            let Part::Own(draft) = part else { continue };
+            if draft.blend == BlendMode::Normal {
+                continue;
+            }
+            if i == 0 {
+                draft.blend = BlendMode::Normal;
+            } else if let Some(at) = at
+                && !draft.leaks
+            {
+                draft.leaks = true;
+                self.note(
+                    What::Isolation,
+                    if at.is_empty() { &draft.name } else { at },
+                );
+            }
+        }
     }
 
     /// Every part as one with a layer of its own.
@@ -563,14 +628,14 @@ impl Reader<'_> {
         out
     }
 
-    /// Cut `parts`, which are what `g` draws, by its clip. `full` leads from the space of the
-    /// clip to that of the parts.
+    /// Cut `parts` by the clip of their group. `full` leads from the space of the clip to that
+    /// of the parts, and `place` from there to the picture.
     fn clip(
         &mut self,
         parts: &mut Vec<Part>,
-        g: &usvg::Group,
         clip: &usvg::ClipPath,
         full: Affine,
+        place: Affine,
         name: &str,
     ) {
         let mut sets = Vec::new();
@@ -578,7 +643,10 @@ impl Reader<'_> {
         while let Some(c) = next {
             let mut outlines = Vec::new();
             let by = full * paint::affine(c.transform());
-            self.outlines(c.root(), by, name, &mut outlines);
+            if !self.outlines(c.root(), by, name, &mut outlines) {
+                self.note(What::Clip, name);
+                return;
+            }
             // A clip of nothing hides everything.
             if outlines.is_empty() {
                 parts.clear();
@@ -588,13 +656,13 @@ impl Reader<'_> {
             next = c.clip_path();
         }
         // Many programs clip the whole picture by its own frame. The composition does that.
-        let to_canvas = paint::affine(g.abs_transform()) * full.inverse();
-        sets.retain(|set| !paint::covers(set, to_canvas, self.canvas));
+        sets.retain(|set| !paint::covers(set, place, self.canvas));
         if sets.is_empty() {
             return;
         }
-        let many = sets.iter().map(Vec::len).sum::<usize>() > MAX_CLIP_OUTLINES;
-        if self.own_left == 0 || many {
+        // Every part gets all of them.
+        let points: usize = sets.iter().flatten().map(|c| c.vertices.len()).sum();
+        if self.own_left == 0 || !self.spend(points.saturating_mul(parts.len())) {
             self.note(What::Clip, name);
             return;
         }
@@ -603,18 +671,44 @@ impl Reader<'_> {
         }
     }
 
-    /// The outlines that a clip is made of, moved by `by`.
-    fn outlines(&mut self, g: &usvg::Group, by: Affine, at: &str, out: &mut Vec<BezierPath>) {
+    /// Whether `points` more points of clips may be gone through.
+    fn spend(&mut self, points: usize) -> bool {
+        let left = self.clip_points.checked_sub(points);
+        self.clip_points = left.unwrap_or(0);
+        left.is_some()
+    }
+
+    /// The outlines that a clip is made of, moved by `by`. False if they are too many to keep.
+    fn outlines(
+        &mut self,
+        g: &usvg::Group,
+        by: Affine,
+        at: &str,
+        out: &mut Vec<BezierPath>,
+    ) -> bool {
         let by = by * paint::affine(g.transform());
         if g.clip_path().is_some() {
             self.note(What::Clip, at);
         }
         for node in g.children() {
+            if !self.spend(1) {
+                return false;
+            }
             match node {
-                usvg::Node::Group(child) => self.outlines(child, by, at, out),
+                usvg::Node::Group(child) => {
+                    if !self.outlines(child, by, at, out) {
+                        return false;
+                    }
+                }
                 usvg::Node::Path(p) if p.is_visible() => {
-                    let mut own = to_beziers(&paint::path(p.data()));
-                    own.retain(|c| c.vertices.len() > 2);
+                    if !self.spend(p.data().len()) {
+                        return false;
+                    }
+                    let own = to_beziers(&paint::path(p.data()));
+                    let own: Vec<_> = own.into_iter().filter_map(paint::closed).collect();
+                    if out.len() + own.len() > MAX_CLIP_OUTLINES {
+                        return false;
+                    }
                     if paint::overlap(&own) {
                         self.note(What::ClipWithHoles, at);
                     }
@@ -623,6 +717,7 @@ impl Reader<'_> {
                 usvg::Node::Path(_) | usvg::Node::Image(_) | usvg::Node::Text(_) => {}
             }
         }
+        true
     }
 
     /// A figure as a group with its paths, its stroke and its fill.
@@ -822,22 +917,43 @@ fn lone(g: &usvg::Group) -> bool {
     }
 }
 
-/// The names of the texts in a file, empty for one without. No font is read, so a text is
-/// not in the tree that usvg gives, and only the file says that it was there.
-fn texts(data: &[u8]) -> Vec<String> {
-    let Ok(text) = std::str::from_utf8(data) else {
-        return Vec::new();
-    };
+/// The file as XML, with limits to what a small one can grow to.
+fn parse(data: &[u8]) -> Result<usvg::roxmltree::Document<'_>, Error> {
+    let text = std::str::from_utf8(data).map_err(|e| Error::NotSvg(e.to_string()))?;
+    // Illustrator names its namespaces by entities, so they have to be read. Each is put in
+    // wherever it is named, and one made of others would grow with every step.
+    let mut longest = 0;
+    for entity in text.split("<!ENTITY").skip(1) {
+        let odd = || Error::NotSvg("an entity in it is not a plain text".to_owned());
+        let quote = entity.find(['"', '\'']).ok_or_else(odd)?;
+        let (mark, value) = entity[quote..].split_at(1);
+        let value = &value[..value.find(mark).ok_or_else(odd)?];
+        if value.contains('&') {
+            return Err(odd());
+        }
+        longest = longest.max(value.len());
+    }
+    let uses = text.bytes().filter(|b| *b == b'&').count();
+    if longest.saturating_mul(uses) > MAX_BYTES {
+        return Err(Error::TooLarge);
+    }
     let options = usvg::roxmltree::ParsingOptions {
         allow_dtd: true,
+        nodes_limit: MAX_NODES,
         ..usvg::roxmltree::ParsingOptions::default()
     };
-    let Ok(doc) = usvg::roxmltree::Document::parse_with_options(text, options) else {
-        return Vec::new();
-    };
-    let svg = "http://www.w3.org/2000/svg";
+    usvg::roxmltree::Document::parse_with_options(text, options)
+        .map_err(|e| Error::NotSvg(e.to_string()))
+}
+
+/// The names of the texts in a file, empty for one without. No font is read, so a text is
+/// not in the tree that usvg gives, and only the file says that it was there.
+fn texts(doc: &usvg::roxmltree::Document<'_>) -> Vec<String> {
     let all = doc.descendants().filter(|n| {
-        n.is_element() && n.tag_name().name() == "text" && n.tag_name().namespace() == Some(svg)
+        // usvg takes what has no namespace for SVG: so it is when copied from a page.
+        let space = n.tag_name().namespace();
+        let svg = space.is_none_or(|s| s == "http://www.w3.org/2000/svg");
+        n.is_element() && svg && n.tag_name().name() == "text"
     });
     all.map(|n| n.attribute("id").unwrap_or("").to_owned())
         .collect()

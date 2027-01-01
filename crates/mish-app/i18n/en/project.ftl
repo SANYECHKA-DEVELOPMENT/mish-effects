@@ -91,6 +91,7 @@ drawing-left-mask = Masks are left out, so what they hid is seen
 drawing-left-filter = Filters such as blurs and shadows are left out
 drawing-left-group-opacity = A transparent group became several layers, each transparent by itself
 drawing-left-group-blend = A group with a blending mode became several layers, each blended by itself
+drawing-left-isolation = Something blended only within its group is now blended with what is under the group too
 drawing-left-focal-point = A radial gradient with its light off the middle now begins in the middle
 drawing-left-spread = A gradient that repeats now goes on in its last colour
 drawing-left-stretched-line = An oval gradient on a line is now a round one

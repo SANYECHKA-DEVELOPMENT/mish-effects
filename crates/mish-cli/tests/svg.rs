@@ -99,6 +99,21 @@ fn theirs(data: &[u8]) -> Picture {
     }
 }
 
+/// The mean difference of a channel in the piece of 8 by 8 pixels where it is largest: a small
+/// figure that is wrong is lost in the mean of a whole picture.
+fn worst(a: &Picture, b: &Picture) -> f64 {
+    const SIDE: usize = 8;
+    let (w, h) = (a.width as usize, a.height as usize);
+    let mut sums = vec![0u32; w.div_ceil(SIDE) * h.div_ceil(SIDE)];
+    let both = a.rgba.chunks_exact(4).zip(b.rgba.chunks_exact(4));
+    for (i, (p, q)) in both.enumerate() {
+        let d: u32 = (0..3).map(|c| u32::from(p[c].abs_diff(q[c]))).sum();
+        sums[i / w / SIDE * w.div_ceil(SIDE) + i % w / SIDE] += d;
+    }
+    let most = sums.into_iter().max().unwrap_or(0);
+    f64::from(most) / (SIDE * SIDE * 3) as f64
+}
+
 /// How far two pictures are apart: the mean difference of a channel, of 255, and the part of
 /// the pixels where a channel differs by more than `much`.
 fn apart(a: &Picture, b: &Picture, much: u8) -> (f64, f64) {
@@ -165,6 +180,8 @@ fn brand() -> Vec<(String, PathBuf)> {
 /// that find out how much of a pixel a shape covers do not give the same number.
 const MEAN: f64 = 0.5;
 const FAR: f64 = 0.005;
+/// The mean difference in the worst piece of 8 by 8 pixels.
+const WORST: f64 = 12.0;
 
 #[test]
 fn files_of_other_programs_look_as_they_should() {
@@ -187,12 +204,13 @@ fn files_of_other_programs_look_as_they_should() {
         }
         for (who, b) in others {
             let (mean, far) = apart(&a, &b, 24);
+            let worst = worst(&a, &b);
             let said = format!(
-                "{name} beside {who}: mean {mean:.3}, far {:.3} %, left out {left:?}",
+                "{name} beside {who}: mean {mean:.3}, far {:.3} %, worst {worst:.1}, left out {left:?}",
                 far * 100.0
             );
             println!("{said}");
-            if !left.is_empty() || mean > MEAN || far > FAR {
+            if !left.is_empty() || mean > MEAN || far > FAR || worst > WORST {
                 a.save(&format!("svg-{name}-ours.png"));
                 b.save(&format!("svg-{name}-{who}.png"));
                 wrong.push(said);

@@ -5,6 +5,7 @@ use crate::dialogs::{self, Outcome};
 use crate::i18n::{tr, trf};
 use crate::{why::why, widgets};
 use egui::{Color32, RichText};
+use mish_core::project::MAX_COMP_SIDE;
 use mish_interop::svg::{self, Drawing, LeftOut, Names, What};
 use std::io::Read;
 use std::path::Path;
@@ -57,6 +58,7 @@ pub fn refusal(e: &svg::Error) -> String {
         svg::Error::Packed => tr("why-drawing-packed").to_owned(),
         svg::Error::NotSvg(e) => trf("why-drawing-damaged", &[("why", e.as_str().into())]),
         svg::Error::NoSize => tr("why-drawing-no-size").to_owned(),
+        svg::Error::TooWide => limit("why-drawing-wide", MAX_COMP_SIDE as usize),
         svg::Error::TooManyShapes => limit("why-drawing-shapes", svg::MAX_SHAPES),
         svg::Error::Empty => tr("why-drawing-empty").to_owned(),
     }
@@ -75,6 +77,7 @@ fn said(what: What) -> &'static str {
         What::Filter => "drawing-left-filter",
         What::GroupOpacity => "drawing-left-group-opacity",
         What::GroupBlend => "drawing-left-group-blend",
+        What::Isolation => "drawing-left-isolation",
         What::FocalPoint => "drawing-left-focal-point",
         What::Spread => "drawing-left-spread",
         What::StretchedLine => "drawing-left-stretched-line",

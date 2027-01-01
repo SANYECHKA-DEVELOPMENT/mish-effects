@@ -184,6 +184,7 @@ why-drawing-large = the drawing is larger than { $n } MB
 why-drawing-packed = this is a packed SVG; unpack it first
 why-drawing-damaged = this is not an SVG file, or it is damaged ({ $why })
 why-drawing-no-size = the drawing has no size
+why-drawing-wide = the drawing is larger than { $n } pixels on a side
 why-drawing-shapes = the drawing has more than { $n } shapes
 why-drawing-empty = there is nothing in it that shapes can hold
 why-picture-too-large = { $w } × { $h } is more than the graphics card can draw

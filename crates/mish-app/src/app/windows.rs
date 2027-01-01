@@ -42,6 +42,10 @@ impl MishApp {
     }
 
     pub(super) fn dialogs(&mut self, ctx: &egui::Context) {
+        // It waits for a window that was opened while the files were read.
+        if !self.dialog.is_open() && !self.missed.0.is_empty() {
+            self.dialog = Dialog::Missed(std::mem::take(&mut self.missed));
+        }
         let outcome = match &mut self.dialog {
             Dialog::None => return,
             Dialog::Palette(st) => dialogs::palette(ctx, st, &self.keymap),

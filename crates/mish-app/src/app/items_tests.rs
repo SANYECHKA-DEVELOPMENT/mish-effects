@@ -390,7 +390,7 @@ fn a_dropped_svg_file_is_a_composition_with_shapes() {
     assert_eq!(tree(&h), before, "one step");
 
     // Two at once, with ids that do not meet, and a list of what shapes cannot hold.
-    drop_files(&mut h, &[logo.clone(), words]);
+    drop_files(&mut h, &[logo.clone(), words.clone()]);
     assert_eq!(tree(&h), format!("[logo] {before} [words]"));
     mish_core::validate::project(project(&h)).expect("a sound project");
     let Dialog::Missed(m) = &h.state().dialog else {
@@ -404,8 +404,39 @@ fn a_dropped_svg_file_is_a_composition_with_shapes() {
     h.run_steps(2);
     assert!(!h.state().dialog.is_open());
 
-    // A damaged one adds nothing and says why.
+    // The list waits for a window that is open.
+    h.state_mut().dialog = Dialog::Welcome;
+    h.state_mut().import(vec![words.clone()]);
+    settle(&mut h);
+    assert!(matches!(h.state().dialog, Dialog::Welcome));
+    h.state_mut().dialog = Dialog::None;
+    h.run_steps(2);
+    let Dialog::Missed(m) = &h.state().dialog else {
+        panic!("the list is lost");
+    };
+    assert_eq!(m.0.len(), 1);
+    h.state_mut().dialog = Dialog::None;
+    h.run_steps(2);
+
+    // What the project does not take is not said to be there.
     let now = tree(&h);
+    let (name, mut bad) = crate::drawings::read(&logo, &crate::drawings::names()).expect("reads");
+    bad.layers[0].name = "two\nlines".into();
+    h.state_mut().add_imported(crate::files::Batch {
+        replace: None,
+        into: None,
+        folders: Vec::new(),
+        files: vec![crate::files::Imported {
+            folder: None,
+            path: logo.clone(),
+            result: Ok((name, crate::files::Content::Drawing(bad))),
+        }],
+    });
+    h.run_steps(2);
+    assert_eq!(tree(&h), now);
+    assert_eq!(h.state().notice, None, "the reason is the project's");
+
+    // A damaged one adds nothing and says why.
     drop_files(&mut h, std::slice::from_ref(&broken));
     assert_eq!(tree(&h), now);
     let said = h.state().notice.clone().unwrap_or_default();

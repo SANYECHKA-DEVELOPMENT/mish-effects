@@ -7,9 +7,6 @@ use mish_core::layer::{BlendMode, props};
 use mish_core::value::{BezierPath, Gradient, GradientStop, Value};
 use mish_vector::kurbo::{Affine, BezPath, Point, Rect, Vec2};
 
-/// Above this many outlines their boxes are not compared one with another.
-const MANY_OUTLINES: usize = 1000;
-
 /// A number of the file as one of ours, without the digits that an `f32` only seems to have:
 /// 0.1 there is 0.1 here, not 0.10000000149.
 pub(super) fn wide(x: f32) -> f64 {
@@ -79,6 +76,22 @@ pub(super) fn moved(p: &BezierPath, by: Affine) -> BezierPath {
         feather: p.feather.clone(),
         round: p.round.clone(),
     }
+}
+
+/// An outline of a clip: closed, as all of them count, also those the file leaves open. None
+/// if there is nothing inside it.
+pub(super) fn closed(mut p: BezierPath) -> Option<BezierPath> {
+    let n = p.vertices.len();
+    if !p.closed && n > 1 && p.vertices[0] == p.vertices[n - 1] {
+        p.in_tangents[0] = p.in_tangents[n - 1];
+        p.vertices.pop();
+        p.in_tangents.pop();
+        p.out_tangents.pop();
+    }
+    p.closed = true;
+    let straight = |t: &[f64; 2]| *t == [0.0; 2];
+    let bent = !p.in_tangents.iter().chain(&p.out_tangents).all(straight);
+    (bent || p.vertices.len() > 2).then_some(p)
 }
 
 /// A map as the values of a group of shapes: where it is, how large, turned and leaning. The
@@ -311,9 +324,6 @@ fn bounds(p: &BezierPath) -> Option<Rect> {
 
 /// Whether one of the outlines may lie in or over another.
 pub(super) fn overlap(outlines: &[BezierPath]) -> bool {
-    if outlines.len() > MANY_OUTLINES {
-        return true;
-    }
     let boxes: Vec<Rect> = outlines.iter().filter_map(bounds).collect();
     let meet = |a: &Rect, b: &Rect| a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
     (0..boxes.len()).any(|i| boxes[..i].iter().any(|b| meet(&boxes[i], b)))

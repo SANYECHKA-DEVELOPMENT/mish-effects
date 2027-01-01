@@ -257,13 +257,13 @@ impl MishApp {
         }
         if added > 0 {
             let label = "cmd-import".into();
-            if s.apply_in(Command::Batch { label, commands }, None) {
-                self.project.choose(top);
-                // Another window that was opened meanwhile is not taken away.
-                if !missed.0.is_empty() && !self.dialog.is_open() {
-                    self.dialog = Dialog::Missed(missed);
-                }
+            if !s.apply_in(Command::Batch { label, commands }, None) {
+                // Nothing came in, and the project has said why.
+                self.notice = None;
+                return;
             }
+            self.project.choose(top);
+            self.missed.0.append(&mut missed.0);
         }
         self.notice = if failed.is_empty() {
             let mut said = trf("status-imported", &[("n", added.into())]);

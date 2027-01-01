@@ -433,6 +433,163 @@ fn a_clip_is_the_masks_of_a_layer() {
 }
 
 #[test]
+fn an_open_clip_and_one_of_two_points_cut_as_closed_ones() {
+    let mask = |outline: &str| {
+        let d = put(&format!(
+            r#"<clipPath id="c">{outline}</clipPath><rect id="r" width="200" height="100" clip-path="url(#c)"/>"#
+        ));
+        assert!(d.left_out.is_empty(), "{outline}");
+        let l = &d.layers[0];
+        assert_eq!(l.masks.len(), 1, "{outline}");
+        let p = l.props.get(&Mask::prop(l.masks[0].id, props::PATH));
+        let Some(Value::Path(p)) = p.map(|p| p.value.clone()) else {
+            panic!("a mask with a path")
+        };
+        assert!(p.closed && p.is_well_formed(), "{outline}");
+        p
+    };
+    assert_eq!(mask(r#"<path d="M10 10H90V90H10"/>"#).vertices.len(), 4);
+    // The end is where it began, without saying that it is closed.
+    assert_eq!(mask(r#"<path d="M10 10H90V90H10V10"/>"#).vertices.len(), 4);
+    let leaf = mask(r#"<path d="M0 0C20-30 80-30 100 0C80 30 20 30 0 0Z"/>"#);
+    assert_eq!(leaf.vertices.len(), 2);
+    assert_eq!(leaf.in_tangents[0], [20.0, 30.0]);
+    // A line has nothing inside it: what it clips is gone.
+    let d = put(
+        r#"<clipPath id="c"><path d="M0 0L90 90"/></clipPath><rect width="9" height="9" clip-path="url(#c)"/><rect id="there" width="9" height="9"/>"#,
+    );
+    assert_eq!(tree(&d.layers[0]), "group there\n  path\n  fill\n");
+}
+
+#[test]
+fn a_clip_in_a_moved_group_is_moved_with_it() {
+    let d = put(
+        r#"<clipPath id="c"><rect width="10" height="10"/></clipPath>
+        <g id="outer" transform="translate(50 20) scale(2)"><rect id="a" width="5" height="5"/>
+        <g id="inner" transform="translate(5 0)"><rect id="b" width="5" height="5"/><rect id="r" width="40" height="40" clip-path="url(#c)"/></g></g>"#,
+    );
+    let l = d
+        .layers
+        .iter()
+        .find(|l| !l.masks.is_empty())
+        .expect("a clip");
+    let p = l.props.get(&Mask::prop(l.masks[0].id, props::PATH));
+    let Some(Value::Path(p)) = p.map(|p| p.value.clone()) else {
+        panic!("a mask with a path")
+    };
+    let corners = [p.vertices[0], p.vertices[2]];
+    assert_eq!(corners, [[60.0, 20.0], [80.0, 40.0]]);
+    // The frame of a symbol is where the symbol is, and it cuts.
+    let d = put(
+        r##"<symbol id="s"><circle r="40"/></symbol><use xlink:href="#s" transform="translate(50 50)"/>"##,
+    );
+    assert_eq!(d.layers[0].masks.len(), 1, "not the frame of the picture");
+}
+
+#[test]
+fn what_blends_in_a_group_of_its_own_stays_there() {
+    let red =
+        r#"<rect id="red" width="60" height="60" fill="red" style="mix-blend-mode:multiply"/>"#;
+    let grey = r##"<rect width="100" height="100" fill="#888"/>"##;
+    let modes = |inside: &str| {
+        let d = put(inside);
+        let modes: Vec<BlendMode> = d.layers.iter().map(|l| l.blend).collect();
+        (modes, left_out(&d))
+    };
+    // Alone in its group it has nothing to blend with.
+    let (got, left) = modes(&format!(r#"{grey}<g style="isolation:isolate">{red}</g>"#));
+    assert_eq!(got, [BlendMode::Normal; 2]);
+    assert!(left.is_empty());
+    // So it has as the first of the picture.
+    assert_eq!(modes(red).0, [BlendMode::Normal]);
+    // Over something else of its group it blends with more than that, which is said once.
+    let (got, left) = modes(&format!(
+        r#"{grey}<g style="isolation:isolate"><g opacity="0.5"><rect width="9" height="9"/>{red}</g></g>"#
+    ));
+    assert_eq!(got[0], BlendMode::Multiply);
+    assert!(left.contains(&(What::Isolation, 1)), "{left:?}");
+    // Without a group of its own it blends with all that is under it.
+    let (got, left) = modes(&format!("{grey}<g>{red}</g>"));
+    assert_eq!(got, [BlendMode::Multiply, BlendMode::Normal]);
+    assert!(left.is_empty());
+}
+
+#[test]
+fn a_small_file_does_not_grow_without_a_limit() {
+    let reading = |file: &str| read(file.as_bytes(), &Names::default());
+    let of = |dtd: &str, inside: &str| format!("<!DOCTYPE svg [{dtd}]>{}", svg(inside));
+    // As Illustrator does it: a name for a namespace.
+    let plain = of(
+        r#"<!ENTITY ns "http://www.w3.org/2000/svg"><!ENTITY wide '40'>"#,
+        r#"<rect xmlns="&ns;" width="&wide;" height="5"/>"#,
+    );
+    assert!(reading(&plain).is_ok());
+    // Entities in entities, a long one named often, and one of many elements.
+    let nested = of(
+        &format!(
+            r#"<!ENTITY b "{}"><!ENTITY a "{}">"#,
+            "<g/>".repeat(15_000),
+            "&b;".repeat(255)
+        ),
+        &"&a;".repeat(100),
+    );
+    assert!(matches!(reading(&nested), Err(Error::NotSvg(_))));
+    let long = of(
+        &format!(r#"<!ENTITY a "{}">"#, "x".repeat(100_000)),
+        &"<g id=\"&a;\"/>".repeat(1000),
+    );
+    assert!(matches!(reading(&long), Err(Error::TooLarge)));
+    let many = of(
+        &format!(r#"<!ENTITY a "{}">"#, "<g/>".repeat(10_000)),
+        &"&a;".repeat(1000),
+    );
+    assert!(matches!(reading(&many), Err(Error::NotSvg(_))));
+    // A clip of many points for many layers in many groups.
+    let points: String = (0..20_000)
+        .map(|i| format!("L{} {}", i % 200, i % 97))
+        .collect();
+    let file = svg(&format!(
+        r#"<clipPath id="c"><path d="M0 0{points}"/></clipPath>{}{}{}"#,
+        r#"<g clip-path="url(#c)">"#.repeat(100),
+        r#"<rect width="9" height="9"/><rect width="9" height="9" style="mix-blend-mode:screen"/>"#
+            .repeat(100),
+        "</g>".repeat(100),
+    ));
+    let d = reading(&file).expect("reads");
+    assert!(
+        d.left_out.iter().any(|l| l.what == What::Clip),
+        "and says so"
+    );
+    let points: usize = d.layers.iter().map(|l| l.masks.len() * 20_000).sum();
+    assert!(points <= 2 * MAX_CLIP_POINTS, "{points}");
+    // Flat, far past the limit.
+    let flat = svg(&r#"<rect width="1" height="1"/>"#.repeat(MAX_SHAPES * 2));
+    assert_eq!(reading(&flat), Err(Error::TooManyShapes));
+}
+
+#[test]
+fn numbers_no_project_takes_are_refused_here() {
+    let deep = format!(
+        r#"{}<rect width="5" height="5"/>{}"#,
+        r#"<g transform="scale(1e38 2e-7)">"#.repeat(8),
+        "</g>".repeat(8)
+    );
+    // Either it is no drawing, or the project takes what comes of it.
+    if let Err(e) = put_file(svg(&deep).as_bytes()) {
+        assert!(matches!(e, Error::NotSvg(_) | Error::Empty), "{e}");
+    }
+    let wide = r#"<svg xmlns="http://www.w3.org/2000/svg" width="40000" height="10"><rect width="5" height="5"/></svg>"#;
+    assert!(matches!(put_file(wide.as_bytes()), Err(Error::TooWide)));
+}
+
+#[test]
+fn a_file_copied_from_a_page_has_no_namespace() {
+    let file = r#"<svg width="100" height="100"><rect width="9" height="9"/><text id="t" y="20">hi</text></svg>"#;
+    let (d, _) = put_file(file.as_bytes()).expect("reads");
+    assert_eq!(left_out(&d), [(What::Text, 1)]);
+}
+
+#[test]
 fn a_line_keeps_its_ends_its_corners_and_its_dashes() {
     let d = put(
         r##"<path id="a" d="M0 0L50 50" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="bevel" stroke-miterlimit="7" stroke-dasharray="12 6" stroke-dashoffset="4"/>

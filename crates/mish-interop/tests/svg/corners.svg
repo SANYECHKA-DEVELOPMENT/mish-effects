@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What is easy to get wrong: clips that are open, of two points, and in groups that are
+     moved; the frame of a symbol; blending that ends at its group; a fill of an open path; the
+     line under the fill; where dashes begin. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320" height="240" viewBox="0 0 320 240">
+  <defs>
+    <clipPath id="open"><path d="M20 20 H80 V60 H40"/></clipPath>
+    <clipPath id="leaf"><path d="M100 40 C120 0 160 0 180 40 C160 80 120 80 100 40 Z"/></clipPath>
+    <clipPath id="small"><rect width="30" height="30"/></clipPath>
+    <symbol id="dial"><circle r="36" fill="#7b4bb0"/></symbol>
+  </defs>
+  <rect width="320" height="240" fill="#f4efe6"/>
+  <rect x="10" y="10" width="90" height="70" fill="#d9523f" clip-path="url(#open)"/>
+  <rect x="100" y="0" width="80" height="80" fill="#5aa469" clip-path="url(#leaf)"/>
+  <g id="moved" transform="translate(200 16) rotate(12) scale(1.5)">
+    <rect width="10" height="40" fill="#2b2b2b"/>
+    <g id="moved-again" transform="translate(16 4)">
+      <rect width="6" height="40" fill="#3f7fd9"/>
+      <circle cx="26" cy="20" r="26" fill="#f2c14e" clip-path="url(#small)"/>
+    </g>
+  </g>
+  <use xlink:href="#dial" transform="translate(20 96)"/>
+  <rect x="70" y="96" width="120" height="60" fill="#3f7fd9"/>
+  <g style="isolation:isolate">
+    <rect x="84" y="106" width="36" height="40" fill="#f2c14e" style="mix-blend-mode:multiply"/>
+  </g>
+  <rect x="136" y="106" width="36" height="40" fill="#f2c14e" style="mix-blend-mode:multiply"/>
+  <path d="M206 150 L236 96 L266 150" fill="#5aa469" stroke="#2b2b2b" stroke-width="6"/>
+  <circle cx="290" cy="130" r="18" fill="#f2c14e" stroke="#d9523f" stroke-width="14" paint-order="stroke"/>
+  <path d="M20 180 H300" stroke="#2b2b2b" stroke-width="12" stroke-dasharray="30 14" stroke-dashoffset="20" fill="none"/>
+  <path d="M24 212 H296" stroke="#d9523f" stroke-width="14" stroke-linecap="round" stroke-dasharray="26 24" fill="none"/>
+</svg>

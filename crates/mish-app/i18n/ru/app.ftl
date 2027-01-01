@@ -190,6 +190,7 @@ why-drawing-large = рисунок больше { $n } МБ
 why-drawing-packed = это сжатый SVG, сначала распакуйте его
 why-drawing-damaged = это не файл SVG, или он повреждён ({ $why })
 why-drawing-no-size = у рисунка нет размера
+why-drawing-wide = рисунок больше { $n } пикселей по стороне
 why-drawing-shapes = в рисунке больше { $n } фигур
 why-drawing-empty = в нём нет ничего, что можно сделать фигурами
 why-picture-too-large = { $w } × { $h } больше, чем может нарисовать видеокарта

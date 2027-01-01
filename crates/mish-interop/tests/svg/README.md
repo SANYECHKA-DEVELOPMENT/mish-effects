@@ -5,7 +5,7 @@ picture the program makes of it with the one that Chrome made and the one that r
 
 | Files | Written by |
 |---|---|
-| `shapes.svg`, `gradients.svg`, `groups.svg`, `clips.svg`, `opacity.svg` | hand, for this folder |
+| `shapes.svg`, `gradients.svg`, `groups.svg`, `clips.svg`, `opacity.svg`, `corners.svg` | hand, for this folder |
 | `cairo/*.svg` | rsvg-convert 2.63.5 with cairo 1.18.6: `rsvg-convert -f svg shapes.svg -o cairo/shapes.svg` |
 | `poppler/*.svg` | rsvg-convert to PDF, then pdftocairo 26.12.0: `rsvg-convert -f pdf shapes.svg -o shapes.pdf`, `pdftocairo -svg shapes.pdf poppler/shapes.svg` |
 

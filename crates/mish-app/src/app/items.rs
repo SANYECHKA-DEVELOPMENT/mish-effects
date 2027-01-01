@@ -4,7 +4,8 @@
 
 use super::MishApp;
 use crate::actions::Action;
-use crate::dialogs::{Dialog, SequencesForm};
+use crate::dialogs::{Dialog, SequencesForm, default_comp};
+use crate::drawings::Missed;
 use crate::files;
 use crate::i18n::{tr, trf};
 use crate::panels::Panel;
@@ -168,7 +169,7 @@ impl MishApp {
             && batch.files.iter().any(|f| f.result.is_ok())
         {
             let read = batch.files.drain(..).find_map(|f| f.result.ok());
-            if let Some((_, footage)) = read {
+            if let Some((_, files::Content::Footage(footage))) = read {
                 self.replace_read(item, footage);
             }
             return;
@@ -177,19 +178,22 @@ impl MishApp {
             return;
         };
         let p = s.doc.project();
+        // A drawing is as long and as fast as the composition that is open.
+        let open = self.active_comp.and_then(|id| p.comp(id));
+        let like = open.map_or_else(default_comp, |c| c.settings.clone());
         // The folder may have been deleted while the files were read.
         let into = batch.into.filter(|f| p.items.contains_key(f));
         let mut next = p.peek_id().0;
-        let mut new_id = || {
-            next += 1;
-            Id(next - 1)
+        let mut new_ids = |n: u64| {
+            next += n;
+            Id(next - n)
         };
         let mut commands = Vec::new();
         let read = batch.files.iter().filter(|f| f.result.is_ok());
         let used = files::used_folders(&batch.folders, read.map(|f| f.folder));
         let mut folders: Vec<Option<Id>> = Vec::new();
         for ((name, parent), used) in batch.folders.iter().zip(used) {
-            let id = used.then(&mut new_id);
+            let id = used.then(|| new_ids(1));
             if let Some(id) = id {
                 commands.push(Command::AddFolder {
                     id,
@@ -210,21 +214,37 @@ impl MishApp {
         let mut failed = Vec::new();
         let mut added = 0i64;
         let mut choice = false;
+        let mut missed = Missed::default();
         for f in batch.files {
             match f.result {
-                Ok((name, footage)) => {
-                    let id = new_id();
+                Ok((name, content)) => {
+                    let parent = f.folder.and_then(|i| folders[i]).or(into);
+                    let name = clean(&name);
                     added += 1;
-                    choice |= crate::footage::heard(&footage).is_some();
+                    let id = match content {
+                        files::Content::Footage(footage) => {
+                            let id = new_ids(1);
+                            choice |= crate::footage::heard(&footage).is_some();
+                            commands.push(Command::AddFootage {
+                                id,
+                                name,
+                                parent,
+                                footage,
+                            });
+                            id
+                        }
+                        files::Content::Drawing(d) => {
+                            let id = new_ids(d.ids);
+                            commands.extend(d.commands(id, &name, parent, &like));
+                            if !d.left_out.is_empty() {
+                                missed.0.push((name, d.left_out));
+                            }
+                            id
+                        }
+                    };
                     if f.folder.is_none() {
                         top.push(id);
                     }
-                    commands.push(Command::AddFootage {
-                        id,
-                        name: clean(&name),
-                        parent: f.folder.and_then(|i| folders[i]).or(into),
-                        footage,
-                    });
                 }
                 Err(e) => failed.push(format!(
                     "{}: {e}",
@@ -239,6 +259,10 @@ impl MishApp {
             let label = "cmd-import".into();
             if s.apply_in(Command::Batch { label, commands }, None) {
                 self.project.choose(top);
+                // Another window that was opened meanwhile is not taken away.
+                if !missed.0.is_empty() && !self.dialog.is_open() {
+                    self.dialog = Dialog::Missed(missed);
+                }
             }
         }
         self.notice = if failed.is_empty() {

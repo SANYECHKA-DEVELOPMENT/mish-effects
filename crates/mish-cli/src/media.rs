@@ -37,6 +37,60 @@ pub fn probe(file: &Path, sequence: Option<[u32; 2]>) -> Result<MediaInfo, Strin
 
 /// Adds `file` as footage and, when `comp` is given, as a layer on top of it, centred and
 /// as long as the footage (or the composition, for stills).
+/// An SVG file as a composition with shape layers. It is as long and as fast as `like`, or ten
+/// seconds at 30 frames. Gives the project and the id of the composition, and says on stderr
+/// what did not come over.
+pub fn import_drawing(
+    project: Project,
+    file: &Path,
+    like: Option<Id>,
+) -> Result<(Project, Id), String> {
+    use mish_interop::svg;
+    let name = file
+        .file_stem()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "drawing".into());
+    let data = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let comp = project.peek_id();
+    let names = svg::Names {
+        layer: &name,
+        ..svg::Names::default()
+    };
+    let drawing = svg::read(&data, &names).map_err(|e| format!("{}: {e}", file.display()))?;
+    let like = match like {
+        Some(id) => project
+            .comp(id)
+            .ok_or("no such composition")?
+            .settings
+            .clone(),
+        None => mish_core::CompSettings {
+            width: 1,
+            height: 1,
+            pixel_aspect: [1, 1],
+            frame_rate: mish_core::FrameRate::FPS_30,
+            duration: mish_core::Time(10 * mish_core::time::FLICKS_PER_SECOND),
+            start_time: mish_core::Time::ZERO,
+            background: [0.0; 3],
+            motion_blur: mish_core::project::MotionBlur::default(),
+        },
+    };
+    let mut doc = Doc::new(project);
+    doc.apply(Command::Batch {
+        label: "cmd-import".into(),
+        commands: drawing.commands(comp, &name, None, &like),
+    })
+    .map_err(|e| e.to_string())?;
+    for l in &drawing.left_out {
+        let at = if l.at.is_empty() {
+            String::new()
+        } else {
+            format!(", first at {:?}", l.at)
+        };
+        eprintln!("left out: {:?}, {} times{at}", l.what, l.times);
+    }
+    Ok((doc.project().clone(), comp))
+}
+
 pub fn import(
     project: Project,
     file: &Path,

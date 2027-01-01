@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320" height="240" viewBox="0 0 320 240">
+<defs>
+<linearGradient id="linear-pattern-0" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0" gradientTransform="matrix(90, 0, 0, 60, 16, 16)">
+<stop offset="0" stop-color="rgb(85.098039%, 32.156863%, 24.705882%)" stop-opacity="1"/>
+<stop offset="0.5" stop-color="rgb(94.901961%, 75.686275%, 30.588235%)" stop-opacity="1"/>
+<stop offset="1" stop-color="rgb(24.705882%, 49.803922%, 85.098039%)" stop-opacity="1"/>
+</linearGradient>
+<linearGradient id="linear-pattern-1" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1" gradientTransform="matrix(90, 0, 0, 60, 122, 16)">
+<stop offset="0" stop-color="rgb(85.098039%, 32.156863%, 24.705882%)" stop-opacity="1"/>
+<stop offset="0.5" stop-color="rgb(94.901961%, 75.686275%, 30.588235%)" stop-opacity="1"/>
+<stop offset="1" stop-color="rgb(24.705882%, 49.803922%, 85.098039%)" stop-opacity="1"/>
+</linearGradient>
+<linearGradient id="linear-pattern-2" gradientUnits="userSpaceOnUse" x1="230" y1="20" x2="300" y2="90">
+<stop offset="0.2" stop-color="rgb(16.862745%, 16.862745%, 16.862745%)" stop-opacity="1"/>
+<stop offset="0.8" stop-color="rgb(35.294118%, 64.313725%, 41.176471%)" stop-opacity="0.3"/>
+</linearGradient>
+<linearGradient id="linear-pattern-3" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="60" y2="0" gradientTransform="matrix(1.2, 0, 0.8391, 1, 20, 130)">
+<stop offset="0" stop-color="rgb(48.235294%, 29.411765%, 69.019608%)" stop-opacity="1"/>
+<stop offset="1" stop-color="rgb(94.901961%, 75.686275%, 30.588235%)" stop-opacity="1"/>
+</linearGradient>
+<radialGradient id="radial-pattern-0" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.5" fx="0.5" fy="0.5" r="0.5" gradientTransform="matrix(70, 0, 0, 70, 122, 100)">
+<stop offset="0" stop-color="rgb(100%, 100%, 100%)" stop-opacity="1"/>
+<stop offset="1" stop-color="rgb(85.098039%, 32.156863%, 24.705882%)" stop-opacity="1"/>
+</radialGradient>
+<radialGradient id="radial-pattern-1" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.5" fx="0.5" fy="0.5" r="0.5" gradientTransform="matrix(176, 0, 0, 44, 16, 186)">
+<stop offset="0" stop-color="rgb(100%, 100%, 100%)" stop-opacity="1"/>
+<stop offset="1" stop-color="rgb(85.098039%, 32.156863%, 24.705882%)" stop-opacity="1"/>
+</radialGradient>
+<radialGradient id="radial-pattern-2" gradientUnits="userSpaceOnUse" cx="0.5" cy="0.5" fx="0.5" fy="0.5" r="0.5" gradientTransform="matrix(100, 0, 0, 34, 204, 196)">
+<stop offset="0" stop-color="rgb(100%, 100%, 100%)" stop-opacity="1"/>
+<stop offset="1" stop-color="rgb(85.098039%, 32.156863%, 24.705882%)" stop-opacity="1"/>
+</radialGradient>
+<radialGradient id="radial-pattern-3" gradientUnits="userSpaceOnUse" cx="0" cy="0" fx="0" fy="0" r="30" gradientTransform="matrix(1.125833, 0.65, -0.65, 1.125833, 256, 150)">
+<stop offset="0" stop-color="rgb(94.901961%, 75.686275%, 30.588235%)" stop-opacity="1"/>
+<stop offset="0.6" stop-color="rgb(24.705882%, 49.803922%, 85.098039%)" stop-opacity="1"/>
+<stop offset="1" stop-color="rgb(16.862745%, 16.862745%, 16.862745%)" stop-opacity="1"/>
+</radialGradient>
+<linearGradient id="linear-pattern-4" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0" gradientTransform="matrix(70, 0, 0, 4, 122, 180)">
+<stop offset="0" stop-color="rgb(85.098039%, 32.156863%, 24.705882%)" stop-opacity="1"/>
+<stop offset="0.5" stop-color="rgb(94.901961%, 75.686275%, 30.588235%)" stop-opacity="1"/>
+<stop offset="1" stop-color="rgb(24.705882%, 49.803922%, 85.098039%)" stop-opacity="1"/>
+</linearGradient>
+</defs>
+<rect x="-32" y="-24" width="384" height="288" fill="rgb(95.686275%, 93.72549%, 90.196078%)" fill-opacity="1"/>
+<path fill-rule="nonzero" fill="url(#linear-pattern-0)" d="M 16 16 L 106 16 L 106 76 L 16 76 Z M 16 16 "/>
+<path fill-rule="nonzero" fill="url(#linear-pattern-1)" d="M 122 16 L 212 16 L 212 76 L 122 76 Z M 122 16 "/>
+<path fill-rule="nonzero" fill="url(#linear-pattern-2)" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(16.862745%, 16.862745%, 16.862745%)" stroke-opacity="1" stroke-miterlimit="4" d="M 228 16 L 304 16 L 304 92 L 228 92 Z M 228 16 "/>
+<path fill-rule="nonzero" fill="url(#linear-pattern-3)" d="M 16 124 L 106 124 L 106 174 L 16 174 Z M 16 124 "/>
+<path fill-rule="nonzero" fill="url(#radial-pattern-0)" d="M 122 100 L 192 100 L 192 170 L 122 170 Z M 122 100 "/>
+<path fill-rule="nonzero" fill="url(#radial-pattern-1)" d="M 16 186 L 192 186 L 192 230 L 16 230 Z M 16 186 "/>
+<path fill-rule="nonzero" fill="url(#radial-pattern-2)" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(16.862745%, 16.862745%, 16.862745%)" stroke-opacity="1" stroke-miterlimit="4" d="M 204 196 L 304 196 L 304 230 L 204 230 Z M 204 196 "/>
+<path fill-rule="nonzero" fill="url(#radial-pattern-3)" d="M 294 150 C 294 170.988281 276.988281 188 256 188 C 235.011719 188 218 170.988281 218 150 C 218 129.011719 235.011719 112 256 112 C 276.988281 112 294 129.011719 294 150 Z M 294 150 "/>
+<path fill="none" stroke-width="6" stroke-linecap="butt" stroke-linejoin="miter" stroke="url(#linear-pattern-4)" stroke-miterlimit="4" d="M 122 180 L 192 184 "/>
+</svg>

@@ -2656,6 +2656,7 @@ dependencies = [
  "mish-expr",
  "mish-finder",
  "mish-gpu",
+ "mish-interop",
  "mish-media",
  "mish-project",
  "mish-render",
@@ -2699,9 +2700,11 @@ dependencies = [
  "mish-core",
  "mish-export",
  "mish-gpu",
+ "mish-interop",
  "mish-media",
  "mish-project",
  "mish-render",
+ "resvg",
  "serde",
  "serde_json",
  "wgpu",
@@ -2781,6 +2784,13 @@ dependencies = [
 [[package]]
 name = "mish-interop"
 version = "0.2.0"
+dependencies = [
+ "imbl",
+ "mish-core",
+ "mish-vector",
+ "thiserror 2.0.21",
+ "usvg",
+]
 
 [[package]]
 name = "mish-media"

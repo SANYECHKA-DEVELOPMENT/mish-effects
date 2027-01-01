@@ -189,6 +189,7 @@ impl MishApp {
                 }
                 o
             }
+            Dialog::Missed(m) => crate::drawings::missed(ctx, m),
             Dialog::Workspace(name) => {
                 let known = &self.settings.workspaces;
                 let o =

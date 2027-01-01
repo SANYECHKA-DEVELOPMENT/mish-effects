@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What is transparent: a fill, a line, a group as a whole, a figure with its line,
+     and groups that are blended in another way. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">
+  <rect width="320" height="240" fill="#f4efe6"/>
+  <rect x="0" y="100" width="320" height="30" fill="#2b2b2b"/>
+  <g id="each-for-itself">
+    <circle cx="50" cy="60" r="34" fill="#d9523f" fill-opacity="0.5"/>
+    <circle cx="84" cy="60" r="34" fill="#3f7fd9" opacity="0.5"/>
+  </g>
+  <g id="as-a-whole" opacity="0.5">
+    <circle cx="170" cy="60" r="34" fill="#d9523f"/>
+    <circle cx="204" cy="60" r="34" fill="#3f7fd9"/>
+  </g>
+  <g id="one-alone" opacity="0.4">
+    <rect x="260" y="26" width="44" height="68" fill="#5aa469"/>
+  </g>
+  <circle id="lined" cx="60" cy="176" r="34" fill="#f2c14e" stroke="#2b2b2b" stroke-width="14" opacity="0.5"/>
+  <g id="darker" style="mix-blend-mode:multiply">
+    <rect x="120" y="84" width="60" height="70" fill="#f2c14e"/>
+    <circle cx="180" cy="150" r="30" fill="#3f7fd9"/>
+  </g>
+  <rect id="lighter" x="226" y="84" width="60" height="70" fill="#7b4bb0" style="mix-blend-mode:screen"/>
+</svg>

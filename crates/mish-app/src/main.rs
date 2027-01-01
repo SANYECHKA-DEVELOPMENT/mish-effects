@@ -21,6 +21,7 @@ mod cache_settings;
 mod colour;
 mod dialogs;
 mod drawing;
+mod drawings;
 #[cfg(test)]
 mod effect_docs;
 mod effects;

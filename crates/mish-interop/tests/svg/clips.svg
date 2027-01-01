@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Clips: the frame of the picture, one outline, two outlines, a clip that is clipped, one
+     that is moved, and one measured by the box of what it cuts. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">
+  <defs>
+    <clipPath id="frame"><rect width="320" height="240"/></clipPath>
+    <clipPath id="window"><circle cx="70" cy="70" r="44"/></clipPath>
+    <clipPath id="two"><rect x="136" y="20" width="44" height="90"/><circle cx="220" cy="66" r="30"/></clipPath>
+    <clipPath id="half" clip-path="url(#top)"><circle cx="70" cy="180" r="40"/></clipPath>
+    <clipPath id="top"><rect x="0" y="130" width="320" height="50"/></clipPath>
+    <clipPath id="moved" transform="translate(180 170) rotate(20)"><rect x="-40" y="-26" width="80" height="52" rx="10"/></clipPath>
+    <clipPath id="boxed" clipPathUnits="objectBoundingBox"><polygon points="0.5,0 1,1 0,1"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="320" height="240" fill="#f4efe6"/>
+    <g id="stripes" clip-path="url(#window)">
+      <rect x="20" y="20" width="100" height="20" fill="#d9523f"/>
+      <rect x="20" y="40" width="100" height="20" fill="#f2c14e"/>
+      <rect x="20" y="60" width="100" height="20" fill="#5aa469"/>
+      <rect x="20" y="80" width="100" height="20" fill="#3f7fd9"/>
+      <rect x="20" y="100" width="100" height="20" fill="#7b4bb0"/>
+      <circle cx="70" cy="70" r="30" fill="none" stroke="#2b2b2b" stroke-width="10"/>
+    </g>
+    <rect id="through-two" x="130" y="14" width="126" height="104" fill="#3f7fd9" stroke="#2b2b2b" stroke-width="12" clip-path="url(#two)"/>
+    <rect id="half-ball" x="20" y="130" width="100" height="100" fill="#d9523f" clip-path="url(#half)"/>
+    <g id="behind-a-card" clip-path="url(#moved)">
+      <rect x="120" y="120" width="120" height="110" fill="#5aa469"/>
+      <circle cx="180" cy="170" r="30" fill="#f2c14e"/>
+    </g>
+    <rect id="roof" x="250" y="150" width="56" height="70" fill="#7b4bb0" clip-path="url(#boxed)"/>
+    <circle id="over-all" cx="290" cy="30" r="14" fill="#2b2b2b"/>
+  </g>
+</svg>

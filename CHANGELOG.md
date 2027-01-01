@@ -2,6 +2,8 @@
 
 ## Next
 
+- SVG files are imported as shapes that can be changed: a composition of the size of the drawing with shape layers in it, with its paths, fills, strokes, gradients, groups, clips, transparency and blending modes. What shapes cannot hold, such as text, pictures, masks and filters, is said in a list after the import. `mish-cli import` takes them too (ADR 058).
+
 ## 0.2.0, January 2027
 
 The second release, still an alpha, and the last one that has to be fetched by hand: from here on the program gets the next version itself. Masks that change their shape with what they are around, objects of a render chosen by a click, keys with an edge of their own, new frames from motion, grain, the rolling shutter, sound as a picture, grading with a histogram and effects that draw; themes with letters, a picture and a drawing of their own; all of it in fourteen languages.

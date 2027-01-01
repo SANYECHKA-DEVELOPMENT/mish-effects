@@ -230,7 +230,22 @@ fn new_decoder(
     let mut ctx = ff::codec::Context::from_parameters(st.parameters())?;
     // Frame threading with an automatic thread count (count 0).
     ctx.set_threading(ff::threading::Config::kind(ff::threading::Type::Frame));
-    let hw = if hardware { hw::attach(&mut ctx) } else { None };
+    // The alpha of VP9 lies beside the picture, and only the decoder of its makers looks there.
+    let clear = [ff::codec::Id::VP9, ff::codec::Id::VP8].contains(&ctx.id())
+        && ["alpha_mode", "ALPHA_MODE"]
+            .iter()
+            .any(|k| st.metadata().get(k) == Some("1"));
+    let with_alpha = clear
+        .then(|| match ctx.id() {
+            ff::codec::Id::VP9 => "libvpx-vp9",
+            _ => "libvpx",
+        })
+        .and_then(ff::decoder::find_by_name);
+    let hw = if hardware && with_alpha.is_none() {
+        hw::attach(&mut ctx)
+    } else {
+        None
+    };
     // SAFETY: setting the packet time base on an unopened context.
     #[allow(unsafe_code)]
     unsafe {
@@ -249,7 +264,9 @@ fn new_decoder(
         }
         options.set("layer", &layer);
     }
-    let codec = ff::decoder::find(ctx.id()).ok_or(ff::Error::DecoderNotFound)?;
+    let codec = with_alpha
+        .or_else(|| ff::decoder::find(ctx.id()))
+        .ok_or(ff::Error::DecoderNotFound)?;
     let dec = ctx.decoder().open_as_with(codec, options)?.video()?;
     Ok((dec, hw.map(|(n, _)| n)))
 }

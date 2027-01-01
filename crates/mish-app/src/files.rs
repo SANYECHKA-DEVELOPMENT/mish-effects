@@ -9,7 +9,7 @@ use crate::session::{Access, OpenError, Session};
 use crate::why::why;
 use mish_core::frames::{frame_number, is_picture, sequence_frame_path};
 use mish_core::history::Gesture;
-use mish_core::project::Footage;
+use mish_core::project::{Footage, SoundTrack};
 use mish_core::{FrameRate, Id, Project};
 use mish_media::client::{MediaClient, OpenOptions};
 use mish_media::sequences::{self, Found};
@@ -24,8 +24,8 @@ use std::sync::mpsc::{self, Receiver, Sender};
 /// File types offered for import, by extension.
 pub const MEDIA: &[&str] = &[
     "mp4", "mov", "m4v", "mkv", "webm", "mxf", "avi", "ts", "m2ts", "mts", "mpg", "mpeg", "png",
-    "jpg", "jpeg", "tif", "tiff", "dpx", "exr", "webp", "bmp", "gif", "wav", "aif", "aiff", "mp3",
-    "m4a", "aac", "flac", "opus", "ogg",
+    "apng", "jpg", "jpeg", "tif", "tiff", "dpx", "exr", "webp", "bmp", "gif", "wav", "aif", "aiff",
+    "mp3", "m4a", "aac", "flac", "opus", "ogg",
 ];
 
 pub fn pick_project() -> Option<PathBuf> {
@@ -66,6 +66,10 @@ pub fn pick_export(name: &str) -> Option<PathBuf> {
         .set_title(tr("dialog-export-title"))
         .add_filter("MP4", &["mp4"])
         .add_filter("QuickTime", &["mov"])
+        .add_filter("WebM", &["webm"])
+        .add_filter("GIF", &["gif"])
+        .add_filter("APNG", &["apng"])
+        .add_filter("WebP", &["webp"])
         .add_filter("PNG", &["png"])
         .add_filter("OpenEXR", &["exr"])
         .add_filter("WAV", &["wav"])
@@ -354,6 +358,8 @@ pub enum Done {
     Collected(Result<CollectReport, NotCollected>),
     Baked(Box<Baked>),
     Told(Told),
+    /// A file and its sound tracks.
+    Sounds(String, Vec<SoundTrack>),
 }
 
 /// What files say of their colour where a project had to guess.
@@ -565,6 +571,17 @@ impl Jobs {
                 folders: plan.folders,
                 files,
             })
+        });
+    }
+
+    /// Ask a file for its sound tracks. One that does not open says nothing.
+    pub fn ask_for_sounds(&mut self, file: String) {
+        self.spawn(move || {
+            let read = MediaClient::new()
+                .map_err(|e| why(&e))
+                .and_then(|mut c| read(&mut c, Path::new(&file), None, false));
+            let meta = read.ok().and_then(|(_, f)| f.meta);
+            Done::Sounds(file, meta.map(|m| m.sounds).unwrap_or_default())
         });
     }
 

@@ -363,6 +363,50 @@ fn everything_in_dialogs_has_a_name() {
     h.run();
 }
 
+/// However many sound tracks a file has, its settings can be accepted.
+#[test]
+fn the_settings_of_footage_fit_the_smallest_window() {
+    use mish_core::project::{Footage, FootageMeta, SoundTrack};
+    let mut h = window(SMALL, Lang::En, "effects", None, "");
+    let mut footage = Footage::file("/nowhere/one.mkv");
+    let track = |n| SoundTrack {
+        name: "A long name of a track ".repeat(3),
+        language: "eng".into(),
+        channels: 2,
+        main: n == 0,
+        readable: true,
+    };
+    footage.meta = Some(FootageMeta {
+        width: 64,
+        height: 36,
+        frames: 50,
+        frame_rate: mish_core::FrameRate::FPS_25,
+        duration: mish_core::Time::from_seconds(2),
+        has_video: true,
+        has_audio: true,
+        still: false,
+        sounds: (0..12).map(track).collect(),
+    });
+    let s = h.state_mut().session.as_mut().expect("open");
+    let id = s.doc.project().peek_id();
+    let (name, parent) = ("one.mkv".into(), None);
+    let add = mish_core::Command::AddFootage {
+        id,
+        name,
+        parent,
+        footage,
+    };
+    assert!(s.apply_in(add, None));
+    let form = crate::footage::Form::new(s.doc.project(), &[id], id, vec!["ACEScg".into()]);
+    h.state_mut().dialog = Dialog::Footage(Box::new(form.expect("footage")));
+    h.run_steps(4);
+    let screen = h.ctx.content_rect();
+    for name in ["OK", "Cancel"] {
+        let r = h.get_by_role_and_label(Role::Button, name).rect();
+        assert!(screen.contains_rect(r), "{name} at {r}");
+    }
+}
+
 #[test]
 fn the_shortcuts_can_be_closed_and_reset_in_the_smallest_window() {
     let mut h = window(SMALL, Lang::En, "effects", None, "shortcuts");

@@ -13,6 +13,7 @@ The second release of **MISH Effects**, a free program for motion graphics and c
 - **Grading in one effect.** Grade has white balance, tones, curves, colour wheels, a second colour and a vignette, with a histogram of the result; a histogram stands above Levels and Curves too.
 - **More that draws and bends.** Scribble, Running Lights, Writing Brush and Spreading Rings draw; Reshape turns one outline of the picture into another, and Smear pulls a part of it along a path.
 - **Letters become masks**, curves can be drawn by their points alone, and a stopwatch in the Effect Controls says how long each effect takes.
+- **Handing over.** The render queue writes HEVC and AV1 with 10 bits, VP9 and ProRes 4444 with a transparent background, GIF, APNG, WebP, and EXR with every layer by itself; and of a file with several sound tracks you choose which are heard.
 - **Keyframes that say what they do**, selected by a rectangle, stretched with Alt, reversed, spaced and staggered.
 - **Themes with letters, a picture and a drawing of their own**: one quiet mark in the title bar where a row of figures was, and a switch that leaves a theme its colours alone. All of it in fourteen languages.
 - Large shapes and masks are drawn about twice as fast, and a picture of 20 000 pixels a side no longer takes 6 GB.
@@ -51,6 +52,7 @@ Was a file really built by us? `SHA256SUMS.txt` has the checksums of all files a
 - **Цветокоррекция одним эффектом.** Баланс белого, тона, кривые, цветовые круги, второй цвет и виньетка, с гистограммой результата; гистограмма теперь стоит и над «Уровнями» с «Кривыми».
 - **Больше того, что рисует и гнёт.** «Штриховка», «Бегущие огни», «Пишущая кисть» и «Расходящиеся кольца» рисуют; «Превращение контура» делает из одного контура картинки другой, а «Размазывание» тянет её часть вдоль пути.
 - **Буквы становятся масками**, кривые можно рисовать одними точками, а секундомер в параметрах эффектов показывает, сколько занимает каждый эффект.
+- **Сдача работы.** Очередь рендера пишет HEVC и AV1 с 10 битами, VP9 и ProRes 4444 с прозрачным фоном, GIF, APNG, WebP и EXR с каждым слоем отдельно; а у файла с несколькими звуковыми дорожками вы выбираете, какие слышны.
 - **Ключевые кадры, по которым видно, что они делают**: выделяются рамкой, растягиваются с Alt, разворачиваются, расставляются равномерно и лесенкой.
 - **Темы со своим шрифтом, картиной и рисунком**: один спокойный знак в шапке вместо ряда фигурок и переключатель, который оставляет теме одни цвета. Всё это на четырнадцати языках.
 - Большие фигуры и маски рисуются примерно вдвое быстрее, а картинка в 20 000 пикселей по стороне больше не занимает 6 ГБ.

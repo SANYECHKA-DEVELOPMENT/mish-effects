@@ -189,7 +189,7 @@ fn a_film_of_odd_sides_is_not_offered_for_rendering() {
     b.press("Render");
     assert!(!b.h.state().queue.rendering());
     // Another format will do, and so will another size.
-    b.h.state_mut().queue.items[0].preset = Preset::ProRes422Hq;
+    b.h.state_mut().queue.items[0].preset = Preset::PRORES_422_HQ;
     assert!(can(&b));
     b.h.state_mut().queue.items[0].preset = Preset::H264;
     b.edit_comp(|s| s.width = 640);

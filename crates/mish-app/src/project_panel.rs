@@ -547,7 +547,8 @@ fn row(
     let rect = resp.rect;
     let mut resp = resp.interact(Sense::DRAG);
     if let ItemKind::Footage(f) = &it.kind {
-        resp = resp.on_hover_text(&f.path);
+        let sounds = crate::footage::heard(f).map(|s| format!("\n{s}"));
+        resp = resp.on_hover_text(format!("{}{}", f.path, sounds.unwrap_or_default()));
     }
     if st.reveal == Some(id) {
         st.reveal = None;

@@ -510,6 +510,7 @@ mod tests {
                 has_video,
                 has_audio,
                 still: false,
+                sounds: Vec::new(),
             });
             Command::AddFootage {
                 id,

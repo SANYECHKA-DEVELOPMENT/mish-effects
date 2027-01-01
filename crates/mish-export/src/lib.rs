@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Writing a composition to files: movies through the media helper's encoders, PNG and
-//! EXR sequences, WAV. Shared by the command line tool and the window's render queue.
+//! EXR sequences, moving pictures, WAV. Shared by the command line tool and the window's render queue.
 #![forbid(unsafe_code)]
 
 mod flow;
+mod layers;
 mod part;
 mod report;
 
@@ -26,22 +27,41 @@ pub enum Kind {
     Png8,
     Png16,
     Exr,
+    /// With every layer of the composition beside the finished picture.
+    ExrLayers,
     Wav,
 }
 
+/// Every format by its name on the command line.
+pub const KINDS: [(&str, Kind); 24] = [
+    ("h264", Kind::Movie(VideoCodec::H264)),
+    ("hevc", Kind::Movie(VideoCodec::Hevc)),
+    ("hevc10", Kind::Movie(VideoCodec::HevcTen)),
+    ("av1", Kind::Movie(VideoCodec::Av1)),
+    ("vp9", Kind::Movie(VideoCodec::Vp9)),
+    ("prores422proxy", Kind::Movie(VideoCodec::ProResProxy)),
+    ("prores422lt", Kind::Movie(VideoCodec::ProResLt)),
+    ("prores422", Kind::Movie(VideoCodec::ProRes422)),
+    ("prores422hq", Kind::Movie(VideoCodec::ProRes422Hq)),
+    ("prores4444", Kind::Movie(VideoCodec::ProRes4444)),
+    ("prores4444xq", Kind::Movie(VideoCodec::ProRes4444Xq)),
+    ("dnxhrlb", Kind::Movie(VideoCodec::DnxhrLb)),
+    ("dnxhrsq", Kind::Movie(VideoCodec::DnxhrSq)),
+    ("dnxhrhq", Kind::Movie(VideoCodec::DnxhrHq)),
+    ("dnxhrhqx", Kind::Movie(VideoCodec::DnxhrHqx)),
+    ("dnxhr444", Kind::Movie(VideoCodec::Dnxhr444)),
+    ("gif", Kind::Movie(VideoCodec::Gif)),
+    ("apng", Kind::Movie(VideoCodec::Apng)),
+    ("webp", Kind::Movie(VideoCodec::Webp)),
+    ("png", Kind::Png8),
+    ("png16", Kind::Png16),
+    ("exr", Kind::Exr),
+    ("exrlayers", Kind::ExrLayers),
+    ("wav", Kind::Wav),
+];
+
 pub fn kind(name: &str) -> Option<Kind> {
-    Some(match name {
-        "h264" => Kind::Movie(VideoCodec::H264),
-        "hevc" => Kind::Movie(VideoCodec::Hevc),
-        "prores422" => Kind::Movie(VideoCodec::ProRes422),
-        "prores422hq" => Kind::Movie(VideoCodec::ProRes422Hq),
-        "prores4444" => Kind::Movie(VideoCodec::ProRes4444),
-        "png" => Kind::Png8,
-        "png16" => Kind::Png16,
-        "exr" => Kind::Exr,
-        "wav" => Kind::Wav,
-        _ => return None,
-    })
+    KINDS.iter().find(|(n, _)| *n == name).map(|(_, k)| *k)
 }
 
 /// `name_####.png` with the frame number in place of the `#`s, or `_00000` before the
@@ -132,6 +152,9 @@ pub struct Export {
     pub hardware: bool,
     /// For movies: `None` decides from the composition.
     pub audio: Option<Option<AudioCodec>>,
+    /// Leave the background of the composition out, if the format says how opaque a pixel is.
+    /// `None` decides from the format.
+    pub transparent: Option<bool>,
     /// Render even when some footage cannot be read: those layers come out empty.
     pub allow_missing: bool,
 }
@@ -152,11 +175,63 @@ impl Kind {
     /// What stands in the way of writing `c` like this. Known before anything is rendered.
     pub fn unfit(self, c: &Comp) -> Option<Unfit> {
         let (w, h) = (c.settings.width, c.settings.height);
-        // Their colour has half the resolution of the picture.
-        let halves = matches!(self, Kind::Movie(VideoCodec::H264 | VideoCodec::Hevc));
-        (halves && (w % 2 == 1 || h % 2 == 1)).then_some(Unfit::OddSides(w, h))
+        let Kind::Movie(codec) = self else {
+            return None;
+        };
+        match codec {
+            // Their colour has half the resolution of the picture.
+            VideoCodec::H264 | VideoCodec::Hevc | VideoCodec::HevcTen | VideoCodec::Av1 => {
+                (w % 2 == 1 || h % 2 == 1).then_some(Unfit::OddSides(w, h))
+            }
+            VideoCodec::DnxhrLb
+            | VideoCodec::DnxhrSq
+            | VideoCodec::DnxhrHq
+            | VideoCodec::DnxhrHqx
+            | VideoCodec::Dnxhr444 => {
+                let [least_w, least_h] = DNXHR_LEAST;
+                (w < least_w || h < least_h).then_some(Unfit::TooSmall(least_w, least_h))
+            }
+            VideoCodec::Webp => (w.max(h) > WEBP_MOST).then_some(Unfit::TooLarge(WEBP_MOST)),
+            _ => None,
+        }
+    }
+
+    /// Whether the format says how opaque a pixel is.
+    pub fn alpha(self) -> bool {
+        match self {
+            Kind::Movie(c) => c.alpha(),
+            Kind::Wav => false,
+            Kind::Png8 | Kind::Png16 | Kind::Exr | Kind::ExrLayers => true,
+        }
+    }
+
+    /// Whether the background is left out if nothing else was asked for: of films that are
+    /// chosen for their alpha.
+    pub fn usually_transparent(self) -> bool {
+        matches!(self, Kind::Movie(c) if c.alpha() && !c.is_picture())
+    }
+
+    /// Whether every frame is a file of its own, with its number in the name.
+    pub fn is_sequence(self) -> bool {
+        matches!(self, Kind::Png8 | Kind::Png16 | Kind::Exr | Kind::ExrLayers)
+    }
+
+    /// The sound of a movie in such a file, if nothing else was asked for.
+    pub fn usual_audio(self, extension: &str) -> Option<AudioCodec> {
+        match (self, extension) {
+            (Kind::Movie(c), _) if c.is_picture() => None,
+            (Kind::Movie(_), "mov") => Some(AudioCodec::Pcm24),
+            (Kind::Movie(_), "webm") => Some(AudioCodec::Opus),
+            (Kind::Movie(_), _) => Some(AudioCodec::Aac),
+            _ => None,
+        }
     }
 }
+
+/// The smallest picture that DNxHR is defined for.
+const DNXHR_LEAST: [u32; 2] = [256, 120];
+/// The largest side of a WebP.
+const WEBP_MOST: u32 = 16_383;
 
 /// Whole numbers for a movie. Without an alpha channel the picture is composed over black.
 fn sixteen(px: &[f32], alpha: bool) -> Vec<u16> {
@@ -190,7 +265,11 @@ pub fn export(
     let fr = c.settings.frame_rate;
     let media = FootageMedia::new(MediaClient::new()?);
     media.sync(project);
-    let settings = RenderSettings::default();
+    let bare = x.transparent.unwrap_or(x.kind.usually_transparent());
+    let settings = RenderSettings {
+        transparent: bare && x.kind.alpha(),
+        ..RenderSettings::default()
+    };
     let mixer = Mixer::new(RATE)?.with_host(mish_render::plan::host());
     let audio_src = FootageAudio::new(MediaClient::new()?, RATE);
     audio_src.sync(project);
@@ -217,9 +296,9 @@ pub fn export(
         buf
     };
     // Footage that opened can still fail at a later frame: that is a hole as well.
-    let draw = |engine: &mut Engine, f: i64| {
+    let draw = |engine: &mut Engine, project: &Project, s: &RenderSettings, f: i64| {
         let before = engine.stats.missing_media;
-        let frame = engine.render_output_f32(project, comp, f, &settings, &media)?;
+        let frame = engine.render_output_f32(project, comp, f, s, &media)?;
         if engine.stats.missing_media > before && !x.allow_missing {
             return Err(ExportError::Missing {
                 files: unreadable(project, comp, &media),
@@ -276,7 +355,7 @@ pub fn export(
             let seconds = (b - a) as f64 / f64::from(RATE);
             Ok(report(Wrote::Sound { seconds }, warnings))
         }
-        Kind::Png8 | Kind::Png16 | Kind::Exr => {
+        Kind::Png8 | Kind::Png16 | Kind::Exr | Kind::ExrLayers => {
             if let Some(dir) = out.parent() {
                 std::fs::create_dir_all(dir)?;
             }
@@ -285,13 +364,25 @@ pub fn export(
                 Kind::Png16 => Still::Png16,
                 _ => Still::Exr,
             };
+            let parts: Vec<(String, Project)> = match x.kind {
+                Kind::ExrLayers => layers::named(c)
+                    .into_iter()
+                    .map(|l| (l.name, layers::alone(project, comp, l.id)))
+                    .collect(),
+                _ => Vec::new(),
+            };
+            let over_nothing = RenderSettings {
+                transparent: true,
+                ..settings
+            };
             let kept = match still {
                 Still::Png8 => whole(255, true),
                 Still::Png16 => whole(65535, true),
                 Still::Exr => Kept::Float,
             };
             // A picture that waits, and what is made of it.
-            let bytes = c.settings.width as usize * c.settings.height as usize * 16;
+            let one = c.settings.width as usize * c.settings.height as usize * 16;
+            let bytes = one * (1 + parts.len());
             let writers = flow::at_once(bytes, flow::writers());
             let failed = Mutex::new(None);
             let (to, shots) = mpsc::sync_channel(1);
@@ -317,15 +408,20 @@ pub fn export(
                     let (width, height, values) = match send(engine, f, kept)? {
                         Some(l) => (l.width, l.height, Values::Leaving(l)),
                         None => {
-                            let (w, h, px) = draw(engine, f)?;
+                            let (w, h, px) = draw(engine, project, &settings, f)?;
                             (w, h, Values::Here(px))
                         }
                     };
+                    let mut beside = Vec::new();
+                    for (name, alone) in &parts {
+                        beside.push((name.clone(), draw(engine, alone, &over_nothing, f)?.2));
+                    }
                     let shot = Shot {
                         frame: f,
                         width,
                         height,
                         values,
+                        beside,
                         out: numbered(out, f),
                     };
                     if to.send(shot).is_err() {
@@ -342,7 +438,7 @@ pub fn export(
             Ok(report(Wrote::Frames(frames), warnings))
         }
         Kind::Movie(codec) => {
-            let alpha = codec == VideoCodec::ProRes4444;
+            let alpha = codec.alpha();
             let ext = out
                 .extension()
                 .and_then(|e| e.to_str())
@@ -350,12 +446,9 @@ pub fn export(
                 .to_ascii_lowercase();
             let audio = match x.audio {
                 Some(a) => a,
-                None if has_audio(project, comp, &media) => Some(if ext == "mov" {
-                    AudioCodec::Pcm24
-                } else {
-                    AudioCodec::Aac
-                }),
-                None => None,
+                None => (x.kind)
+                    .usual_audio(&ext)
+                    .filter(|_| has_audio(project, comp, &media)),
             };
             // Dropped after the client, whose helper holds the file.
             let part = Part::new(out);
@@ -412,7 +505,7 @@ pub fn export(
                         let (width, height, pixels) = match sent {
                             Some(p) => (c.settings.width, c.settings.height, p),
                             None => {
-                                let (w, h, px) = draw(engine, f)?;
+                                let (w, h, px) = draw(engine, project, &settings, f)?;
                                 (w, h, Pixels::Here(sixteen(&px, alpha)))
                             }
                         };
@@ -473,6 +566,12 @@ mod tests {
     fn kinds_by_name() {
         assert_eq!(kind("h264"), Some(Kind::Movie(VideoCodec::H264)));
         assert_eq!(kind("png16"), Some(Kind::Png16));
-        assert_eq!(kind("gif"), None);
+        assert_eq!(kind("gif"), Some(Kind::Movie(VideoCodec::Gif)));
+        assert_eq!(kind("avi"), None);
+        // Each has a name, and one.
+        for c in VideoCodec::ALL {
+            let named = KINDS.iter().filter(|(_, k)| *k == Kind::Movie(c));
+            assert_eq!(named.count(), 1, "{c:?}");
+        }
     }
 }

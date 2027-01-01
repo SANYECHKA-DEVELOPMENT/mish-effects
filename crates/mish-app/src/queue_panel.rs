@@ -5,10 +5,10 @@ use crate::actions::{Action, Keymap};
 use crate::i18n::{tr, trf};
 use crate::icons::{self, Icon};
 use crate::queue::{self, Preset, Queue, State};
+use crate::why;
 use crate::widgets::{self, ROW};
 use egui::{CornerRadius, FontId, Rect, Sense, Ui, Vec2, pos2};
 use mish_core::Project;
-use mish_export::Unfit;
 
 /// With `keymap` a composition is open that can be added. Gives the command that was asked for.
 pub fn show(
@@ -57,13 +57,19 @@ pub fn show(
         widgets::empty(ui, Icon::Layers, title, hint);
         return None;
     }
+    let offered: Vec<Vec<Preset>> = Preset::GROUPS
+        .iter()
+        .map(|g| g.iter().copied().filter(|p| q.offers(*p)).collect())
+        .collect();
     let mut remove = None;
     egui::ScrollArea::vertical()
         .auto_shrink([false, false])
         .show(ui, |ui| {
             for item in &mut q.items {
+                let more = item.state.is_queued() && item.preset.0.alpha();
+                let rows = if more { 3.0 } else { 2.0 };
                 let (rect, _) = ui.allocate_exact_size(
-                    Vec2::new(ui.available_width(), ROW * 2.0 + 8.0),
+                    Vec2::new(ui.available_width(), ROW * rows + 8.0),
                     Sense::hover(),
                 );
                 let painter = ui.painter().clone();
@@ -107,19 +113,38 @@ pub fn show(
                         .selected_text(tr(item.preset.label_key()))
                         .width(preset_rect.width().min(210.0))
                         .truncate()
+                        .height(420.0)
                         .show_ui(ui, |ui| {
-                            for pr in Preset::ALL {
-                                if ui
-                                    .selectable_label(item.preset == pr, tr(pr.label_key()))
-                                    .clicked()
-                                {
-                                    item.preset = pr;
-                                    item.out.set_extension(pr.extension());
+                            for (n, group) in offered.iter().enumerate() {
+                                if n > 0 {
+                                    ui.separator();
+                                }
+                                for &pr in group {
+                                    let chosen = item.preset == pr;
+                                    let label = tr(pr.label_key());
+                                    if ui.selectable_label(chosen, label).clicked() {
+                                        item.set_preset(pr);
+                                        item.out.set_extension(pr.extension());
+                                    }
                                 }
                             }
                         });
                     crate::focus::name(&format.response, tr("rq-format"));
                 });
+                if more {
+                    let room = line(column, rect.right() - 36.0, 2.0);
+                    let mut child = ui.new_child(
+                        egui::UiBuilder::new()
+                            .max_rect(room)
+                            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+                    );
+                    let text = tr("rq-transparent");
+                    let on = widgets::switch(&mut child, &mut item.transparent, text);
+                    on.on_hover_text(tr("rq-transparent-hint"));
+                    let beside = room.with_min_x(room.left() + widgets::SWITCH.x + 8.0);
+                    let id = egui::Id::unique(("rq_transparent", item.id));
+                    widgets::name_in(ui, beside, id, text, 11.0, p.text_dim);
+                }
                 // Output file: its name, the whole path on hover, click to choose another.
                 let out_rect = line(left, column - 10.0, 1.0);
                 let name = item
@@ -144,7 +169,7 @@ pub fn show(
                     && item.state.is_queued()
                     && let Some(path) = crate::files::pick_export(&item.name)
                 {
-                    item.preset = Preset::for_path(&path);
+                    item.set_preset(Preset::for_path(&path));
                     item.out = path;
                 }
                 // State: a progress bar while rendering, a line of text otherwise.
@@ -172,9 +197,8 @@ pub fn show(
                         let unfit = project.and_then(|p| item.unfit(p));
                         let mut more = Vec::new();
                         let (text, color) = match state {
-                            State::Queued if let Some(Unfit::OddSides(w, h)) = unfit => {
-                                let sides = [("w", w.into()), ("h", h.into())];
-                                (trf("rq-odd-sides", &sides), p.error)
+                            State::Queued if let Some(unfit) = unfit => {
+                                (why::unfit(unfit), p.error)
                             }
                             State::Queued => (tr("rq-queued").to_owned(), p.text_dim),
                             State::Rendering { .. } => (tr("rq-starting").to_owned(), p.text_dim),

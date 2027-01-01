@@ -360,6 +360,19 @@ fn export_round_trip() {
     for (g, w) in got.iter().zip(BEEPS) {
         assert!((g - w).abs() < 0.001, "wav beep at {g}, want {w}");
     }
+
+    // WebM has Opus, with the beeps where they belong.
+    let webm = dir.join("out.webm");
+    let webm = webm.to_str().unwrap();
+    let args = ["export", "--project", p, "--comp", "Main", "--out", webm];
+    cli(&[&args[..], &["--codec", "av1"]].concat()).expect("webm");
+    assert_eq!(decoded_frames(Path::new(webm)), 50);
+    let pcm = f32s(&ffmpeg_raw(&["-i", webm, "-f", "f32le", "-ac", "2", "-"]));
+    let got = onsets(&pcm, 48_000.0);
+    assert_eq!(got.len(), BEEPS.len(), "beeps in webm: {got:?}");
+    for (g, w) in got.iter().zip(BEEPS) {
+        assert!((g - w).abs() < 0.02, "webm beep at {g}, want {w}");
+    }
 }
 
 /// A file with nothing but sound has no pictures to miss, and it is heard.
@@ -609,6 +622,7 @@ fn an_export_that_does_not_finish_leaves_the_old_file_alone() {
             to: 25,
             hardware: false,
             audio: None,
+            transparent: None,
             allow_missing: false,
         };
         let mut go = |done: i64, _| done < stop_at;
@@ -647,4 +661,79 @@ fn an_export_that_does_not_finish_leaves_the_old_file_alone() {
     assert!(stopped(export(1, Kind::Wav, &wav, 0)));
     export(1, Kind::Wav, &wav, 100).expect("sound");
     assert_eq!(names(), 4);
+}
+
+/// The sound tracks that are chosen for footage are in the film together, and no others.
+#[test]
+fn chosen_sound_tracks_are_exported() {
+    use mish_core::project::ItemKind;
+    if !have_tools() {
+        return;
+    }
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("cli-export-tracks");
+    std::fs::create_dir_all(&dir).unwrap();
+    let clip = dir.join("tracks.mka");
+    let o = Proc::new("ffmpeg")
+        .args(["-y", "-v", "error"])
+        .args(["-f", "lavfi", "-i", "aevalsrc=0.1|0.1:s=48000:d=1"])
+        .args(["-f", "lavfi", "-i", "aevalsrc=0.5|0.5:s=48000:d=1"])
+        .args(["-map", "0", "-map", "1", "-c:a", "pcm_f32le"])
+        .arg(&clip)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let mut doc = mish_core::Doc::new(Project::new());
+    let settings = CompSettings {
+        width: 64,
+        height: 48,
+        pixel_aspect: [1, 1],
+        frame_rate: FrameRate::FPS_25,
+        duration: Time(FLICKS_PER_SECOND),
+        start_time: Time::ZERO,
+        background: [0.0, 0.0, 0.0],
+        motion_blur: MotionBlur::default(),
+    };
+    doc.apply(Command::AddComp {
+        id: mish_core::Id(1),
+        name: "Main".into(),
+        parent: None,
+        settings,
+    })
+    .unwrap();
+    let proj = dir.join("p.mish");
+    mish_project::save(doc.project(), &proj).unwrap();
+    let (p, clip) = (proj.to_str().unwrap(), clip.to_str().unwrap());
+    cli(&["import", "--project", p, "--file", clip, "--comp", "Main"]).expect("import");
+    let out = dir.join("out.wav");
+    let o = out.to_str().unwrap();
+    for (both, want) in [(false, 0.1), (true, 0.6)] {
+        let mut doc = mish_core::Doc::new(mish_project::load(&proj).unwrap());
+        let found = doc
+            .project()
+            .items
+            .iter()
+            .find_map(|(id, i)| match &i.kind {
+                ItemKind::Footage(f) => Some((*id, f.clone())),
+                _ => None,
+            });
+        let (id, mut footage) = found.expect("footage");
+        footage.hear(1, both);
+        doc.apply(Command::SetFootage { id, footage }).unwrap();
+        mish_project::save(doc.project(), &proj).unwrap();
+        cli(&[
+            "export",
+            "--project",
+            p,
+            "--comp",
+            "Main",
+            "--out",
+            o,
+            "--codec",
+            "wav",
+        ])
+        .expect("export");
+        let pcm = f32s(&ffmpeg_raw(&["-i", o, "-f", "f32le", "-ac", "2", "-"]));
+        let got = pcm[pcm.len() / 2];
+        assert!((got - want).abs() < 0.001, "{both}: {got}");
+    }
 }

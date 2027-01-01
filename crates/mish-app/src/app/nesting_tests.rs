@@ -86,6 +86,7 @@ fn footage(h: &mut super::arrange_tests::Window) -> [Id; 2] {
             has_video: true,
             has_audio: name == "two.mov",
             still: name == "one.png",
+            sounds: Vec::new(),
         });
         let add = Command::AddFootage {
             id,

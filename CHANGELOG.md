@@ -6,6 +6,9 @@
 
 The second release, still an alpha, and the last one that has to be fetched by hand: from here on the program gets the next version itself. Masks that change their shape with what they are around, objects of a render chosen by a click, keys with an edge of their own, new frames from motion, grain, the rolling shutter, sound as a picture, grading with a histogram and effects that draw; themes with letters, a picture and a drawing of their own; all of it in fourteen languages.
 
+- Many more formats to render to: HEVC and AV1 with 10 bits, VP9 with transparency for web pages, every ProRes from Proxy to 4444 XQ, DNxHR from LB to 444, GIF with a palette made for it, APNG, WebP, PNG with 16 bits, and OpenEXR with every layer of the composition by itself beside the finished picture. On Linux the graphics card encodes through VAAPI. The list has what the computer can write (ADR 056).
+- Transparent background: a switch in the render queue leaves the background of the composition out of the file, for every format that can have it. ProRes 4444 is written like that from now on; before, the background was always in it, and nothing was transparent.
+- VP9 and VP8 films with transparency are read with it.
 - Large shapes and masks are drawn about twice as fast: of a figure as large as the frame only the tiles along its edge go to the graphics card as pixels, and a row is worked out only where its lines are.
 - `mish --update` gets a newer version and puts it in place without a window, for scripts and for machines nobody sits at; with `--restart` it starts the program afterwards. `mish --version` says which version a copy is.
 - A newer version is installed from the program: "Download and install" in the window that tells of it gets the package, takes it only if the project signed for it, and puts it in place when the program closes. "Restart now" comes back as the new version, after the question about unsaved work. With a `.deb` or an `.rpm`, and where you may not change the program, the checked package is shown to be installed by hand.
@@ -51,6 +54,8 @@ The second release, still an alpha, and the last one that has to be fetched by h
 - Motion blur of a very large nested composition, more than 8192 pixels a side: when it moves and things move in it, both now share one shutter, as in smaller ones. Before, what was in it was blurred twice.
 - The letters of a text become masks, a mask for each of their outlines, on a layer of the text's colour in its place: Layer, Create Masks from Text.
 - Curves by points alone: a button under the tools, while the pen is taken, draws masks and shapes without handles, and points of a circle give a circle. Alt and a click makes a corner of a point, Alt and a drag something in between. A path that is there can be changed to it and back without losing its handles' form. Projects saved from now on do not open in older versions.
+- Several sound tracks of one file: a recording that keeps the game and the microphone apart can play either or both. Which tracks are heard is chosen in Footage Settings, where each has the name, language and channels the file gives it. Without a choice the main one plays, as before.
+- Footage Settings scroll in a low window, so that OK stays in reach.
 
 ## 0.1.0, December 2026
 

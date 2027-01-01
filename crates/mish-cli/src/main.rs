@@ -18,17 +18,21 @@ usage:
   mish-cli relink --project <file.mish> --file <folder to search> [--out <file.mish>]
   mish-cli import --project <file.mish> --file <media> [--sequence a..b] [--comp <id|name>] [--out <file.mish>]
   mish-cli export --project <file.mish> --comp <id|name> --out <file> --codec <codec>
-                  [--from <frame>] [--to <frame>] [--audio aac|pcm16|pcm24|none] [--no-hardware]
-                  [--allow-missing]
+                  [--from <frame>] [--to <frame>] [--audio aac|opus|pcm16|pcm24|none] [--no-hardware]
+                  [--transparent | --background] [--allow-missing]
   mish-cli gpu-info [--software]
   mish-cli fidelity --scenes <scenes.json> [--renders <dir>] --out <dir> [--software]
   mish-cli bench --scenes <folder> --out <report.json> [--software]
 
 resave reads a project of any supported schema and writes it in the current one.
-export codecs: h264, hevc (hardware encoder when available), prores422, prores422hq,
-prores4444 (alpha), png, png16, exr (one file per frame: name_####.png), wav. The
+export codecs: h264, hevc, hevc10, av1 (hardware encoder when available), vp9 (alpha);
+prores422proxy, prores422lt, prores422, prores422hq, prores4444, prores4444xq (alpha);
+dnxhrlb, dnxhrsq, dnxhrhq, dnxhrhqx, dnxhr444; gif, apng, webp (alpha); png, png16, exr,
+exrlayers (one file per frame: name_####.png; the last with every layer by itself); wav.
+AV1 goes into .mp4 or .webm, VP9 into .webm, ProRes and DNxHR into .mov. The
 frame range defaults to the work area; --to is exclusive. Export stops if footage the
-composition uses cannot be read, unless --allow-missing.
+composition uses cannot be read, unless --allow-missing. The background of the composition is
+left out of vp9 and prores4444, and with --transparent of every format with alpha.
 fidelity renders the test scenes and compares them with After Effects renders (EXR) in
 --renders, if given; the report is <out>/report.html. See docs/FIDELITY.md.
 bench times the frames of every project in a folder. See benches/README.md.
@@ -71,6 +75,7 @@ struct Opts {
     file: Option<PathBuf>,
     sequence: Option<[u32; 2]>,
     codec: Option<String>,
+    transparent: Option<bool>,
     from: Option<i64>,
     to: Option<i64>,
     audio: Option<String>,
@@ -114,6 +119,8 @@ fn parse(args: &[String]) -> Result<Opts, Failure> {
                         Failure::Usage(format!("--sequence {v}: use first..last"))
                     })?);
             }
+            "--transparent" => o.transparent = Some(true),
+            "--background" => o.transparent = Some(false),
             "--codec" => o.codec = Some(value()?),
             "--from" => o.from = Some(int(&value()?)?),
             "--to" => o.to = Some(int(&value()?)?),
@@ -337,6 +344,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 None => None,
                 Some("none") => Some(None),
                 Some("aac") => Some(Some(mish_media::proto::AudioCodec::Aac)),
+                Some("opus") => Some(Some(mish_media::proto::AudioCodec::Opus)),
                 Some("pcm16") => Some(Some(mish_media::proto::AudioCodec::Pcm16)),
                 Some("pcm24") => Some(Some(mish_media::proto::AudioCodec::Pcm24)),
                 Some(a) => return Err(Failure::Usage(format!("unknown audio {a}"))),
@@ -373,6 +381,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 to,
                 hardware: !o.no_hardware,
                 audio,
+                transparent: o.transparent,
                 allow_missing: o.allow_missing,
             };
             let what = mish_export::export(&mut engine, &project, id, &out, &x, &mut |_, _| true)

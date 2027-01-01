@@ -102,10 +102,10 @@ Looked through on 1 January 2027. What is struck out is paid, and the last colum
 | ~~Images larger than the GPU's texture limit~~ | [ADR 008](adr/008-render-graph-blending-color.md) | paid: [ADR 021](adr/021-large-pictures.md), `mish-render` tests/large.rs |
 | ~~Adaptive motion blur samples, nested compositions under motion blur~~ | ADR 008 | paid: [ADR 025](adr/025-light-effects-and-motion-blur.md); one larger than a texture is [#17](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues/17) |
 | ~~Export writes over the old file from the first frame~~ | review | paid: `mish-export` part.rs a_file_is_replaced_only_by_a_whole_one |
-| Only one of several sound tracks | ADR 009 | 0.3.1, [#30](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues/30) |
-| VAAPI encoding, VP9 alpha | ADR 009 | 0.3.1, [#29](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues/29) |
+| ~~Only one of several sound tracks~~ | ADR 009 | paid: `mish-media-helper` tests/audio.rs sound_tracks_are_listed_and_heard_together, chosen in the settings of the footage |
+| ~~VAAPI encoding, VP9 alpha~~ | ADR 009 | paid: [ADR 056](adr/056-output-formats.md), VP9 in `mish-media-helper` tests/formats.rs a_chart_survives_every_format; VAAPI still waits for a card, see below |
 | ~~Hardware decoding on D3D11VA and CUDA never tried by hand~~ | ADR 009 | paid: the same pixels as in software on an RTX 4080, `mish-media-helper` tests/robust.rs |
-| Hardware decoding on VAAPI never tried by hand | ADR 009 | as soon as someone has such a card, [#23](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues/23) |
+| Hardware decoding and encoding on VAAPI never tried by hand | ADR 009 | as soon as someone has such a card, [#23](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues/23) |
 | Nothing compared with After Effects yet: 0 rows | [FIDELITY.md](FIDELITY.md) | as soon as someone with After Effects runs the script, [#26](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues/26) |
 | Source files over 800 lines | review | does not hold a release, [#160](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues/160) |
 

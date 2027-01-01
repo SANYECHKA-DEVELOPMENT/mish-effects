@@ -10,13 +10,14 @@ use crate::frame::{ColorDesc, FrameDesc};
 use crate::objects::{Found, Wanted};
 use crate::planar::Planar;
 use crate::sandbox::Hold;
+use mish_core::project::SoundTrack;
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
 
 /// Bumped on any change that the other side does not understand; the client checks it in the
 /// answer to `Hello`. That answer has to stay readable for all of them: what is added to it has
 /// a default.
-pub const PROTOCOL: u32 = 5;
+pub const PROTOCOL: u32 = 7;
 
 /// Largest message either side reads. Frame times of a long variable-rate video fit.
 pub const MAX_MESSAGE: usize = 32 << 20;
@@ -56,9 +57,11 @@ pub enum Request {
     },
     /// Decode `count` stereo samples at `rate` Hz starting at sample `start` (sample 0 is
     /// the file's time origin; negative and past-the-end samples are silence) as
-    /// interleaved `f32` into shared memory.
+    /// interleaved `f32` into shared memory. `tracks` are those of [`MediaInfo::sounds`] that
+    /// are heard together; none named is the main one.
     Audio {
         file: u32,
+        tracks: Option<Vec<u32>>,
         start: i64,
         count: u32,
         rate: u32,
@@ -77,6 +80,8 @@ pub enum Request {
         set: String,
         at: [f64; 2],
     },
+    /// Which formats the helper's FFmpeg has encoders for.
+    Formats,
     /// Start writing a movie. Only for a helper that was started with [`WRITES`].
     EncodeStart {
         path: String,
@@ -130,6 +135,9 @@ pub enum Response {
     NeedSpace {
         len: u64,
     },
+    Formats {
+        video: Vec<VideoCodec>,
+    },
     EncodeStarted {
         id: u32,
         /// The encoders actually used, e.g. `h264_videotoolbox` or `libx264`.
@@ -169,9 +177,12 @@ pub struct MediaInfo {
     /// Seconds from the time origin to the end of the longest stream.
     pub duration: f64,
     pub video: Option<VideoInfo>,
+    /// The main sound track.
     pub audio: Option<AudioInfo>,
-    /// What could not be used, for the user: a sound track that does not decode, tracks
-    /// that are ignored.
+    /// All of them, in the order of the file.
+    #[serde(default)]
+    pub sounds: Vec<SoundTrack>,
+    /// What could not be used, for the user: a sound track that does not decode.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
 }
@@ -234,10 +245,81 @@ pub struct EncodeSettings {
 pub enum VideoCodec {
     H264,
     Hevc,
+    HevcTen,
+    /// 10 bits.
+    Av1,
+    /// With alpha.
+    Vp9,
+    ProResProxy,
+    ProResLt,
     ProRes422,
     ProRes422Hq,
     /// With alpha.
     ProRes4444,
+    /// With alpha.
+    ProRes4444Xq,
+    DnxhrLb,
+    DnxhrSq,
+    DnxhrHq,
+    /// 10 bits.
+    DnxhrHqx,
+    /// 10 bits, colour at the whole size.
+    Dnxhr444,
+    /// With alpha that is there or not.
+    Gif,
+    /// With alpha.
+    Apng,
+    /// With alpha.
+    Webp,
+}
+
+impl VideoCodec {
+    pub const ALL: [VideoCodec; 19] = [
+        VideoCodec::H264,
+        VideoCodec::Hevc,
+        VideoCodec::HevcTen,
+        VideoCodec::Av1,
+        VideoCodec::Vp9,
+        VideoCodec::ProResProxy,
+        VideoCodec::ProResLt,
+        VideoCodec::ProRes422,
+        VideoCodec::ProRes422Hq,
+        VideoCodec::ProRes4444,
+        VideoCodec::ProRes4444Xq,
+        VideoCodec::DnxhrLb,
+        VideoCodec::DnxhrSq,
+        VideoCodec::DnxhrHq,
+        VideoCodec::DnxhrHqx,
+        VideoCodec::Dnxhr444,
+        VideoCodec::Gif,
+        VideoCodec::Apng,
+        VideoCodec::Webp,
+    ];
+
+    /// Whether the file says how transparent a pixel is. Without it pictures are over black.
+    pub fn alpha(self) -> bool {
+        use VideoCodec::*;
+        matches!(self, Vp9 | ProRes4444 | ProRes4444Xq | Gif | Apng | Webp)
+    }
+
+    /// Pictures that move: a browser shows them as it shows others, and they have no sound.
+    pub fn is_picture(self) -> bool {
+        matches!(self, VideoCodec::Gif | VideoCodec::Apng | VideoCodec::Webp)
+    }
+
+    /// The files it is written to, by their extensions. None for those that any may have.
+    pub fn files(self) -> &'static [&'static str] {
+        use VideoCodec::*;
+        match self {
+            H264 | Hevc | HevcTen => &[],
+            Av1 => &["mp4", "webm", "mkv"],
+            Vp9 => &["webm", "mkv"],
+            Gif => &["gif"],
+            Apng => &["apng"],
+            Webp => &["webp"],
+            _ => &["mov"],
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -248,7 +330,7 @@ pub struct VideoEncode {
     pub rate: [u32; 2],
     /// Width and height of a pixel; players stretch the picture by it.
     pub pixel_aspect: [u32; 2],
-    /// Target bit rate in bits per second for H.264/HEVC; `None` picks one from the size.
+    /// Target bit rate in bits per second for H.264, HEVC, AV1 and VP9; `None` picks one from the size.
     pub bit_rate: Option<u64>,
     /// Try hardware encoders first.
     pub hardware: bool,
@@ -258,6 +340,8 @@ pub struct VideoEncode {
 #[serde(rename_all = "snake_case")]
 pub enum AudioCodec {
     Aac,
+    /// For WebM, which takes nothing else of these.
+    Opus,
     Pcm16,
     Pcm24,
 }

@@ -54,6 +54,7 @@ Version 0.1.0 did not get to be the newest one for long. All of this came after 
 - **Letters as masks, curves by their points.** Layer → Create Masks from Text turns the letters of a text into masks, one for each of their outlines. And the pen draws a curve by its points alone, if you like, with no handles to pull: points put on a circle give a circle.
 - **Keyframes you can hit.** They are larger on the timeline, and their form says what they do: a point where the value goes evenly, a curve where it is eased, a wall where it is held. A drag draws a rectangle around them, Shift makes them stick to others and to markers, Alt stretches them, Ctrl or ⌘ takes a copy along; they are reversed, played there and back, spaced evenly or staggered, layer after layer.
 - **Whom to blame for a slow frame.** A stopwatch in the Effect Controls shows how long each effect of a layer takes, with a bar for its share of the slowest one. Large shapes and masks are a suspect less often now: they are drawn about twice as fast, because of a figure as large as the frame only the tiles along its edge go to the graphics card as pixels. “About”, because the machine that [measured it](docs/BENCH.md) was busy with other things.
+- **Out in more ways.** The render queue writes HEVC and AV1 with 10 bits, VP9 and ProRes 4444 with a transparent background, every ProRes and DNxHR, GIF, APNG, WebP, and EXR with every layer by itself. A file with several sound tracks, the game on one and the microphone on another, plays the ones you choose.
 - **And the small things.** The resolution and the zoom are lists under the picture. A size you typed for a composition stays in the list once you save it, in every project. The ends of the work area can be dragged again: the ruler had been lying on top of them.
 
 That is the short version. The long one is the [changelog](CHANGELOG.md).
@@ -103,7 +104,7 @@ All in all there are more than seventy themes: graphite, black and light for tho
 - **Media:** H.264, HEVC, AV1, VP9, ProRes, DNxHR and more, decoded in hardware where possible, in a process of its own, so a broken file does not take the project down. Frame-accurate, also with a variable frame rate.
 - **Sound:** plays in step with the picture, with keyframed levels, meters and waveforms in the timeline; two effects draw it as bars or as a wave, for music without a picture too.
 - **Expressions:** the value of a property as a short script, with a link to another property made by dragging. Mistakes are shown on their line, and common After Effects expressions work as they are.
-- **Export:** H.264, HEVC, ProRes, PNG, EXR and WAV from a render queue or the command line.
+- **Export:** H.264, HEVC and AV1, VP9 with transparency, ProRes, DNxHR, GIF, APNG, WebP, PNG, EXR with layers and WAV from a render queue or the command line.
 - **Without shortcuts:** empty panels have buttons to go on with, a right click on the picture has a menu, any command can be looked for by its name, and the line at the bottom says what the mouse does where it is.
 - **Safety:** every edit goes into a journal and is there again after a crash, also in a project that was never saved. Earlier versions are kept while you work and with every save. A project open in another window opens as a copy.
 - **Updates:** looked for at the start or only when you ask, as you chose at the first run. A newer version is downloaded from the window that tells of it, checked against a list of checksums that we sign, and takes the place of the old one when the program closes; if that goes wrong, the old one comes back. `mish --update` does the same from a terminal or a script. How it works, and how to check a release by hand: [docs/PACKAGING.md](docs/PACKAGING.md#updates-from-inside-the-program).
@@ -150,6 +151,8 @@ cargo xtask ci                              # everything CI checks
 ## What does not work yet
 
 There is no 3D, no painting on layers, no puppet, no particles, no layer styles and no plugins. Projects of After Effects are not opened, and neither are SVG, PSD or Lottie files. The tracker follows points and outlines, not planes, faces or cameras, and an outline it finds is a hard one: hair still wants a feather from you. Of what the 0.2 releases promise, the rest of the effects, the brush, the clone stamp, the eraser and warps on a mesh are still missing. A project saved in 0.2.0 does not open in 0.1.0; one from 0.1.0 opens in 0.2.0.
+
+On Windows the program does not write VP9 yet: the FFmpeg in that package comes without it.
 
 Not all that works is fast. A long row of echoes, time displacement, the removal of grain, the correction of the rolling shutter and a lens blur by a depth map do not keep up with 4K film played at full speed. What came last, the grade, the distortions by outlines and the effects that draw, was timed in 4K too and keeps up at ordinary values; that is one run on one graphics card, so hold us to it loosely. The measurements are in [docs/BENCH.md](docs/BENCH.md), the unflattering ones too.
 

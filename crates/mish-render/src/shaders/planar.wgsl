@@ -14,7 +14,8 @@ struct PlaneU {
     // 0 brightness, 1 U and V apart, 2 U and V in turns, 3 alpha, 4 colour at half the width into
     // `between`, for those of half the height
     what: u32,
-    // bit 0: 10 bits in 16; bit 1: colour at half the width; bit 2: and at half the height
+    // bit 0: 10 bits in 16; bit 1: colour at half the width; bit 2: and at half the height; bit 3:
+    // the 10 bits are the upper ones
     how: u32,
 };
 
@@ -98,7 +99,7 @@ fn spread(at: vec2<u32>) -> f32 {
 // `v` counts steps of 8 bits. The number to write.
 fn stored_as(v: f32, at: vec2<u32>) -> u32 {
     if ((plane.how & 1u) == 1u) {
-        return u32(clamp(floor(v * 4.0 + 0.5), 0.0, 1023.0));
+        return u32(clamp(floor(v * 4.0 + 0.5), 0.0, 1023.0)) << select(0u, 6u, (plane.how & 8u) == 8u);
     }
     return u32(clamp(floor(v + spread(at)), 0.0, 255.0));
 }
@@ -136,7 +137,8 @@ fn cs_plane(@builtin(global_invocation_id) id: vec3<u32>) {
             one = one | (stored_as(c.x, at) << (i * bits));
             two = two | (stored_as(c.y, at) << (i * bits));
         } else if (plane.what == 3u) {
-            one = one | (u32(floor(color_at(vec2<i32>(at)).a * 1023.0 + 0.5)) << (i * bits));
+            let most = select(255.0, 1023.0, ten);
+            one = one | (u32(floor(color_at(vec2<i32>(at)).a * most + 0.5)) << (i * bits));
         } else {
             let y = 16.0 + 219.0 * luma(color_at(vec2<i32>(at)).rgb);
             one = one | (stored_as(y, at) << (i * bits));

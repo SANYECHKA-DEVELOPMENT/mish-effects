@@ -75,6 +75,11 @@ impl MishApp {
         let items: Vec<Id> = self.chosen_footage(p).into_iter().map(|(i, _)| i).collect();
         let Some(main) = items.first() else { return };
         self.dialog = settings_of(p, &items, *main);
+        if let Dialog::Footage(form) = &self.dialog
+            && let Some(file) = form.unlisted()
+        {
+            self.jobs.ask_for_sounds(file.to_owned());
+        }
     }
 
     pub(super) fn accept_footage(&mut self, f: &Form) {

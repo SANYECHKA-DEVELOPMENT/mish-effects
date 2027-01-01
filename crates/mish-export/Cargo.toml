@@ -15,6 +15,7 @@ mish-media = { workspace = true }
 mish-audio = { workspace = true }
 thiserror = { workspace = true }
 image = { workspace = true, features = ["exr"] }
+exr = { workspace = true }
 
 [lints]
 workspace = true

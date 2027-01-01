@@ -7,7 +7,8 @@
 //! A mark is a line drawing as the icons are: white, on a grid of 24 with a line of 1.5, and it
 //! takes the accent of its theme when it is painted, so it cannot leave the palette. An ornament
 //! and whoever stands in a corner do the same. Only the stripes of a flag have colours of their
-//! own. The loud themes have a row of figures and a band in colours of their own.
+//! own: they lie one over the other or stand side by side, as on the flag. The loud themes have a
+//! row of figures and a band in colours of their own.
 
 use super::{Palette, Theme};
 use egui::{Color32, ColorImage, Painter, Rect, TextureHandle, TextureOptions, Vec2, pos2};
@@ -59,8 +60,11 @@ enum Drawn {
 enum Band {
     /// A line in the accent of the theme.
     Rule,
-    /// The stripes of a flag, in its colours and their order.
+    /// The stripes of a flag that lie one over the other, in its colours and their order.
     Flag(&'static str),
+    /// The stripes of a flag that stand side by side, from the pole on: each has its share of
+    /// the bar. The drawing is one unit for each stripe.
+    Across(&'static str),
     /// A pattern that the people of the theme know as theirs, in the accent.
     Ornament(&'static str),
     /// Drawn in colours of its own, under a row.
@@ -84,14 +88,17 @@ macro_rules! decor {
     };
 }
 
-/// A mark over a rule, over the stripes of a flag or over an ornament, and with somebody in the
-/// corner.
+/// A mark over a rule, over the stripes of a flag, which lie or stand, or over an ornament, and
+/// with somebody in the corner.
 macro_rules! mark {
     ($file:literal) => {
         mark!($file, Band::Rule, None)
     };
     ($file:literal, flag) => {
         mark!($file, Band::Flag(drawing!($file, "-band")), None)
+    };
+    ($file:literal, across) => {
+        mark!($file, Band::Across(drawing!($file, "-band")), None)
     };
     ($file:literal, ornament) => {
         mark!($file, Band::Ornament(drawing!($file, "-band")), None)
@@ -132,15 +139,15 @@ impl Theme {
             Theme::Kazakhstan => mark!("kazakhstan", ornament),
             Theme::Germany => mark!("germany", flag),
             Theme::Spain => mark!("spain", flag),
-            Theme::France => mark!("france", flag),
-            Theme::Italy => mark!("italy", flag),
+            Theme::France => mark!("france", across),
+            Theme::Italy => mark!("italy", across),
             Theme::Brazil => mark!("brazil", ornament),
             Theme::China => mark!("china", ornament),
             Theme::Japan => mark!("japan", ornament),
-            Theme::Korea => mark!("korea", flag),
+            Theme::Korea => mark!("korea"),
             Theme::Russia => mark!("russia", flag),
             Theme::UkraineSteppe => mark!("ukraine-steppe", flag),
-            Theme::Usa => mark!("usa", flag),
+            Theme::Usa => mark!("usa"),
             Theme::AfricanDiaspora => mark!("african-diaspora", flag),
             Theme::LatinAmerica => mark!("latin-america"),
             Theme::Roma => mark!("roma", flag),
@@ -185,6 +192,22 @@ fn texture(
     wrap: bool,
 ) -> Option<(TextureHandle, f32)> {
     let px = (height * p.pixels_per_point()).round().max(1.0) as u32;
+    let how = match wrap {
+        true => TextureOptions::LINEAR_REPEAT,
+        false => TextureOptions::LINEAR,
+    };
+    let texture = texture_of(p, svg, px, how)?;
+    let [w, h] = texture.resolution().map(|v| v as f32);
+    Some((texture, height * w / h))
+}
+
+/// A drawing `px` pixels high, stretched as `how` says.
+fn texture_of(
+    p: &Painter,
+    svg: &'static str,
+    px: u32,
+    how: TextureOptions,
+) -> Option<TextureHandle> {
     let slot = egui::Id::unique("mish-theme-decor");
     let ctx = p.ctx();
     let known = ctx.data_mut(|d| {
@@ -192,24 +215,16 @@ fn texture(
         all.0.get(&(svg, px)).cloned()
     });
     // Not inside `data_mut`: loading a texture locks the context again.
-    let texture = match known {
-        Some(t) => t,
-        None => {
-            let how = match wrap {
-                true => TextureOptions::LINEAR_REPEAT,
-                false => TextureOptions::LINEAR,
-            };
-            let t = ctx.load_texture("decor", rasterize(svg, px)?, how);
-            let kept = t.clone();
-            ctx.data_mut(|d| {
-                let all = d.get_temp_mut_or_default::<Cache>(slot);
-                all.0.insert((svg, px), kept);
-            });
-            t
-        }
-    };
-    let [w, h] = texture.resolution().map(|v| v as f32);
-    Some((texture, height * w / h))
+    if known.is_some() {
+        return known;
+    }
+    let t = ctx.load_texture("decor", rasterize(svg, px)?, how);
+    let kept = t.clone();
+    ctx.data_mut(|d| {
+        let all = d.get_temp_mut_or_default::<Cache>(slot);
+        all.0.insert((svg, px), kept);
+    });
+    Some(t)
 }
 
 fn rasterize(svg: &str, height: u32) -> Option<ColorImage> {
@@ -241,6 +256,13 @@ impl Decor {
         let (drawn, tint) = match self.band {
             Band::Rule => {
                 p.rect_filled(place, 0.0, palette.accent);
+                return;
+            }
+            Band::Across(flag) => {
+                // A pixel for each stripe, stretched over the bar with nothing between two.
+                if let Some(t) = texture_of(p, flag, 1, TextureOptions::NEAREST) {
+                    p.image(t.id(), place, WHOLE, Color32::WHITE);
+                }
                 return;
             }
             Band::Flag(d) | Band::Own(d) => (d, Color32::WHITE),
@@ -329,7 +351,7 @@ impl Decor {
     pub fn sample(&self, p: &Painter, panel: Rect, palette: &Palette) {
         let band = match self.band {
             Band::Rule => 1.0,
-            Band::Flag(_) | Band::Own(_) => 4.0,
+            Band::Flag(_) | Band::Across(_) | Band::Own(_) => 4.0,
             Band::Ornament(_) => 6.0,
         };
         self.band_as(p, panel, band, palette);
@@ -350,7 +372,7 @@ impl Band {
     fn height(self) -> f32 {
         match self {
             Band::Rule => 1.0,
-            Band::Flag(_) => FLAG,
+            Band::Flag(_) | Band::Across(_) => FLAG,
             Band::Ornament(_) => ORNAMENT,
             Band::Own(_) => BAND,
         }
@@ -370,8 +392,9 @@ fn one(p: &Painter, svg: &'static str, end: egui::Pos2, high: f32, tint: Color32
 mod tests {
     use super::*;
 
-    /// The flags that bands show: their stripes from the top, which nothing here may change.
-    const FLAGS: [(Theme, &[u32]); 19] = [
+    /// The flags that bands show: their stripes from the top, or from the pole where they stand
+    /// side by side, which nothing here may change.
+    const FLAGS: [(Theme, &[u32]); 17] = [
         (
             Theme::Pride,
             &[0xE40303, 0xFF8C00, 0xFFED00, 0x0A9A3A, 0x2C6BFF, 0x8A3BB0],
@@ -399,10 +422,8 @@ mod tests {
         (Theme::Spain, &[0xC8142A, 0xFFC53A, 0xC8142A]),
         (Theme::France, &[0x1F3F94, 0xFFFFFF, 0xE0303E]),
         (Theme::Italy, &[0x1F8A4A, 0xFFFFFF, 0xD8302E]),
-        (Theme::Korea, &[0xD8303E, 0xFFFFFF, 0x2450A8]),
         (Theme::Russia, &[0xFFFFFF, 0x2F5FC0, 0xD8303E]),
         (Theme::UkraineSteppe, &[0x2F6FD0, 0xFFD500]),
-        (Theme::Usa, &[0xE0404E, 0xFFFFFF, 0x4F74D8]),
         (Theme::AfricanDiaspora, &[0xC8302A, 0xFFC93A, 0x2F9A4A]),
         (Theme::Roma, &[0x3F7FC8, 0xC8242E, 0x3F9A4A]),
     ];
@@ -460,6 +481,15 @@ mod tests {
                     let least = all.pixels().iter().map(|c| c.a()).min();
                     assert!(least > Some(127), "{t:?}: {least:?}");
                 }
+                Band::Across(flag) => {
+                    // A pixel for each stripe, and nothing is seen through any.
+                    let all = rasterize(flag, 1).unwrap_or_else(|| panic!("{t:?}"));
+                    assert!(all.resolution()[0] > 1, "{t:?}");
+                    assert_eq!(all.resolution()[1], 1, "{t:?}");
+                    assert!(all.pixels().iter().all(|c| c.a() == 255), "{t:?}");
+                    // Two stripes that are next to each other differ.
+                    assert!(all.pixels().windows(2).all(|two| two[0] != two[1]), "{t:?}");
+                }
                 Band::Ornament(drawn) => {
                     let all = rasterize(drawn, 8).unwrap_or_else(|| panic!("{t:?}"));
                     assert_eq!(all.resolution()[1], 8, "{t:?}");
@@ -505,7 +535,7 @@ mod tests {
                 Band::Rule => {}
                 Band::Ornament(drawn) => white(drawn, 32, &format!("the ornament of {t:?}")),
                 Band::Own(_) => assert!(t.is_loud(), "{t:?}"),
-                Band::Flag(flag) => {
+                Band::Flag(flag) | Band::Across(flag) => {
                     flags += 1;
                     let known = FLAGS.iter().find(|(of, _)| *of == t);
                     let (_, stripes) = known.unwrap_or_else(|| panic!("the flag of {t:?}"));

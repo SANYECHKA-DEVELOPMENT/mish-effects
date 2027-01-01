@@ -210,6 +210,7 @@ impl Scene {
             has_video: true,
             has_audio: false,
             still: false,
+            sounds: Vec::new(),
         });
         let item = self.next();
         self.run(Command::AddFootage {

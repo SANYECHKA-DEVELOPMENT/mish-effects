@@ -43,6 +43,7 @@ fn scene(rate: u32, still: bool, on: bool) -> (B, Id) {
         has_video: true,
         has_audio: false,
         still,
+        sounds: Vec::new(),
     });
     b.ap(Command::AddFootage {
         id: item,

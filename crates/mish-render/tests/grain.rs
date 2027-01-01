@@ -51,6 +51,7 @@ fn film(
         has_video: true,
         has_audio: false,
         still: px.len() == 1,
+        sounds: Vec::new(),
     });
     b.ap(Command::AddFootage {
         id: item,

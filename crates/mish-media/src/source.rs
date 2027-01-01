@@ -16,7 +16,9 @@
 use crate::proto::{MediaInfo, VideoInfo};
 use mish_core::Id;
 use mish_core::layer::{Layer, LayerKind, props};
-use mish_core::project::{AlphaMode, CompSettings, FieldMode, Footage, FootageMeta};
+use mish_core::project::{
+    AlphaMode, CompSettings, FieldMode, Footage, FootageMeta, MAX_SOUNDS, SoundTrack,
+};
 use mish_core::property::path;
 use mish_core::time::{FLICKS_PER_SECOND, FrameRate, Time};
 use mish_core::value::Value;
@@ -122,6 +124,32 @@ pub fn audio_sample(info: &MediaInfo, footage: &Footage, seconds: f64, rate: u32
     (s * f64::from(rate)).floor() as i64
 }
 
+/// Which sound tracks of an open file play for footage; none named is the main one. A proxy need
+/// not have all the tracks of the file it stands for: what it lacks is not heard, and if it has
+/// none of them its own plays.
+pub fn heard_tracks(info: &MediaInfo, footage: &Footage) -> Option<Vec<u32>> {
+    let chosen = footage.sound_tracks.as_ref()?;
+    let there = |t: &&u32| info.sounds.get(**t as usize).is_some_and(|s| s.readable);
+    let found: Vec<u32> = chosen.iter().filter(there).copied().collect();
+    (!found.is_empty() || chosen.is_empty()).then_some(found)
+}
+
+/// Words of a file that are shown and kept: one line, and not a long one.
+fn words(text: &str) -> String {
+    let text: String = text.chars().filter(|c| !c.is_control()).take(80).collect();
+    text.trim().to_owned()
+}
+
+fn sounds(info: &MediaInfo) -> Vec<SoundTrack> {
+    let all = info.sounds.iter().take(MAX_SOUNDS);
+    all.map(|s| SoundTrack {
+        name: words(&s.name),
+        language: words(&s.language),
+        ..s.clone()
+    })
+    .collect()
+}
+
 pub use mish_core::frames::{frame_number, sequence_frame_path};
 
 /// The numbers of the sequence that is opened for footage; none for one file. A movie can
@@ -210,6 +238,7 @@ pub fn meta(info: &MediaInfo) -> FootageMeta {
         has_video: v.is_some(),
         has_audio: info.audio.is_some(),
         still: v.is_some_and(|v| v.still),
+        sounds: sounds(info),
     }
 }
 
@@ -369,6 +398,33 @@ mod tests {
         assert!((anchor(&comp) - 32.0 * 16.0 / 11.0).abs() < 1e-9);
         comp.pixel_aspect = [16, 11];
         assert!((anchor(&comp) - 32.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_proxy_plays_the_chosen_tracks_it_has() {
+        let track = |readable| SoundTrack {
+            name: format!(" Mic\n{} ", "x".repeat(200)),
+            language: String::new(),
+            channels: 2,
+            main: false,
+            readable,
+        };
+        let info = |tracks: &[bool]| MediaInfo {
+            sounds: tracks.iter().map(|r| track(*r)).collect(),
+            ..Default::default()
+        };
+        let mut f = Footage::file("a.mkv");
+        let three = info(&[true, true, false]);
+        assert_eq!(heard_tracks(&three, &f), None);
+        f.sound_tracks = Some(vec![1, 2]);
+        assert_eq!(heard_tracks(&three, &f), Some(vec![1]));
+        assert_eq!(heard_tracks(&info(&[true]), &f), None, "its own one");
+        f.sound_tracks = Some(Vec::new());
+        assert_eq!(heard_tracks(&three, &f), Some(Vec::new()), "silence");
+        // What a file says is kept as one short line.
+        let name = &meta(&three).sounds[0].name;
+        assert!(name.starts_with("Micxxx") && name.len() <= 80, "{name}");
+        assert_eq!(meta(&info(&[true; 1000])).sounds.len(), MAX_SOUNDS);
     }
 
     #[test]

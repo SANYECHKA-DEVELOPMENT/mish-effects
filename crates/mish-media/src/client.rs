@@ -694,10 +694,23 @@ impl MediaClient {
         Ok(read(&desc, shm.bytes()))
     }
 
-    /// Decode `out.len() / 2` stereo samples at `rate` Hz from sample `start`.
+    /// Decode `out.len() / 2` stereo samples at `rate` Hz from sample `start` of the main sound
+    /// track.
     pub fn audio(
         &mut self,
         h: Handle,
+        start: i64,
+        rate: u32,
+        out: &mut [f32],
+    ) -> Result<(), MediaError> {
+        self.tracks(h, None, start, rate, out)
+    }
+
+    /// The same of some of the sound tracks together; none named is the main one.
+    pub fn tracks(
+        &mut self,
+        h: Handle,
+        tracks: Option<&[u32]>,
         start: i64,
         rate: u32,
         out: &mut [f32],
@@ -707,6 +720,7 @@ impl MediaClient {
             let file = c.remote_id(h)?;
             let req = Request::Audio {
                 file,
+                tracks: tracks.map(<[u32]>::to_vec),
                 start,
                 count,
                 rate,

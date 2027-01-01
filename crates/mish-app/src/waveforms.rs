@@ -198,6 +198,7 @@ mod tests {
             has_video: false,
             has_audio: true,
             still: false,
+            sounds: Vec::new(),
         });
         Job {
             item: Id(1),

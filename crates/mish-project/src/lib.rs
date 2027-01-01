@@ -33,9 +33,10 @@ use std::path::{Path, PathBuf};
 /// with values of their own; 13 the case and place of letters, features and axes of fonts.
 /// 14 animators of texts; 15 texts on a path; 16 trackers of a layer; 17 values that name a
 /// mask; 18 the switch that blends frames; 19 the one that makes them from the motion;
-/// 20 keyframes that were found and not set by hand; 21 curves drawn by their vertices alone.
-/// Schemas 1 to 20 read as 21 with defaults.
-pub const SCHEMA_VERSION: u32 = 21;
+/// 20 keyframes that were found and not set by hand; 21 curves drawn by their vertices alone;
+/// 22 the sound tracks of footage.
+/// Schemas 1 to 21 read as 22 with defaults.
+pub const SCHEMA_VERSION: u32 = 22;
 
 /// Refuse project files larger than this before parsing them.
 pub const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;

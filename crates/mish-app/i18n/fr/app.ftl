@@ -89,6 +89,7 @@ status-imported = { $n ->
         [one] Un fichier importé
        *[other] { $n } fichiers importés
     }
+status-imported-sounds = Il y a plusieurs pistes sonores ; « { $where } » permet de choisir celles qu’on entend
 status-import-failed = { $n ->
         [one] Un fichier n’a pas pu être importé
        *[other] { $n } fichiers n’ont pas pu être importés

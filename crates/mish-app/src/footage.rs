@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! How footage is read: the window with its frame rate, transparency, fields, pixel shape,
-//! colour space, repeats and proxy, and what replacing its file changes.
+//! colour space, sound tracks, repeats and proxy, and what replacing its file changes.
 
 use crate::dialogs::{Outcome, RATES, frame, section, title, trim_rate};
 use crate::fields::{self, Format};
@@ -8,7 +8,7 @@ use crate::i18n::{tr, trf};
 use crate::widgets;
 use crate::widgets::Marks as _;
 use egui::{Color32, RichText};
-use mish_core::project::{AlphaMode, FieldMode, Footage, ItemKind};
+use mish_core::project::{AlphaMode, FieldMode, Footage, FootageMeta, ItemKind, SoundTrack};
 use mish_core::{Command, FrameRate, Id, Project};
 use std::path::Path;
 
@@ -61,6 +61,21 @@ impl Form {
         })
     }
 
+    /// The file to ask for its sound tracks: the project is older than the list of them.
+    pub fn unlisted(&self) -> Option<&str> {
+        let m = self.now.meta.as_ref()?;
+        (m.has_audio && m.sounds.is_empty()).then_some(self.now.path.as_str())
+    }
+
+    /// The sound tracks of a file that was asked.
+    pub fn listed(&mut self, file: &str, sounds: Vec<SoundTrack>) {
+        if self.unlisted() == Some(file)
+            && let Some(m) = &mut self.now.meta
+        {
+            m.sounds = sounds;
+        }
+    }
+
     pub fn commands(&self, p: &Project) -> Vec<Command> {
         let changed = self.items.iter().filter_map(|id| {
             let ItemKind::Footage(old) = &p.items.get(id)?.kind else {
@@ -97,6 +112,19 @@ fn change(f: &Footage, before: &Footage, now: &Footage) -> Footage {
     if now.loops != before.loops {
         f.loops = now.loops;
     }
+    if now.sound_tracks != before.sound_tracks {
+        let (own, shown) = (f.meta.as_ref(), now.meta.as_ref());
+        let many = |m: Option<&FootageMeta>| m.map_or(0, |m| m.sounds.len());
+        // A project of an older version does not know the tracks of its files: the window asked.
+        let learnt = many(own) == 0 && f.path == now.path;
+        if learnt && let (Some(m), Some(shown)) = (&mut f.meta, shown) {
+            m.sounds.clone_from(&shown.sounds);
+        }
+        // Tracks of a file made otherwise are others.
+        if many(f.meta.as_ref()) == many(shown) {
+            f.sound_tracks.clone_from(&now.sound_tracks);
+        }
+    }
     if now.proxy != before.proxy {
         f.proxy.clone_from(&now.proxy);
     }
@@ -119,7 +147,7 @@ fn name_of(f: &Footage) -> String {
 }
 
 /// Let an item show another file. What was set by hand stays: how fast it plays, how often,
-/// its fields and transparency. Pixel shape and colour are those of the new file, and a
+/// its fields and transparency, and its sound tracks if the new file has as many. Pixel shape and colour are those of the new file, and a
 /// proxy of the old one goes. An item named after its file gets the new name.
 pub fn replace(p: &Project, item: Id, new: Footage) -> Vec<Command> {
     let Some(it) = p.items.get(&item) else {
@@ -134,6 +162,10 @@ pub fn replace(p: &Project, item: Id, new: Footage) -> Vec<Command> {
         loops: old.loops,
         ..new
     };
+    let many = |f: &Footage| f.meta.as_ref().map_or(0, |m| m.sounds.len());
+    if many(&footage) == many(old) {
+        footage.sound_tracks.clone_from(&old.sound_tracks);
+    }
     // The rate of a sequence was asked for just now.
     if footage.sequence.is_none() && old.sequence.is_none() {
         footage.frame_rate = old.frame_rate;
@@ -172,42 +204,45 @@ pub fn dialog(ctx: &egui::Context, f: &mut Form) -> Outcome {
             ui.set_width(460.0);
             let dim = widgets::palette(ui).text_dim;
             title(ui, tr("footage-title"));
-            ui.add_space(4.0);
-            let (what, path) = match f.items.len() {
-                0 | 1 => (f.name.clone(), f.now.path.clone()),
-                n => {
-                    let n = [("n", (n as i64).into())];
-                    (trf("footage-many", &n), tr("footage-many-hint").to_owned())
+            crate::dialogs::body(ui, |ui| {
+                ui.add_space(4.0);
+                let (what, path) = match f.items.len() {
+                    0 | 1 => (f.name.clone(), f.now.path.clone()),
+                    n => {
+                        let n = [("n", (n as i64).into())];
+                        (trf("footage-many", &n), tr("footage-many-hint").to_owned())
+                    }
+                };
+                ui.add(egui::Label::new(what).truncate());
+                let path = path.strip_prefix(r"\\?\").unwrap_or(&path);
+                ui.add(egui::Label::new(RichText::new(path).size(11.0).color(dim)).truncate());
+                let m = f.now.meta.clone();
+                let has_video = m.as_ref().is_none_or(|m| m.has_video);
+                let still = m.as_ref().is_some_and(|m| m.still);
+                if has_video && !still {
+                    rate(ui, &mut f.now);
                 }
-            };
-            ui.add(egui::Label::new(what).truncate());
-            let path = path.strip_prefix(r"\\?\").unwrap_or(&path);
-            ui.add(egui::Label::new(RichText::new(path).size(11.0).color(dim)).truncate());
-            let m = f.now.meta.clone();
-            let has_video = m.as_ref().is_none_or(|m| m.has_video);
-            let still = m.as_ref().is_some_and(|m| m.still);
-            if has_video && !still {
-                rate(ui, &mut f.now);
-            }
-            if !still {
-                section(ui, tr("footage-loops"));
-                let id = egui::Id::unique("footage_loops");
-                let format = Format::plain(0.1).range(1.0, MAX_LOOPS);
-                let label = tr("footage-loops");
-                let loops = f64::from(f.now.loops);
-                if let Some(c) = fields::number(ui, id, loops, format, 90.0, false, label) {
-                    f.now.loops = c.value.round().clamp(1.0, MAX_LOOPS) as u32;
+                if !still {
+                    section(ui, tr("footage-loops"));
+                    let id = egui::Id::unique("footage_loops");
+                    let format = Format::plain(0.1).range(1.0, MAX_LOOPS);
+                    let label = tr("footage-loops");
+                    let loops = f64::from(f.now.loops);
+                    if let Some(c) = fields::number(ui, id, loops, format, 90.0, false, label) {
+                        f.now.loops = c.value.round().clamp(1.0, MAX_LOOPS) as u32;
+                    }
                 }
-            }
-            if has_video {
-                picture(ui, &mut f.now, still);
-                if !f.spaces.is_empty() {
-                    colour(ui, f);
+                sound(ui, &mut f.now);
+                if has_video {
+                    picture(ui, &mut f.now, still);
+                    if !f.spaces.is_empty() {
+                        colour(ui, f);
+                    }
                 }
-            }
-            if f.items.len() == 1 {
-                proxy(ui, f, dim);
-            }
+                if f.items.len() == 1 {
+                    proxy(ui, f, dim);
+                }
+            });
             ui.add_space(16.0);
             crate::dialogs::last_row(ui, |ui| {
                 let text = RichText::new(tr("button-ok")).color(Color32::BLACK);
@@ -255,6 +290,47 @@ fn rate(ui: &mut egui::Ui, f: &mut Footage) {
             f.frame_rate = Some(r);
         }
     });
+}
+
+/// What a sound track is called: its number, and what the file says of it.
+fn sound_name(n: usize, s: &SoundTrack) -> String {
+    let mut all = vec![trf("footage-sound-track", &[("n", (n as i64 + 1).into())])];
+    all.extend([&s.name, &s.language].map(Clone::clone));
+    all.push(match s.channels {
+        _ if !s.readable => tr("footage-sound-unreadable").to_owned(),
+        0 => String::new(),
+        1 => tr("footage-sound-mono").to_owned(),
+        2 => tr("footage-sound-stereo").to_owned(),
+        n => trf("footage-sound-channels", &[("n", i64::from(n).into())]),
+    });
+    all.retain(|t| !t.is_empty());
+    all.join("  ·  ")
+}
+
+/// Which sound tracks are heard, where there is a choice.
+fn sound(ui: &mut egui::Ui, f: &mut Footage) {
+    let sounds = f.meta.as_ref().map(|m| m.sounds.clone());
+    let sounds = sounds.filter(|s| s.len() > 1).unwrap_or_default();
+    if sounds.is_empty() {
+        return;
+    }
+    section(ui, tr("footage-sounds"));
+    for (n, s) in sounds.iter().enumerate() {
+        let mut on = f.hears(n);
+        // One that cannot be read any more can still be taken away.
+        let may = s.readable || on;
+        if ui.check_if(may, &mut on, sound_name(n, s)).changed() {
+            f.hear(n, on);
+        }
+    }
+}
+
+/// How many of several sound tracks are heard, for the footage in the list.
+pub fn heard(f: &Footage) -> Option<String> {
+    let all = f.meta.as_ref().map_or(0, |m| m.sounds.len());
+    let n = (0..all).filter(|n| f.hears(*n)).count();
+    let said = [("n", (n as i64).into()), ("all", (all as i64).into())];
+    (all > 1).then(|| trf("footage-sounds-heard", &said))
 }
 
 fn picture(ui: &mut egui::Ui, f: &mut Footage, still: bool) {
@@ -368,5 +444,74 @@ mod tests {
         frames.sequence = Some([1, 5]);
         frames.frame_rate = Some(FrameRate::FPS_25);
         assert_eq!(change(&frames, &now, &before), frames);
+    }
+
+    fn recording(file: &str, tracks: usize) -> Footage {
+        let mut f = Footage::file(file);
+        let track = |n| SoundTrack {
+            name: String::new(),
+            language: String::new(),
+            channels: 2,
+            main: n == 0,
+            readable: true,
+        };
+        f.meta = Some(FootageMeta {
+            width: 64,
+            height: 36,
+            frames: 50,
+            frame_rate: FrameRate::FPS_25,
+            duration: mish_core::Time::from_seconds(2),
+            has_video: true,
+            has_audio: true,
+            still: false,
+            sounds: (0..tracks).map(track).collect(),
+        });
+        f
+    }
+
+    #[test]
+    fn chosen_sound_tracks_go_to_files_that_have_as_many() {
+        let before = recording("a.mkv", 3);
+        let mut now = before.clone();
+        now.hear(2, true);
+        assert_eq!(now.sound_tracks, Some(vec![0, 2]));
+        let (three, two) = (recording("b.mkv", 3), recording("c.mkv", 2));
+        let heard = |f: &Footage| change(f, &before, &now).sound_tracks;
+        assert_eq!(heard(&three), Some(vec![0, 2]));
+        assert_eq!(heard(&two), None);
+        // The main one alone is no choice, and none at all is one.
+        now.hear(2, false);
+        assert_eq!(now.sound_tracks, None);
+        now.hear(0, false);
+        assert_eq!(now.sound_tracks, Some(Vec::new()));
+    }
+
+    #[test]
+    fn a_project_of_before_learns_the_tracks_with_the_choice() {
+        let old = recording("a.mkv", 0);
+        let mut p = Project::new();
+        let id = p.peek_id();
+        let mut doc = mish_core::Doc::new(p);
+        doc.apply(Command::AddFootage {
+            id,
+            name: "a.mkv".into(),
+            parent: None,
+            footage: old.clone(),
+        })
+        .expect("added");
+        p = doc.project().clone();
+        let mut form = Form::new(&p, &[id], id, Vec::new()).expect("form");
+        assert_eq!(form.unlisted(), Some("a.mkv"));
+        let sounds = recording("a.mkv", 2).meta.expect("meta").sounds;
+        form.listed("other.mkv", sounds.clone());
+        assert!(form.unlisted().is_some());
+        form.listed("a.mkv", sounds.clone());
+        assert!(form.commands(&p).is_empty(), "nothing was chosen");
+        form.now.hear(1, true);
+        let [Command::SetFootage { footage, .. }] = &form.commands(&p)[..] else {
+            panic!("one change");
+        };
+        assert_eq!(footage.sound_tracks, Some(vec![0, 1]));
+        assert_eq!(footage.meta.as_ref().expect("meta").sounds, sounds);
     }
 }

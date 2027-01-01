@@ -10,13 +10,14 @@ use crate::frame::{ColorDesc, FrameDesc};
 use crate::objects::{Found, Wanted};
 use crate::planar::Planar;
 use crate::sandbox::Hold;
+use mish_core::project::SoundTrack;
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
 
 /// Bumped on any change that the other side does not understand; the client checks it in the
 /// answer to `Hello`. That answer has to stay readable for all of them: what is added to it has
 /// a default.
-pub const PROTOCOL: u32 = 5;
+pub const PROTOCOL: u32 = 6;
 
 /// Largest message either side reads. Frame times of a long variable-rate video fit.
 pub const MAX_MESSAGE: usize = 32 << 20;
@@ -56,9 +57,11 @@ pub enum Request {
     },
     /// Decode `count` stereo samples at `rate` Hz starting at sample `start` (sample 0 is
     /// the file's time origin; negative and past-the-end samples are silence) as
-    /// interleaved `f32` into shared memory.
+    /// interleaved `f32` into shared memory. `tracks` are those of [`MediaInfo::sounds`] that
+    /// are heard together; none named is the main one.
     Audio {
         file: u32,
+        tracks: Option<Vec<u32>>,
         start: i64,
         count: u32,
         rate: u32,
@@ -169,9 +172,12 @@ pub struct MediaInfo {
     /// Seconds from the time origin to the end of the longest stream.
     pub duration: f64,
     pub video: Option<VideoInfo>,
+    /// The main sound track.
     pub audio: Option<AudioInfo>,
-    /// What could not be used, for the user: a sound track that does not decode, tracks
-    /// that are ignored.
+    /// All of them, in the order of the file.
+    #[serde(default)]
+    pub sounds: Vec<SoundTrack>,
+    /// What could not be used, for the user: a sound track that does not decode.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
 }

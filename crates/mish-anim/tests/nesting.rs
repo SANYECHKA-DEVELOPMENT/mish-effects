@@ -95,6 +95,7 @@ impl World {
             has_video: true,
             has_audio,
             still: seconds == 0.0,
+            sounds: Vec::new(),
         });
         self.run(Command::AddFootage {
             id,

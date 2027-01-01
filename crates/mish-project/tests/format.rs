@@ -345,7 +345,7 @@ fn schema_1_is_read_with_defaults() {
     assert!(!c.settings.motion_blur.enabled);
     assert!(c.layers.values().all(|l| l.blend_mode == mish_core::layer::BlendMode::Normal && l.track_matte.is_none()));
     let again = to_bytes(&p, Path::new("/")).expect("encode");
-    assert!(String::from_utf8_lossy(&again).starts_with("{\n  \"schema\": 21,"));
+    assert!(String::from_utf8_lossy(&again).starts_with("{\n  \"schema\": 22,"));
 }
 
 #[test]
@@ -369,14 +369,14 @@ fn schema_2_footage_gets_the_new_fields() {
     assert!(f.meta.is_none());
     let again = to_bytes(&p, base).expect("encode");
     let text = String::from_utf8_lossy(&again);
-    assert!(text.starts_with("{\n  \"schema\": 21,"));
+    assert!(text.starts_with("{\n  \"schema\": 22,"));
     assert!(text.contains("\"path\": \"media/plate.mov\""), "{text}");
 }
 
 #[test]
 fn schema_3_has_no_guides_and_schema_4_keeps_them() {
     let text = include_str!("../../../examples/hello.mish").replacen(
-        "\"schema\": 21,",
+        "\"schema\": 22,",
         "\"schema\": 3,",
         1,
     );
@@ -445,7 +445,7 @@ fn schemas_18_and_19_keep_the_switches_that_blend_frames() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/effects.mish");
     let base = mish_project::base_dir(&path);
     let old = std::fs::read_to_string(&path).expect("read");
-    let old = old.replacen("\"schema\": 21", "\"schema\": 17", 1);
+    let old = old.replacen("\"schema\": 22", "\"schema\": 17", 1);
     let mut doc = Doc::new(from_bytes(old.as_bytes(), &base).expect("schema 17 loads"));
     let (comp, _, c) = doc
         .project()
@@ -862,7 +862,7 @@ fn schema_13_keeps_how_letters_are_set() {
     use mish_core::property::path;
     use mish_core::{Command, Keyframe, Property, Time};
     let now = include_str!("../../../examples/text.mish");
-    let older = now.replacen("\"schema\": 21", "\"schema\": 12", 1);
+    let older = now.replacen("\"schema\": 22", "\"schema\": 12", 1);
     let load = |text: &str| from_bytes(text.as_bytes(), Path::new("/"));
     let p = load(now).expect("loads");
     assert_eq!(load(&older).expect("schema 12"), p);
@@ -1104,4 +1104,62 @@ fn schema_17_keeps_the_mask_that_an_effect_names() {
     assert_eq!(back, *doc.project());
     let l = &back.comp(comp).expect("comp").layers[&layer];
     assert_eq!(l.props.get(&Effect::prop(effect.id, "mask")), Some(&prop));
+}
+
+#[test]
+fn schema_21_plays_the_main_sound_track() {
+    use mish_core::project::{Footage, FootageMeta, ItemKind, SoundTrack};
+    use mish_core::{Command, FrameRate, Id, Project, Time};
+    let mut footage = Footage::file("/a.mkv");
+    footage.meta = Some(FootageMeta {
+        width: 64,
+        height: 36,
+        frames: 50,
+        frame_rate: FrameRate::FPS_25,
+        duration: Time::from_seconds(2),
+        has_video: true,
+        has_audio: true,
+        still: false,
+        sounds: vec![SoundTrack {
+            name: "Microphone".into(),
+            language: "eng".into(),
+            channels: 1,
+            main: false,
+            readable: true,
+        }],
+    });
+    footage.sound_tracks = Some(vec![0]);
+    let mut doc = Doc::new(Project::new());
+    let (id, parent) = (Id(1), None);
+    let add = |footage| Command::AddFootage {
+        id,
+        name: "a".into(),
+        parent,
+        footage,
+    };
+    doc.apply(add(footage.clone())).expect("applies");
+    let bytes = to_bytes(doc.project(), Path::new("/")).expect("encode");
+    assert_eq!(
+        &from_bytes(&bytes, Path::new("/")).expect("loads"),
+        doc.project()
+    );
+    // As schema 21 wrote it: without both fields.
+    let mut old: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+    old["schema"] = 21.into();
+    let item = &mut old["project"]["items"]["1"];
+    let f = item["kind"].as_object_mut().expect("footage");
+    assert!(f.remove("sound_tracks").is_some());
+    let meta = f["meta"].as_object_mut().expect("meta");
+    assert!(meta.remove("sounds").is_some());
+    let old = from_bytes(old.to_string().as_bytes(), Path::new("/")).expect("loads");
+    let ItemKind::Footage(f) = &old.items[&id].kind else {
+        panic!("footage");
+    };
+    assert_eq!(f.sound_tracks, None);
+    assert!(f.meta.as_ref().expect("meta").sounds.is_empty());
+    for bad in [vec![1, 0], vec![1, 1], vec![64]] {
+        footage.sound_tracks = Some(bad);
+        let mut doc = Doc::new(Project::new());
+        assert!(doc.apply(add(footage.clone())).is_err());
+    }
 }

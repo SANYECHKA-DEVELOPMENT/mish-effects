@@ -19,10 +19,12 @@ mod encode;
 mod hw;
 mod objects;
 mod scale;
+mod sounds;
 mod source;
 mod video;
 
 use ffmpeg_next as ff;
+use mish_core::project::MAX_SOUNDS;
 use mish_media::objects::Wanted;
 use mish_media::proto::{ErrorKind, MediaInfo, PROTOCOL, Request, Response, WRITES, write_msg};
 use mish_media::sandbox::{self, Hold};
@@ -42,7 +44,7 @@ const MAX_AUDIO: u32 = 2 << 20;
 struct OpenFile {
     movie: Option<video::Movie>,
     sequence: Option<video::Sequence>,
-    audio: Option<audio::Track>,
+    audio: Option<sounds::Sounds>,
 }
 
 impl OpenFile {
@@ -146,10 +148,11 @@ impl State {
             }
             Request::Audio {
                 file,
+                tracks,
                 start,
                 count,
                 rate,
-            } => self.audio(file, start, count, rate),
+            } => self.audio(file, tracks.as_deref(), start, count, rate),
             Request::EncodeStart { path, settings } => {
                 match encode::Movie::start(Path::new(&path), &settings) {
                     Ok(m) => {
@@ -263,6 +266,7 @@ impl State {
                 duration: v.frames as f64 * f64::from(v.rate[1]) / f64::from(v.rate[0]),
                 video: Some(v),
                 audio: None,
+                sounds: Vec::new(),
                 warnings: Vec::new(),
             };
             (
@@ -281,22 +285,16 @@ impl State {
             // A sound track that cannot be decoded does not take the pictures with it.
             let sound = match &movie {
                 Some(m) if m.is_picture() => Ok(None),
-                _ => audio::Track::open(&source, origin),
+                _ => sounds::Sounds::open(&source, origin),
             };
-            let audio = match sound {
-                Ok(a) => a,
+            let (audio, told) = match sound {
+                Ok(a) => a.unzip(),
                 Err(e) if movie.is_some() => {
                     warnings.push(format!("the sound cannot be decoded: {}", e.message));
-                    None
+                    (None, None)
                 }
                 Err(e) => return Err(e),
             };
-            if let Some(a) = audio.as_ref().filter(|a| a.other_tracks > 0) {
-                warnings.push(format!(
-                    "the file has {} sound tracks; only one is used",
-                    a.other_tracks + 1
-                ));
-            }
             if movie.is_none() && audio.is_none() {
                 return Err(Fail::new("the file has no pictures and no sound"));
             }
@@ -326,6 +324,7 @@ impl State {
                 duration: vdur.max(adur),
                 video: movie.as_ref().map(|m| m.info.clone()),
                 audio: audio.as_ref().map(|a| a.info.clone()),
+                sounds: told.unwrap_or_default(),
                 warnings,
             };
             (
@@ -389,7 +388,17 @@ impl State {
         Response::Frame { desc: shown.desc }
     }
 
-    fn audio(&mut self, file: u32, start: i64, count: u32, rate: u32) -> Response {
+    fn audio(
+        &mut self,
+        file: u32,
+        tracks: Option<&[u32]>,
+        start: i64,
+        count: u32,
+        rate: u32,
+    ) -> Response {
+        if tracks.is_some_and(|t| t.len() > MAX_SOUNDS) {
+            return error(ErrorKind::BadRequest, "too many sound tracks");
+        }
         if count > MAX_AUDIO || !(1_000..=768_000).contains(&rate) {
             return error(ErrorKind::BadRequest, "audio request out of range");
         }
@@ -404,7 +413,7 @@ impl State {
             return Response::NeedSpace { len: len as u64 };
         }
         let mut buf = vec![0.0f32; count as usize * 2];
-        if let Err(e) = track.read(start, rate, &mut buf) {
+        if let Err(e) = track.read(tracks, start, rate, &mut buf) {
             return fail(ErrorKind::Unsupported, e);
         }
         for (d, s) in shm.bytes_mut()[..len].chunks_exact_mut(4).zip(&buf) {

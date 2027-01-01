@@ -85,6 +85,7 @@ fn frames_are_mixed_then_made_and_then_neither() {
         has_video: true,
         has_audio: false,
         still: false,
+        sounds: Vec::new(),
     });
     let item = w.doc.project().peek_id();
     for c in [

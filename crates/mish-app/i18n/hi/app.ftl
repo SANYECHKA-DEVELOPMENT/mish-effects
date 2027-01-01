@@ -77,6 +77,7 @@ status-nothing-to-import = आयात करने को कुछ नही�
 status-items-deleted = { $n } आइटम मिटाए गए। पूर्ववत करने पर वे लौट आएँगे
 status-importing = { $n } फ़ाइलें पढ़ी जा रही हैं…
 status-imported = { $n } फ़ाइलें आयात हुईं
+status-imported-sounds = कई ध्वनि ट्रैक हैं; कौन से सुनाई दें, यह “{ $where }” में चुना जाता है
 status-import-failed = { $n } फ़ाइलें आयात नहीं हो सकीं: { $why }
 
 drop-hint = आयात करने या प्रोजेक्ट खोलने के लिए यहाँ छोड़ें

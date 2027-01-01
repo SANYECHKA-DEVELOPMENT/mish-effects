@@ -7,7 +7,7 @@ use crate::command::CmdError;
 use crate::drawing::{MAX_SHAPE_DEPTH, Mask};
 use crate::effect::{MAX_EFFECTS, is_kind};
 use crate::layer::{Layer, LayerKind, Marker, props};
-use crate::project::{Comp, CompSettings, Footage, ItemKind, Project, ProjectSettings};
+use crate::project::{Comp, CompSettings, Footage, ItemKind, MAX_SOUNDS, Project, ProjectSettings};
 use crate::property::{Expression, MAX_EXPRESSION, MAX_PROP_DEPTH, PropNode, Property, path};
 use crate::time::Time;
 use crate::value::{Value, ValueKind};
@@ -64,6 +64,11 @@ pub fn footage(f: &Footage) -> Result<(), CmdError> {
     {
         return Err(invalid("sequence range is reversed"));
     }
+    if let Some(t) = &f.sound_tracks
+        && (!t.is_sorted_by(|a, b| a < b) || t.iter().any(|t| *t as usize >= MAX_SOUNDS))
+    {
+        return Err(invalid("sound tracks are out of order or range"));
+    }
     if f.use_proxy
         && f.proxy
             .as_deref()
@@ -74,7 +79,8 @@ pub fn footage(f: &Footage) -> Result<(), CmdError> {
     if let Some(m) = &f.meta
         && (m.duration < Time::ZERO
             || m.width > crate::project::MAX_COMP_SIDE
-            || m.height > crate::project::MAX_COMP_SIDE)
+            || m.height > crate::project::MAX_COMP_SIDE
+            || m.sounds.len() > MAX_SOUNDS)
     {
         return Err(invalid("footage info out of range"));
     }

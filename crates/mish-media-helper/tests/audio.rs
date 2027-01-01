@@ -353,3 +353,110 @@ fn a_jump_in_time_is_silence_and_takes_no_memory() {
         assert_eq!(read(edge), (0, all));
     }
 }
+
+/// A film as a screen recorder leaves it: the game, the microphone and a stream at another rate,
+/// each at a level of its own.
+fn recording(name: &str, codec: &[&str]) -> PathBuf {
+    let out = dir("media-audio").join(name);
+    let mut a = s(&["-f", "lavfi", "-i", "color=s=64x36:r=25:d=3"]);
+    for (levels, rate) in [("0.1|0.1", 48_000), ("0.2", 48_000), ("0.4|0.4", 44_100)] {
+        a.extend(s(&["-f", "lavfi", "-i"]));
+        a.push(format!("aevalsrc={levels}:s={rate}:d=3"));
+    }
+    a.extend(s(&["-map", "0", "-map", "1", "-map", "2", "-map", "3"]));
+    a.extend(s(&["-disposition:a:0", "default"]));
+    a.extend(s(&["-metadata:s:a:1", "title=Microphone"]));
+    a.extend(s(&["-metadata:s:a:1", "handler_name=Microphone"]));
+    a.extend(s(&["-metadata:s:a:1", "language=eng", "-c:v", "mpeg4"]));
+    a.extend(s(codec));
+    a.push(out.to_string_lossy().into_owned());
+    ffmpeg(&a);
+    out
+}
+
+#[test]
+fn sound_tracks_are_listed_and_heard_together() {
+    if !have_ffmpeg() {
+        return;
+    }
+    // How far a sample may be off: AAC does not keep a level exactly.
+    for (name, codec, off) in [
+        ("tracks.mkv", &["-c:a", "pcm_f32le"][..], 0.0005),
+        ("tracks.mov", &["-c:a", "pcm_s16le"], 0.0005),
+        ("tracks.mp4", &["-c:a", "aac", "-b:a", "192k"], 0.03),
+    ] {
+        let file = recording(name, codec);
+        let mut c = client();
+        let (h, info) = c.open(&file, OpenOptions::default()).expect("open");
+        assert_eq!(info.warnings, Vec::<String>::new(), "{name}");
+        let told: Vec<_> = info
+            .sounds
+            .iter()
+            .map(|t| (t.name.as_str(), t.language.as_str(), t.channels, t.main))
+            .collect();
+        let want = [
+            ("", "", 2, true),
+            ("Microphone", "eng", 1, false),
+            ("", "", 2, false),
+        ];
+        assert_eq!(told, want, "{name}");
+        assert!(info.sounds.iter().all(|t| t.readable));
+        let mut level = |tracks: Option<&[u32]>, start: i64| {
+            let mut out = vec![9.0f32; 2 * 4800];
+            c.tracks(h, tracks, start, 48_000, &mut out).expect("sound");
+            let (lo, hi) = out
+                .iter()
+                .fold((f32::MAX, f32::MIN), |(l, h), v| (l.min(*v), h.max(*v)));
+            assert!(hi - lo < 2.0 * off, "{name} {tracks:?}: {lo} to {hi}");
+            (lo + hi) / 2.0
+        };
+        let cases: [(Option<&[u32]>, f32); 7] = [
+            (None, 0.1),
+            (Some(&[0]), 0.1),
+            (Some(&[1]), 0.2),
+            (Some(&[2]), 0.4),
+            (Some(&[0, 1]), 0.3),
+            (Some(&[0, 1, 2]), 0.7),
+            (Some(&[]), 0.0),
+        ];
+        for (tracks, want) in cases {
+            for start in [48_000, 96_000, 24_000] {
+                let got = level(tracks, start);
+                assert!((got - want).abs() < off, "{name} {tracks:?}: {got}");
+            }
+        }
+        // One that is not there is left out of several, and is an error alone.
+        assert!((level(Some(&[0, 9]), 48_000) - 0.1).abs() < off);
+        let mut out = vec![0.0f32; 64];
+        assert!(c.tracks(h, Some(&[9]), 0, 48_000, &mut out).is_err());
+        assert!(c.tracks(h, Some(&[1]), 48_000, 48_000, &mut out).is_ok());
+    }
+}
+
+/// Tracks that start at different times stay where they are against each other.
+#[test]
+fn a_track_that_starts_later_is_heard_later() {
+    if !have_ffmpeg() {
+        return;
+    }
+    let file = dir("media-audio").join("later.mka");
+    let mut a = s(&["-f", "lavfi", "-i", "aevalsrc=0.1|0.1:s=48000:d=3"]);
+    a.extend(s(&["-itsoffset", "1", "-f", "lavfi", "-i"]));
+    a.extend(s(&[
+        "aevalsrc=0.5|0.5:s=48000:d=1",
+        "-map",
+        "0",
+        "-map",
+        "1",
+    ]));
+    a.extend(s(&["-c:a", "pcm_f32le"]));
+    a.push(file.to_string_lossy().into_owned());
+    ffmpeg(&a);
+    let mut c = client();
+    let (h, _) = c.open(&file, OpenOptions::default()).expect("open");
+    let mut out = vec![0.0f32; 2 * 3 * 48_000];
+    let both = Some(&[0, 1][..]);
+    c.tracks(h, both, 0, 48_000, &mut out).expect("sound");
+    let loud: Vec<usize> = (0..out.len() / 2).filter(|i| out[2 * i] > 0.3).collect();
+    assert_eq!((loud.first(), loud.last()), (Some(&48_000), Some(&95_999)));
+}

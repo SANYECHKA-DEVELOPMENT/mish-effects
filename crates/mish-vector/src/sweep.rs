@@ -661,6 +661,7 @@ pub(crate) mod tests {
                 out_tangents: v.iter().map(|v| of(v.2, 9.0)).collect(),
                 closed,
                 feather: Vec::new(),
+                round: Vec::new(),
             });
             let line = Line { width, cap: LineCap::Round, join: LineJoin::Round, ..Line::default() };
             let drawn = sweep(&path, &line, 1.0);

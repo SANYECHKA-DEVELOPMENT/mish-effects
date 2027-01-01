@@ -153,8 +153,10 @@ why-too-deep = コンポジションの入れ子が深すぎます
 why-too-many-layers = フレーム内のレイヤーが多すぎます
 why-no-comp = このコンポジションはプロジェクトにもうありません
 why-kept = { $why }。レンダリング結果は { $file } にあります
-status-no-letters = シェイプにできる文字がありません
+status-no-letters = ここには文字がありません
 text-shapes-name = { $name }のアウトライン
+text-masks-name = { $name }のマスク
+status-masks-plain = マスクは1色です。文字の線、ほかの色、またはテキストのマスクは含まれていません
 
 hint-select = クリック：レイヤーを選択。ドラッグ：移動。右クリック：できること
 hint-pen = クリック：角。ドラッグ：滑らかな点。最初の点をクリックするとパスを閉じます

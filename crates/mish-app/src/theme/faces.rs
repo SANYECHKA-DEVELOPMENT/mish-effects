@@ -308,6 +308,25 @@ static JURA: Face = Face {
     mood: Mood::Plain,
     but: &[(Lang::Kk, &DIDACT)],
 };
+// Every letter as wide as the next, as a typewriter has them.
+static PT_MONO: Face = Face {
+    name: "PT Mono",
+    regular: face!("PTMono-Regular"),
+    bold: None,
+    axis: false,
+    scale: 0.94,
+    mood: Mood::Plain,
+    but: &[],
+};
+static TEKTUR: Face = Face {
+    name: "Tektur",
+    regular: face!("Tektur"),
+    bold: None,
+    axis: true,
+    scale: 0.94,
+    mood: Mood::Poster,
+    but: &[],
+};
 
 impl Theme {
     /// The letters that go with it. None are those of the program.
@@ -418,10 +437,96 @@ impl Theme {
                 text: &PODKOVA,
             },
             Theme::NoReligion => both(&JURA),
+            Theme::Liberalism => Faces {
+                title: &PLAYFAIR,
+                text: &PHILOSOPHER,
+            },
+            Theme::Conservatism => Faces {
+                title: &OLD_STANDARD,
+                text: &ALICE,
+            },
+            Theme::SocialDemocracy => Faces {
+                title: &OSWALD,
+                text: &TENOR,
+            },
+            Theme::GreenPolitics => Faces {
+                title: &KURALE,
+                text: &MARMELAD,
+            },
+            Theme::Libertarianism => Faces {
+                title: &FORUM,
+                text: &DIDACT,
+            },
+            Theme::Anarchism => Faces {
+                title: &UNDERDOG,
+                text: &PODKOVA,
+            },
+            Theme::Centrism => Faces {
+                title: &TENOR,
+                text: &DIDACT,
+            },
+            Theme::Pride => Faces {
+                title: &COMFORTAA,
+                text: &TENOR,
+            },
+            Theme::Lesbian => Faces {
+                title: &YESEVA,
+                text: &ALICE,
+            },
+            Theme::Gay => Faces {
+                title: &PRATA,
+                text: &TENOR,
+            },
+            Theme::Bisexual => Faces {
+                title: &CAVEAT,
+                text: &KURALE,
+            },
+            Theme::Transgender => Faces {
+                title: &GABRIELA,
+                text: &MARMELAD,
+            },
+            Theme::Pansexual => Faces {
+                title: &COMFORTAA,
+                text: &MARMELAD,
+            },
+            Theme::Nonbinary => Faces {
+                title: &JURA,
+                text: &DIDACT,
+            },
+            Theme::Asexual => Faces {
+                title: &YESEVA,
+                text: &TENOR,
+            },
+            Theme::Feminism => Faces {
+                title: &PLAYFAIR,
+                text: &GABRIELA,
+            },
+            Theme::Fox => Faces {
+                title: &CAVEAT,
+                text: &MARMELAD,
+            },
+            Theme::Wolf => Faces {
+                title: &KELLY_SLAB,
+                text: &DIDACT,
+            },
+            Theme::Cat => Faces {
+                title: &LOBSTER,
+                text: &COMFORTAA,
+            },
+            Theme::Dragon => Faces {
+                title: &FORUM,
+                text: &KURALE,
+            },
+            // Typed, and the headlines of a flyer.
+            Theme::Zine => Faces {
+                title: &OSWALD,
+                text: &PT_MONO,
+            },
             Theme::SafetyPin => Faces {
                 title: &RUSSO,
                 text: &UNDERDOG,
             },
+            Theme::Acid => both(&TEKTUR),
             _ => return None,
         })
     }

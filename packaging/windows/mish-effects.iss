@@ -1,7 +1,7 @@
 ﻿; SPDX-License-Identifier: GPL-3.0-only
 ; The Windows installer, compiled by `cargo xtask package` with Inno Setup 6
-; (docs/PACKAGING.md), which defines Version, Stage (the files to install), Out, Name and
-; Icon.
+; (docs/PACKAGING.md), which defines Version, Numbers (the version without what says that it
+; is a trial one), Stage (the files to install), Out, Name and Icon.
 
 #define App "MISH Effects"
 #define Project "MISHEffects.Project"
@@ -16,7 +16,8 @@ AppVerName={#App} {#Version}
 AppPublisher={#Group}
 AppPublisherURL=https://github.com/SANYECHKA-DEVELOPMENT/mish-effects
 AppSupportURL=https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues
-VersionInfoVersion={#Version}
+; Windows takes numbers only here.
+VersionInfoVersion={#Numbers}
 ; For this person without an administrator, or for everyone if they ask for it.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog commandline
@@ -78,7 +79,59 @@ Filename: "{app}\mish.exe"; Description: "{cm:LaunchProgram,{#App}}"; Flags: now
 Filename: "{app}\mish.exe"; Flags: nowait runasoriginaluser; Check: Again
 
 [Code]
+var
+  Placed: Boolean;
+
 function Again(): Boolean;
 begin
   Result := ExpandConstant('{param:again|0}') = '1';
+end;
+
+function OpenProcess(Access: DWORD; Inherit: BOOL; Id: DWORD): THandle;
+  external 'OpenProcess@kernel32.dll stdcall';
+function WaitForSingleObject(What: THandle; Milliseconds: DWORD): DWORD;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(What: THandle): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+// The program that starts an update names itself with /after=<process> and leaves. While it is
+// there its files are in use, and without windows the installer would give up at once.
+function InitializeSetup(): Boolean;
+var
+  Id: Integer;
+  Asker: THandle;
+begin
+  Id := StrToIntDef(ExpandConstant('{param:after|0}'), 0);
+  if Id > 0 then begin
+    Asker := OpenProcess($00100000, False, Id);
+    if Asker <> 0 then begin
+      WaitForSingleObject(Asker, 30000);
+      CloseHandle(Asker);
+    end;
+  end;
+  Result := True;
+end;
+
+procedure CurStepChanged(Step: TSetupStep);
+begin
+  if Step = ssPostInstall then
+    Placed := True;
+end;
+
+// Given up, as when another window of the program is open: the one that asked for the update
+// comes back as it was.
+procedure DeinitializeSetup();
+var
+  Old: String;
+  Code: Integer;
+begin
+  if Again and not Placed then begin
+    try
+      Old := ExpandConstant('{app}\mish.exe');
+      if FileExists(Old) then
+        ExecAsOriginalUser(Old, '', '', SW_SHOWNORMAL, ewNoWait, Code);
+    except
+      Log('The program is not started again: ' + GetExceptionMessage);
+    end;
+  end;
 end;

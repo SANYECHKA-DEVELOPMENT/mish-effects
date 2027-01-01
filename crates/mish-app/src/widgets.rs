@@ -28,7 +28,7 @@ pub fn palette_of(ctx: &egui::Context) -> Palette {
 }
 
 pub const PALETTE: &str = "mish-palette";
-pub const THEME: &str = "mish-theme";
+pub const DRAWINGS: &str = "mish-theme-drawings";
 
 /// A square button showing an icon; it gets a background only under the pointer.
 /// An icon button whose tooltip is drawn by `tip` (text with a shortcut, for example).
@@ -686,11 +686,16 @@ pub fn command_tip(ui: &mut Ui, name: &str, keys: Option<Chord>) {
     });
 }
 
+/// What the theme draws, unless it is there for its colours alone.
+pub fn drawings(ctx: &egui::Context) -> Option<crate::theme::Decor> {
+    let known = ctx.data(|d| d.get_temp(egui::Id::unique(DRAWINGS)));
+    known.flatten()
+}
+
 /// Whoever comes with the theme, in the corner of a place that has nothing in it.
 pub fn person(ui: &Ui, room: Rect) {
-    let theme: Option<crate::theme::Theme> = ui.data(|d| d.get_temp(egui::Id::unique(THEME)));
-    if let Some(d) = theme.and_then(crate::theme::Theme::decor) {
-        d.person(&ui.painter().with_clip_rect(room), room);
+    if let Some(d) = drawings(ui.ctx()) {
+        d.person(&ui.painter().with_clip_rect(room), room, &palette(ui));
     }
 }
 

@@ -51,8 +51,45 @@ impl Theme {
             Theme::Buddhism => picture!("buddhism"),
             Theme::Sikhism => picture!("sikhism"),
             Theme::NoReligion => picture!("no-religion"),
+            Theme::Liberalism => picture!("liberalism"),
+            Theme::Conservatism => picture!("conservatism"),
+            Theme::SocialDemocracy => picture!("social-democracy"),
+            Theme::GreenPolitics => picture!("green-politics"),
+            Theme::Libertarianism => picture!("libertarianism"),
+            Theme::Anarchism => picture!("anarchism"),
+            Theme::Centrism => picture!("centrism"),
+            Theme::Pride => picture!("pride"),
+            Theme::Lesbian => picture!("lesbian"),
+            Theme::Gay => picture!("gay"),
+            Theme::Bisexual => picture!("bisexual"),
+            Theme::Transgender => picture!("transgender"),
+            Theme::Asexual => picture!("asexual"),
+            Theme::Feminism => picture!("feminism"),
+            Theme::Fox => picture!("fox"),
+            Theme::Wolf => picture!("wolf"),
+            Theme::Cat => picture!("cat"),
+            Theme::Dragon => picture!("dragon"),
+            Theme::Zine => picture!("zine"),
             Theme::SafetyPin => picture!("safety-pin"),
+            Theme::Acid => picture!("acid"),
             _ => return None,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every theme that is not a plain one has letters, and a picture behind the panels. Why
+    /// these three have none is in `SOURCES.md`.
+    #[test]
+    fn themes_of_their_own_have_letters_and_a_picture() {
+        let without = [Theme::Roma, Theme::Pansexual, Theme::Nonbinary];
+        let plain: Vec<Theme> = Theme::OWN.into_iter().chain(Theme::KNOWN).collect();
+        for t in Theme::all().filter(|t| !plain.contains(t)) {
+            assert!(t.faces().is_some(), "{t:?} has no letters");
+            assert_eq!(t.picture().is_none(), without.contains(&t), "{t:?}");
+        }
     }
 }

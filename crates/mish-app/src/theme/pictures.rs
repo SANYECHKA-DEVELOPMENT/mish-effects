@@ -65,6 +65,10 @@ impl Theme {
             Theme::Transgender => picture!("transgender"),
             Theme::Asexual => picture!("asexual"),
             Theme::Feminism => picture!("feminism"),
+            Theme::Fox => picture!("fox"),
+            Theme::Wolf => picture!("wolf"),
+            Theme::Cat => picture!("cat"),
+            Theme::Dragon => picture!("dragon"),
             Theme::SafetyPin => picture!("safety-pin"),
             _ => return None,
         })

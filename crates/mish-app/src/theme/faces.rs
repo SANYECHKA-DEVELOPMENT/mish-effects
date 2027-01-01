@@ -482,6 +482,22 @@ impl Theme {
                 title: &PLAYFAIR,
                 text: &GABRIELA,
             },
+            Theme::Fox => Faces {
+                title: &CAVEAT,
+                text: &MARMELAD,
+            },
+            Theme::Wolf => Faces {
+                title: &KELLY_SLAB,
+                text: &DIDACT,
+            },
+            Theme::Cat => Faces {
+                title: &LOBSTER,
+                text: &COMFORTAA,
+            },
+            Theme::Dragon => Faces {
+                title: &FORUM,
+                text: &KURALE,
+            },
             Theme::SafetyPin => Faces {
                 title: &RUSSO,
                 text: &UNDERDOG,

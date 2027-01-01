@@ -3,6 +3,7 @@
 ## Next
 
 - Four more transitions: Iris, a hole with three to a hundred points that may be a star; Blinds; Block Dissolve; and Turning Cards, which can have another layer on their back. `examples/transitions.mish` (ADR 058).
+- Eleven more effects on colours: Brightness & Contrast, Channel Mixer, Vibrance, Black & White with a weight for each colour and a tint, Gamma, Pedestal and Gain, Selective Colour, Equalize, and Colour Cycle, which lays a circle of up to six colours over the tones. Change Colour, Replace Colour and Leave One Colour choose a colour by its hue, so that its shadows and lights come along. `examples/shades.mish` (ADR 057).
 
 ## 0.2.0, January 2027
 

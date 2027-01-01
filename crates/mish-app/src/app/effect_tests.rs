@@ -528,6 +528,44 @@ fn an_effect_that_shows_sound_is_put_on_music() {
     assert_eq!(layers(&b).order.len(), 3);
 }
 
+/// The inks are in sections by what they colour, and only the first one is open.
+#[test]
+fn the_inks_of_a_range_are_together() {
+    let Some(_turn) = gpu() else {
+        return;
+    };
+    let mut b = Bench::new(two());
+    b.select(&[BOX]);
+    let at = mish_core::LayerRef {
+        comp: COMP,
+        layer: BOX,
+    };
+    let of = mish_effects::find("selective_color").expect("built in");
+    let s = b.h.state_mut().session.as_mut().expect("open");
+    let add = mish_core::Command::AddEffect {
+        at,
+        index: 0,
+        effect: Effect::new(Id(900), of.id),
+        props: of.props([100.0, 100.0]),
+    };
+    s.doc.apply(add).expect("added");
+    b.h.state_mut().show_panel(Panel::EffectControls, true);
+    b.h.run_steps(5);
+    let watch = |b: &Bench, name: &str| {
+        let name = trf("a11y-stopwatch", &[("name", tr(name).into())]);
+        b.h.query_all_by_label(&name).count()
+    };
+    assert_eq!(watch(&b, "effect-selective_color-reds_cyan"), 1);
+    assert_eq!(watch(&b, "effect-selective_color-blacks_cyan"), 0);
+    let title = tr("effect-selective_color-section_blacks");
+    let line = trf("a11y-expand", &[("name", title.into())]);
+    b.h.get_by_label(&line).scroll_to_me();
+    b.h.run_steps(20);
+    b.h.get_by_label(&line).click();
+    b.h.run_steps(5);
+    assert_eq!(watch(&b, "effect-selective_color-blacks_cyan"), 1);
+}
+
 /// A grade has sections that open, and above them the histogram of what it makes.
 #[test]
 fn a_grade_shows_its_sections_and_what_it_makes() {

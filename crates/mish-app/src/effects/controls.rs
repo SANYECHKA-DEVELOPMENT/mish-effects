@@ -251,7 +251,7 @@ fn section(
     let title = tr(&format!("effect-{kind}-{section}"));
     let id = egui::Id::unique(("effect-section", at.comp, at.layer, effect, name));
     // Those that nearly every picture needs.
-    let usual = matches!(name, "section_white" | "section_tones");
+    let usual = matches!(name, "section_white" | "section_tones" | "section_reds");
     let mut open = ui.data(|d| d.get_temp(id)).unwrap_or(usual);
     let size = Vec2::new(ui.available_width(), ROW);
     let (r, _) = ui.allocate_exact_size(size, Sense::hover());

@@ -300,6 +300,11 @@ fn transitions_example_matches_the_reference_on_this_backend() {
     matches("transitions", "Transitions", "transitions");
 }
 
+#[test]
+fn shades_example_matches_the_reference_on_this_backend() {
+    matches("shades", "Shades", "shades");
+}
+
 fn matches(example: &str, comp: &str, name: &str) {
     let path = root().join(format!("../../examples/{example}.mish"));
     let mut project = mish_project::load(&path).expect("example loads");

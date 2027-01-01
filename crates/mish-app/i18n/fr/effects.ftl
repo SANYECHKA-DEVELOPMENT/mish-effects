@@ -509,6 +509,45 @@ effect-offset = Décalage
 effect-offset-center = Nouveau centre
 effect-offset-original = Part d’original
 
+effect-blinds = Stores
+effect-blinds-completion = Progression
+effect-blinds-angle = Direction
+effect-blinds-width = Largeur de lame
+effect-blinds-feather = Contour progressif
+
+effect-block_dissolve = Dissolution par blocs
+effect-block_dissolve-completion = Progression
+effect-block_dissolve-width = Largeur de bloc
+effect-block_dissolve-height = Hauteur de bloc
+effect-block_dissolve-feather = Contour progressif
+effect-block_dissolve-softness = Douceur
+effect-block_dissolve-seed = Générateur aléatoire
+
+effect-cards = Cartes tournantes
+effect-cards-completion = Progression
+effect-cards-columns = Colonnes
+effect-cards-rows = Lignes
+effect-cards-turn = Rotation
+effect-cards-turn-right = Droite
+effect-cards-turn-left = Gauche
+effect-cards-turn-down = Bas
+effect-cards-turn-up = Haut
+effect-cards-turn-random = Aléatoire
+effect-cards-order = Ordre
+effect-cards-order-right = Droite
+effect-cards-order-left = Gauche
+effect-cards-order-down = Bas
+effect-cards-order-up = Haut
+effect-cards-order-random = Aléatoire
+effect-cards-together = Temps par carte
+effect-cards-perspective = Perspective
+effect-cards-shade = Ombrage
+effect-cards-back = Calque au verso
+effect-cards-place = Place du verso
+effect-cards-place-stretched = Étirée sur le calque
+effect-cards-place-in_place = À sa place
+effect-cards-seed = Générateur aléatoire
+
 effect-gradient_wipe = Volet dégradé
 effect-gradient_wipe-completion = Progression
 effect-gradient_wipe-softness = Douceur
@@ -517,6 +556,17 @@ effect-gradient_wipe-map = Calque de carte
 effect-gradient_wipe-place = Place de la carte
 effect-gradient_wipe-place-stretched = Étirée sur le calque
 effect-gradient_wipe-place-in_place = À sa place
+
+effect-iris = Iris
+effect-iris-completion = Progression
+effect-iris-way = Sens
+effect-iris-way-opens = S’ouvre
+effect-iris-way-closes = Se ferme
+effect-iris-center = Centre
+effect-iris-points = Branches
+effect-iris-star = Profondeur de l’étoile
+effect-iris-angle = Angle
+effect-iris-feather = Contour progressif
 
 effect-linear_wipe = Volet linéaire
 effect-linear_wipe-completion = Progression

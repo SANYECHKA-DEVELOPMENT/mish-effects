@@ -510,6 +510,45 @@ effect-offset = Зсув
 effect-offset-center = Новий центр
 effect-offset-original = Оригінал
 
+effect-blinds = Жалюзі
+effect-blinds-completion = Завершення
+effect-blinds-angle = Напрямок
+effect-blinds-width = Ширина планки
+effect-blinds-feather = Розтушування
+
+effect-block_dissolve = Розчинення блоками
+effect-block_dissolve-completion = Завершення
+effect-block_dissolve-width = Ширина блока
+effect-block_dissolve-height = Висота блока
+effect-block_dissolve-feather = Розтушування
+effect-block_dissolve-softness = М’якість
+effect-block_dissolve-seed = Випадкове число
+
+effect-cards = Поворот карток
+effect-cards-completion = Завершення
+effect-cards-columns = Стовпці
+effect-cards-rows = Рядки
+effect-cards-turn = Поворот
+effect-cards-turn-right = Праворуч
+effect-cards-turn-left = Ліворуч
+effect-cards-turn-down = Вниз
+effect-cards-turn-up = Вгору
+effect-cards-turn-random = Випадково
+effect-cards-order = Порядок
+effect-cards-order-right = Праворуч
+effect-cards-order-left = Ліворуч
+effect-cards-order-down = Вниз
+effect-cards-order-up = Вгору
+effect-cards-order-random = Випадково
+effect-cards-together = Час на картку
+effect-cards-perspective = Перспектива
+effect-cards-shade = Затінення
+effect-cards-back = Шар на звороті
+effect-cards-place = Положення звороту
+effect-cards-place-stretched = Розтягнути на шар
+effect-cards-place-in_place = На своєму місці
+effect-cards-seed = Випадкове число
+
 effect-gradient_wipe = Градієнтна шторка
 effect-gradient_wipe-completion = Завершення
 effect-gradient_wipe-softness = М’якість
@@ -518,6 +557,17 @@ effect-gradient_wipe-map = Шар-карта
 effect-gradient_wipe-place = Положення карти
 effect-gradient_wipe-place-stretched = Розтягнути на шар
 effect-gradient_wipe-place-in_place = На своєму місці
+
+effect-iris = Діафрагма
+effect-iris-completion = Завершення
+effect-iris-way = Хід
+effect-iris-way-opens = Відкривається
+effect-iris-way-closes = Закривається
+effect-iris-center = Центр
+effect-iris-points = Кути
+effect-iris-star = Глибина зірки
+effect-iris-angle = Кут
+effect-iris-feather = Розтушування
 
 effect-linear_wipe = Лінійна шторка
 effect-linear_wipe-completion = Завершення

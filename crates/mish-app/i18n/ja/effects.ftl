@@ -508,6 +508,45 @@ effect-offset = オフセット
 effect-offset-center = 中心の移動先
 effect-offset-original = 元画像の割合
 
+effect-blinds = ブラインド
+effect-blinds-completion = 進行度
+effect-blinds-angle = 方向
+effect-blinds-width = 羽根の幅
+effect-blinds-feather = 境界のぼかし
+
+effect-block_dissolve = ブロックディゾルブ
+effect-block_dissolve-completion = 進行度
+effect-block_dissolve-width = ブロックの幅
+effect-block_dissolve-height = ブロックの高さ
+effect-block_dissolve-feather = 境界のぼかし
+effect-block_dissolve-softness = 柔らかさ
+effect-block_dissolve-seed = ランダムシード
+
+effect-cards = 回転カード
+effect-cards-completion = 進行度
+effect-cards-columns = 列
+effect-cards-rows = 行
+effect-cards-turn = 回転
+effect-cards-turn-right = 右
+effect-cards-turn-left = 左
+effect-cards-turn-down = 下
+effect-cards-turn-up = 上
+effect-cards-turn-random = ランダム
+effect-cards-order = 順序
+effect-cards-order-right = 右
+effect-cards-order-left = 左
+effect-cards-order-down = 下
+effect-cards-order-up = 上
+effect-cards-order-random = ランダム
+effect-cards-together = カードごとの時間
+effect-cards-perspective = 遠近感
+effect-cards-shade = 陰影
+effect-cards-back = 裏面のレイヤー
+effect-cards-place = 裏面の配置
+effect-cards-place-stretched = レイヤーに合わせて伸縮
+effect-cards-place-in_place = 元の位置
+effect-cards-seed = ランダムシード
+
 effect-gradient_wipe = グラデーションワイプ
 effect-gradient_wipe-completion = 進行度
 effect-gradient_wipe-softness = 柔らかさ
@@ -516,6 +555,17 @@ effect-gradient_wipe-map = マップレイヤー
 effect-gradient_wipe-place = マップの配置
 effect-gradient_wipe-place-stretched = レイヤーに合わせて伸縮
 effect-gradient_wipe-place-in_place = 元の位置
+
+effect-iris = アイリス
+effect-iris-completion = 進行度
+effect-iris-way = 動き
+effect-iris-way-opens = 開く
+effect-iris-way-closes = 閉じる
+effect-iris-center = 中心
+effect-iris-points = 頂点の数
+effect-iris-star = 星の深さ
+effect-iris-angle = 角度
+effect-iris-feather = 境界のぼかし
 
 effect-linear_wipe = リニアワイプ
 effect-linear_wipe-completion = 進行度

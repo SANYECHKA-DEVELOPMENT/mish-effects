@@ -296,6 +296,11 @@ fn grading_example_matches_the_reference_on_this_backend() {
 }
 
 #[test]
+fn transitions_example_matches_the_reference_on_this_backend() {
+    matches("transitions", "Transitions", "transitions");
+}
+
+#[test]
 fn shades_example_matches_the_reference_on_this_backend() {
     matches("shades", "Shades", "shades");
 }

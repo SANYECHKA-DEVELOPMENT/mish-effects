@@ -12,6 +12,7 @@
 mod bend;
 mod blur;
 mod blurs;
+mod cards;
 mod channel;
 mod color;
 mod control;
@@ -22,6 +23,7 @@ mod flow;
 mod generate;
 mod grade;
 mod grain;
+mod iris;
 mod key;
 mod lens;
 mod light;
@@ -164,7 +166,11 @@ pub static ALL: &[&Description] = &[
     &flow::MOTION,
     &time::POSTERIZE_TIME,
     &time::TIME_DISPLACEMENT,
+    &wipes::BLINDS,
+    &wipes::BLOCK_DISSOLVE,
+    &cards::CARDS,
     &wipes::GRADIENT,
+    &iris::IRIS,
     &wipes::LINEAR,
     &wipes::RADIAL,
 ];

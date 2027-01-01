@@ -345,6 +345,45 @@ effect-offset = Смещение
 effect-offset-center = Новый центр
 effect-offset-original = Доля исходного
 
+effect-blinds = Жалюзи
+effect-blinds-completion = Завершение
+effect-blinds-angle = Направление
+effect-blinds-width = Ширина планки
+effect-blinds-feather = Растушёвка
+
+effect-block_dissolve = Растворение блоками
+effect-block_dissolve-completion = Завершение
+effect-block_dissolve-width = Ширина блока
+effect-block_dissolve-height = Высота блока
+effect-block_dissolve-feather = Растушёвка
+effect-block_dissolve-softness = Мягкость
+effect-block_dissolve-seed = Случайное число
+
+effect-cards = Поворот карточек
+effect-cards-completion = Завершение
+effect-cards-columns = Столбцы
+effect-cards-rows = Строки
+effect-cards-turn = Поворот
+effect-cards-turn-right = Вправо
+effect-cards-turn-left = Влево
+effect-cards-turn-down = Вниз
+effect-cards-turn-up = Вверх
+effect-cards-turn-random = Случайно
+effect-cards-order = Порядок
+effect-cards-order-right = Вправо
+effect-cards-order-left = Влево
+effect-cards-order-down = Вниз
+effect-cards-order-up = Вверх
+effect-cards-order-random = Случайно
+effect-cards-together = Время на карточку
+effect-cards-perspective = Перспектива
+effect-cards-shade = Затенение
+effect-cards-back = Слой на обороте
+effect-cards-place = Положение оборота
+effect-cards-place-stretched = Растянуть на слой
+effect-cards-place-in_place = На своём месте
+effect-cards-seed = Случайное число
+
 effect-gradient_wipe = Градиентная шторка
 effect-gradient_wipe-completion = Завершение
 effect-gradient_wipe-softness = Мягкость
@@ -353,6 +392,17 @@ effect-gradient_wipe-map = Слой-карта
 effect-gradient_wipe-place = Положение карты
 effect-gradient_wipe-place-stretched = Растянуть на слой
 effect-gradient_wipe-place-in_place = На своём месте
+
+effect-iris = Диафрагма
+effect-iris-completion = Завершение
+effect-iris-way = Ход
+effect-iris-way-opens = Открывается
+effect-iris-way-closes = Закрывается
+effect-iris-center = Центр
+effect-iris-points = Углы
+effect-iris-star = Глубина звезды
+effect-iris-angle = Угол
+effect-iris-feather = Растушёвка
 
 effect-linear_wipe = Линейная шторка
 effect-linear_wipe-completion = Завершение

@@ -344,6 +344,45 @@ effect-offset = Ығысу
 effect-offset-center = Жаңа ортасы
 effect-offset-original = Түпнұсқа үлесі
 
+effect-blinds = Жалюзи
+effect-blinds-completion = Аяқталуы
+effect-blinds-angle = Бағыты
+effect-blinds-width = Тақтайша ені
+effect-blinds-feather = Жиек жұмсарту
+
+effect-block_dissolve = Блоктармен еру
+effect-block_dissolve-completion = Аяқталуы
+effect-block_dissolve-width = Блок ені
+effect-block_dissolve-height = Блок биіктігі
+effect-block_dissolve-feather = Жиек жұмсарту
+effect-block_dissolve-softness = Жұмсақтық
+effect-block_dissolve-seed = Кездейсоқ сан
+
+effect-cards = Карталардың бұрылуы
+effect-cards-completion = Аяқталуы
+effect-cards-columns = Бағандар
+effect-cards-rows = Жолдар
+effect-cards-turn = Бұрылу
+effect-cards-turn-right = Оңға
+effect-cards-turn-left = Солға
+effect-cards-turn-down = Төмен
+effect-cards-turn-up = Жоғары
+effect-cards-turn-random = Кездейсоқ
+effect-cards-order = Реті
+effect-cards-order-right = Оңға
+effect-cards-order-left = Солға
+effect-cards-order-down = Төмен
+effect-cards-order-up = Жоғары
+effect-cards-order-random = Кездейсоқ
+effect-cards-together = Бір картаның уақыты
+effect-cards-perspective = Перспектива
+effect-cards-shade = Көлеңкелеу
+effect-cards-back = Артқы беттегі қабат
+effect-cards-place = Артқы беттің орны
+effect-cards-place-stretched = Қабатқа созу
+effect-cards-place-in_place = Өз орнында
+effect-cards-seed = Кездейсоқ сан
+
 effect-gradient_wipe = Градиентті перде
 effect-gradient_wipe-completion = Аяқталуы
 effect-gradient_wipe-softness = Жұмсақтық
@@ -352,6 +391,17 @@ effect-gradient_wipe-map = Карта қабаты
 effect-gradient_wipe-place = Картаның орны
 effect-gradient_wipe-place-stretched = Қабатқа созу
 effect-gradient_wipe-place-in_place = Өз орнында
+
+effect-iris = Диафрагма
+effect-iris-completion = Аяқталуы
+effect-iris-way = Жүрісі
+effect-iris-way-opens = Ашылады
+effect-iris-way-closes = Жабылады
+effect-iris-center = Ортасы
+effect-iris-points = Бұрыштар
+effect-iris-star = Жұлдыз тереңдігі
+effect-iris-angle = Бұрыш
+effect-iris-feather = Жиек жұмсарту
 
 effect-linear_wipe = Сызықтық перде
 effect-linear_wipe-completion = Аяқталуы

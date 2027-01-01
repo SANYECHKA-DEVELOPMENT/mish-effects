@@ -344,6 +344,45 @@ effect-offset = Desplazamiento
 effect-offset-center = Centro nuevo
 effect-offset-original = Mezcla original
 
+effect-blinds = Persianas
+effect-blinds-completion = Progreso
+effect-blinds-angle = Dirección
+effect-blinds-width = Ancho de lama
+effect-blinds-feather = Calado
+
+effect-block_dissolve = Disolución en bloques
+effect-block_dissolve-completion = Progreso
+effect-block_dissolve-width = Ancho de bloque
+effect-block_dissolve-height = Alto de bloque
+effect-block_dissolve-feather = Calado
+effect-block_dissolve-softness = Suavidad
+effect-block_dissolve-seed = Semilla aleatoria
+
+effect-cards = Tarjetas giratorias
+effect-cards-completion = Progreso
+effect-cards-columns = Columnas
+effect-cards-rows = Filas
+effect-cards-turn = Giro
+effect-cards-turn-right = Derecha
+effect-cards-turn-left = Izquierda
+effect-cards-turn-down = Abajo
+effect-cards-turn-up = Arriba
+effect-cards-turn-random = Aleatorio
+effect-cards-order = Orden
+effect-cards-order-right = Derecha
+effect-cards-order-left = Izquierda
+effect-cards-order-down = Abajo
+effect-cards-order-up = Arriba
+effect-cards-order-random = Aleatorio
+effect-cards-together = Tiempo por tarjeta
+effect-cards-perspective = Perspectiva
+effect-cards-shade = Sombreado
+effect-cards-back = Capa del reverso
+effect-cards-place = Lugar del reverso
+effect-cards-place-stretched = Estirado sobre la capa
+effect-cards-place-in_place = En su sitio
+effect-cards-seed = Semilla aleatoria
+
 effect-gradient_wipe = Barrido de degradado
 effect-gradient_wipe-completion = Progreso
 effect-gradient_wipe-softness = Suavidad
@@ -352,6 +391,17 @@ effect-gradient_wipe-map = Capa de mapa
 effect-gradient_wipe-place = Lugar del mapa
 effect-gradient_wipe-place-stretched = Estirado sobre la capa
 effect-gradient_wipe-place-in_place = En su sitio
+
+effect-iris = Iris
+effect-iris-completion = Progreso
+effect-iris-way = Sentido
+effect-iris-way-opens = Se abre
+effect-iris-way-closes = Se cierra
+effect-iris-center = Centro
+effect-iris-points = Puntas
+effect-iris-star = Profundidad de la estrella
+effect-iris-angle = Ángulo
+effect-iris-feather = Calado
 
 effect-linear_wipe = Barrido lineal
 effect-linear_wipe-completion = Progreso

@@ -343,6 +343,45 @@ effect-offset = 오프셋
 effect-offset-center = 새 가운데
 effect-offset-original = 원본과 혼합
 
+effect-blinds = 블라인드
+effect-blinds-completion = 진행률
+effect-blinds-angle = 방향
+effect-blinds-width = 날 너비
+effect-blinds-feather = 페더
+
+effect-block_dissolve = 블록 디졸브
+effect-block_dissolve-completion = 진행률
+effect-block_dissolve-width = 블록 너비
+effect-block_dissolve-height = 블록 높이
+effect-block_dissolve-feather = 페더
+effect-block_dissolve-softness = 부드러움
+effect-block_dissolve-seed = 임의 시드
+
+effect-cards = 회전 카드
+effect-cards-completion = 진행률
+effect-cards-columns = 열
+effect-cards-rows = 행
+effect-cards-turn = 회전
+effect-cards-turn-right = 오른쪽
+effect-cards-turn-left = 왼쪽
+effect-cards-turn-down = 아래
+effect-cards-turn-up = 위
+effect-cards-turn-random = 임의
+effect-cards-order = 순서
+effect-cards-order-right = 오른쪽
+effect-cards-order-left = 왼쪽
+effect-cards-order-down = 아래
+effect-cards-order-up = 위
+effect-cards-order-random = 임의
+effect-cards-together = 카드당 시간
+effect-cards-perspective = 원근감
+effect-cards-shade = 음영
+effect-cards-back = 뒷면 레이어
+effect-cards-place = 뒷면 배치
+effect-cards-place-stretched = 레이어에 맞춰 늘이기
+effect-cards-place-in_place = 제자리에
+effect-cards-seed = 임의 시드
+
 effect-gradient_wipe = 그라디언트 와이프
 effect-gradient_wipe-completion = 진행률
 effect-gradient_wipe-softness = 부드러움
@@ -351,6 +390,17 @@ effect-gradient_wipe-map = 맵 레이어
 effect-gradient_wipe-place = 맵 배치
 effect-gradient_wipe-place-stretched = 레이어에 맞춰 늘이기
 effect-gradient_wipe-place-in_place = 제자리에
+
+effect-iris = 조리개
+effect-iris-completion = 진행률
+effect-iris-way = 방식
+effect-iris-way-opens = 열림
+effect-iris-way-closes = 닫힘
+effect-iris-center = 가운데
+effect-iris-points = 꼭짓점
+effect-iris-star = 별 깊이
+effect-iris-angle = 각도
+effect-iris-feather = 페더
 
 effect-linear_wipe = 선형 와이프
 effect-linear_wipe-completion = 진행률

@@ -344,6 +344,45 @@ effect-offset = Versatz
 effect-offset-center = Neue Mitte
 effect-offset-original = Originalanteil
 
+effect-blinds = Jalousie
+effect-blinds-completion = Fortschritt
+effect-blinds-angle = Richtung
+effect-blinds-width = Lamellenbreite
+effect-blinds-feather = Weiche Kante
+
+effect-block_dissolve = Blöcke auflösen
+effect-block_dissolve-completion = Fortschritt
+effect-block_dissolve-width = Blockbreite
+effect-block_dissolve-height = Blockhöhe
+effect-block_dissolve-feather = Weiche Kante
+effect-block_dissolve-softness = Weichheit
+effect-block_dissolve-seed = Zufallswert
+
+effect-cards = Drehende Karten
+effect-cards-completion = Fortschritt
+effect-cards-columns = Spalten
+effect-cards-rows = Zeilen
+effect-cards-turn = Drehung
+effect-cards-turn-right = Rechts
+effect-cards-turn-left = Links
+effect-cards-turn-down = Abwärts
+effect-cards-turn-up = Aufwärts
+effect-cards-turn-random = Zufällig
+effect-cards-order = Reihenfolge
+effect-cards-order-right = Rechts
+effect-cards-order-left = Links
+effect-cards-order-down = Abwärts
+effect-cards-order-up = Aufwärts
+effect-cards-order-random = Zufällig
+effect-cards-together = Zeit pro Karte
+effect-cards-perspective = Perspektive
+effect-cards-shade = Schattierung
+effect-cards-back = Ebene auf der Rückseite
+effect-cards-place = Lage der Rückseite
+effect-cards-place-stretched = Auf die Ebene gestreckt
+effect-cards-place-in_place = An ihrem Platz
+effect-cards-seed = Zufallswert
+
 effect-gradient_wipe = Verlaufsblende
 effect-gradient_wipe-completion = Fortschritt
 effect-gradient_wipe-softness = Weichheit
@@ -352,6 +391,17 @@ effect-gradient_wipe-map = Kartenebene
 effect-gradient_wipe-place = Lage der Karte
 effect-gradient_wipe-place-stretched = Auf die Ebene gestreckt
 effect-gradient_wipe-place-in_place = An ihrem Platz
+
+effect-iris = Irisblende
+effect-iris-completion = Fortschritt
+effect-iris-way = Verlauf
+effect-iris-way-opens = Öffnet sich
+effect-iris-way-closes = Schließt sich
+effect-iris-center = Mitte
+effect-iris-points = Zacken
+effect-iris-star = Sterntiefe
+effect-iris-angle = Winkel
+effect-iris-feather = Weiche Kante
 
 effect-linear_wipe = Lineare Blende
 effect-linear_wipe-completion = Fortschritt

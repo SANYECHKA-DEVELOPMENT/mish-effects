@@ -5,9 +5,9 @@ use crate::{
     Category, Description, Input, PLACE, Param, ParamKind, Pass, Picture, Unit, Values, same,
 };
 
-const COMPLETION: Param = Param::percent("completion", 0.0);
+pub(crate) const COMPLETION: Param = Param::percent("completion", 0.0);
 
-const FEATHER: Param = Param::new(
+pub(crate) const FEATHER: Param = Param::new(
     "feather",
     ParamKind::Number {
         default: 0.0,
@@ -18,7 +18,7 @@ const FEATHER: Param = Param::new(
 );
 
 /// Nothing is gone yet: the layer stays as it is.
-fn begun(v: &Values, pass: impl Fn(f64) -> Pass) -> Vec<Pass> {
+pub(crate) fn begun(v: &Values, pass: impl Fn(f64) -> Pass) -> Vec<Pass> {
     let done = v.number("completion");
     if done <= 0.0 {
         return Vec::new();
@@ -60,6 +60,58 @@ pub static LINEAR: Description = Description {
             }
         })
     },
+};
+
+/// The edge goes over every slat of a blind at once.
+pub static BLINDS: Description = Description {
+    id: "blinds",
+    category: Category::Transition,
+    params: &[
+        COMPLETION,
+        Param::new("angle", ParamKind::Angle { default: 180.0 }),
+        Param::of("width", Unit::Pixels, 60.0, [1.0, 10_000.0], [1.0, 300.0]),
+        FEATHER,
+    ],
+    shader: include_str!("shaders/blinds.wgsl"),
+    covers: same,
+    reads: same,
+    passes: |v, _: &Picture| {
+        begun(v, |_| {
+            let (sin, cos) = v.number("angle").sin_cos();
+            let to = [sin, -cos];
+            let [corner, across, down] = v.layer();
+            let along = |p: [f64; 2]| p[0] * to[0] + p[1] * to[1];
+            // The first slat begins at the corner that the edge would come to first.
+            let first = along(corner) + along(across).min(0.0) + along(down).min(0.0);
+            let [wx, wy] = v.pair("width");
+            let wide = (to[0] * wx).hypot(to[1] * wy).max(1e-3);
+            Pass {
+                numbers: [to[0], to[1], first, wide].map(|n| n as f32),
+                ..Pass::new("fs_blinds")
+            }
+        })
+    },
+};
+
+/// Blocks go one by one, in no order.
+pub static BLOCK_DISSOLVE: Description = Description {
+    id: "block_dissolve",
+    category: Category::Transition,
+    params: &[
+        COMPLETION,
+        Param::of("width", Unit::Pixels, 32.0, [1.0, 10_000.0], [1.0, 200.0]),
+        Param::of("height", Unit::Pixels, 32.0, [1.0, 10_000.0], [1.0, 200.0]),
+        Param::percent("feather", 0.0),
+        Param::percent("softness", 0.0),
+        Param::number("seed", 0.0, [0.0, 100_000.0], [0.0, 1000.0]),
+    ],
+    shader: concat!(
+        include_str!("shaders/smooth_noise.wgsl"),
+        include_str!("shaders/block_dissolve.wgsl")
+    ),
+    covers: same,
+    reads: same,
+    passes: |v, _: &Picture| begun(v, |_| Pass::new("fs_block_dissolve")),
 };
 
 /// A hand goes around a point like that of a clock.

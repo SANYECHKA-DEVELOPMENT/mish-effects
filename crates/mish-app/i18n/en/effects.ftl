@@ -344,6 +344,45 @@ effect-offset = Offset
 effect-offset-center = New Centre
 effect-offset-original = Original
 
+effect-blinds = Blinds
+effect-blinds-completion = Completion
+effect-blinds-angle = Direction
+effect-blinds-width = Slat Width
+effect-blinds-feather = Feather
+
+effect-block_dissolve = Block Dissolve
+effect-block_dissolve-completion = Completion
+effect-block_dissolve-width = Block Width
+effect-block_dissolve-height = Block Height
+effect-block_dissolve-feather = Feather
+effect-block_dissolve-softness = Softness
+effect-block_dissolve-seed = Random Seed
+
+effect-cards = Turning Cards
+effect-cards-completion = Completion
+effect-cards-columns = Columns
+effect-cards-rows = Rows
+effect-cards-turn = Turn
+effect-cards-turn-right = Right
+effect-cards-turn-left = Left
+effect-cards-turn-down = Down
+effect-cards-turn-up = Up
+effect-cards-turn-random = Random
+effect-cards-order = Order
+effect-cards-order-right = Right
+effect-cards-order-left = Left
+effect-cards-order-down = Down
+effect-cards-order-up = Up
+effect-cards-order-random = Random
+effect-cards-together = Time per Card
+effect-cards-perspective = Perspective
+effect-cards-shade = Shading
+effect-cards-back = Layer on the Back
+effect-cards-place = Back Placement
+effect-cards-place-stretched = Stretched over the Layer
+effect-cards-place-in_place = In Its Place
+effect-cards-seed = Random Seed
+
 effect-gradient_wipe = Gradient Wipe
 effect-gradient_wipe-completion = Completion
 effect-gradient_wipe-softness = Softness
@@ -352,6 +391,17 @@ effect-gradient_wipe-map = Map Layer
 effect-gradient_wipe-place = Map Placement
 effect-gradient_wipe-place-stretched = Stretched over the Layer
 effect-gradient_wipe-place-in_place = In Its Place
+
+effect-iris = Iris
+effect-iris-completion = Completion
+effect-iris-way = Way
+effect-iris-way-opens = Opens
+effect-iris-way-closes = Closes
+effect-iris-center = Centre
+effect-iris-points = Points
+effect-iris-star = Star Depth
+effect-iris-angle = Angle
+effect-iris-feather = Feather
 
 effect-linear_wipe = Linear Wipe
 effect-linear_wipe-completion = Completion

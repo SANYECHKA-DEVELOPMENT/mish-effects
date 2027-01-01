@@ -344,6 +344,45 @@ effect-offset = Scostamento
 effect-offset-center = Nuovo centro
 effect-offset-original = Mix originale
 
+effect-blinds = Veneziana
+effect-blinds-completion = Completamento
+effect-blinds-angle = Direzione
+effect-blinds-width = Larghezza della lamella
+effect-blinds-feather = Sfumatura
+
+effect-block_dissolve = Dissolvenza a blocchi
+effect-block_dissolve-completion = Completamento
+effect-block_dissolve-width = Larghezza del blocco
+effect-block_dissolve-height = Altezza del blocco
+effect-block_dissolve-feather = Sfumatura
+effect-block_dissolve-softness = Morbidezza
+effect-block_dissolve-seed = Seme casuale
+
+effect-cards = Carte girevoli
+effect-cards-completion = Completamento
+effect-cards-columns = Colonne
+effect-cards-rows = Righe
+effect-cards-turn = Rotazione
+effect-cards-turn-right = Destra
+effect-cards-turn-left = Sinistra
+effect-cards-turn-down = Giù
+effect-cards-turn-up = Su
+effect-cards-turn-random = Casuale
+effect-cards-order = Ordine
+effect-cards-order-right = Destra
+effect-cards-order-left = Sinistra
+effect-cards-order-down = Giù
+effect-cards-order-up = Su
+effect-cards-order-random = Casuale
+effect-cards-together = Tempo per carta
+effect-cards-perspective = Prospettiva
+effect-cards-shade = Ombreggiatura
+effect-cards-back = Livello sul retro
+effect-cards-place = Posto del retro
+effect-cards-place-stretched = Estesa sul livello
+effect-cards-place-in_place = Al suo posto
+effect-cards-seed = Seme casuale
+
 effect-gradient_wipe = Tendina sfumata
 effect-gradient_wipe-completion = Completamento
 effect-gradient_wipe-softness = Morbidezza
@@ -352,6 +391,17 @@ effect-gradient_wipe-map = Livello mappa
 effect-gradient_wipe-place = Posto della mappa
 effect-gradient_wipe-place-stretched = Estesa sul livello
 effect-gradient_wipe-place-in_place = Al suo posto
+
+effect-iris = Iride
+effect-iris-completion = Completamento
+effect-iris-way = Verso
+effect-iris-way-opens = Si apre
+effect-iris-way-closes = Si chiude
+effect-iris-center = Centro
+effect-iris-points = Punte
+effect-iris-star = Profondità della stella
+effect-iris-angle = Angolo
+effect-iris-feather = Sfumatura
 
 effect-linear_wipe = Tendina lineare
 effect-linear_wipe-completion = Completamento

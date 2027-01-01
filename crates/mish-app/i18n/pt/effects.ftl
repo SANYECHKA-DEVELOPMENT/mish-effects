@@ -344,6 +344,45 @@ effect-offset = Deslocamento
 effect-offset-center = Novo centro
 effect-offset-original = Mescla original
 
+effect-blinds = Persianas
+effect-blinds-completion = Conclusão
+effect-blinds-angle = Direção
+effect-blinds-width = Largura da lâmina
+effect-blinds-feather = Difusão
+
+effect-block_dissolve = Dissolução em blocos
+effect-block_dissolve-completion = Conclusão
+effect-block_dissolve-width = Largura do bloco
+effect-block_dissolve-height = Altura do bloco
+effect-block_dissolve-feather = Difusão
+effect-block_dissolve-softness = Suavidade
+effect-block_dissolve-seed = Semente aleatória
+
+effect-cards = Cartões giratórios
+effect-cards-completion = Conclusão
+effect-cards-columns = Colunas
+effect-cards-rows = Linhas
+effect-cards-turn = Giro
+effect-cards-turn-right = Direita
+effect-cards-turn-left = Esquerda
+effect-cards-turn-down = Para baixo
+effect-cards-turn-up = Para cima
+effect-cards-turn-random = Aleatório
+effect-cards-order = Ordem
+effect-cards-order-right = Direita
+effect-cards-order-left = Esquerda
+effect-cards-order-down = Para baixo
+effect-cards-order-up = Para cima
+effect-cards-order-random = Aleatório
+effect-cards-together = Tempo por cartão
+effect-cards-perspective = Perspectiva
+effect-cards-shade = Sombreamento
+effect-cards-back = Camada no verso
+effect-cards-place = Lugar do verso
+effect-cards-place-stretched = Esticado sobre a camada
+effect-cards-place-in_place = No seu lugar
+effect-cards-seed = Semente aleatória
+
 effect-gradient_wipe = Varredura em gradiente
 effect-gradient_wipe-completion = Conclusão
 effect-gradient_wipe-softness = Suavidade
@@ -352,6 +391,17 @@ effect-gradient_wipe-map = Camada do mapa
 effect-gradient_wipe-place = Lugar do mapa
 effect-gradient_wipe-place-stretched = Esticado sobre a camada
 effect-gradient_wipe-place-in_place = No seu lugar
+
+effect-iris = Íris
+effect-iris-completion = Conclusão
+effect-iris-way = Sentido
+effect-iris-way-opens = Abre
+effect-iris-way-closes = Fecha
+effect-iris-center = Centro
+effect-iris-points = Pontas
+effect-iris-star = Profundidade da estrela
+effect-iris-angle = Ângulo
+effect-iris-feather = Difusão
 
 effect-linear_wipe = Varredura linear
 effect-linear_wipe-completion = Conclusão

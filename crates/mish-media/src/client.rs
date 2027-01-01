@@ -12,7 +12,7 @@ use crate::launch;
 use crate::objects::{Found, Wanted};
 use crate::planar::Planar;
 use crate::proto::{
-    EncodeSettings, ErrorKind, MediaInfo, PROTOCOL, Request, Response, WRITES, read_msg,
+    EncodeSettings, ErrorKind, MediaInfo, PROTOCOL, Request, Response, VideoCodec, WRITES, read_msg,
 };
 use crate::sandbox::Hold;
 use crate::shm::{self, SharedMem};
@@ -87,7 +87,9 @@ impl HelperCommand {
         HelperCommand {
             program: program.into(),
             args: Vec::new(),
-            env: Vec::new(),
+            // The encoder of AV1 says how it is set with every film, unless it is asked for
+            // errors alone.
+            env: vec![("SVT_LOG".into(), "1".into())],
         }
     }
 
@@ -744,9 +746,36 @@ impl MediaClient {
         Ok(())
     }
 
-    /// Start writing a movie; for a client made by [`MediaClient::for_writing`]. Encoding is not
-    /// retried: a helper crash fails the export.
+    /// The formats that can be written, by what FFmpeg has on this computer.
+    pub fn formats(&mut self) -> Result<Vec<VideoCodec>, MediaError> {
+        self.ensure_running()?;
+        let t = self.timeouts.open;
+        match self.exchange(&Request::Formats, None, t)? {
+            Response::Formats { video } => Ok(video),
+            other => Err(self.unexpected(other)),
+        }
+    }
+
+    /// Start writing a movie; for a client made by [`MediaClient::for_writing`]. If the helper
+    /// dies of it, a driver of the graphics card is the usual suspect, and it is tried once more
+    /// without. Later nothing is tried again: a crash fails the export.
     pub fn encode_start(
+        &mut self,
+        path: &Path,
+        mut settings: EncodeSettings,
+    ) -> Result<Encoder, MediaError> {
+        let first = self.encode_start_once(path, settings.clone());
+        match (first, settings.video.as_mut()) {
+            (Err(e), Some(v)) if v.hardware && e.is_crash() => {
+                v.hardware = false;
+                self.restarts += 1;
+                self.encode_start_once(path, settings)
+            }
+            (r, _) => r,
+        }
+    }
+
+    fn encode_start_once(
         &mut self,
         path: &Path,
         settings: EncodeSettings,

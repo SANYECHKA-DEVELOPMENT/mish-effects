@@ -24,8 +24,8 @@ use std::sync::mpsc::{self, Receiver, Sender};
 /// File types offered for import, by extension.
 pub const MEDIA: &[&str] = &[
     "mp4", "mov", "m4v", "mkv", "webm", "mxf", "avi", "ts", "m2ts", "mts", "mpg", "mpeg", "png",
-    "jpg", "jpeg", "tif", "tiff", "dpx", "exr", "webp", "bmp", "gif", "wav", "aif", "aiff", "mp3",
-    "m4a", "aac", "flac", "opus", "ogg",
+    "apng", "jpg", "jpeg", "tif", "tiff", "dpx", "exr", "webp", "bmp", "gif", "wav", "aif", "aiff",
+    "mp3", "m4a", "aac", "flac", "opus", "ogg",
 ];
 
 pub fn pick_project() -> Option<PathBuf> {
@@ -66,6 +66,10 @@ pub fn pick_export(name: &str) -> Option<PathBuf> {
         .set_title(tr("dialog-export-title"))
         .add_filter("MP4", &["mp4"])
         .add_filter("QuickTime", &["mov"])
+        .add_filter("WebM", &["webm"])
+        .add_filter("GIF", &["gif"])
+        .add_filter("APNG", &["apng"])
+        .add_filter("WebP", &["webp"])
         .add_filter("PNG", &["png"])
         .add_filter("OpenEXR", &["exr"])
         .add_filter("WAV", &["wav"])

@@ -109,14 +109,21 @@ fn of_media(e: &MediaError) -> Option<String> {
     Some(tr(key).to_owned())
 }
 
+/// Why a composition of this size cannot be written in a format.
+pub fn unfit(e: Unfit) -> String {
+    let (key, w, h) = match e {
+        Unfit::OddSides(w, h) => ("rq-odd-sides", w, h),
+        Unfit::TooSmall(w, h) => ("rq-too-small", w, h),
+        Unfit::TooLarge(most) => return trf("rq-too-large", &[("most", most.into())]),
+    };
+    trf(key, &[("w", w.into()), ("h", h.into())])
+}
+
 /// What the command line can do about footage that is missing is of no use in the window.
 fn of_export(e: &ExportError) -> Option<String> {
     match e {
         ExportError::NoComp => Some(tr("why-no-comp").to_owned()),
-        ExportError::Unfit(Unfit::OddSides(w, h)) => {
-            let sides = [("w", w.into()), ("h", h.into())];
-            Some(trf("rq-odd-sides", &sides))
-        }
+        ExportError::Unfit(e) => Some(unfit(*e)),
         ExportError::Missing { files, .. } => Some(crate::queue::named("rq-missing", files)),
         ExportError::Unnamed { kept, error, .. } => {
             let file = kept.display().to_string();

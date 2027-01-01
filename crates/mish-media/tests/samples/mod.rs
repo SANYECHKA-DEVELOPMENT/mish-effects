@@ -80,6 +80,9 @@ pub fn responses() -> Vec<Response> {
         },
         Response::Audio { count: 64 },
         Response::NeedSpace { len: 1 << 20 },
+        Response::Formats {
+            video: VideoCodec::ALL.to_vec(),
+        },
         Response::EncodeStarted {
             id: 1,
             video: Some("libx264".into()),
@@ -149,6 +152,7 @@ pub fn requests() -> Vec<Request> {
             count: 512,
             rate: 44_100,
         },
+        Request::Formats,
         Request::EncodeStart {
             path: "a.mp4".into(),
             settings: settings(VideoCodec::H264, AudioCodec::Aac),

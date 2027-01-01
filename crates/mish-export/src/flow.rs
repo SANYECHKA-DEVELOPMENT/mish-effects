@@ -2,6 +2,7 @@
 //! What is drawn goes to other threads, which bring it to the file while the next frame is drawn:
 //! the graphics card, the encoder and the processor have something to do at the same time.
 
+use crate::layers::{self, Picture};
 use crate::part::Part;
 use crate::report::{self, ExportError};
 use mish_core::{Id, Project};
@@ -114,6 +115,8 @@ pub struct Shot {
     pub width: u32,
     pub height: u32,
     pub values: Values,
+    /// What an EXR has besides: the layers, each by itself.
+    pub beside: Vec<Picture>,
     pub out: PathBuf,
 }
 
@@ -192,6 +195,12 @@ fn write(kind: Still, shot: Shot) -> Result<(), ExportError> {
                         .collect()
                 }
             };
+            if !shot.beside.is_empty() {
+                let mut all = vec![(String::new(), px)];
+                all.extend(shot.beside);
+                layers::write(to, [w, h], all).map_err(|e| report::layered(shot.out, e))?;
+                return part.finish();
+            }
             image::ImageBuffer::<image::Rgba<f32>, _>::from_raw(w, h, px)
                 .ok_or_else(size)
                 .and_then(|img| img.save(to))

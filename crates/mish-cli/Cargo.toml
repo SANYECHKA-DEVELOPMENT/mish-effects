@@ -26,6 +26,7 @@ serde_json = { workspace = true }
 image = { workspace = true, features = ["exr"] }
 
 [dev-dependencies]
+exr = { workspace = true }
 mish-core = { workspace = true, features = ["testgen"] }
 mish-project = { workspace = true }
 

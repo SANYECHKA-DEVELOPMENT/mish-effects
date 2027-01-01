@@ -78,7 +78,12 @@ fn passes(planar: Planar, [w, h]: [u32; 2]) -> Vec<[u32; 8]> {
     match planar {
         Planar::Yuv420 => vec![one(0, 0, 0, 0), half, one(1, 2, 1, 0b110)],
         Planar::Nv12 => vec![one(0, 0, 0, 0), half, one(1, 1, 2, 0b110)],
+        Planar::Yuva420 => vec![one(0, 0, 0, 0), half, one(1, 2, 1, 0b110), one(3, 3, 3, 0)],
+        Planar::Yuv420Ten => vec![one(0, 0, 0, 1), half, one(1, 2, 1, 0b111)],
+        Planar::P010 => vec![one(0, 0, 0, 0b1001), half, one(1, 1, 2, 0b1111)],
+        Planar::Yuv422 => vec![one(0, 0, 0, 0), one(1, 2, 1, 0b010)],
         Planar::Yuv422Ten => vec![one(0, 0, 0, 1), one(1, 2, 1, 0b011)],
+        Planar::Yuv444Ten => vec![one(0, 0, 0, 1), one(1, 2, 1, 1)],
         Planar::Yuva444Ten => vec![one(0, 0, 0, 1), one(1, 2, 1, 1), one(3, 3, 3, 1)],
     }
 }
@@ -234,7 +239,7 @@ impl Engine {
     ) -> Result<(), RenderError> {
         let (most, over_black) = match kept {
             Kept::Whole { most, alpha } => (f32::from(most), !alpha),
-            Kept::Planes(p) => (65535.0, p != Planar::Yuva444Ten),
+            Kept::Planes(p) => (65535.0, !p.alpha()),
             Kept::Float => (1.0, false),
         };
         let cancel = CancelToken::new();

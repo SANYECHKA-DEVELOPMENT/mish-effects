@@ -51,4 +51,5 @@ tool-polygon = 多角形
 tool-star = スター
 tool-text = テキスト
 tool-fill = 新しいシェイプの塗り
+tool-pen-round = ハンドルなしで、点だけで曲線を描く
 tool-stroke = 新しいシェイプの線

@@ -51,4 +51,5 @@ tool-polygon = 다각형
 tool-star = 별
 tool-text = 텍스트
 tool-fill = 새 모양의 칠
+tool-pen-round = 핸들 없이 점만으로 곡선 그리기
 tool-stroke = 새 모양의 선

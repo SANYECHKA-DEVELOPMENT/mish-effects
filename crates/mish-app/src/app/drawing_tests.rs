@@ -244,6 +244,76 @@ fn the_pen_draws_and_closes_a_path() {
     assert_eq!(b.h.state().views[&COMP].zoom, None);
 }
 
+/// The tangents are those that follow from the vertices.
+#[track_caller]
+fn follows(p: &BezierPath) {
+    let mut own = p.clone();
+    own.settle();
+    assert!(p.is_round());
+    assert_eq!(*p, own);
+}
+
+#[test]
+fn a_curve_is_drawn_by_its_points_alone() {
+    let Some(_turn) = gpu() else { return };
+    let mut b = Bench::new(vec![(BOX, the_box())]);
+    b.select(&[BOX]);
+    press(&mut b.h, NONE, Key::P);
+    b.click(b.at("Curves by points alone, without handles"), NONE);
+    let at = |b: &Bench, x: f64, y: f64| b.screen(220.0 + x, 130.0 + y);
+    // Four points of a circle.
+    for (x, y) in [(60.0, 10.0), (100.0, 50.0), (60.0, 90.0), (20.0, 50.0)] {
+        b.click(at(&b, x, y), NONE);
+    }
+    b.click(at(&b, 60.0, 10.0), NONE);
+    let item = mask(layer(&b, BOX), 0);
+    let now = |b: &Bench| path_of(layer(b, BOX), item);
+    let p = now(&b);
+    assert!(p.closed && p.vertices.len() == 4);
+    follows(&p);
+    let round = 40.0 * 0.5523;
+    near(&p.out_tangents[0], &[round, 0.0]);
+    near(&p.in_tangents[2], &[round, 0.0]);
+
+    // It turns with a vertex that is moved, and there is nothing else to take hold of.
+    press(&mut b.h, NONE, Key::V);
+    let steps = undo_steps(&b.h);
+    b.click(b.at("Vertex 2 of Mask 1"), NONE);
+    let handles = b.h.query_all_by_label_contains("tangent of vertex").count();
+    assert_eq!(handles, 0);
+    b.drag(b.at("Vertex 2 of Mask 1"), at(&b, 140.0, 40.0), NONE);
+    near(&now(&b).vertices[1], &[140.0, 40.0]);
+    follows(&now(&b));
+    assert_ne!(now(&b).out_tangents[0], p.out_tangents[0]);
+    assert_eq!(undo_steps(&b.h), steps + 1);
+    b.undo();
+    assert_eq!(now(&b), p);
+
+    // Alt makes a corner of a vertex and back; dragged, something in between.
+    b.click(b.at("Vertex 2 of Mask 1"), Modifiers::ALT);
+    assert_eq!(now(&b).round, [1.0, 0.0, 1.0, 1.0]);
+    let from = b.at("Vertex 2 of Mask 1");
+    b.drag(from, from + egui::vec2(50.0, 0.0), Modifiers::ALT);
+    near(&now(&b).round, &[1.0, 0.5, 1.0, 1.0]);
+    follows(&now(&b));
+
+    // Handles of its own again: the same form. And back.
+    let form = now(&b);
+    b.select(&[BOX]);
+    b.h.state_mut().run(crate::actions::Action::RoundPaths);
+    b.h.run_steps(2);
+    let own = now(&b);
+    assert!(!own.is_round());
+    assert_eq!(own.out_tangents, form.out_tangents);
+    assert_eq!(own.in_tangents, form.in_tangents);
+    b.h.state_mut().run(crate::actions::Action::RoundPaths);
+    b.h.run_steps(2);
+    follows(&now(&b));
+    b.undo();
+    b.undo();
+    assert_eq!(now(&b), form);
+}
+
 #[test]
 fn an_open_path_is_finished_and_taken_up_again() {
     let Some(_turn) = gpu() else { return };

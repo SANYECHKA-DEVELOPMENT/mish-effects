@@ -4,7 +4,7 @@
 use super::MishApp;
 use super::arrange::Moved;
 use crate::actions::Action;
-use crate::drawing::convert;
+use crate::drawing::{convert, edit, text_masks, text_shapes};
 use crate::i18n::tr;
 use mish_anim::drawing::{self, Item, Shift};
 use mish_anim::layer_time;
@@ -114,9 +114,44 @@ impl MishApp {
         found.unwrap_or_default()
     }
 
-    /// Make a shape layer of each selected text, with a figure for every letter as it is now. The
-    /// texts stay, hidden.
-    pub(super) fn text_to_shapes(&mut self) {
+    /// Whether the selected paths, or those of the selected layers, are all drawn by their
+    /// vertices alone. None if there are none.
+    pub(super) fn paths_are_round(&self) -> Option<bool> {
+        let comp = self.active_comp?;
+        let c = self.session.as_ref()?.doc.project().comp(comp)?;
+        let all = self.timelines.get(&comp)?.chosen_items(c);
+        let mut paths = all
+            .iter()
+            .filter(|(_, l, _)| !l.switches.lock)
+            .flat_map(|(_, l, items)| edit::paths_among(l, items))
+            .peekable();
+        paths.peek()?;
+        Some(paths.all(|(_, prop)| edit::is_round(prop)))
+    }
+
+    /// Draw the selected paths by their vertices alone, or give them their tangents back.
+    pub(super) fn round_paths(&mut self) {
+        let Some(on) = self.paths_are_round().map(|round| !round) else {
+            return;
+        };
+        self.change_items("cmd-round-paths", |_, at, l, items| {
+            let paths = edit::paths_among(l, items).into_iter();
+            let commands = paths.map(|(path, prop)| Command::SetProperty {
+                at,
+                path,
+                prop: edit::everywhere(prop, |p| edit::set_round(p, on)),
+            });
+            (commands.collect(), items.iter().copied().collect())
+        });
+    }
+
+    /// Make a layer of each selected text: with a figure for every letter as it is now, or with
+    /// `masks` filled and cut out by them. The texts stay, hidden.
+    pub(super) fn text_to_paths(&mut self, masks: bool) {
+        let label = match masks {
+            true => "cmd-text-to-masks",
+            false => "cmd-text-to-shapes",
+        };
         let texts = self.texts_to_shape();
         let Some(comp) = self.active_comp.filter(|_| !texts.is_empty()) else {
             return;
@@ -131,26 +166,31 @@ impl MishApp {
         let drawn = crate::expressions::drawn(&self.ctx, comp, own);
         let t = own.settings.frame_rate.frame_to_time(frame);
         let drawn = mish_anim::text::settled(drawn.as_ref().unwrap_or(own), t).into_owned();
-        let (mut commands, mut made) = (Vec::new(), Vec::new());
+        let (mut commands, mut made, mut whole) = (Vec::new(), Vec::new(), true);
         for text in texts {
             let at = LayerRef { comp, layer: text };
             let now = drawn.layers.get(&text);
-            let Some((own, new)) = crate::drawing::text_shapes::to_shapes(&p, at, frame, now)
-            else {
+            let done = match masks {
+                true => text_masks::to_masks(&p, at, frame, now),
+                false => text_shapes::to_shapes(&p, at, frame, now).map(|(c, id)| (c, id, true)),
+            };
+            let Some((own, new, all)) = done else {
                 continue;
             };
-            let own = batch("cmd-text-to-shapes", own);
+            let own = batch(label, own);
             if own.apply(&mut p).is_ok() {
                 commands.push(own);
                 made.push(new);
+                whole &= all;
             }
         }
         if commands.is_empty() {
             self.notice = Some(tr("status-no-letters").to_owned());
             return;
         }
-        if s.apply_in(batch("cmd-text-to-shapes", commands), None) {
+        if s.apply_in(batch(label, commands), None) {
             self.timelines.entry(comp).or_default().choose(made);
+            self.notice = (!whole).then(|| tr("status-masks-plain").to_owned());
         }
     }
 

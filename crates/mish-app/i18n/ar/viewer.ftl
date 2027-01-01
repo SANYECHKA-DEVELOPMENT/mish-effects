@@ -51,4 +51,5 @@ tool-polygon = مضلع
 tool-star = نجمة
 tool-text = نص
 tool-fill = تعبئة الأشكال الجديدة
+tool-pen-round = منحنيات بالنقاط وحدها، بلا مقابض
 tool-stroke = حدود الأشكال الجديدة

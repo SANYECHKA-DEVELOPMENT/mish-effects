@@ -177,8 +177,10 @@ why-too-deep = le composizioni sono annidate troppo in profondità
 why-too-many-layers = ci sono troppi livelli nel fotogramma
 why-no-comp = la composizione non è più nel progetto
 why-kept = { $why }; il risultato è in { $file }
-status-no-letters = Non ci sono lettere da cui fare forme
+status-no-letters = Qui non ci sono lettere
 text-shapes-name = { $name }, contorni
+text-masks-name = { $name }, maschere
+status-masks-plain = Le maschere hanno un solo colore: mancano i contorni delle lettere, altri colori o le maschere del testo
 
 hint-select = Clic: scegli un livello. Trascina: spostalo. Clic destro: cosa puoi farne
 hint-pen = Clic: angolo. Trascina: punto morbido. Clic sul primo punto: chiudi il tracciato

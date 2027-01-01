@@ -51,4 +51,5 @@ tool-polygon = 多边形
 tool-star = 星形
 tool-text = 文本
 tool-fill = 新形状的填充
+tool-pen-round = 仅用点绘制曲线，无需控制柄
 tool-stroke = 新形状的描边

@@ -19,6 +19,7 @@ use mish_core::effect::Effect;
 use mish_core::layer::{LayerKind, MatteMode, props};
 use mish_core::project::{AlphaMode, BitDepth, FieldMode, Footage, ItemKind};
 use mish_core::property::PropNode;
+use mish_core::time::FLICKS_PER_SECOND;
 use mish_core::value::Value;
 use mish_core::{Comp, FrameRate, Id, Layer, Project, Time};
 use mish_expr::Evaluator;
@@ -1550,6 +1551,51 @@ fn area_of_layer(project: &Project, layer: &Layer, tau: Time, aspect: f64) -> Op
     }
 }
 
+fn half_frame(values: &[mish_effects::Values]) -> Time {
+    Time(values.first().map_or(0, |v| v.clock().frame.0 / 2))
+}
+
+/// Where a point of an effect has been until layer time `tau`: every `step`, and at each keyframe. The
+/// second number is how old the place is, 1 at the beginning. It goes back `seconds`, or to the
+/// beginning of the layer if that is 0.
+fn trail_of(
+    layer: &Layer,
+    tau: Time,
+    (effect, point): (Id, &str),
+    seconds: f64,
+    step: Time,
+) -> effects::Trail {
+    /// Of a longer time the steps are longer.
+    const MOST: i64 = 4000;
+    let Some(prop) = layer.props.get(&Effect::prop(effect, point)) else {
+        return Vec::new();
+    };
+    let begin = layer_time(layer, layer.in_point).0.min(tau.0);
+    let from = match seconds {
+        s if s > 0.0 => begin.max(tau.0.saturating_sub((s * FLICKS_PER_SECOND as f64) as i64)),
+        _ => begin,
+    };
+    let whole = tau.0.saturating_sub(from);
+    let step = step.0.max(1).max(whole / MOST);
+    let mut times: Vec<i64> = (0..=whole / step).map(|i| tau.0 - i * step).collect();
+    let keys = prop.keys.iter().map(|k| k.time.0);
+    times.extend(
+        keys.filter(|t| (from..=tau.0).contains(t))
+            .take(MOST as usize),
+    );
+    times.push(from);
+    times.sort_unstable();
+    times.dedup();
+    let one = |t: i64| match mish_anim::eval::value_at(prop, Time(t)) {
+        Value::Vec2([x, y]) => {
+            let age = (tau.0 - t) as f64 / whole.max(1) as f64;
+            Some((Point::new(x, y), age))
+        }
+        _ => None,
+    };
+    times.into_iter().filter_map(one).collect()
+}
+
 /// The effects of a layer that do something, with their values in pixels of the layer.
 fn effects_of(
     ctx: &Ctx<'_>,
@@ -2310,7 +2356,12 @@ fn plan_with_effects(
             maps,
             moments,
             sounds,
-            |one| vector::mask_paths(layer, tau, one),
+            &effects::Paths {
+                masks: &|one| vector::mask_paths(layer, tau, one),
+                trail: &|effect, point, seconds| {
+                    trail_of(layer, tau, (effect, point), seconds, half_frame(&values))
+                },
+            },
         ))),
         samples,
         masks: None,
@@ -2391,9 +2442,14 @@ fn plan_adjustment(
         plan_moment_below(ctx, own, per, of, corner, rect, depth + 1)
     })?;
     let sounds = sounds_of(ctx, id, per, chain.values())?;
-    let masks = |one: Option<Id>| vector::mask_paths(layer, tau, one);
+    let paths = effects::Paths {
+        masks: &|one| vector::mask_paths(layer, tau, one),
+        trail: &|effect, point, seconds| {
+            trail_of(layer, tau, (effect, point), seconds, half_frame(&values))
+        },
+    };
     Ok(Some(Box::new(
-        chain.plan(None, frame, maps, moments, sounds, masks),
+        chain.plan(None, frame, maps, moments, sounds, &paths),
     )))
 }
 

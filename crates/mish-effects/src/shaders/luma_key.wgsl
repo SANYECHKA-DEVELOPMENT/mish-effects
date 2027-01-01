@@ -13,6 +13,7 @@ fn fs_luma_key(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         case 1u: { x = v.r; }
         case 2u: { x = v.g; }
         case 3u: { x = v.b; }
+        case 4u: { x = c.a; }
         default: {}
     }
     // Outside of the two ends it goes to nothing.

@@ -2,6 +2,7 @@
 //! Effects that bend the picture. Each says which place of the picture is seen at a place of the
 //! result, by a formula of its own; `shaders/warp.wgsl` does the rest.
 
+use crate::modes;
 use crate::motion::{around, corners, whole};
 use crate::{
     Area, Category, Description, Input, PLACE, Param, ParamKind, Pass, Picture, Unit, Values, grown,
@@ -261,6 +262,15 @@ pub static POLAR: Description = Description {
     },
 };
 
+/// How far the glass reaches from its middle.
+fn glass(v: &Values) -> [f64; 2] {
+    let grown = match v.choice("link") {
+        0 => 1.0,
+        _ => v.number("magnification"),
+    };
+    v.pair("size").map(|r| r * grown)
+}
+
 /// A glass over a part of the picture.
 pub static MAGNIFY: Description = Description {
     id: "magnify",
@@ -275,6 +285,14 @@ pub static MAGNIFY: Description = Description {
             [100.0, 600.0],
         ),
         length("size", 150.0, [0.0, 1000.0]),
+        // What grows with the magnification. Without it the glass stays as large as it is.
+        Param::new(
+            "link",
+            ParamKind::Menu {
+                default: 0,
+                items: &["none", "size", "size_and_feather"],
+            },
+        ),
         Param::new(
             "shape",
             ParamKind::Menu {
@@ -284,15 +302,17 @@ pub static MAGNIFY: Description = Description {
         ),
         length("feather", 0.0, [0.0, 200.0]),
         Param::percent("opacity", 100.0),
+        modes::menu("blend"),
     ],
     shader: concat!(
         include_str!("shaders/places.wgsl"),
+        include_str!("shaders/modes.wgsl"),
         include_str!("shaders/magnify.wgsl")
     ),
-    covers: |v, a| stirred(a, disc(v, v.pair("size"))),
+    covers: |v, a| stirred(a, disc(v, glass(v))),
     reads: |v, a| {
         let less = 1.0 / v.number("magnification");
-        let (seen, there) = (v.pair("size"), v.pair("size").map(|r| r * less.max(1.0)));
+        let (seen, there) = (glass(v), glass(v).map(|r| r * less.max(1.0)));
         let meets = stirred(a, disc(v, seen));
         if meets == a {
             a
@@ -301,11 +321,13 @@ pub static MAGNIFY: Description = Description {
         }
     },
     passes: |v, _: &Picture| {
-        let still = v.number("magnification") == 1.0 || v.number("opacity") <= 0.0;
-        if still || v.number("size") <= 0.0 {
+        let mode = modes::number(v, "blend");
+        let still = v.number("magnification") == 1.0 && mode == 0.0;
+        if still || v.number("opacity") <= 0.0 || v.number("size") <= 0.0 {
             return Vec::new();
         }
         vec![Pass {
+            numbers: [mode, 0.0, 0.0, 0.0],
             work: 4.0,
             ..Pass::new("fs_magnify")
         }]

@@ -446,6 +446,11 @@ impl TabViewer for Panels<'_> {
                     keymap: self.keymap,
                     can_paste: self.can_paste,
                     can_keep: self.browser.folder.is_some(),
+                    timed: &mut self.columns.times,
+                    times: self
+                        .viewer
+                        .as_deref()
+                        .map_or_else(Default::default, |v| v.profiler.times(comp_id)),
                 };
                 effects::controls::show(ui, &mut cx);
             }
@@ -800,6 +805,7 @@ impl Panels<'_> {
             let calm =
                 calm && !self.playing && !self.queue.rendering() && !v.adaptive.is_dragging();
             v.measure(ui.ctx(), project, key, self.columns.times, calm);
+            v.count(ui.ctx(), project, key, calm);
             v.look_ahead(project, key, ahead, self.preview.range, self.playing);
             busy = v.busy();
             error = v.error.clone();

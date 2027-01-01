@@ -27,6 +27,11 @@ const MOST: usize = 64;
 /// A line that goes through more rows than this is looked up by each of them.
 const TALL: i64 = 16;
 
+/// Less of a pixel than this is nothing. Past an edge the sums of a row come back to nothing
+/// but for their last bits, and that dust would make a pixel of its own of every empty one
+/// beside a figure. At the other end the same is lost by itself, in the rounding to one.
+const DUST: f32 = 1e-9;
+
 /// A path that takes part in an area, with its own winding rule.
 #[derive(Clone, Copy, Debug)]
 pub struct Part<'a> {
@@ -43,6 +48,60 @@ pub struct Coverage {
     pub width: usize,
     pub height: usize,
     pub data: Vec<f32>,
+}
+
+/// The side of a tile, in pixels.
+pub const TILE: usize = 16;
+
+/// From this number on a tile of [`Tiles`] has pixels of its own.
+const OWN: u32 = 2;
+
+/// The same as [`Coverage`], kept in tiles of [`TILE`] by [`TILE`] pixels. Most of a large
+/// figure is tiles with nothing in them, or covered all over: those are a number and no pixels.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Tiles {
+    /// The pixel its first one is.
+    pub x: i32,
+    pub y: i32,
+    pub width: usize,
+    pub height: usize,
+    /// Tiles in a row. The last one of a row, and the last row, may reach beyond the area:
+    /// nothing is covered there.
+    pub across: usize,
+    /// For every tile, row by row from the top: 0 where nothing is covered, 1 where
+    /// everything is, and from 2 on the place of its pixels among `edges`, counted in tiles.
+    pub index: Vec<u32>,
+    /// The tiles with an edge in them, one after the other, each row by row.
+    pub edges: Vec<f32>,
+}
+
+impl Tiles {
+    /// The same as pixels, row by row.
+    pub fn dense(&self) -> Coverage {
+        let mut data = vec![0f32; self.width * self.height];
+        for (n, place) in self.index.iter().enumerate() {
+            let (left, top) = (n % self.across * TILE, n / self.across * TILE);
+            let wide = TILE.min(self.width - left);
+            for j in 0..TILE.min(self.height - top) {
+                let out = &mut data[(top + j) * self.width + left..][..wide];
+                match *place {
+                    0 => {}
+                    1 => out.fill(1.0),
+                    at => {
+                        let own = &self.edges[(at - OWN) as usize * TILE * TILE..];
+                        out.copy_from_slice(&own[j * TILE..][..wide]);
+                    }
+                }
+            }
+        }
+        Coverage {
+            x: self.x,
+            y: self.y,
+            width: self.width,
+            height: self.height,
+            data,
+        }
+    }
 }
 
 /// A line going down, from `a` to `b`, and how it counts in the winding number. A level one
@@ -82,17 +141,20 @@ impl Line {
     }
 }
 
-/// The coverage of the area where `inside` holds, given whether a place is inside each of
-/// the `parts`. `to_px` takes the paths into pixels; of those only the ones in `clip` count
-/// (left, top, right and bottom). None if it is empty.
-///
-/// `inside` has to be false outside of all parts: the rest is not looked at.
-pub fn coverage(
-    parts: &[Part<'_>],
-    to_px: Affine,
-    clip: [i32; 4],
-    inside: impl Fn(&[bool]) -> bool + Sync,
-) -> Option<Coverage> {
+/// What is known of an area before its rows are drawn.
+struct Frame {
+    sorted: Vec<Sorted>,
+    rules: Vec<FillRule>,
+    x: i32,
+    y: i32,
+    width: usize,
+    height: usize,
+    threads: usize,
+    /// Whether the rows are worth sharing among the threads.
+    share: bool,
+}
+
+fn frame(parts: &[Part<'_>], to_px: Affine, clip: [i32; 4]) -> Option<Frame> {
     let mut paths = Vec::new();
     for p in parts {
         let path = to_px * p.path;
@@ -133,22 +195,45 @@ pub fn coverage(
         return None;
     }
     let (width, height) = ((x1 - x0) as usize, (y1 - y0) as usize);
-    let rules: Vec<FillRule> = parts.iter().map(|p| p.rule).collect();
+    Some(Frame {
+        sorted,
+        rules: parts.iter().map(|p| p.rule).collect(),
+        x: x0,
+        y: y0,
+        width,
+        height,
+        threads,
+        share: many || width * height > SHARE,
+    })
+}
+
+/// The coverage of the area where `inside` holds, given whether a place is inside each of
+/// the `parts`. `to_px` takes the paths into pixels; of those only the ones in `clip` count
+/// (left, top, right and bottom). None if it is empty.
+///
+/// `inside` has to be false outside of all parts: the rest is not looked at.
+pub fn coverage(
+    parts: &[Part<'_>],
+    to_px: Affine,
+    clip: [i32; 4],
+    inside: impl Fn(&[bool]) -> bool + Sync,
+) -> Option<Coverage> {
+    let f = frame(parts, to_px, clip)?;
+    let (width, height) = (f.width, f.height);
     let mut data = vec![0f32; width * height];
-    let share = many || width * height > SHARE;
     // In more pieces than there are threads: some rows have far more in them than others.
-    let some = if share {
-        height.div_ceil(threads * 4)
+    let some = if f.share {
+        height.div_ceil(f.threads * 4)
     } else {
         height
     };
     let pieces = data.chunks_mut(some * width).enumerate().collect();
-    side_by_side(pieces, if share { threads } else { 1 }, |(i, out)| {
-        let mut row = Row::new(&rules, x0, width);
+    side_by_side(pieces, if f.share { f.threads } else { 1 }, |(i, out)| {
+        let mut row = Row::new(&f.rules, f.x, width);
         for (j, out) in out.chunks_exact_mut(width).enumerate() {
-            let y = y0 + (i * some + j) as i32;
+            let y = f.y + (i * some + j) as i32;
             row.draw(
-                sorted.iter().flat_map(|s| s.row(y)),
+                f.sorted.iter().flat_map(|s| s.row(y)),
                 f64::from(y),
                 &inside,
                 out,
@@ -156,11 +241,86 @@ pub fn coverage(
         }
     });
     Some(Coverage {
-        x: x0,
-        y: y0,
+        x: f.x,
+        y: f.y,
         width,
         height,
         data,
+    })
+}
+
+/// The same area as [`coverage`] gives, pixel for pixel, in tiles: the rows are drawn a band
+/// of tiles at a time, and only the tiles with an edge in them are kept as pixels. A figure
+/// as large as a frame takes a few hundredths of the room, and of the time to hand it on.
+pub fn coverage_in_tiles(
+    parts: &[Part<'_>],
+    to_px: Affine,
+    clip: [i32; 4],
+    inside: impl Fn(&[bool]) -> bool + Sync,
+) -> Option<Tiles> {
+    let f = frame(parts, to_px, clip)?;
+    let (across, down) = (f.width.div_ceil(TILE), f.height.div_ceil(TILE));
+    let some = if f.share {
+        down.div_ceil(f.threads * 4)
+    } else {
+        down
+    };
+    let pieces: Vec<Range<usize>> = (0..down)
+        .step_by(some)
+        .map(|from| from..(from + some).min(down))
+        .collect();
+    let made = side_by_side(pieces, if f.share { f.threads } else { 1 }, |bands| {
+        let mut row = Row::new(&f.rules, f.x, f.width);
+        // The rows of one band, as wide as whole tiles: beyond the area they stay empty.
+        let wide = across * TILE;
+        let mut band = vec![0f32; wide * TILE];
+        let mut index = Vec::with_capacity(bands.len() * across);
+        let mut edges = Vec::new();
+        for b in bands {
+            for (j, line) in band.chunks_exact_mut(wide).enumerate() {
+                let (n, line) = (b * TILE + j, &mut line[..f.width]);
+                let y = f.y + n as i32;
+                let lines = f.sorted.iter().flat_map(|s| s.row(y));
+                // A row that nothing goes through is not written: what the band before left
+                // there has to go.
+                if n >= f.height || !row.draw(lines, f64::from(y), &inside, line) {
+                    line.fill(0.0);
+                }
+            }
+            for t in 0..across {
+                let rows = band
+                    .chunks_exact(wide)
+                    .map(|line| &line[t * TILE..][..TILE]);
+                // By their bits: what is equal as a number need not be the same pixel.
+                let first = band[t * TILE].to_bits();
+                let whole = first == 0f32.to_bits() || first == 1f32.to_bits();
+                if whole && rows.clone().flatten().all(|v| v.to_bits() == first) {
+                    index.push(u32::from(first != 0));
+                } else {
+                    index.push(OWN + (edges.len() / (TILE * TILE)) as u32);
+                    rows.for_each(|r| edges.extend_from_slice(r));
+                }
+            }
+        }
+        (index, edges)
+    });
+    let mut index = Vec::with_capacity(across * down);
+    let mut edges = Vec::with_capacity(made.iter().map(|(_, own)| own.len()).sum());
+    for (some, own) in made {
+        // The places were counted from the first tile of each piece.
+        let before = (edges.len() / (TILE * TILE)) as u32;
+        let moved = |place: u32| if place < OWN { place } else { place + before };
+        index.extend(some.into_iter().map(moved));
+        edges.extend_from_slice(&own);
+    }
+    Some(Tiles {
+        x: f.x,
+        y: f.y,
+        width: f.width,
+        height: f.height,
+        across,
+        index,
+        edges,
     })
 }
 
@@ -353,8 +513,13 @@ fn flatten(path: &BezPath, elements: Range<usize>, part: usize, out: &mut Vec<Li
 struct Row<'a> {
     rules: &'a [FillRule],
     left: f64,
-    /// Changes of the coverage from pixel to pixel.
+    /// Changes of the coverage from pixel to pixel. All of it is nothing between two rows.
     change: Vec<f64>,
+    /// The pixels of the row whose changes were written, from the left: first and last.
+    touched: Vec<(usize, usize)>,
+    /// The first and the last change that the cluster in work has written.
+    low: usize,
+    high: usize,
     /// Left of the cluster that is drawn.
     before: Vec<i32>,
     winding: Vec<i32>,
@@ -375,6 +540,9 @@ impl<'a> Row<'a> {
             rules,
             left: f64::from(left),
             change: vec![0.0; width + 1],
+            touched: Vec::new(),
+            low: usize::MAX,
+            high: 0,
             before: vec![0; rules.len()],
             winding: vec![0; rules.len()],
             is_in: vec![false; rules.len()],
@@ -386,14 +554,15 @@ impl<'a> Row<'a> {
         }
     }
 
-    /// Draw the row of pixels below height `y`, given the lines that go through it.
+    /// Draw the row of pixels below height `y`, given the lines that go through it. False if
+    /// none does: then nothing is covered, and `out` is left as it was.
     fn draw<'l>(
         &mut self,
         lines: impl Iterator<Item = &'l Line>,
         y: f64,
         inside: &impl Fn(&[bool]) -> bool,
         out: &mut [f32],
-    ) {
+    ) -> bool {
         let mut spans = std::mem::take(&mut self.spans);
         spans.clear();
         spans.extend(lines.map(|l| {
@@ -402,9 +571,9 @@ impl<'a> Row<'a> {
         }));
         if spans.is_empty() {
             self.spans = spans;
-            return;
+            return false;
         }
-        self.change.fill(0.0);
+        self.touched.clear();
         self.before.fill(0);
         // They come shape by shape, so many are in order already.
         spans.sort_by(|p, q| p.0.total_cmp(&q.0));
@@ -421,15 +590,47 @@ impl<'a> Row<'a> {
                 n += 1;
             }
             let (cluster, others) = rest.split_at(n);
+            (self.low, self.high) = (usize::MAX, 0);
             self.cluster(cluster, y, inside);
             rest = others;
+            // What it has written, and not what its lines reach: where a line is at some
+            // height is right to the last bit only, and a pixel begins at a whole number.
+            if self.low > self.high {
+                continue;
+            }
+            // A line that comes from very far away can end well to the left of its reach, and so
+            // of more than the last stretch: what is lost of its numbers there is not a last bit.
+            let (mut low, mut high) = (self.low, self.high);
+            while let Some(before) = self.touched.pop_if(|before| low <= before.1 + 1) {
+                (low, high) = (low.min(before.0), high.max(before.1));
+            }
+            self.touched.push((low, high));
         }
         self.spans = spans;
-        let mut sum = 0.0;
-        for (o, c) in out.iter_mut().zip(&self.change) {
-            sum += c;
-            *o = sum.clamp(0.0, 1.0) as f32;
+        // Only where a line is does the coverage change from pixel to pixel: the stretches
+        // between are one number, as the sum would give it pixel by pixel.
+        let pixel = |sum: f64| {
+            let covered = sum.clamp(0.0, 1.0) as f32;
+            if covered < DUST { 0.0 } else { covered }
+        };
+        let (mut sum, mut next) = (0.0, 0);
+        for (first, last) in &self.touched {
+            out[next..*first].fill(pixel(sum));
+            let changes = &mut self.change[*first..=*last];
+            // The change after the last pixel of the area is of no pixel.
+            for (o, c) in out[*first..].iter_mut().zip(changes.iter()) {
+                sum += c;
+                *o = pixel(sum);
+            }
+            changes.fill(0.0);
+            next = (last + 1).min(out.len());
         }
+        out[next..].fill(pixel(sum));
+        debug_assert!(
+            self.change.iter().all(|c| *c == 0.0),
+            "a change out of reach"
+        );
+        true
     }
 
     /// Lines that no other of the row comes near, between heights `y` and `y + 1`.
@@ -561,7 +762,7 @@ impl<'a> Row<'a> {
             return;
         }
         if b <= 0.0 {
-            self.change[0] += height;
+            self.add(0, height);
             return;
         }
         let long = b - a;
@@ -571,7 +772,7 @@ impl<'a> Row<'a> {
         }
         // The parts beyond the sides, then column by column.
         let (inner, outer) = (a.max(0.0), b.min(width));
-        self.change[0] += height * (inner - a) / long;
+        self.add(0, height * (inner - a) / long);
         let mut x = inner;
         while x < outer {
             let next = (x.floor() + 1.0).min(outer);
@@ -585,9 +786,17 @@ impl<'a> Row<'a> {
         let i = x0.floor();
         let right = (x0 + x1) / 2.0 - i;
         let i = i as usize;
-        self.change[i] += height * (1.0 - right);
-        if let Some(c) = self.change.get_mut(i + 1) {
-            *c += height * right;
+        self.add(i, height * (1.0 - right));
+        if i + 1 < self.change.len() {
+            self.add(i + 1, height * right);
+        }
+    }
+
+    /// The coverage changes by so much at a pixel. A change of nothing is none.
+    fn add(&mut self, i: usize, change: f64) {
+        if change != 0.0 {
+            self.change[i] += change;
+            (self.low, self.high) = (self.low.min(i), self.high.max(i));
         }
     }
 }
@@ -846,8 +1055,123 @@ mod tests {
             .sum()
     }
 
+    fn in_tiles(path: &BezPath, rule: FillRule, clip: [i32; 4]) -> Option<Tiles> {
+        let part = Part { path, rule };
+        coverage_in_tiles(&[part], Affine::IDENTITY, clip, |i| i[0])
+    }
+
+    /// A circle large enough for its rows to be shared among threads: the tiles hold the same
+    /// pixels to the last bit, and only those along the line have pixels of their own.
+    #[test]
+    fn a_large_figure_in_tiles_is_the_same_and_mostly_numbers() {
+        let circle = kurbo::Shape::to_path(&kurbo::Circle::new((600.5, 500.2), 480.0), 1e-4);
+        let clip = [0, 0, 2000, 2000];
+        let part = Part {
+            path: &circle,
+            rule: FillRule::NonZero,
+        };
+        let dense = coverage(&[part], Affine::IDENTITY, clip, |i| i[0]).expect("a circle");
+        let tiles = in_tiles(&circle, FillRule::NonZero, clip).expect("a circle");
+        assert_eq!(tiles.dense(), dense);
+        assert_eq!(tiles.across, dense.width.div_ceil(TILE));
+        assert_eq!(
+            tiles.index.len(),
+            tiles.across * dense.height.div_ceil(TILE)
+        );
+        let own = tiles.edges.len() / (TILE * TILE);
+        let count = |place: u32| tiles.index.iter().filter(|i| **i == place).count();
+        // The line is about 3000 pixels long and goes through some 250 tiles.
+        assert!((200..300).contains(&own), "{own} tiles with pixels");
+        assert!(
+            count(1) > 2000 && count(0) > 400,
+            "{} {}",
+            count(1),
+            count(0)
+        );
+        assert_eq!(own + count(0) + count(1), tiles.index.len());
+        // Each of them is named once, in the order they lie.
+        let mut places: Vec<u32> = tiles.index.iter().copied().filter(|i| *i >= OWN).collect();
+        assert!(places.is_sorted());
+        places.dedup();
+        assert_eq!(places.len(), own);
+        // A part of it that the clip leaves: the last tiles reach beyond the area.
+        let clip = [300, 250, 933, 771];
+        let dense = coverage(&[part], Affine::IDENTITY, clip, |i| i[0]).expect("a part");
+        let tiles = in_tiles(&circle, FillRule::NonZero, clip).expect("a part");
+        assert!(dense.width % TILE != 0 && dense.height % TILE != 0);
+        assert_eq!(tiles.dense(), dense);
+    }
+
+    /// A figure that goes on further than any picture: what is in the area is drawn, as pixels
+    /// and as tiles, and how far away the rest ends does not matter.
+    #[test]
+    fn a_figure_that_ends_far_beyond_the_area_is_drawn_inside_it() {
+        let clip = [0, 0, 40, 20];
+        for far in [1e9, 1e30, 1e300] {
+            let path = polygon(&[[5.5, 2.0], [far, 2.0], [far, 8.0], [5.5, 8.0]]);
+            let part = Part {
+                path: &path,
+                rule: FillRule::NonZero,
+            };
+            let dense = coverage(&[part], Affine::IDENTITY, clip, |i| i[0]).expect("a figure");
+            assert_eq!(at(&dense, 5, 4), 0.5, "{far}");
+            assert_eq!(at(&dense, 39, 4), 1.0, "{far}");
+            assert_eq!(at(&dense, 4, 4), 0.0, "{far}");
+            let tiles = in_tiles(&path, FillRule::NonZero, clip).expect("a figure");
+            assert_eq!(tiles.dense(), dense, "{far}");
+            // And one that begins as far to the left.
+            let path = polygon(&[[-far, 2.0], [30.5, 2.0], [30.5, 8.0], [-far, 8.0]]);
+            let part = Part {
+                path: &path,
+                rule: FillRule::NonZero,
+            };
+            let dense = coverage(&[part], Affine::IDENTITY, clip, |i| i[0]).expect("a figure");
+            assert_eq!((at(&dense, 0, 4), at(&dense, 30, 4)), (1.0, 0.5), "{far}");
+            assert_eq!(at(&dense, 31, 4), 0.0, "{far}");
+        }
+    }
+
+    /// The corner at 21.8 is lost in the numbers of the line that goes to it from so far away:
+    /// it is drawn from the left side of the area on, below two others that are there already.
+    #[test]
+    fn a_line_from_far_away_may_go_over_others_of_its_row() {
+        let clip = [1, 0, 53, 40];
+        let lines = [
+            [8.5, 0.0],
+            [9.5, 62.0],
+            [21.8, 12.5],
+            [1e300, -33.0],
+            [1.0, 18.4],
+        ];
+        let path = polygon(&lines);
+        let part = Part {
+            path: &path,
+            rule: FillRule::NonZero,
+        };
+        let dense = coverage(&[part], Affine::IDENTITY, clip, |i| i[0]).expect("a figure");
+        assert!(dense.data.iter().all(|v| (0.0..=1.0).contains(v)));
+        let tiles = in_tiles(&path, FillRule::NonZero, clip).expect("a figure");
+        assert_eq!(tiles.dense(), dense);
+    }
+
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(64))]
+
+        /// Any polygon in tiles is the polygon in pixels, to the last bit: with rows that
+        /// nothing goes through, tiles half out of the area, and holes.
+        #[test]
+        fn tiles_hold_the_same_pixels(
+            points in proptest::collection::vec([-20.0f64..90.0, -20.0f64..90.0], 1..9),
+            even in any::<bool>(),
+            clip in [0i32..30, 0i32..30, 31i32..80, 31i32..80],
+        ) {
+            let rule = if even { FillRule::EvenOdd } else { FillRule::NonZero };
+            let path = polygon(&points);
+            let part = Part { path: &path, rule };
+            let dense = coverage(&[part], Affine::IDENTITY, clip, |i| i[0]);
+            let tiles = in_tiles(&path, rule, clip);
+            prop_assert_eq!(tiles.map(|t| t.dense()), dense);
+        }
 
         /// Any polygon, crossing itself as it likes, against counting points in each pixel.
         #[test]

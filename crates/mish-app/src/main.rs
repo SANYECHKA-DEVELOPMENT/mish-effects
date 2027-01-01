@@ -34,6 +34,7 @@ mod full_view;
 mod gone;
 mod gradient;
 mod handles;
+mod histogram;
 mod i18n;
 mod icons;
 mod info;

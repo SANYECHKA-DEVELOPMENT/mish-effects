@@ -6,9 +6,9 @@
 *.json text eol=lf
 *.svg text eol=lf
 
-# Everybody adds a line at the top of the changelog, and two branches that did so conflicted
-# every time. With this both lines stay, and nobody resolves it by hand.
-CHANGELOG.md merge=union
+# The changelog is merged like any other file. `merge=union` was tried for it: GitHub does not
+# use it, so two pull requests conflicted all the same, and git on the computer put both lines
+# together without a word, at times under the wrong heading.
 
 # Binary assets.
 *.png binary

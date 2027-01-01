@@ -77,6 +77,7 @@ status-nothing-to-import = 没有可导入的内容：没有视频、图像或�
 status-items-deleted = 已删除 { $n } 项。撤销可将其恢复
 status-importing = 正在读取 { $n } 个文件…
 status-imported = 已导入 { $n } 个文件
+status-imported-sounds = 文件有多条音轨，可在“{ $where }”中选择播放哪些
 status-import-failed = 无法导入 { $n } 个文件：{ $why }
 
 drop-hint = 拖放到此处以导入或打开项目

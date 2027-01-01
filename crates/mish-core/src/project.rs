@@ -152,6 +152,22 @@ pub enum AlphaMode {
     Ignore,
 }
 
+/// The most sound tracks of a file that are listed and can be heard.
+pub const MAX_SOUNDS: usize = 64;
+
+/// A sound track of a footage file, as the file describes it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SoundTrack {
+    /// Empty if the file gives none, as is the language.
+    pub name: String,
+    pub language: String,
+    pub channels: u16,
+    /// The one that plays unless others are chosen.
+    pub main: bool,
+    /// False if there is no decoder for it.
+    pub readable: bool,
+}
+
 /// How a footage file is interpreted.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Footage {
@@ -175,6 +191,10 @@ pub struct Footage {
     /// Interlaced footage: play each field as a picture of its own.
     #[serde(default)]
     pub fields: FieldMode,
+    /// Which of the file's sound tracks are heard, counted from 0 and in order, all at once.
+    /// `None` is its main one, an empty list silence. Added in schema 22.
+    #[serde(default)]
+    pub sound_tracks: Option<Vec<u32>>,
     /// What the file held when it was imported. Keeps size and duration known while the
     /// file is missing, and scales a smaller proxy up to the original size.
     #[serde(default)]
@@ -205,12 +225,38 @@ pub struct FootageMeta {
     pub has_video: bool,
     pub has_audio: bool,
     pub still: bool,
+    /// Its sound tracks. Empty in projects older than schema 22, whatever the file has.
+    #[serde(default)]
+    pub sounds: Vec<SoundTrack>,
 }
 
 impl Footage {
     /// How wide a pixel is for its height: 1 for square ones.
     pub fn pixel_ratio(&self) -> f64 {
         pixel_ratio(self.pixel_aspect)
+    }
+
+    /// Whether a sound track of the file is heard.
+    pub fn hears(&self, n: usize) -> bool {
+        match &self.sound_tracks {
+            Some(t) => t.iter().any(|t| *t as usize == n),
+            None => {
+                let own = self.meta.as_ref().and_then(|m| m.sounds.get(n));
+                own.is_some_and(|s| s.main)
+            }
+        }
+    }
+
+    /// Let a sound track of the file be heard or not. The main one alone is what a file plays
+    /// without a choice.
+    pub fn hear(&mut self, n: usize, on: bool) {
+        let all = self.meta.as_ref().map_or(0, |m| m.sounds.len());
+        let now = (0..all).filter(|i| if *i == n { on } else { self.hears(*i) });
+        let now: Vec<u32> = now.map(|i| i as u32).collect();
+        let main = self.meta.iter().flat_map(|m| &m.sounds);
+        let main = main.into_iter().position(|s| s.main);
+        let usual = matches!(now.as_slice(), [one] if Some(*one as usize) == main);
+        self.sound_tracks = (!usual).then_some(now);
     }
 
     /// How long it plays, at the rate and as many times as is set. None for stills, and if
@@ -240,6 +286,7 @@ impl Footage {
             proxy: None,
             use_proxy: false,
             fields: FieldMode::Off,
+            sound_tracks: None,
             meta: None,
         }
     }

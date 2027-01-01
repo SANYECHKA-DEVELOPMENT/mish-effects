@@ -77,6 +77,7 @@ status-nothing-to-import = Немає що імпортувати: відео, �
 status-items-deleted = Видалено елементів: { $n }. Скасування їх поверне
 status-importing = Читання файлів: { $n }…
 status-imported = Імпортовано файлів: { $n }
+status-imported-sounds = Звукових доріжок кілька: які з них чути, вибирається у вікні «{ $where }»
 status-import-failed = Не вдалося імпортувати файлів: { $n }. { $why }
 
 drop-hint = Відпустіть, щоб імпортувати або відкрити проєкт

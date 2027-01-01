@@ -154,6 +154,7 @@ fn sized(
         has_video: true,
         has_audio: false,
         still: false,
+        sounds: Vec::new(),
     });
     b.ap(Command::AddFootage {
         id: item,

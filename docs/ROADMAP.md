@@ -91,20 +91,23 @@ Done when: no open crashes; all budgets met; a clean machine of each system inst
 
 ## Debts and the release that pays them
 
-| Debt | From | Release |
+Looked through on 1 January 2027. What is struck out is paid, and the last column says what proves it.
+
+| Debt | From | Release, or proof |
 |---|---|---|
-| Saving on the interface's thread | review | looked at in 0.2.2 |
-| Playback opens device and files on every loop | review | looked at in 0.2.2 |
-| Plan of a composition used many times grows without limit | review | looked at in 0.2.2 |
-| Mip levels of odd and one-pixel sides | review | looked at in 0.2.2 |
-| Images larger than the GPU's texture limit | [ADR 008](adr/008-render-graph-blending-color.md) | looked at in 0.2.2 |
-| Adaptive motion blur samples, nested compositions under motion blur | ADR 008 | looked at in 0.2.2 |
-| Export writes over the old file from the first frame | review | looked at in 0.2.2 |
-| Only one of several sound tracks | ADR 009 | 0.3.1 |
-| VAAPI encoding, VP9 alpha | ADR 009 | 0.3.1 |
-| Hardware decoding on D3D11VA, VAAPI and CUDA never tried by hand | ADR 009 | looked at in 0.2.2 |
-| Nothing compared with After Effects yet: 0 rows | [FIDELITY.md](FIDELITY.md) | as soon as someone with After Effects runs the script |
-| Source files over 800 lines (timeline, engine, window) | review | looked at in 0.2.2 |
+| ~~Saving on the interface's thread~~ | review | paid: the thread of the journal saves, `mish-app` session.rs changes_made_during_a_save_stay_unsaved_and_survive |
+| ~~Playback opens device and files on every loop~~ | review | paid: `mish-app` playback.rs a_loop_with_sound_keeps_its_device |
+| ~~Plan of a composition used many times grows without limit~~ | review | paid: planned and drawn once, and refused above 100 000 layers, `mish-render` tests/compositing.rs |
+| ~~Mip levels of odd and one-pixel sides~~ | review | paid: `mish-render` tests/mips.rs |
+| ~~Images larger than the GPU's texture limit~~ | [ADR 008](adr/008-render-graph-blending-color.md) | paid: [ADR 021](adr/021-large-pictures.md), `mish-render` tests/large.rs |
+| ~~Adaptive motion blur samples, nested compositions under motion blur~~ | ADR 008 | paid: [ADR 025](adr/025-light-effects-and-motion-blur.md); one larger than a texture is [#17](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues/17) |
+| ~~Export writes over the old file from the first frame~~ | review | paid: `mish-export` part.rs a_file_is_replaced_only_by_a_whole_one |
+| ~~Only one of several sound tracks~~ | ADR 009 | paid: `mish-media-helper` tests/audio.rs sound_tracks_are_listed_and_heard_together, chosen in the settings of the footage |
+| VAAPI encoding, VP9 alpha | ADR 009 | 0.3.1, [#29](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues/29) |
+| ~~Hardware decoding on D3D11VA and CUDA never tried by hand~~ | ADR 009 | paid: the same pixels as in software on an RTX 4080, `mish-media-helper` tests/robust.rs |
+| Hardware decoding on VAAPI never tried by hand | ADR 009 | as soon as someone has such a card, [#23](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues/23) |
+| Nothing compared with After Effects yet: 0 rows | [FIDELITY.md](FIDELITY.md) | as soon as someone with After Effects runs the script, [#26](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues/26) |
+| Source files over 800 lines | review | does not hold a release, [#160](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues/160) |
 
 ## Tracks, and where help is wanted
 

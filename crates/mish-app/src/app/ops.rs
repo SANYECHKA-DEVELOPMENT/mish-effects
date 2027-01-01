@@ -215,6 +215,11 @@ impl MishApp {
                 files::Done::Collected(r) => self.collected(r),
                 files::Done::Baked(b) => self.baked(*b),
                 files::Done::Told(t) => self.spaces_told(&t),
+                files::Done::Sounds(file, sounds) => {
+                    if let Dialog::Footage(form) = &mut self.dialog {
+                        form.listed(&file, sounds);
+                    }
+                }
             }
         }
         // After the first-run questions, or whatever else is open.

@@ -240,6 +240,7 @@ fn a_proxy_takes_no_more_memory_than_it_has_pixels() {
         has_video: true,
         has_audio: false,
         still: true,
+        sounds: Vec::new(),
     });
     b.ap(Command::AddFootage {
         id: item,
@@ -311,6 +312,7 @@ fn a_file_is_heard_where_it_sounds() {
         has_video: false,
         has_audio: true,
         still: false,
+        sounds: Vec::new(),
     });
     let mut d = Doc::new(Project::new());
     d.apply(Command::AddFootage {
@@ -332,4 +334,53 @@ fn a_file_is_heard_where_it_sounds() {
     assert_eq!(heard(95_999), [0.5, 0.5, 0.1, 0.1]);
     assert_eq!(heard(144_100), [0.5; 4]);
     assert_eq!(heard(192_000), [0.0; 4]);
+}
+
+/// Other sound tracks are heard as soon as they are chosen, and not what was kept of the ones
+/// before.
+#[test]
+fn chosen_sound_tracks_are_heard() {
+    let Some(helper) = helper() else { return };
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("render-footage-sound");
+    std::fs::create_dir_all(&dir).unwrap();
+    let clip = dir.join("tracks.mka");
+    let Ok(o) = Proc::new("ffmpeg")
+        .args(["-y", "-v", "error"])
+        .args(["-f", "lavfi", "-i", "aevalsrc=0.1:s=48000:d=2"])
+        .args(["-f", "lavfi", "-i", "aevalsrc=0.5:s=48000:d=2"])
+        .args(["-map", "0", "-map", "1", "-c:a", "pcm_f32le"])
+        .arg(&clip)
+        .output()
+    else {
+        return;
+    };
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let mut client = MediaClient::with_command(HelperCommand::new(&helper));
+    let (h, info) = client.open(&clip, Default::default()).unwrap();
+    client.close(h);
+    let file = clip.to_string_lossy();
+    let mut footage = mish_media::source::footage_for(&file, None, &info, false);
+    let media = FootageMedia::new(client);
+    let mut d = Doc::new(Project::new());
+    d.apply(Command::AddFootage {
+        id: Id(1),
+        name: "tracks".into(),
+        parent: None,
+        footage: footage.clone(),
+    })
+    .unwrap();
+    let mut heard = |change: &dyn Fn(&mut Footage)| {
+        change(&mut footage);
+        let footage = footage.clone();
+        d.apply(Command::SetFootage { id: Id(1), footage }).unwrap();
+        media.sync(d.project());
+        let mut out = [9.0; 2];
+        assert!(media.sound(Id(1), 4800, &mut out));
+        (out[0] * 100.0).round() / 100.0
+    };
+    assert_eq!(heard(&|_| {}), 0.1);
+    assert_eq!(heard(&|f| f.hear(1, true)), 0.6);
+    assert_eq!(heard(&|f| f.hear(0, false)), 0.5);
+    assert_eq!(heard(&|f| f.hear(1, false)), 0.0);
+    assert_eq!(heard(&|f| f.hear(0, true)), 0.1);
 }

@@ -599,6 +599,10 @@ pub fn command(p: &Project, rng: &mut Rng) -> Command {
                     fields: rng
                         .pick(&[FieldMode::Off, FieldMode::UpperFirst, FieldMode::LowerFirst])
                         .unwrap_or_default(),
+                    sound_tracks: rng.chance(30).then(|| {
+                        let heard = (0..4).filter(|_| rng.chance(50));
+                        heard.collect()
+                    }),
                     meta: rng.chance(50).then(|| FootageMeta {
                         width: 1 + rng.below(4000) as u32,
                         height: 1 + rng.below(4000) as u32,
@@ -608,6 +612,7 @@ pub fn command(p: &Project, rng: &mut Rng) -> Command {
                         has_video: true,
                         has_audio: rng.chance(50),
                         still: false,
+                        sounds: Vec::new(),
                     }),
                 },
             },

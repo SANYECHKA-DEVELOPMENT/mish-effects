@@ -39,6 +39,7 @@ fn movie(path: &Path) -> Footage {
         has_video: true,
         has_audio: false,
         still: false,
+        sounds: Vec::new(),
     });
     f
 }
@@ -319,4 +320,41 @@ fn the_list_stays_in_place_when_files_are_missed() {
     let line = h.get_by_label("1 file is missing").rect();
     assert_eq!(place(&h), before);
     assert!(line.top() > before.bottom());
+}
+
+#[test]
+fn sound_tracks_are_chosen_in_the_settings() {
+    use mish_core::project::SoundTrack;
+    let mut h = window();
+    let mut f = movie(Path::new("/nowhere/game.mkv"));
+    let m = f.meta.as_mut().expect("meta");
+    m.has_audio = true;
+    let track = |name: &str, language: &str, channels, main, readable| SoundTrack {
+        name: name.into(),
+        language: language.into(),
+        channels,
+        main,
+        readable,
+    };
+    m.sounds = vec![
+        track("", "", 2, true, true),
+        track("Microphone", "eng", 1, false, true),
+        track("Discord", "", 6, false, false),
+    ];
+    let id = add(&mut h, "game.mkv", f.clone());
+    choose(&mut h, &[id]);
+    press(&mut h, CMD, Key::J);
+    h.run_steps(2);
+    h.get_by_label("Track 3  ·  Discord  ·  cannot be read")
+        .click();
+    h.get_by_label("Track 2  ·  Microphone  ·  eng  ·  mono")
+        .click();
+    h.run_steps(2);
+    h.get_by_label("OK").click();
+    h.run_steps(3);
+    assert_eq!(footage(&h, id).sound_tracks, Some(vec![0, 1]));
+    let said = crate::footage::heard(&footage(&h, id));
+    assert_eq!(said.as_deref(), Some("Sound tracks heard: 2 of 3"));
+    press(&mut h, CMD, Key::Z);
+    assert_eq!(footage(&h, id), f);
 }

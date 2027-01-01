@@ -77,6 +77,7 @@ status-nothing-to-import = 読み込むものがありません：ビデオ、�
 status-items-deleted = { $n } 項目を削除しました。取り消すと元に戻ります
 status-importing = { $n } 個のファイルを読み取り中…
 status-imported = { $n } 個のファイルを読み込みました
+status-imported-sounds = 音声トラックが複数あります。再生するものは「{ $where }」で選べます
 status-import-failed = { $n } 個のファイルを読み込めませんでした：{ $why }
 
 drop-hint = ドロップして読み込むか、プロジェクトを開きます

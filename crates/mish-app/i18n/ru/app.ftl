@@ -94,6 +94,7 @@ status-imported = Импортировано: { $n ->
         [few] { $n } файла
        *[many] { $n } файлов
     }
+status-imported-sounds = Звуковых дорожек несколько: какие слышны, выбирается в окне «{ $where }»
 status-import-failed = Не удалось импортировать { $n ->
         [one] { $n } файл
         [few] { $n } файла

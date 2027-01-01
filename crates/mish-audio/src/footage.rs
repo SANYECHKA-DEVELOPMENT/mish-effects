@@ -31,6 +31,14 @@ struct Inner {
     order: VecDeque<(Id, i64)>,
 }
 
+impl Inner {
+    /// Forget what was heard of an item.
+    fn forget(&mut self, id: Id) {
+        self.chunks.retain(|(i, _), _| *i != id);
+        self.order.retain(|(i, _)| *i != id);
+    }
+}
+
 pub struct FootageAudio {
     rate: u32,
     inner: Mutex<Inner>,
@@ -96,12 +104,17 @@ impl FootageAudio {
             {
                 inner.client.close(h);
             }
-            inner.chunks.retain(|(i, _), _| *i != id);
-            inner.order.retain(|(i, _)| *i != id);
+            inner.forget(id);
         }
         for (id, f) in current {
             match inner.items.get_mut(&id) {
-                Some(e) => e.footage = f.clone(),
+                Some(e) => {
+                    let other = e.footage.sound_tracks != f.sound_tracks;
+                    e.footage = f.clone();
+                    if other {
+                        inner.forget(id);
+                    }
+                }
                 None => {
                     inner.items.insert(
                         id,
@@ -156,8 +169,13 @@ impl FootageAudio {
         let (h, info) = e.opened.as_ref()?;
         info.audio.as_ref()?;
         let h = *h;
+        let tracks = mish_media::source::heard_tracks(info, &e.footage);
         let mut buf = vec![0.0f32; 2 * rate as usize];
-        if let Err(err) = inner.client.audio(h, k * i64::from(rate), rate, &mut buf) {
+        if let Err(err) =
+            inner
+                .client
+                .tracks(h, tracks.as_deref(), k * i64::from(rate), rate, &mut buf)
+        {
             if let Some(e) = inner.items.get_mut(&item) {
                 e.error = Some(err.to_string());
             }

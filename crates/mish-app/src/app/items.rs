@@ -209,11 +209,13 @@ impl MishApp {
             .collect();
         let mut failed = Vec::new();
         let mut added = 0i64;
+        let mut choice = false;
         for f in batch.files {
             match f.result {
                 Ok((name, footage)) => {
                     let id = new_id();
                     added += 1;
+                    choice |= crate::footage::heard(&footage).is_some();
                     if f.folder.is_none() {
                         top.push(id);
                     }
@@ -240,7 +242,13 @@ impl MishApp {
             }
         }
         self.notice = if failed.is_empty() {
-            Some(trf("status-imported", &[("n", added.into())]))
+            let mut said = trf("status-imported", &[("n", added.into())]);
+            if choice {
+                let place = tr(Action::FootageSettings.label_key());
+                let more = trf("status-imported-sounds", &[("where", place.into())]);
+                said = format!("{said}. {more}");
+            }
+            Some(said)
         } else {
             Some(trf(
                 "status-import-failed",

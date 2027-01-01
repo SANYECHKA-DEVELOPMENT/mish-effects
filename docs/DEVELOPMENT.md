@@ -36,6 +36,11 @@ They run on Metal, Vulkan and Direct3D, and each has its own idea of the rules.
 - **No `dpdx` of what a long loop made.** Mesa's llvmpipe 25.2, which draws on the Linux check, had one pixel of a frame wrong. Put the values into a picture and take the difference of its pixels, as `pulled.wgsl` does. To see it on Windows, unpack a Mesa build and start the test with `WGPU_BACKEND=vulkan` and `VK_DRIVER_FILES` set to its `lvp_icd.x86_64.json`.
 - A pass reads each pixel at most about a hundred times: a card that takes seconds is reset by the system.
 
+## Paths
+
+- `winding` of `kurbo` 0.13.1 is wrong for about one place in a hundred thousand, up to a unit from the edge. Tests that ask whether a place is inside use `turns` in `mish-vector/src/sweep.rs`.
+- Its `stroke` can give an outline with NaN for a curve with a handle at one end only: `geometry::outline` looks for that.
+
 ## The window
 
 - On the device of the window only the thread of the window gives work to the graphics card (`Gpu::submit_through`), or a change of size brings the program down.

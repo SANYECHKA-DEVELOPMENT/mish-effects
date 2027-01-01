@@ -77,6 +77,7 @@ status-nothing-to-import = 가져올 항목이 없음: 비디오, 이미지, 오
 status-items-deleted = 항목 { $n }개를 삭제했습니다. 실행 취소하면 되돌아옵니다
 status-importing = 파일 { $n }개 읽는 중…
 status-imported = 파일 { $n }개를 가져왔습니다
+status-imported-sounds = 사운드 트랙이 여러 개입니다. 들을 트랙은 ‘{ $where }’에서 고릅니다
 status-import-failed = 파일 { $n }개를 가져올 수 없음: { $why }
 
 drop-hint = 놓으면 가져오거나 프로젝트를 엽니다

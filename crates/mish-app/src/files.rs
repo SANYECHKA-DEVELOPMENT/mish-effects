@@ -9,7 +9,7 @@ use crate::session::{Access, OpenError, Session};
 use crate::why::why;
 use mish_core::frames::{frame_number, is_picture, sequence_frame_path};
 use mish_core::history::Gesture;
-use mish_core::project::Footage;
+use mish_core::project::{Footage, SoundTrack};
 use mish_core::{FrameRate, Id, Project};
 use mish_media::client::{MediaClient, OpenOptions};
 use mish_media::sequences::{self, Found};
@@ -358,6 +358,8 @@ pub enum Done {
     Collected(Result<CollectReport, NotCollected>),
     Baked(Box<Baked>),
     Told(Told),
+    /// A file and its sound tracks.
+    Sounds(String, Vec<SoundTrack>),
 }
 
 /// What files say of their colour where a project had to guess.
@@ -569,6 +571,17 @@ impl Jobs {
                 folders: plan.folders,
                 files,
             })
+        });
+    }
+
+    /// Ask a file for its sound tracks. One that does not open says nothing.
+    pub fn ask_for_sounds(&mut self, file: String) {
+        self.spawn(move || {
+            let read = MediaClient::new()
+                .map_err(|e| why(&e))
+                .and_then(|mut c| read(&mut c, Path::new(&file), None, false));
+            let meta = read.ok().and_then(|(_, f)| f.meta);
+            Done::Sounds(file, meta.map(|m| m.sounds).unwrap_or_default())
         });
     }
 

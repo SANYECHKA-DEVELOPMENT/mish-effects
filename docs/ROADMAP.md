@@ -40,8 +40,8 @@ Since 30 December 2026 no line waits until all of it is done. Each is cut into r
 | Release | What it brings |
 |---|---|
 | **0.2.0** | what came since 0.1.0: effects of time, new frames from motion, grain, rolling shutter, sound as a picture; rotoscoping, mattes and Cryptomatte, very large pictures; blurs, distortions, generated pictures, grading with a histogram, the time each effect takes; masks from letters and curves by their points alone; every output format and several sound tracks; themes with letters and pictures; updates that the program downloads and installs by itself |
-| **0.2.1** | the colour effects and the transitions that are still missing |
-| **0.2.2** | paint, clone and eraser, a brush that pushes the picture, warps on a mesh, SVG as shapes |
+| **0.2.1** | the colour effects and the transitions that were missing, and SVG files as shapes |
+| **0.2.2** | paint, clone and eraser, a brush that pushes the picture, warps on a mesh |
 | **0.3.0** | moving in: projects from After Effects by a script, PSD, Lottie, AI and PDF, and what the program finds out about footage by itself |
 | **0.3.1** | handing over: a render queue for real work, rendering in a process of its own, HDR, the frame on a second screen, colour management, proxies, a project put in order |
 | **0.3.2** | at home: keyframe assistants, the rest of the graph editor, a chart of compositions, panels in windows of their own, text and expressions, `.aep` read directly, a cut from an editing program, and the scenario of the line |
@@ -57,7 +57,7 @@ Since 30 December 2026 no line waits until all of it is done. Each is cut into r
 
 ### 0.2 Compositing
 
-What is left of it after 0.1.0: Bezier and mesh warps and a brush that pushes the picture; brush, clone and eraser with strokes that have keyframes; rotoscoping; echo, posterize time and other effects that read another moment; optical flow; grain, taken away, added and matched; sound as a picture; rolling shutter. Also what an everyday grade and clean-up still miss: the rest of the colour effects and one for a whole grade with a histogram, blurs, distortions, generated pictures and transitions, masks from letters, and the time each effect takes. SVG files come in as shapes in 0.2.2, ahead of the rest of moving in, because shapes from a vector layer wait for it.
+What is left of it after 0.1.0: Bezier and mesh warps and a brush that pushes the picture; brush, clone and eraser with strokes that have keyframes; rotoscoping; echo, posterize time and other effects that read another moment; optical flow; grain, taken away, added and matched; sound as a picture; rolling shutter. Also what an everyday grade and clean-up still miss: the rest of the colour effects and one for a whole grade with a histogram, blurs, distortions, generated pictures and transitions, masks from letters, and the time each effect takes. SVG files come in as shapes in 0.2.1, ahead of the rest of moving in, because shapes from a vector layer wait for it.
 
 Done when: every effect has a reference image, a NaN test and a 4K timing; a green-screen shot goes from footage to a finished composite in the scenario.
 

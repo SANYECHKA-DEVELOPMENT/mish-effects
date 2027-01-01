@@ -7,7 +7,7 @@
 
 <p align="center"><em>Motion graphics and compositing. GPU-first, written in Rust.</em><br>by <strong>SANYECHKA DEVELOPMENT</strong></p>
 
-<p align="center"><strong><a href="#download">Download 0.2.0</a></strong> · <a href="README.ru.md">По-русски</a></p>
+<p align="center"><strong><a href="#download">Download 0.2.1</a></strong> · <a href="README.ru.md">По-русски</a></p>
 
 <p align="center">
   <a href="https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/actions/workflows/ci.yml/badge.svg?branch=main"></a>
@@ -16,7 +16,7 @@
   <img alt="Status" src="https://img.shields.io/badge/status-alpha-E6FF5C">
 </p>
 
-> **Status: alpha.** You can import footage, cut and stack it, draw shapes and masks and animate their paths, blend and matte layers, put effects on them, grade a shot with its histogram in view, take a green screen away, make a layer follow a point in a film and a mask follow whoever walks through it, slow a film down with frames nobody shot, animate all of it with keyframes, curves and expressions, letters one by one too, play the result with sound and export a movie. 3D and plugins are still to come. Version 0.2.0 is out and is the one to [download](#download); what it brought over 0.1.0 is [listed below](#new). The [roadmap](docs/ROADMAP.md) says what comes when, the [parity table](docs/PARITY.md) what exists today.
+> **Status: alpha.** You can import footage, cut and stack it, draw shapes and masks and animate their paths, open an SVG file as shapes you can change, blend and matte layers, put effects on them, grade a shot with its histogram in view, take a green screen away, make a layer follow a point in a film and a mask follow whoever walks through it, slow a film down with frames nobody shot, animate all of it with keyframes, curves and expressions, letters one by one too, play the result with sound and export a movie. 3D and plugins are still to come. Version 0.2.1 is out and is the one to [download](#download); what it and 0.2.0 before it brought is [listed below](#new). The [roadmap](docs/ROADMAP.md) says what comes when, the [parity table](docs/PARITY.md) what exists today.
 
 ![The MISH Effects window: a title with its motion path in the viewer, its keyframes in the timeline](docs/screenshots/window.png)
 
@@ -33,6 +33,14 @@ It aims to differ in five ways: the preview stays on the GPU end to end, video i
 ## What works today
 
 <a id="new"></a>
+
+### New in 0.2.1
+
+0.2.0 said it would get the next version itself. This is the next version, so it can show that it meant it. There are three new things in it.
+
+- **SVG files, as shapes.** An SVG file comes in as a composition of the size of the drawing, with shape layers in it: paths, fills, strokes, gradients, groups, clips, transparency and blending modes, all of them yours to change and to animate. What shapes cannot hold, such as text, pictures, masks and filters, is named in a list after the import, so nothing goes missing behind your back.
+- **Eleven more effects on colours.** Brightness & Contrast, Channel Mixer, Vibrance, Black & White with a weight for each colour and a tint, Gamma, Pedestal and Gain, Selective Colour, Equalize, and Colour Cycle, which lays a circle of up to six colours over the tones. Change Colour, Replace Colour and Leave One Colour choose a colour by its hue, so that its shadows and lights come along. They are side by side in [`examples/shades.mish`](examples/shades.mish).
+- **Four more transitions.** Iris, a hole with three to a hundred points that may be a star; Blinds; Block Dissolve; and Turning Cards, which can have another layer on their back. See [`examples/transitions.mish`](examples/transitions.mish).
 
 ### New in 0.2.0
 
@@ -91,13 +99,13 @@ All in all there are more than seventy themes: graphite, black and light for tho
 - **Layers:** footage, solids, text, null and adjustment layers, compositions in compositions; 38 blending modes, track mattes, parents, motion blur that gets finer with speed; copying, reordering, splitting, trimming, snapping, aligning.
 - **Keyframes:** on the timeline their form says how a value comes and how it goes on: evenly, eased or held. They are selected in a rectangle, also on closed layers; with Shift they stick to others and to markers, with Alt they are stretched, with Ctrl or ⌘ a copy goes and they stay. K sets one where the playhead is, and one set in the middle of a movement does not change it. They are reversed, played there and back, spaced evenly and staggered from layer to layer.
 - **Shapes and masks:** rectangles, ellipses, polygons, stars and a pen, with fills, strokes, dashes and gradients; masks in every mode with feather, also vertex by vertex, and expansion; paths change shape over time. A curve is drawn with handles or by its points alone. Figures become paths, the letters of a text become masks, and several vertices are scaled and turned together. Edges are exact at any size.
-- **Effects:** more than a hundred, and what each one does is written in [docs/EFFECTS.md](docs/EFFECTS.md). A whole grade in one effect, levels, curves and automatic tones, each with a histogram to go by; shadows and highlights, hue and saturation, exposure, colour balance, photo filter, tint, tritone, inversion and LUT files; glow, drop shadow, fill and gradients of two and four colours; nine blurs, among them one by the brightness of another layer, one that stops at edges and a lens that reads a depth map, sharpening and a blur made from the motion in the picture; noise, grain that is added, matched and removed, median, dust and scratches; wipes, mirror, offset, tiles, and noise that is fractal, swirls like smoke or lies in threads; bulge, twirl, waves, ripples, turbulence, a lens, a magnifying glass, corner pins, a displacement map, one outline turned into another, a smear along a path, enlarging that keeps lines sharp, a correction for the rolling shutter and thirteen ready bends; checkerboard, grid, ellipse, beam, cells, lightning, lens flare, spreading rings, lights that run along an outline, a scribble that fills a mask, a brush that writes, numbers, timecode and sound as bars or as a wave; a stroke that draws itself along masks. Every number, colour and curve has keyframes. Effects are found by name, dragged onto a layer or put on an adjustment layer, and kept as presets, and a stopwatch says how long each one takes.
+- **Effects:** more than a hundred, and what each one does is written in [docs/EFFECTS.md](docs/EFFECTS.md). A whole grade in one effect, levels, curves and automatic tones, each with a histogram to go by; shadows and highlights, hue and saturation, exposure, colour balance, photo filter, tint, tritone, inversion and LUT files; brightness and contrast, vibrance, a channel mixer, black and white with a weight for each colour, gamma, pedestal and gain, selective colour, equalized tones, a circle of colours laid over the tones, and one colour changed, replaced or left alone; glow, drop shadow, fill and gradients of two and four colours; nine blurs, among them one by the brightness of another layer, one that stops at edges and a lens that reads a depth map, sharpening and a blur made from the motion in the picture; noise, grain that is added, matched and removed, median, dust and scratches; wipes, an iris, blinds, a dissolve in blocks and cards that turn, mirror, offset, tiles, and noise that is fractal, swirls like smoke or lies in threads; bulge, twirl, waves, ripples, turbulence, a lens, a magnifying glass, corner pins, a displacement map, one outline turned into another, a smear along a path, enlarging that keeps lines sharp, a correction for the rolling shutter and thirteen ready bends; checkerboard, grid, ellipse, beam, cells, lightning, lens flare, spreading rings, lights that run along an outline, a scribble that fills a mask, a brush that writes, numbers, timecode and sound as bars or as a wave; a stroke that draws itself along masks. Every number, colour and curve has keyframes. Effects are found by name, dragged onto a layer or put on an adjustment layer, and kept as presets, and a stopwatch says how long each one takes.
 - **Keying:** a green, blue or red screen is taken away as light, so hair, glass and shadows stay without its colour; keys by a colour, a range of hues, brightness or the difference to another layer, each with an edge it moves and softens itself, those by brightness and by a range with a histogram above them; spill removal, a view of the matte, and a pipette beside every colour. A matte is cleaned of holes and specks, its edge is moved, softened and held steady from frame to frame, or it is taken from another layer or from the objects of a 3D render; channels change places or become hue, saturation and lightness, and a black background is taken away as light. [`examples/greenscreen.mish`](examples/greenscreen.mish) is a whole shot done this way.
 - **Text:** the fonts of the system with a search and the shipped IBM Plex; lines of text and paragraphs in a box, aligned or justified, with indents and spacing; from right to left too, and letters a font lacks come from another; vertical text, emoji in colour, small capitals, OpenType features and the axes of variable fonts. Marked letters have a look of their own. A project says which of its fonts are missing.
 - **Text in motion:** letters, words or lines move, turn, fade and take colours one after another, by a range or at random, with eleven ready animations; text along a path, text that changes over time, and shapes or masks made of text.
 - **Tracking:** one or two points of a film or a composition are followed through its frames, and a layer or a new null goes along: its position, and with two points its rotation and scale too. Where a point is lost, it stops and says why, and you put it right by hand. A picture is held in place by a point, a mask goes along with what is inside it or changes its shape with it, and a shaky film is stabilised without any points.
 - **Operations on paths:** trim paths, repeater, merge, offset, round corners, zig zag, pucker and bloat, twist, and two kinds of wiggle.
-- **Project:** folders, search, whole folders imported at once, image sequences found by themselves. A size of your own for compositions is kept in the list, for every project. A double click on a `.mish` file opens it.
+- **Project:** folders, search, whole folders imported at once, image sequences found by themselves. An SVG file comes in as a composition with shape layers, and a list says what of it shapes could not hold. A size of your own for compositions is kept in the list, for every project. A double click on a `.mish` file opens it.
 - **Time:** stretch, also by the end of a layer dragged with Alt, reverse, freeze frame and time remapping with keyframes; slowed or hurried film is blended from its frames or, at a second click, gets new ones made from the motion in it; echoes, choppy motion and a picture with parts from different moments; markers on compositions and layers.
 - **Viewer:** rendered on the GPU and never read back; zoom and resolution chosen under the picture, region of interest, guides, safe zones, channels, exposure, comparison with a snapshot, and the whole screen for the picture alone.
 - **Colour:** 8, 16 or 32 bits, mixing in linear light, colour management with ACES 2.0 and a colour space for every file.
@@ -110,28 +118,28 @@ All in all there are more than seventy themes: graphite, black and light for tho
 - **Updates:** looked for at the start or only when you ask, as you chose at the first run. A newer version is downloaded from the window that tells of it, checked against a list of checksums that we sign, and takes the place of the old one when the program closes; if that goes wrong, the old one comes back. `mish --update` does the same from a terminal or a script. How it works, and how to check a release by hand: [docs/PACKAGING.md](docs/PACKAGING.md#updates-from-inside-the-program).
 - **Languages:** English, Russian, Ukrainian, Kazakh, German, Spanish, French, Italian, Portuguese, Chinese, Japanese, Korean, Hindi and Arabic. Except for the first two, nobody who speaks them has read the translations yet: corrections in `crates/mish-app/i18n` are welcome.
 
-Next in line: 0.2.1 with the effects that are still missing, from colour to transitions; then 0.2.2 with a brush, a clone stamp, an eraser and warps on a mesh. The grade with a histogram, the time of each effect and the masks from letters were planned for those two and did not wait: they are in 0.2.0. After that: projects from After Effects, 3D, planar and camera tracking, OpenFX. The [roadmap](docs/ROADMAP.md) is cut into releases, and each one is out as soon as its tasks are closed, so nothing waits for everything.
+Next in line: 0.2.2 with a brush, a clone stamp, an eraser, a brush that pushes the picture and warps on a mesh; then 0.3.0 with projects from After Effects and with PSD, Lottie, AI and PDF files. SVG was planned for 0.3.0 and did not wait: it is in 0.2.1. After that: 3D, planar and camera tracking, OpenFX. The [roadmap](docs/ROADMAP.md) is cut into releases, and each one is out as soon as its tasks are closed, so nothing waits for everything.
 
 ## Download
 
-**[MISH Effects 0.2.0](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/tag/v0.2.0)**, the second release, still an alpha:
+**[MISH Effects 0.2.1](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/tag/v0.2.1)**, the third release, still an alpha:
 
 | System | File |
 |---|---|
-| macOS, Apple silicon (M1 and newer) | [.dmg for Apple silicon](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.2.0/MISH-Effects-0.2.0-macos-arm64.dmg) |
-| macOS, Intel | [.dmg for Intel](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.2.0/MISH-Effects-0.2.0-macos-x86_64.dmg) |
-| Windows 10 and 11, 64 bits | [installer](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.2.0/MISH-Effects-0.2.0-windows-x86_64-setup.exe) |
-| Ubuntu 22.04, Debian 12 and newer | [.deb](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.2.0/mish-effects-0.2.0-linux-x86_64.deb) |
-| Fedora | [.rpm](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.2.0/mish-effects-0.2.0-linux-x86_64.rpm) |
-| Other Linux, 64 bits | [.tar.gz](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.2.0/mish-effects-0.2.0-linux-x86_64.tar.gz) |
+| macOS, Apple silicon (M1 and newer) | [.dmg for Apple silicon](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.2.1/MISH-Effects-0.2.1-macos-arm64.dmg) |
+| macOS, Intel | [.dmg for Intel](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.2.1/MISH-Effects-0.2.1-macos-x86_64.dmg) |
+| Windows 10 and 11, 64 bits | [installer](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.2.1/MISH-Effects-0.2.1-windows-x86_64-setup.exe) |
+| Ubuntu 22.04, Debian 12 and newer | [.deb](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.2.1/mish-effects-0.2.1-linux-x86_64.deb) |
+| Fedora | [.rpm](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.2.1/mish-effects-0.2.1-linux-x86_64.rpm) |
+| Other Linux, 64 bits | [.tar.gz](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/download/v0.2.1/mish-effects-0.2.1-linux-x86_64.tar.gz) |
 
-All that is [new since 0.1.0](#new) is in these files. Have 0.1.0? Fetch this one by hand once more, for the last time: 0.2.0 gets the next one itself.
+All that is [new](#new) is in these files. Coming from an older version? 0.1.0 can only tell you about a newer one, so fetch this one by hand, once. 0.2.0 offers 0.2.1 itself: “Download and install” in the window that tells of it.
 
 **The system will ask first,** because the installers are not signed for money yet. macOS: open it once, let it refuse, then System Settings → Privacy & Security → Open Anyway. Windows: More info → Run anyway.
 
 Save often and keep a copy of what matters: this is an alpha. To try something at once, open a project from [examples](examples).
 
-All files, their checksums and the source of every library inside are on the [page of the release](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/tag/v0.2.0). How they are built and tested: [docs/PACKAGING.md](docs/PACKAGING.md).
+All files, their checksums and the source of every library inside are on the [page of the release](https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/releases/tag/v0.2.1). How they are built and tested: [docs/PACKAGING.md](docs/PACKAGING.md).
 
 ## Build from source
 
@@ -150,15 +158,15 @@ cargo xtask ci                              # everything CI checks
 
 ## What does not work yet
 
-There is no 3D, no painting on layers, no puppet, no particles, no layer styles and no plugins. Projects of After Effects are not opened, and neither are SVG, PSD or Lottie files. The tracker follows points and outlines, not planes, faces or cameras, and an outline it finds is a hard one: hair still wants a feather from you. Of what the 0.2 releases promise, the rest of the effects, the brush, the clone stamp, the eraser and warps on a mesh are still missing. A project saved in 0.2.0 does not open in 0.1.0; one from 0.1.0 opens in 0.2.0.
+There is no 3D, no painting on layers, no puppet, no particles, no layer styles and no plugins. Projects of After Effects are not opened, and neither are PSD or Lottie files. SVG files are, but without their text, pictures, patterns, masks and filters. The tracker follows points and outlines, not planes, faces or cameras, and an outline it finds is a hard one: hair still wants a feather from you. Of what the 0.2 releases promise, the brush, the clone stamp, the eraser, the brush that pushes the picture and warps on a mesh are still missing. A project saved in 0.2.1 opens in 0.2.0 as well, where the effects it does not know stay in the project and are not drawn. Neither opens in 0.1.0; one from 0.1.0 opens in both.
 
 On Windows the program does not write VP9 yet: the FFmpeg in that package comes without it.
 
-Not all that works is fast. A long row of echoes, time displacement, the removal of grain, the correction of the rolling shutter and a lens blur by a depth map do not keep up with 4K film played at full speed. What came last, the grade, the distortions by outlines and the effects that draw, was timed in 4K too and keeps up at ordinary values; that is one run on one graphics card, so hold us to it loosely. The measurements are in [docs/BENCH.md](docs/BENCH.md), the unflattering ones too.
+Not all that works is fast. A long row of echoes, time displacement, the removal of grain, the correction of the rolling shutter and a lens blur by a depth map do not keep up with 4K film played at full speed. What came last, the grade, the distortions by outlines, the effects that draw, and the colour effects and transitions of 0.2.1, was timed in 4K too and keeps up at ordinary values; that is one run on one graphics card, so hold us to it loosely. The measurements are in [docs/BENCH.md](docs/BENCH.md), the unflattering ones too.
 
 Not all of it has been tried by anybody but us. The installers carry no signature that macOS or Windows knows: the checksums of a release are signed with a key of our own, which impresses neither. Nobody has installed one on a clean Windows 10 yet. The update from inside the program was gone through by hand on Windows 11, installed for one person and for everybody; what it does when the administrator says no, nobody has tried. Matte From Objects has only ever met files that our own tests wrote, which is a polite audience, and nobody has timed it in 4K. Twelve of the fourteen translations have never met a person who speaks the language.
 
-[docs/PARITY.md](docs/PARITY.md) lists 515 functions of After Effects and the state of each: 289 are ready, and with those done in part counted as halves that makes 60 %. Not one has been compared with a frame rendered by After Effects yet: the scenes and the script are ready ([docs/FIDELITY.md](docs/FIDELITY.md)) and wait for someone who has it.
+[docs/PARITY.md](docs/PARITY.md) lists 515 functions of After Effects and the state of each: 315 are ready, and with those done in part counted as halves that makes 65 %. Not one has been compared with a frame rendered by After Effects yet: the scenes and the script are ready ([docs/FIDELITY.md](docs/FIDELITY.md)) and wait for someone who has it.
 
 ## Found a bug?
 

@@ -1,0 +1,5637 @@
+{
+  "schema": 22,
+  "project": {
+    "next_id": 100,
+    "settings": {
+      "bit_depth": "eight",
+      "working_space": null,
+      "linear_blending": false
+    },
+    "items": {
+      "1": {
+        "name": "Card",
+        "parent": null,
+        "kind": {
+          "type": "comp",
+          "settings": {
+            "width": 320,
+            "height": 180,
+            "pixel_aspect": [
+              1,
+              1
+            ],
+            "frame_rate": [
+              30,
+              1
+            ],
+            "duration": 1411200000,
+            "start_time": 0,
+            "background": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "motion_blur": {
+              "enabled": false,
+              "shutter_angle": 180.0,
+              "shutter_phase": -90.0,
+              "samples": 16
+            }
+          },
+          "layers": {
+            "2": {
+              "name": "Back",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.09,
+                  0.12,
+                  0.2,
+                  1.0
+                ],
+                "width": 320,
+                "height": 180
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "3": {
+              "name": "Bar 1",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.85,
+                  0.2,
+                  0.16,
+                  1.0
+                ],
+                "width": 44,
+                "height": 132
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            22.0,
+                            18.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "4": {
+              "name": "Bar 2",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.95,
+                  0.65,
+                  0.15,
+                  1.0
+                ],
+                "width": 44,
+                "height": 114
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            80.0,
+                            36.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "5": {
+              "name": "Bar 3",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.3,
+                  0.7,
+                  0.4,
+                  1.0
+                ],
+                "width": 44,
+                "height": 96
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            138.0,
+                            54.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "6": {
+              "name": "Bar 4",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.2,
+                  0.5,
+                  0.85,
+                  1.0
+                ],
+                "width": 44,
+                "height": 78
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            196.0,
+                            72.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "7": {
+              "name": "Bar 5",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.92,
+                  0.92,
+                  0.88,
+                  1.0
+                ],
+                "width": 44,
+                "height": 60
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            254.0,
+                            90.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "8": {
+              "name": "l",
+              "kind": {
+                "type": "text",
+                "text": "MISH"
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "text": {
+                  "group": {
+                    "font_size": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 48.0
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            196.0,
+                            60.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "24": {
+              "name": "Grey 1",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "25": {
+              "name": "Grey 2",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.06666666666666667,
+                  0.06666666666666667,
+                  0.06666666666666667,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            20.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "26": {
+              "name": "Grey 3",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.13333333333333333,
+                  0.13333333333333333,
+                  0.13333333333333333,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            40.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "27": {
+              "name": "Grey 4",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.2,
+                  0.2,
+                  0.2,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            60.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "28": {
+              "name": "Grey 5",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.26666666666666666,
+                  0.26666666666666666,
+                  0.26666666666666666,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            80.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "29": {
+              "name": "Grey 6",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.3333333333333333,
+                  0.3333333333333333,
+                  0.3333333333333333,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "30": {
+              "name": "Grey 7",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.4,
+                  0.4,
+                  0.4,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            120.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "31": {
+              "name": "Grey 8",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.4666666666666667,
+                  0.4666666666666667,
+                  0.4666666666666667,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            140.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "32": {
+              "name": "Grey 9",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.5333333333333333,
+                  0.5333333333333333,
+                  0.5333333333333333,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            160.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "33": {
+              "name": "Grey 10",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.6,
+                  0.6,
+                  0.6,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            180.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "34": {
+              "name": "Grey 11",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.6666666666666666,
+                  0.6666666666666666,
+                  0.6666666666666666,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            200.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "35": {
+              "name": "Grey 12",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.7333333333333333,
+                  0.7333333333333333,
+                  0.7333333333333333,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            220.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "36": {
+              "name": "Grey 13",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.8,
+                  0.8,
+                  0.8,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            240.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "37": {
+              "name": "Grey 14",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.8666666666666667,
+                  0.8666666666666667,
+                  0.8666666666666667,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            260.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "38": {
+              "name": "Grey 15",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  0.9333333333333333,
+                  0.9333333333333333,
+                  0.9333333333333333,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            280.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "39": {
+              "name": "Grey 16",
+              "kind": {
+                "type": "solid",
+                "color": [
+                  1.0,
+                  1.0,
+                  1.0,
+                  1.0
+                ],
+                "width": 20,
+                "height": 24
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "props": {
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            300.0,
+                            156.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "order": [
+            39,
+            38,
+            37,
+            36,
+            35,
+            34,
+            33,
+            32,
+            31,
+            30,
+            29,
+            28,
+            27,
+            26,
+            25,
+            24,
+            8,
+            7,
+            6,
+            5,
+            4,
+            3,
+            2
+          ],
+          "markers": [],
+          "work_area": [
+            0,
+            1411200000
+          ]
+        }
+      },
+      "40": {
+        "name": "Transitions",
+        "parent": null,
+        "kind": {
+          "type": "comp",
+          "settings": {
+            "width": 960,
+            "height": 540,
+            "pixel_aspect": [
+              1,
+              1
+            ],
+            "frame_rate": [
+              30,
+              1
+            ],
+            "duration": 1411200000,
+            "start_time": 0,
+            "background": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "motion_blur": {
+              "enabled": false,
+              "shutter_angle": 180.0,
+              "shutter_phase": -90.0,
+              "samples": 16
+            }
+          },
+          "layers": {
+            "80": {
+              "name": "the back",
+              "kind": {
+                "type": "comp",
+                "item": 1
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": false,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 81,
+                  "kind": "tint",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "81": {
+                      "group": {
+                        "black": {
+                          "prop": {
+                            "kind": "color",
+                            "spatial": false,
+                            "value": {
+                              "type": "color",
+                              "v": [
+                                0.05,
+                                0.1,
+                                0.3,
+                                1.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        },
+                        "white": {
+                          "prop": {
+                            "kind": "color",
+                            "spatial": false,
+                            "value": {
+                              "type": "color",
+                              "v": [
+                                1.0,
+                                0.8,
+                                0.5,
+                                1.0
+                              ]
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            640.0,
+                            360.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "82": {
+              "name": "blinds",
+              "kind": {
+                "type": "comp",
+                "item": 1
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 83,
+                  "kind": "blinds",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "83": {
+                      "group": {
+                        "completion": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 45.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 30.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "84": {
+              "name": "soft blinds",
+              "kind": {
+                "type": "comp",
+                "item": 1
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 85,
+                  "kind": "blinds",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "85": {
+                      "group": {
+                        "angle": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 120.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "completion": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 50.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "feather": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 14.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 48.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            320.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "86": {
+              "name": "block dissolve",
+              "kind": {
+                "type": "comp",
+                "item": 1
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 87,
+                  "kind": "block_dissolve",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "87": {
+                      "group": {
+                        "completion": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 45.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "height": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 20.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 20.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            640.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "88": {
+              "name": "soft blocks",
+              "kind": {
+                "type": "comp",
+                "item": 1
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 89,
+                  "kind": "block_dissolve",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "89": {
+                      "group": {
+                        "completion": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 50.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "feather": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 60.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "height": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 12.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "seed": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 3.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "softness": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 50.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "width": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 40.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            180.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "90": {
+              "name": "iris",
+              "kind": {
+                "type": "comp",
+                "item": 1
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 91,
+                  "kind": "iris",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "91": {
+                      "group": {
+                        "completion": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 40.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "points": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 6.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            320.0,
+                            180.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "92": {
+              "name": "a star closes",
+              "kind": {
+                "type": "comp",
+                "item": 1
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 93,
+                  "kind": "iris",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "93": {
+                      "group": {
+                        "completion": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 65.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "feather": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 6.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "points": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 5.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "star": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 45.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "way": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 1
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            640.0,
+                            180.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "94": {
+              "name": "cards",
+              "kind": {
+                "type": "comp",
+                "item": 1
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 95,
+                  "kind": "cards",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "95": {
+                      "group": {
+                        "completion": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 50.0
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            360.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "96": {
+              "name": "cards in no order",
+              "kind": {
+                "type": "comp",
+                "item": 1
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 97,
+                  "kind": "cards",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "97": {
+                      "group": {
+                        "columns": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 5.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "completion": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 50.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "order": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 4
+                            },
+                            "keys": []
+                          }
+                        },
+                        "perspective": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 100.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "rows": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 3.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "seed": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 2.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "turn": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 4
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            320.0,
+                            360.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "98": {
+              "name": "cards with a back",
+              "kind": {
+                "type": "comp",
+                "item": 1
+              },
+              "parent": null,
+              "in_point": 0,
+              "out_point": 1411200000,
+              "start_time": 0,
+              "stretch": {
+                "num": 1,
+                "den": 1
+              },
+              "switches": {
+                "visible": true,
+                "audio": true,
+                "solo": false,
+                "shy": false,
+                "lock": false,
+                "adjustment": false,
+                "three_d": false,
+                "collapse": false,
+                "motion_blur": false,
+                "guide": false
+              },
+              "label": 0,
+              "markers": [],
+              "position_separated": false,
+              "auto_orient": "off",
+              "blend_mode": "normal",
+              "track_matte": null,
+              "preserve_transparency": false,
+              "effects": [
+                {
+                  "id": 99,
+                  "kind": "cards",
+                  "name": "",
+                  "enabled": true
+                }
+              ],
+              "props": {
+                "effects": {
+                  "group": {
+                    "99": {
+                      "group": {
+                        "back": {
+                          "prop": {
+                            "kind": "layer",
+                            "spatial": false,
+                            "value": {
+                              "type": "layer",
+                              "v": 80
+                            },
+                            "keys": []
+                          }
+                        },
+                        "columns": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 6.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "completion": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 55.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "order": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 2
+                            },
+                            "keys": []
+                          }
+                        },
+                        "rows": {
+                          "prop": {
+                            "kind": "scalar",
+                            "spatial": false,
+                            "value": {
+                              "type": "scalar",
+                              "v": 4.0
+                            },
+                            "keys": []
+                          }
+                        },
+                        "turn": {
+                          "prop": {
+                            "kind": "enum",
+                            "spatial": false,
+                            "value": {
+                              "type": "enum",
+                              "v": 2
+                            },
+                            "keys": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "transform": {
+                  "group": {
+                    "anchor_point": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "opacity": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 100.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "orientation": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            0.0,
+                            0.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "position": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": true,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            640.0,
+                            360.0,
+                            0.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_x": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "rotation_y": {
+                      "prop": {
+                        "kind": "scalar",
+                        "spatial": false,
+                        "value": {
+                          "type": "scalar",
+                          "v": 0.0
+                        },
+                        "keys": []
+                      }
+                    },
+                    "scale": {
+                      "prop": {
+                        "kind": "vec3",
+                        "spatial": false,
+                        "value": {
+                          "type": "vec3",
+                          "v": [
+                            100.0,
+                            100.0,
+                            100.0
+                          ]
+                        },
+                        "keys": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "order": [
+            98,
+            96,
+            94,
+            92,
+            90,
+            88,
+            86,
+            84,
+            82,
+            80
+          ],
+          "markers": [],
+          "work_area": [
+            0,
+            1411200000
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1549,6 +1549,48 @@ In projects: `time_displacement`.
 
 ## Transitions
 
+### Blinds (Жалюзи)
+
+In projects: `blinds`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Completion | `completion` | 0 to 100 % | 0 % |
+| Direction | `angle` | any angle | 180° |
+| Slat Width | `width` | 1 to 10000 px | 60 px |
+| Feather | `feather` | 0 to 10000 px | 0 px |
+
+### Block Dissolve (Растворение блоками)
+
+In projects: `block_dissolve`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Completion | `completion` | 0 to 100 % | 0 % |
+| Block Width | `width` | 1 to 10000 px | 32 px |
+| Block Height | `height` | 1 to 10000 px | 32 px |
+| Feather | `feather` | 0 to 100 % | 0 % |
+| Softness | `softness` | 0 to 100 % | 0 % |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+
+### Turning Cards (Поворот карточек)
+
+In projects: `cards`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Completion | `completion` | 0 to 100 % | 0 % |
+| Columns | `columns` | 1 to 200 | 8 |
+| Rows | `rows` | 1 to 200 | 5 |
+| Turn | `turn` | Right, Left, Down, Up, Random | Right |
+| Order | `order` | Right, Left, Down, Up, Random | Right |
+| Time per Card | `together` | 1 to 100 % | 50 % |
+| Perspective | `perspective` | 0 to 100 % | 50 % |
+| Shading | `shade` | 0 to 100 % | 40 % |
+| Layer on the Back | `back` | a layer of the composition | none |
+| Back Placement | `place` | Stretched over the Layer, In Its Place | Stretched over the Layer |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+
 ### Gradient Wipe (Градиентная шторка)
 
 In projects: `gradient_wipe`.
@@ -1560,6 +1602,20 @@ In projects: `gradient_wipe`.
 | Bright First | `invert` | on, off | off |
 | Map Layer | `map` | a layer of the composition | none |
 | Map Placement | `place` | Stretched over the Layer, In Its Place | Stretched over the Layer |
+
+### Iris (Диафрагма)
+
+In projects: `iris`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Completion | `completion` | 0 to 100 % | 0 % |
+| Way | `way` | Opens, Closes | Opens |
+| Centre | `center` | a point | 50 %, 50 % of the layer |
+| Points | `points` | 3 to 100 | 6 |
+| Star Depth | `star` | 0 to 95 % | 0 % |
+| Angle | `angle` | any angle | 0° |
+| Feather | `feather` | 0 to 10000 px | 0 px |
 
 ### Linear Wipe (Линейная шторка)
 

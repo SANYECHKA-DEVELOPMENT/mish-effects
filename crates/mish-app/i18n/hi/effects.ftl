@@ -509,6 +509,45 @@ effect-offset = ऑफ़सेट
 effect-offset-center = नया केंद्र
 effect-offset-original = मूल से मिश्रण
 
+effect-blinds = ब्लाइंड्स
+effect-blinds-completion = पूर्णता
+effect-blinds-angle = दिशा
+effect-blinds-width = पट्टी की चौड़ाई
+effect-blinds-feather = फ़ेदर
+
+effect-block_dissolve = ब्लॉक में घुलना
+effect-block_dissolve-completion = पूर्णता
+effect-block_dissolve-width = ब्लॉक की चौड़ाई
+effect-block_dissolve-height = ब्लॉक की ऊँचाई
+effect-block_dissolve-feather = फ़ेदर
+effect-block_dissolve-softness = कोमलता
+effect-block_dissolve-seed = यादृच्छिक बीज
+
+effect-cards = घूमते कार्ड
+effect-cards-completion = पूर्णता
+effect-cards-columns = कॉलम
+effect-cards-rows = पंक्तियाँ
+effect-cards-turn = घुमाव
+effect-cards-turn-right = दाएँ
+effect-cards-turn-left = बाएँ
+effect-cards-turn-down = नीचे
+effect-cards-turn-up = ऊपर
+effect-cards-turn-random = यादृच्छिक
+effect-cards-order = क्रम
+effect-cards-order-right = दाएँ
+effect-cards-order-left = बाएँ
+effect-cards-order-down = नीचे
+effect-cards-order-up = ऊपर
+effect-cards-order-random = यादृच्छिक
+effect-cards-together = प्रति कार्ड समय
+effect-cards-perspective = परिप्रेक्ष्य
+effect-cards-shade = छायांकन
+effect-cards-back = पीछे की लेयर
+effect-cards-place = पीछे की जगह
+effect-cards-place-stretched = लेयर पर फैला हुआ
+effect-cards-place-in_place = अपनी जगह पर
+effect-cards-seed = यादृच्छिक बीज
+
 effect-gradient_wipe = ग्रेडिएंट वाइप
 effect-gradient_wipe-completion = पूर्णता
 effect-gradient_wipe-softness = कोमलता
@@ -517,6 +556,17 @@ effect-gradient_wipe-map = मैप लेयर
 effect-gradient_wipe-place = मैप की जगह
 effect-gradient_wipe-place-stretched = लेयर पर फैला हुआ
 effect-gradient_wipe-place-in_place = अपनी जगह पर
+
+effect-iris = आइरिस
+effect-iris-completion = पूर्णता
+effect-iris-way = तरीका
+effect-iris-way-opens = खुलता है
+effect-iris-way-closes = बंद होता है
+effect-iris-center = केंद्र
+effect-iris-points = कोने
+effect-iris-star = तारे की गहराई
+effect-iris-angle = कोण
+effect-iris-feather = फ़ेदर
 
 effect-linear_wipe = रैखिक वाइप
 effect-linear_wipe-completion = पूर्णता

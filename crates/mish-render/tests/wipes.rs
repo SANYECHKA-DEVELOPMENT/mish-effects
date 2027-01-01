@@ -208,12 +208,22 @@ fn wipes_begin_with_all_and_end_with_nothing() {
     let Some(mut e) = common::engine() else {
         return;
     };
-    let all: [(&str, Own<'_>); 5] = [
+    let all: [(&str, Own<'_>); 15] = [
         ("linear_wipe", &[("feather", Value::Scalar(300.0))]),
         ("linear_wipe", &[("angle", Value::Scalar(33.0))]),
         ("radial_wipe", &[("feather", Value::Scalar(80.0))]),
         ("radial_wipe", &[("way", Value::Enum(2))]),
         ("gradient_wipe", &[("softness", Value::Scalar(70.0))]),
+        ("blinds", &[]),
+        ("blinds", &[("feather", Value::Scalar(300.0))]),
+        ("blinds", &[("width", Value::Scalar(1.0))]),
+        ("block_dissolve", &[("softness", Value::Scalar(60.0))]),
+        ("block_dissolve", &[("feather", Value::Scalar(100.0))]),
+        ("iris", &[("feather", Value::Scalar(120.0))]),
+        ("iris", &[("star", Value::Scalar(80.0))]),
+        ("iris", &[("way", Value::Enum(1))]),
+        ("cards", &[]),
+        ("cards", &[("perspective", Value::Scalar(0.0))]),
     ];
     let (plain, pc, _) = scene("", &[]);
     for (kind, values) in all {
@@ -237,6 +247,267 @@ fn wipes_begin_with_all_and_end_with_nothing() {
             let (b, c, _) = with(99.95);
             let near = sum(&see(&mut e, &b, c, downsample).1) / sum(&whole);
             assert!(near < 0.015, "{kind}, {downsample}: {near}");
+        }
+    }
+}
+
+#[test]
+fn every_slat_of_a_blind_goes_alike() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    for (done, angle, width, feather) in [
+        (25.0, 90.0, 20.0, 0.0),
+        (40.0, 180.0, 16.0, 6.0),
+        (70.0, 305.0, 23.5, 0.0),
+        (50.0, 0.0, 9.0, 40.0),
+    ] {
+        let values = [
+            ("completion", n(done)),
+            ("angle", n(angle)),
+            ("width", n(width)),
+            ("feather", n(feather)),
+        ];
+        let (b, c, _) = scene("blinds", &values);
+        let (sin, cos) = f64::to_radians(angle).sin_cos();
+        let along = |x: f64, y: f64| x * sin - y * cos;
+        let (w, h) = (f64::from(W), f64::from(H));
+        let ends = [0.0, along(w, 0.0), along(0.0, h), along(w, h)];
+        let first = ends.iter().copied().fold(f64::MAX, f64::min);
+        let soft = f64::max(feather, 1.0);
+        compare(&mut e, "blinds", &(b, c), |x, y| {
+            let d = along(f64::from(x) + 0.5, f64::from(y) + 0.5) - first;
+            // Counted: how many of many places around are in the part of a slat that is left.
+            let many = 4000;
+            let left = (0..many).filter(|i| {
+                let at = d + ((f64::from(*i) + 0.5) / f64::from(many) - 0.5) * soft;
+                (at / width).rem_euclid(1.0) >= done / 100.0
+            });
+            (left.count() as f32 / many as f32, x, y)
+        });
+    }
+}
+
+#[test]
+fn blocks_go_one_by_one() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let (plain, pc, _) = scene("", &[]);
+    let (w, before) = see(&mut e, &plain, pc, 1);
+    let mut last = [true; 150];
+    for done in [10.0, 35.0, 60.0, 90.0] {
+        let values = [
+            ("completion", n(done)),
+            ("width", n(8.0)),
+            ("height", n(8.0)),
+        ];
+        let (b, c, _) = scene("block_dissolve", &values);
+        let (_, px) = see(&mut e, &b, c, 1);
+        let mut now = [false; 150];
+        for y in 0..H {
+            for x in 0..W {
+                let (fx, fy) = ((X + x) as u32, (Y + y) as u32);
+                let (own, from) = (at(&px, w, fx, fy), at(&before, w, fx, fy));
+                let block = (y / 8 * 15 + x / 8) as usize;
+                let whole = own[3] > 0.5;
+                if x % 8 == 0 && y % 8 == 0 {
+                    now[block] = whole;
+                }
+                // All of a block is there or nothing, up to its edges.
+                assert_eq!(whole, now[block], "{x} {y}");
+                let want = if whole { from } else { [0.0; 4] };
+                assert!(common::close(own, want, 1e-3), "{x} {y}: {own:?}");
+            }
+        }
+        // None comes back, and as many are gone as it says.
+        assert!(now.iter().zip(&last).all(|(now, last)| *last || !now));
+        let left = now.iter().filter(|v| **v).count() as f64 / 150.0;
+        assert!((left - 1.0 + done / 100.0).abs() < 0.1, "{done}: {left}");
+        last = now;
+    }
+}
+
+/// Against a star made of its points, and whether a place is inside by its turns around it.
+#[test]
+fn an_iris_is_a_star() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let size = |v: i32| f64::from(v);
+    for (points, deep, angle, center, way) in [
+        (4.0, 0.0, 45.0, [60.0, 40.0], 0),
+        (3.0, 0.0, 0.0, [30.0, 50.0], 1),
+        (5.0, 50.0, 20.0, [70.0, 35.0], 0),
+        (9.0, 30.0, -50.0, [60.0, 40.0], 1),
+    ] {
+        let count = points as u32 * 2;
+        let corner = |i: u32| {
+            let turn = f64::to_radians(angle) + f64::from(i) * std::f64::consts::PI / points;
+            let inner = (std::f64::consts::PI / points).cos() * (1.0 - deep / 100.0);
+            let far = if i.is_multiple_of(2) { 1.0 } else { inner };
+            [turn.sin() * far, -turn.cos() * far]
+        };
+        let inside = |p: [f64; 2], r: f64| {
+            let q = [(p[0] - center[0]) / r, (p[1] - center[1]) / r];
+            let mut odd = false;
+            for i in 0..count {
+                let (a, b) = (corner(i), corner((i + 1) % count));
+                if (a[1] > q[1]) != (b[1] > q[1]) {
+                    let x = a[0] + (q[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]);
+                    odd ^= q[0] < x;
+                }
+            }
+            odd
+        };
+        // The smallest star with the whole layer in it: by halves, along its edge.
+        let (mut small, mut large) = (1.0, 5000.0);
+        for _ in 0..40 {
+            let r = 0.5 * (small + large);
+            let all = (0..=480).all(|i| {
+                let t = f64::from(i) / 480.0;
+                let (w, h) = (size(W), size(H));
+                let edge = [[t * w, 0.0], [t * w, h], [0.0, t * h], [w, t * h]];
+                edge.iter().all(|p| inside(*p, r))
+            });
+            if all {
+                large = r;
+            } else {
+                small = r;
+            }
+        }
+        for done in [20.0, 50.0, 80.0] {
+            let values = [
+                ("completion", n(done)),
+                ("points", n(points)),
+                ("star", n(deep)),
+                ("angle", n(angle)),
+                ("center", Value::Vec2(center)),
+                ("way", Value::Enum(way)),
+            ];
+            let (b, c, _) = scene("iris", &values);
+            let (w, px) = see(&mut e, &b, c, 1);
+            let part = if way == 1 {
+                1.0 - done / 100.0
+            } else {
+                done / 100.0
+            };
+            let r = large * part;
+            let mut seen = [0; 2];
+            for y in 0..H {
+                for x in 0..W {
+                    let p = [size(x) + 0.5, size(y) + 0.5];
+                    let (less, more) = (inside(p, r * 0.94 - 1.0), inside(p, r * 1.06 + 1.0));
+                    if less != more {
+                        continue;
+                    }
+                    let a = at(&px, w, (X + x) as u32, (Y + y) as u32)[3];
+                    let want = f32::from(u8::from(less == (way == 1)));
+                    assert!((a - want).abs() < 1e-3, "{points} {done} {x} {y}: {a}");
+                    seen[usize::from(less)] += 1;
+                }
+            }
+            assert!(seen.iter().all(|n| *n > 20), "{points} {done}: {seen:?}");
+        }
+    }
+}
+
+/// All cards at once, without perspective: each is as narrow as a turned card is.
+#[test]
+fn cards_turn_about_their_middle() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let (plain, pc, _) = scene("", &[]);
+    let (w, before) = see(&mut e, &plain, pc, 1);
+    let sum = |px: &[f32]| px.chunks_exact(4).map(|p| f64::from(p[3])).sum::<f64>();
+    for turn in 0..4 {
+        for done in [30.0, 60.0, 85.0] {
+            let values = [
+                ("completion", n(done)),
+                ("columns", n(3.0)),
+                ("rows", n(7.0)),
+                ("turn", Value::Enum(turn)),
+                ("together", n(100.0)),
+                ("perspective", n(0.0)),
+                ("shade", n(0.0)),
+            ];
+            let (b, c, _) = scene("cards", &values);
+            let (_, px) = see(&mut e, &b, c, 1);
+            let s = done / 200.0;
+            let cos = (std::f64::consts::PI * s * s * (3.0 - 2.0 * s)).cos();
+            let left = sum(&px) / sum(&before);
+            assert!(
+                (left - cos).abs() < 0.01,
+                "{turn} {done}: {left}, not {cos}"
+            );
+            // The middle line stays where it is. Seven rows do not meet between pixels, and no
+            // line is left there.
+            if turn < 2 {
+                for y in 0..H {
+                    let own = at(&px, w, (X + 60) as u32, (Y + y) as u32);
+                    assert!(own[3] > 0.99, "{done} {y}: {own:?}");
+                }
+            }
+        }
+    }
+}
+
+/// Behind the cards another layer comes up, the right way round.
+#[test]
+fn cards_have_another_layer_on_their_back() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    for place in [0, 1] {
+        let with = |done: f64| {
+            let (mut b, c, l) = scene("", &[]);
+            let inner = b.comp(W as u32, H as u32, [0.0; 3]);
+            b.solid(inner, [0.9, 0.1, 0.1, 1.0], 60, 80, [0.0; 2]);
+            b.solid(inner, [0.1, 0.9, 0.1, 1.0], 60, 80, [60.0, 0.0]);
+            let kind = LayerKind::Comp { item: inner };
+            let other = b.layer(c, kind, [f64::from(X), f64::from(Y)]);
+            b.ap(Command::SetSwitch {
+                at: other,
+                switch: Switch::Visible,
+                on: false,
+            });
+            let values = [
+                ("completion", n(done)),
+                ("columns", n(4.0)),
+                ("rows", n(2.0)),
+                ("together", n(100.0)),
+                ("shade", n(0.0)),
+                ("perspective", n(0.0)),
+                ("back", Value::Layer(Some(other.layer))),
+                ("place", Value::Enum(place)),
+            ];
+            add(&mut b, l, "cards", &values);
+            (b, c)
+        };
+        for done in [80.0, 100.0] {
+            let (b, c) = with(done);
+            let (w, px) = see(&mut e, &b, c, 1);
+            // The middles of the four columns.
+            for (x, want) in [
+                (15, [0.9, 0.1, 0.1, 1.0]),
+                (45, [0.9, 0.1, 0.1, 1.0]),
+                (75, [0.1, 0.9, 0.1, 1.0]),
+                (105, [0.1, 0.9, 0.1, 1.0]),
+            ] {
+                let own = at(&px, w, (X + x) as u32, (Y + 30) as u32);
+                assert!(
+                    common::close(own, want, 2e-3),
+                    "{place} {done} {x}: {own:?}"
+                );
+            }
+            if done == 100.0 {
+                for y in Y..Y + H {
+                    for x in X..X + W {
+                        assert!(at(&px, w, x as u32, y as u32)[3] > 0.999, "{x} {y}");
+                    }
+                }
+            }
         }
     }
 }

@@ -508,6 +508,45 @@ effect-offset = 偏移
 effect-offset-center = 中心移至
 effect-offset-original = 与原图混合
 
+effect-blinds = 百叶窗
+effect-blinds-completion = 完成度
+effect-blinds-angle = 方向
+effect-blinds-width = 叶片宽度
+effect-blinds-feather = 羽化
+
+effect-block_dissolve = 块溶解
+effect-block_dissolve-completion = 完成度
+effect-block_dissolve-width = 块宽度
+effect-block_dissolve-height = 块高度
+effect-block_dissolve-feather = 羽化
+effect-block_dissolve-softness = 柔和度
+effect-block_dissolve-seed = 随机种子
+
+effect-cards = 翻转卡片
+effect-cards-completion = 完成度
+effect-cards-columns = 列数
+effect-cards-rows = 行数
+effect-cards-turn = 翻转
+effect-cards-turn-right = 向右
+effect-cards-turn-left = 向左
+effect-cards-turn-down = 向下
+effect-cards-turn-up = 向上
+effect-cards-turn-random = 随机
+effect-cards-order = 顺序
+effect-cards-order-right = 向右
+effect-cards-order-left = 向左
+effect-cards-order-down = 向下
+effect-cards-order-up = 向上
+effect-cards-order-random = 随机
+effect-cards-together = 每张卡片的时间
+effect-cards-perspective = 透视
+effect-cards-shade = 阴影
+effect-cards-back = 背面图层
+effect-cards-place = 背面位置
+effect-cards-place-stretched = 拉伸至图层
+effect-cards-place-in_place = 原位
+effect-cards-seed = 随机种子
+
 effect-gradient_wipe = 渐变擦除
 effect-gradient_wipe-completion = 完成度
 effect-gradient_wipe-softness = 柔和度
@@ -516,6 +555,17 @@ effect-gradient_wipe-map = 贴图图层
 effect-gradient_wipe-place = 贴图位置
 effect-gradient_wipe-place-stretched = 拉伸至图层
 effect-gradient_wipe-place-in_place = 原位
+
+effect-iris = 光圈
+effect-iris-completion = 完成度
+effect-iris-way = 方式
+effect-iris-way-opens = 打开
+effect-iris-way-closes = 关闭
+effect-iris-center = 中心
+effect-iris-points = 角数
+effect-iris-star = 星形深度
+effect-iris-angle = 角度
+effect-iris-feather = 羽化
 
 effect-linear_wipe = 线性擦除
 effect-linear_wipe-completion = 完成度

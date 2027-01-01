@@ -508,6 +508,45 @@ effect-offset = الإزاحة
 effect-offset-center = المركز الجديد
 effect-offset-original = المزج مع الأصل
 
+effect-blinds = ستائر معدنية
+effect-blinds-completion = الاكتمال
+effect-blinds-angle = الاتجاه
+effect-blinds-width = عرض الشريحة
+effect-blinds-feather = تنعيم الحواف
+
+effect-block_dissolve = تلاشٍ بالكتل
+effect-block_dissolve-completion = الاكتمال
+effect-block_dissolve-width = عرض الكتلة
+effect-block_dissolve-height = ارتفاع الكتلة
+effect-block_dissolve-feather = تنعيم الحواف
+effect-block_dissolve-softness = النعومة
+effect-block_dissolve-seed = البذرة العشوائية
+
+effect-cards = بطاقات دوّارة
+effect-cards-completion = الاكتمال
+effect-cards-columns = الأعمدة
+effect-cards-rows = الصفوف
+effect-cards-turn = الدوران
+effect-cards-turn-right = يمينًا
+effect-cards-turn-left = يسارًا
+effect-cards-turn-down = لأسفل
+effect-cards-turn-up = لأعلى
+effect-cards-turn-random = عشوائي
+effect-cards-order = الترتيب
+effect-cards-order-right = يمينًا
+effect-cards-order-left = يسارًا
+effect-cards-order-down = لأسفل
+effect-cards-order-up = لأعلى
+effect-cards-order-random = عشوائي
+effect-cards-together = زمن كل بطاقة
+effect-cards-perspective = المنظور
+effect-cards-shade = التظليل
+effect-cards-back = الطبقة على الظهر
+effect-cards-place = موضع الظهر
+effect-cards-place-stretched = ممدودة على الطبقة
+effect-cards-place-in_place = في مكانها
+effect-cards-seed = البذرة العشوائية
+
 effect-gradient_wipe = مسح متدرج
 effect-gradient_wipe-completion = الاكتمال
 effect-gradient_wipe-softness = النعومة
@@ -516,6 +555,17 @@ effect-gradient_wipe-map = طبقة الخريطة
 effect-gradient_wipe-place = موضع الخريطة
 effect-gradient_wipe-place-stretched = ممدودة على الطبقة
 effect-gradient_wipe-place-in_place = في مكانها
+
+effect-iris = القزحية
+effect-iris-completion = الاكتمال
+effect-iris-way = الطريقة
+effect-iris-way-opens = تنفتح
+effect-iris-way-closes = تنغلق
+effect-iris-center = المركز
+effect-iris-points = الرؤوس
+effect-iris-star = عمق النجمة
+effect-iris-angle = الزاوية
+effect-iris-feather = تنعيم الحواف
 
 effect-linear_wipe = مسح خطي
 effect-linear_wipe-completion = الاكتمال

@@ -769,6 +769,8 @@ fn time_of_effects_in_4k() {
         let mut values = Vec::new();
         for p in d.params {
             let v = match p.default_value([3840.0, 2160.0]) {
+                // A transition has the most to do half way.
+                Value::Scalar(_) if p.id == "completion" => Value::Scalar(50.0),
                 Value::Scalar(v) => {
                     let most = longest(p).filter(|_| widest);
                     Value::Scalar(most.unwrap_or(v + 1.0))

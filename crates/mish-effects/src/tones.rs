@@ -77,6 +77,65 @@ pub static AUTO: Description = Description {
     },
 };
 
+/// How many steps the row of tones has at most.
+const STEPS: u32 = 256;
+
+/// Spreads the tones evenly: each goes to where it is among all pixels from dark to bright.
+pub static EQUALIZE: Description = Description {
+    id: "equalize",
+    category: Category::Color,
+    params: &[
+        Param::new(
+            "way",
+            ParamKind::Menu {
+                default: 0,
+                items: &["brightness", "channels"],
+            },
+        ),
+        Param::percent("amount", 100.0),
+    ],
+    shader: include_str!("shaders/equalize.wgsl"),
+    covers: same,
+    // A part of the layer gets what all of it gets.
+    reads: |v, a| whole_and(v, a, 0.0),
+    passes: |v, picture| {
+        if v.number("amount") == 0.0 {
+            return Vec::new();
+        }
+        let (mut all, from) = blur::halved(Input::Source, 0, smaller(v));
+        // The smallest picture that has room for a step in each pixel.
+        let [w, h] = picture.size;
+        let room = |s: u32| (w / s).max(1) * (h / s).max(1);
+        let fits = [64, 32, 16, 8, 4, 2].into_iter();
+        let shrink = fits.into_iter().find(|s| room(*s) >= STEPS).unwrap_or(1);
+        let steps = room(shrink).min(STEPS);
+        let numbers = [(w / shrink).max(1) as f32, steps as f32, 0.0, 0.0];
+        all.push(Pass {
+            inputs: vec![from],
+            shrink,
+            numbers,
+            work: 2.0,
+            ..Pass::new("fs_table")
+        });
+        let table = Input::Pass(all.len() - 1);
+        all.push(Pass {
+            // The second input is the table in both.
+            inputs: vec![Input::Source, table],
+            shrink: 64,
+            numbers,
+            ..Pass::new("fs_sure")
+        });
+        let sure = Input::Pass(all.len() - 1);
+        all.push(Pass {
+            inputs: vec![Input::Source, table, sure],
+            numbers,
+            work: 2.0,
+            ..Pass::new("fs_equalize")
+        });
+        all
+    },
+};
+
 fn around(v: &Values, a: Area) -> Area {
     let r = v.pair("radius");
     grown(blur::around(blur::around(a, r), r), [2.0; 2])

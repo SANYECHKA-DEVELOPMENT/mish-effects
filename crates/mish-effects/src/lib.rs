@@ -36,6 +36,7 @@ mod outline;
 #[cfg(any(test, feature = "probe"))]
 mod probe;
 mod shader;
+mod shades;
 mod shutter;
 mod soft;
 mod sound;
@@ -82,17 +83,28 @@ pub static ALL: &[&Description] = &[
     &channel::LAYER_MATTE,
     &channel::UNMULT,
     &tones::AUTO,
+    &shades::BLACK_WHITE,
+    &shades::BRIGHTNESS_CONTRAST,
+    &shades::CHANGE_COLOR,
+    &shades::CHANNEL_MIXER,
     &color::COLOR_BALANCE,
+    &shades::COLOR_CYCLE,
     &color::CURVES,
+    &tones::EQUALIZE,
     &color::EXPOSURE,
+    &shades::GAMMA_GAIN,
     &grade::GRADE,
     &color::HUE_SATURATION,
+    &shades::LEAVE_COLOR,
     &color::LEVELS,
     &color::LUT,
     &color::PHOTO_FILTER,
+    &shades::REPLACE_COLOR,
+    &shades::SELECTIVE_COLOR,
     &tones::SHADOWS_HIGHLIGHTS,
     &tint::TINT,
     &color::TRITONE,
+    &shades::VIBRANCE,
     &control::ANGLE,
     &control::CHECKBOX,
     &control::COLOR,
@@ -707,10 +719,10 @@ impl Description {
     /// The name of the section that begins with this parameter, in an effect with so many that
     /// they are shown in sections.
     pub fn section(&self, param: &str) -> Option<&'static str> {
-        let all = if self.id == grade::GRADE.id {
-            grade::SECTIONS
-        } else {
-            &[]
+        let all = match self.id {
+            id if id == grade::GRADE.id => grade::SECTIONS,
+            id if id == shades::SELECTIVE_COLOR.id => shades::INKS,
+            _ => &[],
         };
         all.iter().find(|(first, _)| *first == param).map(|s| s.1)
     }

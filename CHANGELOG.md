@@ -2,6 +2,8 @@
 
 ## Next
 
+- Eleven more effects on colours: Brightness & Contrast, Channel Mixer, Vibrance, Black & White with a weight for each colour and a tint, Gamma, Pedestal and Gain, Selective Colour, Equalize, and Colour Cycle, which lays a circle of up to six colours over the tones. Change Colour, Replace Colour and Leave One Colour choose a colour by its hue, so that its shadows and lights come along. `examples/shades.mish` (ADR 057).
+
 ## 0.2.0, January 2027
 
 The second release, still an alpha, and the last one that has to be fetched by hand: from here on the program gets the next version itself. Masks that change their shape with what they are around, objects of a render chosen by a click, keys with an edge of their own, new frames from motion, grain, the rolling shutter, sound as a picture, grading with a histogram and effects that draw; themes with letters, a picture and a drawing of their own; all of it in fourteen languages.

@@ -8,7 +8,7 @@
 //! contiguous, so timestamp rounding cannot open a gap. Conversion to the requested rate
 //! is done by `mish_media::resample`, which is exact per sample.
 
-use crate::source::{Source, next_packet};
+use crate::source::next_packet;
 use crate::video::{Fail, codec_name};
 use ff::ffi;
 use ff::format::context::Input;
@@ -122,38 +122,19 @@ pub struct Track {
     pub seeks: u64,
     resamplers: Vec<Resampler>,
     pub info: AudioInfo,
-    /// Audio streams of the file besides the one played.
-    pub other_tracks: usize,
 }
 
-/// The audio stream to play: FFmpeg's pick if this build can decode it, else the first
-/// one it can. Also the number of audio streams in the file.
-fn find_stream(input: &Input) -> (Option<usize>, usize) {
-    let decodable =
-        |s: &ff::format::stream::Stream<'_>| ff::decoder::find(s.parameters().id()).is_some();
-    let audio: Vec<_> = input
-        .streams()
-        .filter(|s| s.parameters().medium() == ff::media::Type::Audio)
-        .collect();
-    let best = input
-        .streams()
-        .best(ff::media::Type::Audio)
-        .filter(|s| decodable(s))
-        .map(|s| s.index());
-    let pick = best.or_else(|| audio.iter().find(|s| decodable(s)).map(|s| s.index()));
-    (
-        pick.or_else(|| audio.first().map(|s| s.index())),
-        audio.len(),
-    )
+/// How many channels a stream says it has.
+pub fn channels(p: &ff::codec::Parameters) -> u16 {
+    // SAFETY: a plain field of parameters that `p` keeps alive.
+    #[allow(unsafe_code)]
+    let n = unsafe { (*p.as_ptr()).ch_layout.nb_channels };
+    u16::try_from(n).unwrap_or(0)
 }
 
 impl Track {
-    /// `None` when the file has no audio. `origin` is the video's first frame in seconds.
-    pub fn open(source: &Source, origin: Option<f64>) -> Result<Option<Track>, Fail> {
-        let mut input = source.input()?;
-        let (Some(stream), tracks) = find_stream(&input) else {
-            return Ok(None);
-        };
+    /// One stream of a file just opened. `origin` is the video's first frame in seconds.
+    pub fn open(mut input: Input, stream: usize, origin: Option<f64>) -> Result<Track, Fail> {
         let st = input.stream(stream).ok_or_else(|| Fail::new("no stream"))?;
         let tb = f64::from(st.time_base());
         let st_dur = st.duration();
@@ -209,7 +190,7 @@ impl Track {
         // One timestamp tick in samples, rounded up, plus the rounding of the stamp itself.
         let stamp_slack = ((tb * f64::from(rate)).ceil() as i64 + 1).max(2);
         let grid = grid_of(&blocks, tb, origin, rate, stamp_slack);
-        Ok(Some(Track {
+        Ok(Track {
             input,
             decoder,
             stream,
@@ -225,8 +206,11 @@ impl Track {
             seeks: 0,
             resamplers: Vec::new(),
             info,
-            other_tracks: tracks.saturating_sub(1),
-        }))
+        })
+    }
+
+    pub fn origin(&self) -> f64 {
+        self.origin
     }
 
     /// Stereo samples at `rate` Hz from output sample `start` into `out`.
@@ -689,9 +673,8 @@ mod tests {
             assert!(o.status.success());
         }
         ff::init().expect("ffmpeg init");
-        let mut t = Track::open(&Source::at(&f), None)
-            .expect("open")
-            .expect("audio");
+        let input = crate::source::Source::at(&f).input().expect("open");
+        let mut t = Track::open(input, 0, None).expect("audio");
         let mut out = vec![0.0f32; 2 * 1024];
         for i in 0..150 {
             t.read(i * 1024, 48_000, &mut out).expect("read");

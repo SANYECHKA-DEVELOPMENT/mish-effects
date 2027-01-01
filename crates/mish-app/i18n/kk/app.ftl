@@ -77,6 +77,7 @@ status-nothing-to-import = Импорттайтын ештеңе жоқ: бей�
 status-items-deleted = { $n } элемент жойылды. Болдырмау оларды қайтарады
 status-importing = { $n } файл оқылуда…
 status-imported = { $n } файл импортталды
+status-imported-sounds = Бірнеше дыбыс жолы бар: қайсысы естілетіні «{ $where }» терезесінде таңдалады
 status-import-failed = { $n } файлды импорттау мүмкін болмады: { $why }
 
 drop-hint = Импорттау немесе жобаны ашу үшін осында тастаңыз

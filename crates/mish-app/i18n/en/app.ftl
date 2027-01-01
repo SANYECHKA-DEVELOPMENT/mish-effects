@@ -90,6 +90,7 @@ status-imported = Imported { $n ->
         [one] one file
        *[other] { $n } files
     }
+status-imported-sounds = There are several sound tracks; which are heard is chosen in “{ $where }”
 status-import-failed = { $n ->
         [one] One file
        *[other] { $n } files

@@ -47,6 +47,8 @@
 - Motion blur of a very large nested composition, more than 8192 pixels a side: when it moves and things move in it, both now share one shutter, as in smaller ones. Before, what was in it was blurred twice.
 - The letters of a text become masks, a mask for each of their outlines, on a layer of the text's colour in its place: Layer, Create Masks from Text.
 - Curves by points alone: a button under the tools, while the pen is taken, draws masks and shapes without handles, and points of a circle give a circle. Alt and a click makes a corner of a point, Alt and a drag something in between. A path that is there can be changed to it and back without losing its handles' form. Projects saved from now on do not open in older versions.
+- Several sound tracks of one file: a recording that keeps the game and the microphone apart can play either or both. Which tracks are heard is chosen in Footage Settings, where each has the name, language and channels the file gives it. Without a choice the main one plays, as before.
+- Footage Settings scroll in a low window, so that OK stays in reach.
 
 ## 0.1.0, December 2026
 

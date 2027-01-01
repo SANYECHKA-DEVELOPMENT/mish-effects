@@ -177,6 +177,9 @@ impl FootageMedia {
                     // Same file, new interpretation: cached pictures may be wrong.
                     ready.forget(id);
                 }
+                if e.footage.sound_tracks != f.sound_tracks {
+                    inner.sounds.retain(|((i, _), _)| *i != id);
+                }
                 e.footage = f.clone();
             } else {
                 inner.items.insert(
@@ -294,7 +297,10 @@ fn second(inner: &mut Inner, item: Id, k: i64) -> Result<Option<Arc<Vec<f32>>>, 
     if let Some((_, s)) = inner.sounds.iter().find(|(own, _)| *own == (item, k)) {
         return Ok(Some(s.clone()));
     }
-    let Some((h, info)) = inner.items.get(&item).and_then(|e| e.opened.as_ref()) else {
+    let Some(e) = inner.items.get(&item) else {
+        return Err(());
+    };
+    let Some((h, info)) = &e.opened else {
         return Err(());
     };
     if info.audio.is_none() {
@@ -302,7 +308,11 @@ fn second(inner: &mut Inner, item: Id, k: i64) -> Result<Option<Arc<Vec<f32>>>, 
     }
     let mut px = vec![0.0; 2 * RATE as usize];
     let start = k.saturating_mul(i64::from(RATE));
-    inner.client.audio(*h, start, RATE, &mut px).map_err(drop)?;
+    let tracks = source::heard_tracks(info, &e.footage);
+    let read = inner
+        .client
+        .tracks(*h, tracks.as_deref(), start, RATE, &mut px);
+    read.map_err(drop)?;
     let made = Arc::new(px);
     inner.sounds.push_back(((item, k), made.clone()));
     if inner.sounds.len() > KEEP_SOUNDS {

@@ -104,6 +104,7 @@ fn bench(name: &str) -> Bench {
         has_video: true,
         has_audio: false,
         still: true,
+        sounds: Vec::new(),
     });
     b.run(Command::AddFootage {
         id: item,

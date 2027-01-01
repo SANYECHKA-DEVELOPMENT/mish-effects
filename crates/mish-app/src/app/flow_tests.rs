@@ -507,3 +507,74 @@ fn the_timeline_keeps_the_playhead_in_view() {
     let at = place(&w);
     assert!((0.0..=22.0).contains(&at), "playing: {at} from the left");
 }
+
+/// Another choice of sound tracks is played at once, also where the one before was heard; a
+/// project that does not list the tracks gets them for its window.
+#[test]
+fn another_choice_of_sound_tracks_is_heard_at_once() {
+    use crate::dialogs::Dialog;
+    use mish_audio::Pcm as _;
+    if !tools() {
+        return;
+    }
+    let dir = super::scenario::Folder::new("mish-app-tracks");
+    let clip = dir.join("tracks.mka");
+    let o = std::process::Command::new("ffmpeg")
+        .args(["-y", "-v", "error"])
+        .args(["-f", "lavfi", "-i", "aevalsrc=0.1|0.1:s=48000:d=2"])
+        .args(["-f", "lavfi", "-i", "aevalsrc=0.5|0.5:s=48000:d=2"])
+        .args(["-map", "0", "-map", "1", "-c:a", "pcm_f32le"])
+        .arg(&clip)
+        .output()
+        .expect("ffmpeg");
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let mut w = Window::new(Session::untitled());
+    w.step(egui::RawInput::default());
+    w.step(egui::RawInput {
+        dropped_files: vec![std::sync::Arc::new(Dropped(clip.clone()))],
+        ..Default::default()
+    });
+    w.settle(Duration::from_secs(30));
+    let notice = w.app.notice.clone().expect("a notice");
+    assert!(notice.contains("several sound tracks"), "{notice}");
+    let item = w.app.project.main().expect("imported");
+    let now = |w: &Window| {
+        let p = w.app.session.as_ref().expect("session").doc.project();
+        match &p.items[&item].kind {
+            ItemKind::Footage(f) => (p.clone(), f.clone()),
+            k => panic!("{k:?}"),
+        }
+    };
+    let client = mish_media::client::MediaClient::new().expect("the helper");
+    let sound = mish_audio::FootageAudio::new(client, 48_000);
+    let heard = |w: &Window| {
+        sound.follow(&now(w).0);
+        let mut out = [9.0; 2];
+        assert!(sound.read(item, 4800, &mut out));
+        (out[0] * 100.0).round() / 100.0
+    };
+    assert_eq!(heard(&w), 0.1);
+
+    // As if the project were of a version that did not know them.
+    let mut old = now(&w).1;
+    let listed = std::mem::take(&mut old.meta.as_mut().expect("meta").sounds);
+    assert_eq!(listed.len(), 2);
+    let s = w.app.session.as_mut().expect("session");
+    let set = mish_core::Command::SetFootage {
+        id: item,
+        footage: old,
+    };
+    assert!(s.apply_in(set, None));
+    w.app.run(crate::actions::Action::FootageSettings);
+    w.settle(Duration::from_secs(30));
+    let Dialog::Footage(form) = &mut w.app.dialog else {
+        panic!("the settings are open");
+    };
+    form.now.hear(1, true);
+    let form = form.clone();
+    w.app.accept_footage(&form);
+    let f = now(&w).1;
+    assert_eq!(f.sound_tracks, Some(vec![0, 1]));
+    assert_eq!(f.meta.expect("meta").sounds, listed);
+    assert_eq!(heard(&w), 0.6);
+}

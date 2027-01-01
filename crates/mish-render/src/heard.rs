@@ -17,8 +17,8 @@ const FAR: f64 = 1e9;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Heard {
     pub item: Id,
-    /// Which file it is and how often it is played, for the key.
-    file: (String, u32),
+    /// Which file it is, how often it is played and which of its sound tracks, for the key.
+    file: (String, u32, Option<Vec<u32>>),
     /// Where in it the moment is, and how many seconds of it go by in one.
     pub seconds: f64,
     pub speed: f64,
@@ -81,7 +81,7 @@ impl Heard {
         let file = crate::footage::source_path(footage).to_owned();
         Heard {
             item,
-            file: (file, footage.loops),
+            file: (file, footage.loops, footage.sound_tracks.clone()),
             seconds: seconds.clamp(-FAR, FAR),
             ..self
         }
@@ -91,6 +91,10 @@ impl Heard {
         k.u64(self.item.0);
         k.str(&self.file.0);
         k.u64(self.file.1.into());
+        if let Some(tracks) = &self.file.2 {
+            k.u64(tracks.len() as u64);
+            tracks.iter().for_each(|t| k.u64((*t).into()));
+        }
         k.f64s(&[self.seconds, self.speed]);
         k.f64s(&self.gain);
         k.f64s(&self.there);

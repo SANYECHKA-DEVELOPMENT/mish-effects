@@ -172,6 +172,7 @@ fn requests() {
             for rate in [48_000, 44_100, 8_000] {
                 all.push(encode(Request::Audio {
                     file,
+                    tracks: (rate == 8_000).then(|| vec![0, 1]),
                     start: 24_000,
                     count: 1000,
                     rate,

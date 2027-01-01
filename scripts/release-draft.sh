@@ -62,6 +62,20 @@ if [ "$(tr -d '\n' < "$signature" | wc -c)" -ne 128 ]; then
   exit 1
 fi
 
+# A trial version, one with a dash in it, is marked as one: the program offers those only to
+# copies that are trial versions themselves, and the page of the project does not show it as
+# the latest.
+# It has a text of its own, which says what it is for.
+trial=()
+notes=packaging/release-notes.md
+case "$version" in
+  *-*)
+    trial=(--prerelease)
+    notes=packaging/release-notes-trial.md
+    ;;
+esac
+
 gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
-  --title "MISH Effects $version" --notes-file packaging/release-notes.md \
+  ${trial[@]+"${trial[@]}"} \
+  --title "MISH Effects $version" --notes-file "$notes" \
   "${files[@]}" "$sums" "$signature"

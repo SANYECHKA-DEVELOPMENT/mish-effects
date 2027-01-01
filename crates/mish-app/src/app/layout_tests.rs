@@ -782,21 +782,48 @@ fn names_of_themes_keep_apart() {
     }
 }
 
-/// The drawings of a theme are in the title bar where nothing else is, whole, and gone where
-/// there is no room for them.
+/// What the themes draw, as it was painted: every picture and every filled rectangle.
+fn painted(h: &Window) -> Vec<(Rect, Option<egui::Color32>)> {
+    let one = |s: &ClippedShape| match &s.shape {
+        Shape::Mesh(m) if m.texture_id != egui::TextureId::default() => {
+            Some((m.calc_bounds(), None))
+        }
+        Shape::Rect(r) if r.brush.is_some() => Some((r.rect, None)),
+        Shape::Rect(r) => Some((r.rect, Some(r.fill))),
+        _ => None,
+    };
+    h.output().shapes.iter().filter_map(one).collect()
+}
+
+/// The pictures in the title bar that are higher than its icons: the mark of a theme, or the row
+/// of figures of a loud one.
+fn drawn_in_the_title_bar(h: &Window) -> Vec<Rect> {
+    let high = |(r, fill): &(Rect, Option<egui::Color32>)| {
+        fill.is_none() && r.bottom() < 40.0 && r.height() > 20.0
+    };
+    let all = painted(h).into_iter().filter(high);
+    all.map(|(r, _)| r).collect()
+}
+
+/// The band of a theme: a picture, or a line in its accent, along the lower edge of the title
+/// bar and as wide as the window.
+fn bands(h: &Window, t: Theme) -> Vec<Rect> {
+    let wide = h.ctx.content_rect().width();
+    let accent = t.palette().accent;
+    let band = |(r, fill): &(Rect, Option<egui::Color32>)| {
+        let line = fill.is_none_or(|f| f == accent && r.height() <= 1.0);
+        line && r.width() >= wide && r.height() <= 8.0 && (38.0..=40.0).contains(&r.bottom())
+    };
+    let all = painted(h).into_iter().filter(band);
+    all.map(|(r, _)| r).collect()
+}
+
+/// What a theme draws in the title bar is where nothing else is and whole, the row of a loud
+/// theme is gone where there is no room for it, and with the look of the theme off all of it is.
 #[test]
 fn drawings_of_themes_keep_off_the_title_bar() {
-    let drawn = |h: &Window| -> Vec<Rect> {
-        let pictures = h.output().shapes.iter().filter_map(|s| match &s.shape {
-            Shape::Mesh(m) if m.texture_id != egui::TextureId::default() => Some(m.calc_bounds()),
-            _ => None,
-        });
-        // The band along the lower edge is lower.
-        let high = |r: &Rect| r.bottom() < 40.0 && r.height() > 30.0;
-        pictures.filter(high).collect()
-    };
     let largest = crate::settings::TEXT_MAX;
-    for (size, letters, there) in [
+    for (size, letters, row) in [
         (SMALL, largest, false),
         (SMALL, 1.0, true),
         (LARGE, 1.0, true),
@@ -804,49 +831,98 @@ fn drawings_of_themes_keep_off_the_title_bar() {
         let mut h = window(size, Lang::Ru, "effects", None, "");
         h.state_mut().settings.letters.size = letters;
         h.run_steps(4);
-        assert_eq!(drawn(&h).len(), 0, "the usual theme has none");
+        assert_eq!(drawn_in_the_title_bar(&h), [], "the usual theme has none");
         for t in Theme::all().filter(|t| t.decor().is_some()) {
             h.state_mut().settings.theme = t;
             h.run_steps(4);
             assert_eq!(faults_of(&h), [""; 0], "{size} {t:?}");
-            let all = drawn(&h);
-            assert_eq!(all.len(), usize::from(there), "{size} {t:?}");
+            let all = drawn_in_the_title_bar(&h);
+            if Theme::LOUD.contains(&t) {
+                assert_eq!(all.len(), usize::from(row), "{size} {t:?}");
+            } else {
+                // A mark is small: there is room for it wherever the menus leave any.
+                assert!(all.len() <= 1, "{size} {t:?}: {all:?}");
+                assert!(letters > 1.0 || all.len() == 1, "{size} {t:?}");
+                let square = |r: &Rect| (r.width() - 24.0).abs() < 0.1 && r.height() == r.width();
+                assert!(all.iter().all(square), "{size} {t:?}: {all:?}");
+            }
             for r in all {
+                assert!(r.top() >= 0.0, "{t:?}: {r}");
                 let over = written(&h).into_iter().find(|(_, w)| w.intersects(r));
                 assert_eq!(over, None, "{t:?}");
             }
+            assert_eq!(bands(&h, t).len(), 1, "{size} {t:?}");
+        }
+        // For its colours alone.
+        h.state_mut().settings.theme_look = false;
+        for t in Theme::all().filter(|t| t.decor().is_some()) {
+            h.state_mut().settings.theme = t;
+            h.run_steps(4);
+            assert_eq!(drawn_in_the_title_bar(&h), [], "{size} {t:?}");
+            assert_eq!(bands(&h, t), [], "{size} {t:?}");
         }
     }
 }
 
 /// Whoever comes with a theme is in one place of the window, below everything that is in it, and
-/// not there at all where there is no room.
+/// not there at all where there is no room, or where the theme is there for its colours alone.
+/// Only the themes about an animal have somebody.
 #[test]
 fn whoever_comes_with_a_theme_keeps_off_everything_else() {
     // The only pictures that are square and that large.
     let seen = |h: &Window| -> Vec<Rect> {
-        let pictures = h.output().shapes.iter().filter_map(|s| match &s.shape {
-            Shape::Mesh(m) if m.texture_id != egui::TextureId::default() => Some(m.calc_bounds()),
-            Shape::Rect(r) if r.brush.is_some() => Some(r.rect),
-            _ => None,
-        });
-        let large = |r: &Rect| r.height() >= 99.0 && (r.width() - r.height()).abs() < 1.0;
-        pictures.filter(large).collect()
+        let large = |(r, fill): &(Rect, Option<egui::Color32>)| {
+            fill.is_none() && r.height() >= 99.0 && (r.width() - r.height()).abs() < 1.0
+        };
+        let all = painted(h).into_iter().filter(large);
+        all.map(|(r, _)| r).collect()
     };
     for (size, there) in [(LARGE, true), (SMALL, false)] {
         let mut h = window(size, Lang::Ru, "text", None, "");
         assert_eq!(seen(&h), [], "the usual theme has nobody");
-        for t in Theme::FURRY {
+        for t in Theme::all().filter(|t| t.decor().is_some()) {
             h.state_mut().settings.theme = t;
             h.run_steps(4);
             let all = seen(&h);
-            assert_eq!(all.len(), usize::from(there), "{size} {t:?}: {all:?}");
+            let comes = there && Theme::FURRY.contains(&t);
+            assert_eq!(all.len(), usize::from(comes), "{size} {t:?}: {all:?}");
             for r in all {
                 assert!(h.ctx.content_rect().contains_rect(r), "{t:?}: {r}");
+                // No larger than the line of the icons allows.
+                assert!(r.height() <= 124.0, "{t:?}: {r}");
                 let over = written(&h).into_iter().find(|(_, w)| w.intersects(r));
                 assert_eq!(over, None, "{t:?}");
             }
         }
+        h.state_mut().settings.theme_look = false;
+        for t in Theme::FURRY {
+            h.state_mut().settings.theme = t;
+            h.run_steps(4);
+            assert_eq!(seen(&h), [], "{size} {t:?}");
+        }
+    }
+}
+
+/// The look of a theme can be switched off wherever there is something to switch off: letters,
+/// a picture, or only drawings.
+#[test]
+fn the_look_of_every_theme_with_drawings_can_be_switched_off() {
+    let name = crate::i18n::tr_in(Lang::En, "settings-theme-look");
+    let mut h = window(LARGE, Lang::En, "effects", None, "");
+    h.state_mut().dialog = Dialog::Settings(State::at(Page::Look));
+    h.run_steps(8);
+    assert!(
+        h.query_by_role_and_label(Role::Switch, name).is_none(),
+        "nothing to switch off in the usual theme"
+    );
+    for t in Theme::all().filter(|t| t.decor().is_some()) {
+        h.state_mut().settings.theme = t;
+        h.state_mut().dialog = Dialog::Settings(State::at(Page::Look));
+        h.run_steps(8);
+        assert!(
+            h.query_by_role_and_label(Role::Switch, name).is_some(),
+            "{t:?}"
+        );
     }
 }
 

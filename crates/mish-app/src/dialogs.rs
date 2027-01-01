@@ -551,7 +551,7 @@ pub(crate) fn theme_choice(ui: &mut Ui, s: &mut Settings, themes: &[Theme], fill
     for row in themes.chunks(columns) {
         ui.horizontal(|ui| {
             for t in row {
-                if theme_swatch(ui, *t, s.theme == *t, width).clicked() {
+                if theme_swatch(ui, *t, s.theme == *t, s.theme_look, width).clicked() {
                     s.theme = *t;
                 }
             }
@@ -559,8 +559,8 @@ pub(crate) fn theme_choice(ui: &mut Ui, s: &mut Settings, themes: &[Theme], fill
     }
 }
 
-/// A small picture of a theme: its panel, a row and the accent.
-fn theme_swatch(ui: &mut Ui, t: Theme, selected: bool, width: f32) -> egui::Response {
+/// A small picture of a theme: its panel, a row and the accent, and with `look` what it draws.
+fn theme_swatch(ui: &mut Ui, t: Theme, selected: bool, look: bool, width: f32) -> egui::Response {
     let p = widgets::palette(ui);
     let tp = t.palette();
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 68.0), Sense::click());
@@ -592,8 +592,8 @@ fn theme_swatch(ui: &mut Ui, t: Theme, selected: bool, width: f32) -> egui::Resp
         CornerRadius::same(1),
         tp.text_dim,
     );
-    if let Some(d) = t.decor() {
-        d.sample(painter, panel);
+    if let Some(d) = t.decor().filter(|_| look) {
+        d.sample(painter, panel, &tp);
     }
     let outline = if selected {
         Stroke::new(1.5, p.accent)

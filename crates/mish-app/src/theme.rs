@@ -21,6 +21,7 @@ use crate::settings::{Letters, Settings, Surround};
 use faces::Faces;
 
 mod decor;
+pub use decor::Decor;
 mod faces;
 mod occasions;
 mod people;
@@ -985,9 +986,11 @@ pub fn apply(ctx: &egui::Context, theme: Theme, settings: &Settings) {
     w.open.fg_stroke = Stroke::new(1.0, p.text);
     w.open.corner_radius = radius;
 
+    // With the look of the theme off, it is its colours alone.
+    let drawings = theme.decor().filter(|_| settings.theme_look);
     ctx.data_mut(|d| {
         d.insert_temp(egui::Id::unique(crate::widgets::PALETTE), p);
-        d.insert_temp(egui::Id::unique(crate::widgets::THEME), theme);
+        d.insert_temp(egui::Id::unique(crate::widgets::DRAWINGS), drawings);
     });
     ctx.set_visuals_of(slot, v);
     ctx.style_mut_of(slot, |s| {

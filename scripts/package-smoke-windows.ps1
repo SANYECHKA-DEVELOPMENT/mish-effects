@@ -68,6 +68,22 @@ try {
     # Again over itself, as an update does.
     Run (Resolve-Path $Setup).Path $quiet
     Check (Test-Path -LiteralPath "$app\mish.exe") 'gone after an update'
+
+    # And the way the program asks for it: the installer waits until it is gone, and starts it.
+    $old = Start-Process -PassThru "$app\mish.exe"
+    $asked = $quiet + "/after=$($old.Id)" + '/again=1'
+    $update = Start-Process -PassThru -FilePath (Resolve-Path $Setup).Path -ArgumentList $asked
+    $null = $update.Handle
+    Start-Sleep -Seconds 5
+    Check (-not $update.HasExited) 'the installer did not wait for the program'
+    Stop-Process -Id $old.Id
+    Check ($update.WaitForExit(120000)) 'the update did not end'
+    Check ($update.ExitCode -eq 0) "the update ended with $($update.ExitCode)"
+    for ($i = 0; $i -lt 40 -and -not (Get-Process mish -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 250 }
+    $new = Get-Process mish -ErrorAction SilentlyContinue | Where-Object Path -EQ "$app\mish.exe"
+    Check ($null -ne $new) 'the program did not come back after an update'
+    $new | Stop-Process
+    $new | Wait-Process
 } finally {
     Run "$app\unins000.exe" '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
     # The remover goes on from a copy of itself.

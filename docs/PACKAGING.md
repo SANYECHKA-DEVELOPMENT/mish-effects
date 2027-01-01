@@ -99,6 +99,26 @@ powershell -ExecutionPolicy Bypass -File scripts/package-smoke-windows.ps1 (Get-
 - **Later** (docs/ROADMAP.md, phase 16): one image for both kinds of Mac, AppImage,
   Flatpak, ARM Linux.
 
+## A trial version
+
+A version with a dash, such as `0.2.0-rc.1`, is a trial one: it is released to try something on
+real computers before the release it leads to, first of all the update from inside the program,
+which needs two releases to be tried at all.
+
+- **In the packages** it is written as each system takes it. macOS and Windows compare numbers
+  only, so `CFBundleVersion` and the version of the installer are `0.2.0`; what the user sees is
+  the whole of it. For `dpkg` and `rpm` it is `0.2.0~rc.1`, which they sort before `0.2.0`; the
+  names of the files keep the dash, as the program asks for them.
+- **The release** is marked as a pre-release by `scripts/release-draft.sh`, with the text of
+  `packaging/release-notes-trial.md`. GitHub does not show it as the latest, and the links to
+  the latest release in the README go on leading to the one before.
+- **The program** offers a trial version only to a copy that is a trial version itself, and to
+  such a copy the release it leads to as well: `0.2.0-rc.1` is offered `0.2.0-rc.2`, and then
+  `0.2.0`.
+- **To make one:** set the version in `Cargo.toml`, merge, run the `package` workflow with
+  "Make a draft release", and publish the draft. For the next one do the same with the next
+  number, then go through "Download and install" on each system from the one before.
+
 ## Updates from inside the program
 
 A copy that came from a release gets the next one itself: "Download and install" in the
@@ -133,10 +153,17 @@ is in `crates/mish-app/src/updates/`.
   Windows runs the installer with `/VERYSILENT`, and with `/again=1` the installer starts
   the program again. With a `.deb` or an `.rpm`, and where the user may not write, the
   checked package is shown in its folder and nothing is installed.
-- **Before a release, try it.** Install the release before, publish the new one as a draft
-  for a moment under a higher version, or build a copy with a lower one, and go through
-  "Download and install" and "Restart now" on each system. The tests cover the download,
-  the signature and the swap, but not the systems' own tools.
+- **Without a window.** `mish --update` does the same from a terminal or a script, and with
+  `--restart` it starts the program afterwards. It ends with 0 when the newer version is in
+  place or there is none, with 1 when it failed, and with 3 when the checked package has to be
+  installed by hand: where that lies is the last line it says. `mish --version` says which
+  version a copy is.
+- **After a release, try it.** The `try-update` workflow, started by hand with the tag of the
+  release before, installs that release on a machine of each system and has it update itself
+  to the newest one with `mish --update`: the disk image on macOS and the installer on Windows
+  with a start afterwards, the archive and the `.deb` on Linux. The tests cover the download,
+  the signature and the swap, but not the systems' own tools; this does. It cannot be tried
+  before two releases are out, which is what trial versions are for.
 - **Another key.** `KEYS` in `updates/trust.rs` is a list. A release that brings a second
   key in it is still signed with the old one; the ones after it are signed with the new
   one, and the old one leaves the list a few releases later. The key written out above

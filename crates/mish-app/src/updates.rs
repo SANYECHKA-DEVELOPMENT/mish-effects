@@ -8,7 +8,7 @@
 //! A copy that came from a release can get the newer one from here: the package is downloaded
 //! (`fetch`), taken only if the project signed for it (`trust`), made ready beside the program
 //! and put in its place when the program leaves (`install`). A copy that was built by hand is
-//! shown the page of the release.
+//! shown the page of the release. The same can be asked for without a window, `mish --update`.
 
 pub mod fetch;
 pub mod install;
@@ -22,7 +22,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
-use trust::Package;
+use trust::{Package, Refused};
 
 const RELEASES: &str =
     "https://api.github.com/repos/SANYECHKA-DEVELOPMENT/mish-effects/releases?per_page=30";
@@ -366,6 +366,113 @@ impl Updates {
     }
 }
 
+/// What became of an update that was asked for without a window.
+#[derive(Debug, PartialEq)]
+pub enum Done {
+    /// This copy is the newest version.
+    Newest,
+    /// That version is in the place of this copy, or its installer is putting it there.
+    Installed(Version),
+}
+
+/// Why there is no update.
+#[derive(Debug, PartialEq)]
+pub enum NotDone {
+    /// In words for a terminal.
+    Failed(String),
+    /// The package of that version is whole and ours and lies there, but this copy is not
+    /// replaced from inside: whoever may install it does.
+    ByHand(Version, PathBuf),
+}
+
+/// Look for a newer version, get it and put it in the place of this copy, at once and without
+/// a window: for a script, and for trying an update on a machine nobody sits at. With `again`
+/// the program is started when the new one is in place. `say` is told how far it is.
+pub fn at_once(again: bool, say: &dyn Fn(&str)) -> Result<Done, NotDone> {
+    let asked = ask(RELEASES).and_then(|text| newer_than(&current(), &text));
+    let list = asked.map_err(|p| NotDone::Failed(no_answer(&p)))?;
+    let with = (&trust::KEYS[..], &*folder(), install::prepare as Prepare);
+    bring(&list, install::here(), with, again, say)
+}
+
+/// The newest of `list` into the place of the copy `here`, with the keys that may have signed
+/// it, a folder for the package and what makes it ready.
+fn bring(
+    list: &[Release],
+    here: Option<(Package, PathBuf)>,
+    (keys, folder, prepare): (&[[u8; 32]], &Path, Prepare),
+    again: bool,
+    say: &dyn Fn(&str),
+) -> Result<Done, NotDone> {
+    let failed = |words: &str| NotDone::Failed(words.to_owned());
+    let Some(release) = list.first() else {
+        return Ok(Done::Newest);
+    };
+    let Some((package, at)) = here else {
+        return Err(failed(
+            "this copy was not installed from a release, so none can take its place",
+        ));
+    };
+    let name = package.file(&release.version);
+    say(&format!(
+        "version {} is out: getting {name}",
+        release.version
+    ));
+    // What earlier tries left there.
+    let _ = std::fs::remove_dir_all(folder);
+    let told = std::cell::Cell::new(0);
+    let progress = |step: Step| {
+        if let Step::Getting { done, of } = step {
+            let tenths = done * 10 / of.max(1);
+            if tenths > told.replace(tenths.max(told.get())) {
+                say(&format!("{} %", tenths * 10));
+            }
+        }
+    };
+    let never = std::sync::atomic::AtomicBool::new(false);
+    let file = fetch::get(release, package, folder, keys, &never, &progress)
+        .map_err(|why| NotDone::Failed(not_fetched(&why)))?;
+    say("it is the file that was released");
+    let waiting = match prepare(package, &file, &at, folder) {
+        Ok(waiting) => waiting,
+        Err(Failed::NoRight) => return Err(NotDone::ByHand(release.version.clone(), file)),
+        Err(Failed::NotOurs) => return Err(failed("the package does not contain this program")),
+        Err(Failed::Other(said)) => return Err(NotDone::Failed(said)),
+    };
+    waiting.take_place(again).map_err(|why| match why {
+        Failed::Other(said) => NotDone::Failed(said),
+        why => NotDone::Failed(format!("the program could not be replaced: {why:?}")),
+    })?;
+    if again && let Err(e) = install::start_again(package, &at) {
+        say(&format!("the program is not started again: {e}"));
+    }
+    Ok(Done::Installed(release.version.clone()))
+}
+
+fn no_answer(problem: &Problem) -> String {
+    match problem {
+        Problem::NoConnection(why) => format!("no connection to GitHub: {why}"),
+        Problem::TooMany => "GitHub asks to wait: try again in an hour".to_owned(),
+        Problem::BadAnswer(why) => format!("GitHub gave an unexpected answer: {why}"),
+    }
+}
+
+fn not_fetched(why: &Why) -> String {
+    let words = match why {
+        Why::NoFile => "the release has no package for this copy, or no signed list of checksums",
+        Why::Network(problem) => return no_answer(problem),
+        Why::Refused(Refused::NoSignature | Refused::NotOurs) => {
+            "the files of the release are not signed by the project"
+        }
+        Why::Refused(Refused::NotListed) => "the signed list of the release has no such package",
+        Why::Refused(Refused::Changed) => "the downloaded file is not the one that was released",
+        Why::TooLarge => "the package says it is larger than a package can be",
+        Why::Disk(said) => return format!("the package could not be written: {said}"),
+        Why::Stopped => "stopped",
+    };
+    words.to_owned()
+}
+
 /// How long a part of a request may take.
 struct Patience {
     /// All of it, from the name lookup to the last byte.
@@ -597,6 +704,129 @@ pub(crate) mod tests {
             size: 7,
         };
         assert_eq!(list[1].files, [only]);
+    }
+
+    const MAC: Package = Package::Mac { intel: false };
+
+    /// A program in a folder of the test, which says which copy it is, and version 9.9.9 for it
+    /// on a site of the test: `package` is what the site gives, `signed` what the list of the
+    /// release was signed for.
+    fn nine(name: &str, package: &[u8], signed: &[u8]) -> (PathBuf, Release, [u8; 32]) {
+        use fetch::tests::site;
+        use trust::tests::{key, list};
+        let dir = std::env::temp_dir().join(format!("mish-at-once-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("home/Program.app")).expect("a folder");
+        std::fs::write(dir.join("home/Program.app/which"), "old").expect("a file");
+        let version = Version::new(9, 9, 9);
+        let file = MAC.file(&version);
+        let (pair, public) = key(51);
+        let (sums, signature) = list(&[(&file, signed)], &pair);
+        let all: [(&str, &[u8]); 3] = [
+            (&file, package),
+            (trust::SUMS, &sums),
+            (trust::SIGNATURE, signature.as_bytes()),
+        ];
+        let base = site(all.iter().map(|(n, b)| (*n, b.to_vec())).collect());
+        let files = all.iter().map(|(name, bytes)| File {
+            name: (*name).to_owned(),
+            url: format!("{base}/{name}"),
+            size: bytes.len() as u64,
+        });
+        let release = Release {
+            version,
+            notes: String::new(),
+            page: String::new(),
+            files: files.collect(),
+        };
+        (dir, release, public)
+    }
+
+    /// What makes a package ready in the test: a folder beside the program, and the package in
+    /// it says which copy it is.
+    fn beside(_: Package, file: &Path, at: &Path, _: &Path) -> Result<Waiting, Failed> {
+        let other = |e: std::io::Error| Failed::Other(e.to_string());
+        let new = at.with_file_name(".Program.app.new");
+        std::fs::create_dir_all(&new).map_err(other)?;
+        std::fs::copy(file, new.join("which")).map_err(other)?;
+        let at = at.to_path_buf();
+        Ok(Waiting::Copy { new, at })
+    }
+
+    fn no_right(_: Package, _: &Path, _: &Path, _: &Path) -> Result<Waiting, Failed> {
+        Err(Failed::NoRight)
+    }
+
+    /// `mish --update`: all of it at once, and what is said on the way.
+    #[test]
+    fn without_a_window_a_newer_version_takes_the_place_at_once() {
+        let (dir, release, public) = nine("good", b"new", b"new");
+        let at = dir.join("home/Program.app");
+        let which = || std::fs::read_to_string(at.join("which")).unwrap_or_default();
+        let said = std::cell::RefCell::new(Vec::new());
+        let say = |text: &str| said.borrow_mut().push(text.to_owned());
+        let here = || Some((MAC, at.clone()));
+        let folder = dir.join("packages");
+        let list = [release];
+
+        // Nothing newer: nothing is asked for and nothing changes.
+        let with = (&[public][..], &*folder, beside as Prepare);
+        assert_eq!(bring(&[], here(), with, false, &say), Ok(Done::Newest));
+        assert!(said.borrow().is_empty() && which() == "old");
+        // A copy that was built by hand.
+        let built = bring(&list, None, with, false, &say);
+        assert!(matches!(built, Err(NotDone::Failed(_))), "{built:?}");
+        assert_eq!(which(), "old");
+
+        let done = bring(&list, here(), with, false, &say);
+        assert_eq!(done, Ok(Done::Installed(Version::new(9, 9, 9))));
+        assert_eq!(which(), "new");
+        let said = said.into_inner();
+        assert!(said[0].starts_with("version 9.9.9 is out"), "{said:?}");
+        assert!(said.contains(&"100 %".to_owned()), "{said:?}");
+        assert_eq!(
+            std::fs::read_dir(dir.join("home")).map_or(0, Iterator::count),
+            1
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn without_a_window_too_only_the_released_file_is_taken() {
+        let quiet = |_: &str| {};
+        // The site gives another file than the one the list was signed for.
+        let (dir, release, public) = nine("changed", b"changed", b"new");
+        let at = dir.join("home/Program.app");
+        let folder = dir.join("packages");
+        let with = (&[public][..], &*folder, beside as Prepare);
+        let done = bring(&[release], Some((MAC, at.clone())), with, false, &quiet);
+        let Err(NotDone::Failed(why)) = done else {
+            panic!("{done:?}");
+        };
+        assert_eq!(why, "the downloaded file is not the one that was released");
+        assert_eq!(
+            std::fs::read_to_string(at.join("which")).expect("there"),
+            "old"
+        );
+        assert_eq!(std::fs::read_dir(&folder).map_or(0, Iterator::count), 0);
+        let _ = std::fs::remove_dir_all(dir);
+
+        // Where the program may not be replaced, the checked package is handed over.
+        let (dir, release, public) = nine("by-hand", b"new", b"new");
+        let at = dir.join("home/Program.app");
+        let folder = dir.join("packages");
+        let with = (&[public][..], &*folder, no_right as Prepare);
+        let done = bring(&[release], Some((MAC, at.clone())), with, false, &quiet);
+        let Err(NotDone::ByHand(version, package)) = done else {
+            panic!("{done:?}");
+        };
+        assert_eq!(version, Version::new(9, 9, 9));
+        assert_eq!(std::fs::read(package).expect("the package"), b"new");
+        assert_eq!(
+            std::fs::read_to_string(at.join("which")).expect("there"),
+            "old"
+        );
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     /// The real address: `cargo test -p mish-app real_releases -- --ignored`.

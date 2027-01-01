@@ -83,11 +83,11 @@ impl Waiting {
                 done
             }
             Waiting::Installer(file) => {
-                // TODO(#143): written by the documentation of the installer and not yet seen to
-                // work: try it from an installed copy on Windows before 0.2.0 is released.
-                // Without its windows; `again` is ours (packaging/windows/mish-effects.iss).
+                // Without its windows; `after` and `again` are ours
+                // (packaging/windows/mish-effects.iss): it waits until this program is gone.
                 let mut installer = Command::new(file);
                 installer.args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]);
+                installer.arg(format!("/after={}", std::process::id()));
                 if again {
                     installer.arg("/again=1");
                 }

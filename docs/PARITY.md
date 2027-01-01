@@ -415,7 +415,7 @@
 | Видео на вход | MJPEG | готово | кадры совпадают с эталонным ffmpeg байт в байт | `mish-media-helper` tests/corpus.rs |
 | Видео на вход | Контейнеры mp4/mov/mkv/webm/mxf | готово | кадры совпадают с эталонным ffmpeg байт в байт | `mish-media-helper` tests/corpus.rs |
 | Видео на вход | Секвенции PNG/JPEG/TIFF/DPX/EXR | частично | кадры совпадают с эталонным ffmpeg байт в байт; импорт только из командной строки (в окне в версии 0.1) | `mish-media-helper` tests/corpus.rs |
-| Видео на вход | Аппаратное декодирование | частично | VideoToolbox совпадает с программным байт в байт (M5); D3D11VA, VAAPI, CUDA без проверки на железе; передачи кадра в GPU без копии нет | `mish-media-helper` tests/robust.rs hardware_decoding_matches_software |
+| Видео на вход | Аппаратное декодирование | частично | VideoToolbox (M5), D3D11VA и CUDA (RTX 4080) совпадают с программным байт в байт; VAAPI без проверки на железе; передачи кадра в GPU без копии нет | `mish-media-helper` tests/robust.rs hardware_decoding_matches_software |
 | Видео на вход | Переменная частота кадров (VFR) | готово | номера кадров по меткам; телефонный mov с поворотом и 10-минутная синхронизация | `mish-media-helper` tests/corpus.rs, tests/sync.rs |
 | Видео на вход | Покадрово точный поиск | готово | кадры совпадают с эталонным ffmpeg байт в байт, в том числе у записи, обрезанной посреди группы кадров, и у HEVC с открытого ключа | `mish-media-helper` tests/corpus.rs |
 

@@ -23,7 +23,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: "macOS ARM", os: macos-26, what: dmg }
+          # Not macos-26: GitHub often has no such machine for a quarter of an hour and gives
+          # the job up, as the checks of the queue found (scripts/ci-passed.sh).
+          - { name: "macOS ARM", os: macos-15, what: dmg }
           - { name: "Windows x64", os: windows-2025, what: setup }
           - { name: "Linux, the archive", os: ubuntu-24.04, what: tar }
           - { name: "Linux, the .deb", os: ubuntu-24.04, what: deb }

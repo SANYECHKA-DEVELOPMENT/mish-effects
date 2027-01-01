@@ -365,3 +365,158 @@ fn one(p: &Painter, svg: &'static str, end: egui::Pos2, high: f32, tint: Color32
     let place = Rect::from_min_size(pos2(end.x - high, end.y - high / 2.0), Vec2::splat(high));
     p.image(t.id(), place, WHOLE, tint);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The flags that bands show: their stripes from the top, which nothing here may change.
+    const FLAGS: [(Theme, &[u32]); 19] = [
+        (
+            Theme::Pride,
+            &[0xE40303, 0xFF8C00, 0xFFED00, 0x0A9A3A, 0x2C6BFF, 0x8A3BB0],
+        ),
+        (
+            Theme::Lesbian,
+            &[0xD52D00, 0xFF9A56, 0xFFFFFF, 0xD362A4, 0xA30262],
+        ),
+        (
+            Theme::Gay,
+            &[
+                0x078D70, 0x26CEAA, 0x98E8C1, 0xFFFFFF, 0x7BADE2, 0x5049CC, 0x3D1A78,
+            ],
+        ),
+        (Theme::Bisexual, &[0xE8178A, 0x9B4F96, 0x2F62E6]),
+        (
+            Theme::Transgender,
+            &[0x5BCEFA, 0xF5A9B8, 0xFFFFFF, 0xF5A9B8, 0x5BCEFA],
+        ),
+        (Theme::Pansexual, &[0xFF218C, 0xFFD800, 0x21B1FF]),
+        (Theme::Nonbinary, &[0xFCF434, 0xFFFFFF, 0x9C59D1, 0x2C2C2C]),
+        (Theme::Asexual, &[0x000000, 0xA3A3A3, 0xFFFFFF, 0x8E1A94]),
+        (Theme::Feminism, &[0x6B2FA0, 0xFFFFFF, 0x1E8E4E]),
+        (Theme::Germany, &[0x2A2A2A, 0xDD2A1E, 0xFFCE3A]),
+        (Theme::Spain, &[0xC8142A, 0xFFC53A, 0xC8142A]),
+        (Theme::France, &[0x1F3F94, 0xFFFFFF, 0xE0303E]),
+        (Theme::Italy, &[0x1F8A4A, 0xFFFFFF, 0xD8302E]),
+        (Theme::Korea, &[0xD8303E, 0xFFFFFF, 0x2450A8]),
+        (Theme::Russia, &[0xFFFFFF, 0x2F5FC0, 0xD8303E]),
+        (Theme::UkraineSteppe, &[0x2F6FD0, 0xFFD500]),
+        (Theme::Usa, &[0xE0404E, 0xFFFFFF, 0x4F74D8]),
+        (Theme::AfricanDiaspora, &[0xC8302A, 0xFFC93A, 0x2F9A4A]),
+        (Theme::Roma, &[0x3F7FC8, 0xC8242E, 0x3F9A4A]),
+    ];
+
+    fn with_drawings() -> impl Iterator<Item = (Theme, Decor)> {
+        Theme::all().filter_map(|t| Some((t, t.decor()?)))
+    }
+
+    /// How many pixels of a picture can be seen.
+    fn ink(picture: &ColorImage) -> usize {
+        picture.pixels().iter().filter(|c| c.a() > 100).count()
+    }
+
+    /// Every drawing can be read, is as large as it is painted, and has enough in it to be seen.
+    #[test]
+    fn every_theme_with_drawings_has_them_whole() {
+        let mut count = 0;
+        for (t, d) in with_drawings() {
+            count += 1;
+            match d.drawn {
+                Drawn::Mark(mark) => {
+                    // As on a screen with two pixels to a point.
+                    let all = rasterize(mark, 48).unwrap_or_else(|| panic!("{t:?}"));
+                    assert_eq!(all.resolution(), [48, 48], "{t:?}");
+                    assert!(ink(&all) > 200, "{t:?}: {}", ink(&all));
+                    // Nothing of it is cut by the edge of its place.
+                    let edge = |i: usize| [all[(i, 0)], all[(i, 47)], all[(0, i)], all[(47, i)]];
+                    let cut = (0..48).flat_map(edge).any(|c| c.a() > 100);
+                    assert!(!cut, "{t:?}");
+                }
+                Drawn::Row(row) => {
+                    let all = rasterize(row, 32).unwrap_or_else(|| panic!("{t:?}"));
+                    assert_eq!(all.resolution(), [240, 32], "{t:?}");
+                    for place in 0..6 {
+                        let ink =
+                            (0..32 * 40).filter(|i| all[(place * 40 + i % 40, i / 40)].a() > 60);
+                        assert!(ink.count() > 40, "{t:?}, place {place}");
+                    }
+                }
+            }
+            if let Some(person) = d.person {
+                let all = rasterize(person, 120).unwrap_or_else(|| panic!("{t:?}"));
+                assert_eq!(all.resolution(), [120, 120], "{t:?}");
+                // They stand on the lower edge, and there is enough of them to be seen.
+                assert!((0..120).any(|x| all[(x, 119)].a() > 200), "{t:?}");
+                assert!(ink(&all) > 1000, "{t:?}: {}", ink(&all));
+            }
+            match d.band {
+                Band::Rule => {}
+                Band::Flag(flag) => {
+                    let all = rasterize(flag, 6).unwrap_or_else(|| panic!("{t:?}"));
+                    assert_eq!(all.resolution()[1], 6, "{t:?}");
+                    // A flag covers the bar: where two stripes meet inside a pixel a little is
+                    // seen through, never half.
+                    let least = all.pixels().iter().map(|c| c.a()).min();
+                    assert!(least > Some(127), "{t:?}: {least:?}");
+                }
+                Band::Ornament(drawn) => {
+                    let all = rasterize(drawn, 8).unwrap_or_else(|| panic!("{t:?}"));
+                    assert_eq!(all.resolution()[1], 8, "{t:?}");
+                    assert!(ink(&all) > 8, "{t:?}");
+                    // Something of the title bar is seen through it.
+                    assert!(all.pixels().iter().any(|c| c.a() == 0), "{t:?}");
+                }
+                Band::Own(drawn) => {
+                    let all = rasterize(drawn, 6).unwrap_or_else(|| panic!("{t:?}"));
+                    assert_eq!(all.resolution()[1], 6, "{t:?}");
+                    assert!(all.pixels().iter().any(|c| c.a() > 200), "{t:?}");
+                }
+            }
+        }
+        let plain = Theme::OWN.len() + Theme::KNOWN.len();
+        assert_eq!(count, Theme::all().count() - plain);
+    }
+
+    /// A mark, an ornament and whoever stands in a corner are white and nothing else: they are
+    /// painted in a colour of the palette of their theme. The stripes of a flag are the colours
+    /// of that flag, in its order. Only the loud themes draw in colours of their own.
+    #[test]
+    fn drawings_have_the_colours_of_their_theme_or_of_its_flag() {
+        // White comes out of the rasteriser as the same number four times.
+        let white = |svg: &str, height: u32, what: &str| {
+            let all = rasterize(svg, height).unwrap_or_else(|| panic!("{what}"));
+            let other = all.pixels().iter().find(|c| {
+                let [r, g, b, a] = c.to_array();
+                r != a || g != a || b != a
+            });
+            assert_eq!(other, None, "{what}");
+        };
+        let mut flags = 0;
+        for (t, d) in with_drawings() {
+            match d.drawn {
+                Drawn::Mark(mark) => white(mark, 96, &format!("the mark of {t:?}")),
+                Drawn::Row(_) => assert!(t.is_loud(), "{t:?}"),
+            }
+            if let Some(person) = d.person {
+                white(person, 240, &format!("whoever comes with {t:?}"));
+            }
+            match d.band {
+                Band::Rule => {}
+                Band::Ornament(drawn) => white(drawn, 32, &format!("the ornament of {t:?}")),
+                Band::Own(_) => assert!(t.is_loud(), "{t:?}"),
+                Band::Flag(flag) => {
+                    flags += 1;
+                    let known = FLAGS.iter().find(|(of, _)| *of == t);
+                    let (_, stripes) = known.unwrap_or_else(|| panic!("the flag of {t:?}"));
+                    let drawn = flag.split("fill=\"#").skip(1).map(|rest| {
+                        let hex = rest.split('"').next().unwrap_or_default();
+                        u32::from_str_radix(hex, 16).unwrap_or_else(|_| panic!("{t:?}: {hex}"))
+                    });
+                    assert_eq!(drawn.collect::<Vec<_>>(), *stripes, "{t:?}");
+                }
+            }
+        }
+        assert_eq!(flags, FLAGS.len());
+    }
+}

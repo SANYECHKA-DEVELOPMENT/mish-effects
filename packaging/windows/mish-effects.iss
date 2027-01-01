@@ -1,7 +1,7 @@
 ﻿; SPDX-License-Identifier: GPL-3.0-only
 ; The Windows installer, compiled by `cargo xtask package` with Inno Setup 6
-; (docs/PACKAGING.md), which defines Version, Stage (the files to install), Out, Name and
-; Icon.
+; (docs/PACKAGING.md), which defines Version, Numbers (the version without what says that it
+; is a trial one), Stage (the files to install), Out, Name and Icon.
 
 #define App "MISH Effects"
 #define Project "MISHEffects.Project"
@@ -16,7 +16,8 @@ AppVerName={#App} {#Version}
 AppPublisher={#Group}
 AppPublisherURL=https://github.com/SANYECHKA-DEVELOPMENT/mish-effects
 AppSupportURL=https://github.com/SANYECHKA-DEVELOPMENT/mish-effects/issues
-VersionInfoVersion={#Version}
+; Windows takes numbers only here.
+VersionInfoVersion={#Numbers}
 ; For this person without an administrator, or for everyone if they ask for it.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog commandline

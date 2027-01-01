@@ -51,6 +51,13 @@ impl Theme {
             Theme::Buddhism => picture!("buddhism"),
             Theme::Sikhism => picture!("sikhism"),
             Theme::NoReligion => picture!("no-religion"),
+            Theme::Liberalism => picture!("liberalism"),
+            Theme::Conservatism => picture!("conservatism"),
+            Theme::SocialDemocracy => picture!("social-democracy"),
+            Theme::GreenPolitics => picture!("green-politics"),
+            Theme::Libertarianism => picture!("libertarianism"),
+            Theme::Anarchism => picture!("anarchism"),
+            Theme::Centrism => picture!("centrism"),
             Theme::SafetyPin => picture!("safety-pin"),
             _ => return None,
         })

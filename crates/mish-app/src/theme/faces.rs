@@ -418,6 +418,34 @@ impl Theme {
                 text: &PODKOVA,
             },
             Theme::NoReligion => both(&JURA),
+            Theme::Liberalism => Faces {
+                title: &PLAYFAIR,
+                text: &PHILOSOPHER,
+            },
+            Theme::Conservatism => Faces {
+                title: &OLD_STANDARD,
+                text: &ALICE,
+            },
+            Theme::SocialDemocracy => Faces {
+                title: &OSWALD,
+                text: &TENOR,
+            },
+            Theme::GreenPolitics => Faces {
+                title: &KURALE,
+                text: &MARMELAD,
+            },
+            Theme::Libertarianism => Faces {
+                title: &FORUM,
+                text: &DIDACT,
+            },
+            Theme::Anarchism => Faces {
+                title: &UNDERDOG,
+                text: &PODKOVA,
+            },
+            Theme::Centrism => Faces {
+                title: &TENOR,
+                text: &DIDACT,
+            },
             Theme::SafetyPin => Faces {
                 title: &RUSSO,
                 text: &UNDERDOG,

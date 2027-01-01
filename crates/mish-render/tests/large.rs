@@ -10,8 +10,8 @@
 
 mod common;
 
-use common::B;
-use mish_core::layer::{BlendMode, LayerKind, props};
+use common::{B, S};
+use mish_core::layer::{BlendMode, LayerKind, Switch, props};
 use mish_core::project::{BitDepth, Footage, MotionBlur};
 use mish_core::value::Value;
 use mish_core::{Command, Id, LayerRef, Time};
@@ -140,6 +140,64 @@ fn footage_in_parts_is_the_same_picture() {
         e.render(b.p(), c, Time::ZERO, &s, &media, &CancelToken::new())
             .expect("render");
         assert_eq!(e.stats.uploads, before);
+    }
+}
+
+/// A composition that moves while things move in it has one shutter with them, in parts, too.
+#[test]
+fn a_moving_composition_in_parts_is_blurred_the_same() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let mut b = B::new();
+    b.depth(BitDepth::ThirtyTwo, false, None);
+    let shutter = MotionBlur {
+        enabled: true,
+        shutter_angle: 180.0,
+        shutter_phase: -90.0,
+        samples: 32,
+    };
+    let big = busy(&mut b, 1280, 768);
+    let c = b.comp(200, 48, [0.0; 3]);
+    b.motion_blur(big, shutter);
+    b.motion_blur(c, shutter);
+    let moving = |b: &mut B, l: LayerRef, from: [f64; 2], to: [f64; 2]| {
+        for (t, [x, y]) in [(0, from), (2 * S / 30, to)] {
+            b.key(l, props::POSITION, Time(t), Value::Vec3([x, y, 0.0]));
+        }
+        b.ap(Command::SetSwitch {
+            at: l,
+            switch: Switch::MotionBlur,
+            on: true,
+        });
+    };
+    // Over the edges of the parts, to the left as fast as the composition goes to the right.
+    let bar = b.solid(big, [1.0; 4], 60, 600, [0.0, 0.0]);
+    moving(&mut b, bar, [560.0, 20.0], [480.0, 20.0]);
+    let l = b.layer(c, LayerKind::Comp { item: big }, [0.0, 0.0]);
+    for (scale, turn, [x, y]) in [
+        (100.0, 0.0, [-430.0, -230.0]),
+        (100.0, 20.0, [-280.0, -400.0]),
+        // Small enough that all of it fits, made smaller first.
+        (12.0, 0.0, [20.0, -20.0]),
+    ] {
+        b.set(l, props::SCALE, Value::Vec3([scale, scale, 100.0]));
+        b.set(l, props::ROTATION_Z, Value::Scalar(turn));
+        moving(&mut b, l, [x - 40.0, y], [x + 40.0, y]);
+        let mut at = |largest: u32| {
+            e.set_largest(largest);
+            let (s, stop) = (settings(largest), CancelToken::new());
+            let f = e.render(b.p(), c, Time(S / 30), &s, &NoMedia, &stop);
+            e.read_f32(&f.expect("render")).expect("read")
+        };
+        let (want, got) = (at(LARGEST), at(SIDE));
+        same(&got, &want, TOL, &format!("{scale} % at {turn}°"));
+        if scale == 100.0 && turn == 0.0 {
+            // It stands still in the frame: an edge at 90 of a few pixels, not of the 20 that
+            // it goes.
+            let row = |x: usize| got[(24 * 200 + x) * 4];
+            assert!(row(87) < 0.45 && row(92) > 0.95, "{} {}", row(87), row(92));
+        }
     }
 }
 

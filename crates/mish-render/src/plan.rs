@@ -1459,10 +1459,10 @@ fn samples_of(per: &[Placed], scale: [f64; 2]) -> Vec<Sample> {
 }
 
 /// What `samples` show of a nested composition of `whole` render pixels, planned in
-/// pieces. `None` if it is out of sight.
+/// pieces, at a time or for a part of an enclosing shutter. `None` if it is out of sight.
 fn plan_tiled(
     ctx: &Ctx<'_>,
-    (id, t): (Id, Time),
+    (id, t, shutter): (Id, Time, Option<(Time, Time)>),
     whole: [u32; 2],
     samples: &[Sample],
     view: [u32; 2],
@@ -1481,7 +1481,7 @@ fn plan_tiled(
     let mut pieces = Vec::new();
     for p in window.pieces(crate::engine::piece_side(largest)) {
         let part = p.from.map(|v| v * ctx.settings.downsample);
-        let plan = nested_comp(ctx, (id, t, Some(part), None), depth)?;
+        let plan = nested_comp(ctx, (id, t, Some(part), shutter), depth)?;
         k.u64(plan.key);
         pieces.push((p, plan));
     }
@@ -2478,10 +2478,6 @@ fn plan_moments(
     let nested = ctx.project.comp(*item).ok_or(PlanError::NoComp(*item))?;
     let s = &nested.settings;
     let [_, _, w, h] = region_pixels([s.width, s.height], None, ctx.settings.downsample);
-    // TODO: one larger than a texture is still drawn at the time of the frame alone.
-    if w.max(h) > ctx.settings.largest {
-        return Ok(None);
-    }
     let aspect = s.pixel_ratio() / comp_par;
     let area = Rect::new(0.0, 0.0, f64::from(s.width) * aspect, f64::from(s.height));
     let (first, last) = (per.all[0].2.0 as f64, per.all[n - 1].2.0 as f64);
@@ -2525,11 +2521,20 @@ fn plan_moments(
             continue;
         }
         let part = Some((begin(from), begin(to)));
+        let source = if w.max(h) <= ctx.settings.largest {
+            SourcePlan::Comp(nested_comp(ctx, (*item, t, None, part), depth + 1)?)
+        } else {
+            match plan_tiled(ctx, (*item, t, part), [w, h], &samples, view, depth + 1)? {
+                Some(p) => SourcePlan::Tiled(Box::new(p)),
+                // Out of sight for this part of the time.
+                None => continue,
+            }
+        };
         let mut op = LayerPlan {
             key: 0,
             layer: id,
             row: id,
-            source: SourcePlan::Comp(nested_comp(ctx, (*item, t, None, part), depth + 1)?),
+            source,
             samples,
             masks: masks.clone(),
             adjustment: false,
@@ -2663,7 +2668,7 @@ fn plan_layer_alone(
                     SourcePlan::Comp(nested_comp(ctx, (*item, t, None, None), depth + 1)?)
                 } else {
                     let samples = samples_of(&per.all, [f * aspect, f]);
-                    match plan_tiled(ctx, (*item, t), [w, h], &samples, view, depth + 1)? {
+                    match plan_tiled(ctx, (*item, t, None), [w, h], &samples, view, depth + 1)? {
                         Some(p) => SourcePlan::Tiled(Box::new(p)),
                         // Out of sight, but a matte or an adjustment still counts.
                         None => SourcePlan::Solid {

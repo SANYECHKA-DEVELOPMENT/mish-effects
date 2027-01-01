@@ -107,9 +107,11 @@ fn morphable(a: &BezierPath, b: &BezierPath) -> bool {
 }
 
 /// The same path with more vertices, `n` in all: its longest segments are divided, which
-/// does not change its form. A path of one vertex gets copies of it.
+/// does not change its form. A path of one vertex gets copies of it. Its tangents are its own
+/// then: worked out anew they would give another form.
 fn with_vertices(p: &BezierPath, n: usize) -> BezierPath {
     let mut p = p.clone();
+    p.round.clear();
     let add = |a: [f64; 2], b: [f64; 2]| [a[0] + b[0], a[1] + b[1]];
     let half = |a: [f64; 2], b: [f64; 2]| [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
     let less = |a: [f64; 2], b: [f64; 2]| [a[0] - b[0], a[1] - b[1]];
@@ -202,7 +204,7 @@ fn lerp_path(a: &BezierPath, b: &BezierPath, f: f64) -> BezierPath {
             .map(|(p, q)| [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f])
             .collect()
     };
-    BezierPath {
+    let mut p = BezierPath {
         vertices: mix(&a.vertices, &b.vertices),
         in_tangents: mix(&a.in_tangents, &b.in_tangents),
         out_tangents: mix(&a.out_tangents, &b.out_tangents),
@@ -213,7 +215,16 @@ fn lerp_path(a: &BezierPath, b: &BezierPath, f: f64) -> BezierPath {
                 .map(|i| a.feather_at(i) + (b.feather_at(i) - a.feather_at(i)) * f)
                 .collect(),
         },
-    }
+        // Drawn by its vertices at both ends, it is so in between. An ease may overshoot.
+        round: a
+            .round
+            .iter()
+            .zip(&b.round)
+            .map(|(p, q)| (p + (q - p) * f).clamp(0.0, 1.0))
+            .collect(),
+    };
+    p.settle();
+    p
 }
 
 /// Temporal sides of segment `i..i+1` for dimension `d`, with auto-Bezier resolved.
@@ -581,6 +592,7 @@ mod tests {
             out_tangents: vec![[5.0, -2.0]; points.len()],
             closed,
             feather: Vec::new(),
+            round: Vec::new(),
         }
     }
 

@@ -19,6 +19,7 @@ effects-presets = I miei preset
 effects-apply = Applica ai livelli selezionati
 effects-add = Aggiungi un effetto
 effects-on = L’effetto è attivo
+effects-show-times = Mostra quanto tempo richiede ogni effetto
 pick-color = Prendi un colore dall’immagine
 pick-objects = Scegli gli oggetti nell’immagine
 effects-reset = Ripristina

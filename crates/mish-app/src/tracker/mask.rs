@@ -171,6 +171,8 @@ pub fn carried(p: &BezierPath, w: &Warp) -> BezierPath {
             .zip(&p.feather)
             .map(|(v, f)| f * grown(v))
             .collect(),
+        // Its tangents went along: it keeps its form.
+        round: Vec::new(),
     }
 }
 
@@ -210,6 +212,7 @@ mod tests {
             out_tangents: vec![[0.0, -4.0], [0.0; 2], [0.0; 2]],
             closed: true,
             feather: Vec::new(),
+            round: Vec::new(),
         }
     }
 

@@ -446,6 +446,11 @@ impl TabViewer for Panels<'_> {
                     keymap: self.keymap,
                     can_paste: self.can_paste,
                     can_keep: self.browser.folder.is_some(),
+                    timed: &mut self.columns.times,
+                    times: self
+                        .viewer
+                        .as_deref()
+                        .map_or_else(Default::default, |v| v.profiler.times(comp_id)),
                 };
                 effects::controls::show(ui, &mut cx);
             }

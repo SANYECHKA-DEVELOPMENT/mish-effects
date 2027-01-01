@@ -19,6 +19,7 @@ effects-presets = Meine Vorlagen
 effects-apply = Auf ausgewählte Ebenen anwenden
 effects-add = Effekt hinzufügen
 effects-on = Effekt ist an
+effects-show-times = Zeigen, wie lange jeder Effekt braucht
 pick-color = Farbe aus dem Bild aufnehmen
 pick-objects = Objekte im Bild auswählen
 effects-reset = Zurücksetzen

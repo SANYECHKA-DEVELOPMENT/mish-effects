@@ -10,6 +10,7 @@ use crate::i18n::{tr, trf};
 use crate::icons::{self, Icon};
 use crate::items::{self, Set};
 use crate::panels::Request;
+use crate::profiler::{self, Part, Times};
 use crate::timeline::{self, Edit, TimelineState};
 use crate::widgets::{self, ROW};
 use egui::{CornerRadius, FontId, Rect, Sense, Stroke, Ui, Vec2, pos2};
@@ -38,7 +39,15 @@ pub struct Ctx<'a> {
     pub can_paste: bool,
     /// There is somewhere to keep presets.
     pub can_keep: bool,
+    /// The time each effect takes is shown.
+    pub timed: &'a mut bool,
+    pub times: Times<'a>,
 }
+
+/// Width of the time an effect takes.
+const TIME: f32 = 48.0;
+/// The name keeps this much; the time gives way.
+const NAME_MIN: f32 = 60.0;
 
 /// An effect of a layer that is being dragged to another place among them.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -84,16 +93,21 @@ pub fn show(ui: &mut Ui, cx: &mut Ctx<'_>) {
     drops(ui, cx, at, l, area, &blocks, ready);
 }
 
-/// The layer, a button with all effects, and one that keeps these as a preset.
+/// The layer, a switch for the times, a button that keeps the effects as a preset, and one with
+/// all effects.
 fn toolbar(ui: &mut Ui, cx: &mut Ctx<'_>, l: &Layer, ready: bool) {
     let p = widgets::palette(ui);
     let inner = egui::Margin::symmetric(8, 4);
     egui::Frame::new().inner_margin(inner).show(ui, |ui| {
         ui.horizontal(|ui| {
-            let room = (ui.available_width() - 56.0).max(20.0);
+            let room = (ui.available_width() - 84.0).max(20.0);
             let (r, resp) = ui.allocate_exact_size(Vec2::new(room, 20.0), Sense::hover());
             if widgets::text_in(ui, r, &l.name, FontId::proportional(12.0), p.text_dim) {
                 resp.on_hover_text(&l.name);
+            }
+            let (on, tip) = (*cx.timed, tr("effects-show-times"));
+            if widgets::toggle_small(ui, Icon::Stopwatch, on, true, tip).clicked() {
+                *cx.timed = !on;
             }
             ui.add_enabled_ui(cx.can_keep && !l.effects.is_empty(), |ui| {
                 let tip = tr(Action::SavePreset.label_key());
@@ -300,7 +314,12 @@ fn head(
     };
 
     let known = super::find(&e.kind).is_some();
-    let last = if known { 24.0 } else { 0.0 };
+    let mut last = if known { 24.0 } else { 0.0 };
+    let time = r.right() - last - TIME;
+    let timed = *cx.timed && known && time - 4.0 >= r.left() + 48.0 + NAME_MIN;
+    if timed {
+        last += TIME;
+    }
     let label = Rect::from_min_max(
         pos2(r.left() + 48.0, r.top()),
         pos2((r.right() - last - 4.0).max(r.left() + 60.0), r.bottom()),
@@ -368,6 +387,12 @@ fn head(
             let reset = super::reset(at, l, e.id, source(ui, cx, at, l));
             cx.edits.extend(reset.map(|c| (c, None)));
         }
+    }
+
+    if timed {
+        let cell = Rect::from_min_size(pos2(time, r.top()), Vec2::new(TIME, r.height()));
+        let part = Part::Effect(cx.layer, e.id);
+        profiler::cell(ui, uid("time"), name, part, &cx.times, cell);
     }
 
     let color = if e.enabled { p.text } else { p.text_faint };

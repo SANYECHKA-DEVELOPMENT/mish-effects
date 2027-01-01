@@ -20,6 +20,9 @@ const OUTLINE: Color32 = Color32::from_rgb(0x6F, 0xC3, 0xE0);
 /// With more vertices than this on the image only those of what is selected can be taken.
 const MANY: usize = 600;
 
+/// So many points to the right make a corner fully round.
+const TURN: f32 = 100.0;
+
 /// A path on the image.
 #[derive(Clone, Debug)]
 pub(super) struct Shown {
@@ -151,6 +154,10 @@ pub(super) struct Tangent {
     pub both: bool,
     /// It only begins this far from the vertex, in points.
     pub from: f32,
+    /// Of a curve that is drawn by its vertices alone it changes how round the vertex is, from
+    /// where it was pressed; without this it moves the vertex. How round it was then is
+    /// known with the first move.
+    pub turn: Option<(Pos2, Option<f64>)>,
     pub gesture: Gesture,
 }
 
@@ -295,6 +302,18 @@ pub(super) fn pull(h: &mut Handles<'_>, g: &mut Tangent, q: Pos2) {
     g.from = 0.0;
     let Some(back) = inverse(&space) else { return };
     let to = back * h.under(q);
+    if path.is_round() {
+        if let Some((press, was)) = &mut g.turn {
+            let was = *was.get_or_insert(path.round[g.index]);
+            let by = f64::from((q.x - press.x) / TURN);
+            edit::set_roundness(&mut path, g.index, was + by);
+        } else {
+            let by = [to.x - v[0], to.y - v[1]];
+            edit::shift(&mut path, Some(&[g.index].into()), by);
+        }
+        h.set_path(g.layer, g.item, path, g.gesture);
+        return;
+    }
     let to = [to.x - v[0], to.y - v[1]];
     if g.both {
         edit::make_corner(&mut path, g.index);
@@ -394,7 +413,8 @@ fn vertices(ui: &mut Ui, h: &mut Handles<'_>, painter: &egui::Painter, s: &Shown
         let one = (s.layer, s.item, i);
         let on = h.st.vertices.contains(&one);
         let at = on_screen(to_screen * point(*v));
-        if on {
+        // Those of a curve by its vertices follow from them.
+        if on && !path.is_round() {
             for out in [false, true] {
                 let t = if out {
                     path.out_tangents[i]
@@ -431,6 +451,7 @@ fn vertices(ui: &mut Ui, h: &mut Handles<'_>, painter: &egui::Painter, s: &Shown
                         smooth: edit::is_smooth(path, i) && !m.alt,
                         both: false,
                         from: 0.0,
+                        turn: None,
                         gesture: Gesture::fresh(),
                     }));
                 }
@@ -465,7 +486,8 @@ fn vertices(ui: &mut Ui, h: &mut Handles<'_>, painter: &egui::Painter, s: &Shown
         {
             if m.alt {
                 choose(h.st, one, false);
-                h.drawing.grab = Some(new_tangents(s.layer, s.item, i, Gesture::fresh()));
+                let gesture = Gesture::fresh();
+                h.drawing.grab = Some(turning(s.layer, s.item, i, press, gesture));
             } else {
                 if !on {
                     choose(h.st, one, m.shift || m.command);
@@ -497,8 +519,20 @@ pub(super) fn new_tangents(layer: Id, item: Item, index: usize, gesture: Gesture
         smooth: true,
         both: true,
         from: 4.0,
+        turn: None,
         gesture,
     })
+}
+
+/// The same for a vertex that was there before: if there are no tangents, how round it is.
+pub(super) fn turning(layer: Id, item: Item, index: usize, press: Pos2, gesture: Gesture) -> Grab {
+    match new_tangents(layer, item, index, gesture) {
+        Grab::Tangent(t) => Grab::Tangent(Tangent {
+            turn: Some((press, None)),
+            ..t
+        }),
+        other => other,
+    }
 }
 
 /// Select a vertex; its mask or shape is selected with it.
@@ -545,7 +579,11 @@ pub(super) fn grab_vertices(h: &Handles<'_>, press: Pos2) -> Option<Move> {
 /// A corner becomes smooth, a smooth vertex a corner.
 pub(super) fn convert(h: &mut Handles<'_>, s: &Shown, path: &BezierPath, i: usize) {
     let mut path = path.clone();
-    if edit::has_tangents(&path, i) {
+    let round = match path.round.get(i) {
+        Some(r) => *r > 0.0,
+        None => edit::has_tangents(&path, i),
+    };
+    if round {
         edit::make_corner(&mut path, i);
     } else {
         edit::make_smooth(&mut path, i);
@@ -576,6 +614,24 @@ fn menu(ui: &mut Ui, h: &mut Handles<'_>, s: &Shown, path: &BezierPath, i: usize
         ui.close();
     }
     ui.separator();
+    let round = path.is_round();
+    let key = match round {
+        true => "action-round-paths-off",
+        false => "action-round-paths",
+    };
+    if widgets::menu_item(ui, tr(key), None, true).clicked()
+        && let Some((prop, _)) = h.path(s.layer, s.item)
+    {
+        let set = Command::SetProperty {
+            at: h.at(s.layer),
+            path: s.item.prop(props::PATH),
+            prop: edit::everywhere(prop, |p| edit::set_round(p, !round)),
+        };
+        let label = "cmd-round-paths".into();
+        let commands = vec![set];
+        h.edits.push((Command::Batch { label, commands }, None));
+        ui.close();
+    }
     if widgets::menu_item(ui, tr("part-delete-vertices"), None, true).clicked() {
         let all = which.into_iter().map(|i| (s.layer, s.item, i)).collect();
         let commands = delete_vertices(h.comp_id, h.comp, h.t, &all);

@@ -8,6 +8,7 @@
 - Keyframes on the timeline are larger, and their form says what they do: each side is a point where the value goes evenly, a curve where it is eased and a wall where it is held. Selected ones have a second outline, a line runs from one to the next, and close ones share the room between them.
 - A drag over the rows of the timeline draws a rectangle that selects keyframes, also those on closed layers; with Shift it adds them. A double click on the name of a property selects all of its keyframes, and a menu selects those before, after or with the same value.
 - With Shift the playhead, keyframes, layers, markers and the work area stick to keyframes and markers in view. With Alt the selected keyframes are stretched in proportion, with the speeds of their curves, and with Ctrl or ⌘ a copy goes and they stay. A tag at the pointer says the time and how far or how much.
+- Time of each effect: a stopwatch in the Effect Controls shows how long each effect of the layer takes, with a bar for its part of the slowest one. It goes on and off with the times of the layers in the timeline.
 - The resolution and the zoom under the picture are lists to choose from. The zoom can also fit the composition without making it larger than 100 %.
 - Sizes of compositions of your own: type a width and a height in the settings of a composition, press Save, and the size is in the list from then on, in every project.
 - The ends of the work area under the ruler of the timeline can be dragged again: the ruler took the pointer and moved the playhead instead.
@@ -37,6 +38,8 @@
 - Matte From Objects cuts any object out of a picture rendered in 3D, with exact edges: OpenEXR files with Cryptomatte say which object is in each pixel. Objects are chosen by clicks in the picture, where each has a colour meanwhile. Files whose picture is in a layer with a name, as Blender writes them, open now.
 - Rotoscoping: a mask changes its shape with what it is around, by the picture inside and by the edge. A shape corrected by hand stays, and between two of those the shapes are found from both sides, so that one correction makes the frames around it right. Keyframes that were found are smaller on the timeline than those set by hand; `.mish` schema 20.
 - Motion blur of a very large nested composition, more than 8192 pixels a side: when it moves and things move in it, both now share one shutter, as in smaller ones. Before, what was in it was blurred twice.
+- The letters of a text become masks, a mask for each of their outlines, on a layer of the text's colour in its place: Layer, Create Masks from Text.
+- Curves by points alone: a button under the tools, while the pen is taken, draws masks and shapes without handles, and points of a circle give a circle. Alt and a click makes a corner of a point, Alt and a drag something in between. A path that is there can be changed to it and back without losing its handles' form. Projects saved from now on do not open in older versions.
 
 ## 0.1.0, December 2026
 

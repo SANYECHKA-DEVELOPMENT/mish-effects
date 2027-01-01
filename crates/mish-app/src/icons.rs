@@ -42,6 +42,7 @@ icons! {
     Collapse => "collapse",
     Comp => "comp",
     Compare => "compare",
+    RoundCurve => "round-curve",
     Effect => "effect",
     Ellipse => "ellipse",
     Exposure => "exposure",

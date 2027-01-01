@@ -19,6 +19,7 @@ effects-presets = 내 사전 설정
 effects-apply = 선택한 레이어에 적용
 effects-add = 효과 추가
 effects-on = 효과가 켜져 있음
+effects-show-times = 효과마다 걸리는 시간 표시
 pick-color = 그림에서 색상 가져오기
 pick-objects = 그림에서 오브젝트 선택
 effects-reset = 초기화

@@ -60,7 +60,9 @@ impl MishApp {
             Action::GroupShapes => self.group_shapes(),
             Action::UngroupShapes => self.ungroup_shapes(),
             Action::ShapesToPaths => self.shapes_to_paths(),
-            Action::TextToShapes => self.text_to_shapes(),
+            Action::RoundPaths => self.round_paths(),
+            Action::TextToShapes => self.text_to_paths(false),
+            Action::TextToMasks => self.text_to_paths(true),
             Action::ToolSelect
             | Action::ToolPen
             | Action::ToolRectangle
@@ -289,7 +291,8 @@ impl MishApp {
             Action::GroupShapes => self.can_group(false),
             Action::UngroupShapes => self.can_group(true),
             Action::ShapesToPaths => self.can_be_paths(),
-            Action::TextToShapes => !self.texts_to_shape().is_empty(),
+            Action::RoundPaths => self.paths_are_round().is_some(),
+            Action::TextToShapes | Action::TextToMasks => !self.texts_to_shape().is_empty(),
             Action::Precompose => self.can_precompose(),
             Action::StretchLayer
             | Action::ReverseLayer
@@ -416,6 +419,9 @@ impl MishApp {
                 Some(l) => trf("action-redo-what", &[("what", command_label(l).into())]),
                 None => tr(a.label_key()).to_owned(),
             },
+            Action::RoundPaths if self.paths_are_round() == Some(true) => {
+                tr("action-round-paths-off").to_owned()
+            }
             Action::RenameLayer if self.on_items() => tr("project-rename").to_owned(),
             Action::Settings
             | Action::Palette

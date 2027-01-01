@@ -14,7 +14,9 @@ Cut anew on 28 December 2026, after 0.1.0: it held most of what 0.2 to 0.5 were 
 
 ## Where we are
 
-**0.1.0, December 2026, is the first release.** It has layers and keyframes, shapes and masks, text with animators, expressions, more than fifty effects, keying, the point tracker, stabilisation and masks that follow, a cache and rendering ahead, sound and export. Which of it is whole and which in part is in [PARITY.md](PARITY.md).
+**0.2.0, January 2027, is the second release**, and the last one that has to be fetched by hand: from here on the program gets the next version itself. To what 0.1.0 had it adds masks that change their shape with what they are around, objects of a render chosen by a click, keys with an edge of their own, new frames from motion, grain, the rolling shutter, sound as a picture, grading with a histogram, effects that draw, masks from letters and many more formats to render to. Which of it is whole and which in part is in [PARITY.md](PARITY.md).
+
+0.1.0, December 2026, was the first: layers and keyframes, shapes and masks, text with animators, expressions, more than fifty effects, keying, the point tracker, stabilisation and masks that follow, a cache and rendering ahead, sound and export.
 
 Still open: nothing has been compared with After Effects, and nobody has installed it on a clean Windows 10.
 
@@ -23,9 +25,9 @@ Still open: nothing has been compared with After Effects, and nobody has install
 | Release | For whom it is enough | Contents |
 |---|---|---|
 | **0.1.0** | someone who cuts, titles, animates and keys a short film | the first release |
-| **Anytime** | whoever can help | trials on other machines, translations read by those who speak the language: it does not hold a release |
-| **0.2 Compositing** | cleaning up shots | warps on a mesh, paint, clone and eraser, rotoscoping, time effects, grain |
-| **0.3 Moving in, handing over** | people who come from After Effects, and studios | project migration, SVG, PSD, Lottie, every output format, HDR, render in the background |
+| **Anytime** | whoever can help | trials on other machines and in After Effects, translations read by those who speak the language: it does not hold a release |
+| **0.2 Compositing** | cleaning up shots | warps on a mesh, paint, clone and eraser, rotoscoping, time effects, grain, SVG as shapes |
+| **0.3 Moving in, handing over** | people who come from After Effects, and studios | project migration, PSD, Lottie, every output format, HDR, render in the background |
 | **0.4 Space** | 3D titles and product shots | classic and advanced 3D, per-character 3D |
 | **0.5 Rich** | effects-heavy work | simulation, stylising, layer styles, sound effects, puppet, planar and camera tracking, object selection |
 | **0.6 Open** | plugin authors, pipelines | OpenFX host, WGSL and WASM plugins, scripting, automation server |
@@ -37,31 +39,31 @@ Since 30 December 2026 no line waits until all of it is done. Each is cut into r
 
 | Release | What it brings |
 |---|---|
-| **0.2.0** | what came since 0.1.0: effects of time, new frames from motion, grain, rolling shutter, sound as a picture; rotoscoping, mattes and Cryptomatte, very large pictures; themes with letters and pictures; updates that the program downloads and installs by itself |
-| **0.2.1** | the effects that are missing: colour, blurs, distortions, generated pictures, transitions, grading with a histogram, and the time each effect takes |
-| **0.2.2** | paint, clone and eraser, a brush that pushes the picture, warps on a mesh, masks from letters; the debts below are looked through |
-| **0.3.0** | moving in: projects from After Effects by a script, SVG, PSD, Lottie, AI and PDF, and what the program finds out about footage by itself |
-| **0.3.1** | handing over: every output format, several sound tracks, a render queue for real work, rendering in a process of its own, HDR, colour management, proxies |
-| **0.3.2** | at home: the rest of the graph editor, panels in windows of their own, text and expressions, `.aep` read directly, a cut from an editing program |
+| **0.2.0** | what came since 0.1.0: effects of time, new frames from motion, grain, rolling shutter, sound as a picture; rotoscoping, mattes and Cryptomatte, very large pictures; blurs, distortions, generated pictures, grading with a histogram, the time each effect takes; masks from letters and curves by their points alone; every output format and several sound tracks; themes with letters and pictures; updates that the program downloads and installs by itself |
+| **0.2.1** | the colour effects and the transitions that are still missing |
+| **0.2.2** | paint, clone and eraser, a brush that pushes the picture, warps on a mesh, SVG as shapes |
+| **0.3.0** | moving in: projects from After Effects by a script, PSD, Lottie, AI and PDF, and what the program finds out about footage by itself |
+| **0.3.1** | handing over: a render queue for real work, rendering in a process of its own, HDR, the frame on a second screen, colour management, proxies, a project put in order |
+| **0.3.2** | at home: keyframe assistants, the rest of the graph editor, a chart of compositions, panels in windows of their own, text and expressions, `.aep` read directly, a cut from an editing program, and the scenario of the line |
 | **0.4.0** | space: layers, cameras, lights and shadows, handles and several views |
 | **0.4.1** | models, materials, text and shapes with depth, letters in space, depth and normals as pictures, and the scenario of the line |
 | **0.5.0** | looks, nine layer styles, effects for sound, pictures all around |
 | **0.5.1** | particles, rain and snow, a picture that breaks, puppet |
 | **0.5.2** | trackers for flat things, faces and the camera, an object chosen with a click, a hole that is filled, and the scenario of the line |
 | **0.6.0** | plugins: OpenFX, effects of one's own, WebAssembly, a guide for their authors |
-| **0.6.1** | scripts and a console, panels of one's own, templates, a server for automation |
+| **0.6.1** | scripts and a console, panels of one's own, templates, a server for automation, and the scenario of the line |
 | **0.9.0** | proof: every row of the parity table, ten scenes against After Effects, made-up files for everything that reads, hours of random work |
 | **1.0** | an audit from outside, signed installers, the documentation, demo projects, and the program for everybody |
 
 ### 0.2 Compositing
 
-What is left of it after 0.1.0: Bezier and mesh warps and a brush that pushes the picture; brush, clone and eraser with strokes that have keyframes; rotoscoping; echo, posterize time and other effects that read another moment; optical flow; grain, taken away, added and matched; sound as a picture; rolling shutter. Also what an everyday grade and clean-up still miss: the rest of the colour effects and one for a whole grade with a histogram, blurs, distortions, generated pictures and transitions, masks from letters, and the time each effect takes.
+What is left of it after 0.1.0: Bezier and mesh warps and a brush that pushes the picture; brush, clone and eraser with strokes that have keyframes; rotoscoping; echo, posterize time and other effects that read another moment; optical flow; grain, taken away, added and matched; sound as a picture; rolling shutter. Also what an everyday grade and clean-up still miss: the rest of the colour effects and one for a whole grade with a histogram, blurs, distortions, generated pictures and transitions, masks from letters, and the time each effect takes. SVG files come in as shapes in 0.2.2, ahead of the rest of moving in, because shapes from a vector layer wait for it.
 
 Done when: every effect has a reference image, a NaN test and a 4K timing; a green-screen shot goes from footage to a finished composite in the scenario.
 
 ### 0.3 Moving in, handing over
 
-After Effects projects through an export script that runs there, then `.aep` and `.aepx` directly; an honest report of what came over; SVG as shapes, PSD with layers, AI, Lottie both ways, OTIO or FCPXML. Output templates and several outputs per job, pause and resume, HEVC 10-bit, AV1, VP9 with alpha, every ProRes, DNxHR, GIF, APNG, WebP, multilayer EXR, HDR10 and HLG; rendering in a separate process and on several machines; several sound tracks. Also what those who come from there look for: assistants for keyframes, the rest of the graph editor, a chart of compositions, panels in windows of their own, proxies made by the program, ready animations of text, data for expressions.
+After Effects projects through an export script that runs there, then `.aep` and `.aepx` directly; an honest report of what came over; PSD with layers, AI, Lottie both ways, OTIO or FCPXML. Output templates and several outputs per job, pause and resume, HEVC 10-bit, AV1, VP9 with alpha, every ProRes, DNxHR, GIF, APNG, WebP, multilayer EXR, HDR10 and HLG; rendering in a separate process and on several machines; several sound tracks. Also what those who come from there look for: assistants for keyframes, the rest of the graph editor, a chart of compositions, panels in windows of their own, proxies made by the program, data for expressions.
 
 Done when: 20 projects migrate with a report that matches; every output passes `ffprobe` and opens in two players; a killed render goes on; no damaged import crashes the program.
 

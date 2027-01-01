@@ -360,6 +360,19 @@ fn export_round_trip() {
     for (g, w) in got.iter().zip(BEEPS) {
         assert!((g - w).abs() < 0.001, "wav beep at {g}, want {w}");
     }
+
+    // WebM has Opus, with the beeps where they belong.
+    let webm = dir.join("out.webm");
+    let webm = webm.to_str().unwrap();
+    let args = ["export", "--project", p, "--comp", "Main", "--out", webm];
+    cli(&[&args[..], &["--codec", "av1"]].concat()).expect("webm");
+    assert_eq!(decoded_frames(Path::new(webm)), 50);
+    let pcm = f32s(&ffmpeg_raw(&["-i", webm, "-f", "f32le", "-ac", "2", "-"]));
+    let got = onsets(&pcm, 48_000.0);
+    assert_eq!(got.len(), BEEPS.len(), "beeps in webm: {got:?}");
+    for (g, w) in got.iter().zip(BEEPS) {
+        assert!((g - w).abs() < 0.02, "webm beep at {g}, want {w}");
+    }
 }
 
 /// A file with nothing but sound has no pictures to miss, and it is heard.
@@ -609,6 +622,7 @@ fn an_export_that_does_not_finish_leaves_the_old_file_alone() {
             to: 25,
             hardware: false,
             audio: None,
+            transparent: None,
             allow_missing: false,
         };
         let mut go = |done: i64, _| done < stop_at;

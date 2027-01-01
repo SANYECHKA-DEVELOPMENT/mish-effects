@@ -2,6 +2,9 @@
 
 ## Next
 
+- Many more formats to render to: HEVC and AV1 with 10 bits, VP9 with transparency for web pages, every ProRes from Proxy to 4444 XQ, DNxHR from LB to 444, GIF with a palette made for it, APNG, WebP, PNG with 16 bits, and OpenEXR with every layer of the composition by itself beside the finished picture. On Linux the graphics card encodes through VAAPI. The list has what the computer can write (ADR 056).
+- Transparent background: a switch in the render queue leaves the background of the composition out of the file, for every format that can have it. ProRes 4444 is written like that from now on; before, the background was always in it, and nothing was transparent.
+- VP9 and VP8 films with transparency are read with it.
 - Large shapes and masks are drawn about twice as fast: of a figure as large as the frame only the tiles along its edge go to the graphics card as pixels, and a row is worked out only where its lines are.
 - A newer version is installed from the program: "Download and install" in the window that tells of it gets the package, takes it only if the project signed for it, and puts it in place when the program closes. "Restart now" comes back as the new version, after the question about unsaved work. With a `.deb` or an `.rpm`, and where you may not change the program, the checked package is shown to be installed by hand.
 - The picture of a theme no longer keeps the window waiting: it is made ready several times faster, one that was shown before is back at once, and until a new one is there the one before stays.

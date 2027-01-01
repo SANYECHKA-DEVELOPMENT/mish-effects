@@ -62,6 +62,7 @@ fn lie(seed: u64) {
             Request::Objects { .. } => of(|r| matches!(r, Response::Frame { .. })),
             Request::ObjectAt { .. } => of(|r| matches!(r, Response::Object { .. })),
             Request::Audio { .. } => of(|r| matches!(r, Response::Audio { .. })),
+            Request::Formats => of(|r| matches!(r, Response::Formats { .. })),
             Request::EncodeStart { .. } => of(|r| matches!(r, Response::EncodeStarted { .. })),
         };
         let mut body = bodies[right].clone();

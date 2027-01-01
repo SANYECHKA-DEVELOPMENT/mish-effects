@@ -122,8 +122,14 @@ pub enum ExportError {
 /// Why a composition of these sides cannot be written as it is asked for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Unfit {
-    #[error("H.264 and HEVC need even sides; the composition is {0} × {1}")]
+    #[error("this format needs even sides; the composition is {0} × {1}")]
     OddSides(u32, u32),
+    /// The least width and height.
+    #[error("this format begins at {0} × {1}")]
+    TooSmall(u32, u32),
+    /// The longest side.
+    #[error("a side of this format has {0} pixels at most")]
+    TooLarge(u32),
 }
 
 /// A picture that could not be written. What the system says about a file is taken out of the
@@ -131,6 +137,15 @@ pub enum Unfit {
 pub(crate) fn picture(path: PathBuf, e: image::ImageError) -> ExportError {
     let error = match e {
         image::ImageError::IoError(e) => e.into(),
+        e => e.into(),
+    };
+    ExportError::File { path, error }
+}
+
+/// The same for one with layers.
+pub(crate) fn layered(path: PathBuf, e: exr::error::Error) -> ExportError {
+    let error = match e {
+        exr::error::Error::Io(e) => e.into(),
         e => e.into(),
     };
     ExportError::File { path, error }
@@ -260,7 +275,7 @@ mod tests {
             (ExportError::NoComp, "no such composition"),
             (
                 Unfit::OddSides(321, 240).into(),
-                "H.264 and HEVC need even sides; the composition is 321 × 240",
+                "this format needs even sides; the composition is 321 × 240",
             ),
             (
                 ExportError::Missing {

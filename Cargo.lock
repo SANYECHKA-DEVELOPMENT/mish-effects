@@ -2692,6 +2692,7 @@ dependencies = [
 name = "mish-cli"
 version = "0.1.0"
 dependencies = [
+ "exr",
  "image",
  "mish-audio",
  "mish-color",
@@ -2738,6 +2739,7 @@ dependencies = [
 name = "mish-export"
 version = "0.1.0"
 dependencies = [
+ "exr",
  "image",
  "mish-audio",
  "mish-core",

@@ -150,7 +150,17 @@ impl State {
                 count,
                 rate,
             } => self.audio(file, start, count, rate),
+            Request::Formats => Response::Formats {
+                video: encode::formats::writes(),
+            },
             Request::EncodeStart { path, settings } => {
+                // Test hook: behave like an encoder whose driver takes the process down.
+                #[cfg(debug_assertions)]
+                if settings.video.as_ref().is_some_and(|v| v.hardware)
+                    && std::env::var_os("MISH_MEDIA_HELPER_CRASH_ON_HARDWARE").is_some()
+                {
+                    std::process::abort();
+                }
                 match encode::Movie::start(Path::new(&path), &settings) {
                     Ok(m) => {
                         let id = self.next_id();

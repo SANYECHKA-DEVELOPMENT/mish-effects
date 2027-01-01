@@ -130,9 +130,14 @@ fn planes_are_what_the_standard_says() {
         (Planar::Yuv422Ten, [131, 77]),
         (Planar::Yuva444Ten, [131, 77]),
         (Planar::Yuv420, [131, 77]),
+        (Planar::Yuva420, [131, 77]),
+        (Planar::Yuv420Ten, [131, 77]),
+        (Planar::P010, [131, 77]),
+        (Planar::Yuv422, [131, 77]),
+        (Planar::Yuv444Ten, [131, 77]),
     ] {
         let (b, c) = scene(BitDepth::Sixteen, false, [w, h]);
-        let alpha = planar == Planar::Yuva444Ten;
+        let alpha = planar.alpha();
         let kept = Kept::Whole { most: 65535, alpha };
         let px = shorts(send(&mut e, &b, c, kept));
         let all = bytes(send(&mut e, &b, c, Kept::Planes(planar)));
@@ -143,9 +148,11 @@ fn planes_are_what_the_standard_says() {
             std::array::from_fn(|k| f64::from(px[i + k]) / 65535.0)
         };
         let (half_w, half_h, ten) = match planar {
-            Planar::Yuv420 | Planar::Nv12 => (true, true, false),
+            Planar::Yuv420 | Planar::Nv12 | Planar::Yuva420 => (true, true, false),
+            Planar::Yuv420Ten | Planar::P010 => (true, true, true),
+            Planar::Yuv422 => (true, false, false),
             Planar::Yuv422Ten => (true, false, true),
-            Planar::Yuva444Ten => (false, false, true),
+            Planar::Yuv444Ten | Planar::Yuva444Ten => (false, false, true),
         };
         let color = |x: i64, y: i64| -> [f64; 3] {
             let mut sum = [0.0; 3];
@@ -171,11 +178,17 @@ fn planes_are_what_the_standard_says() {
                 for x in 0..p.row / size {
                     let i = p.at + y * p.stride + x * size;
                     let got = match ten {
-                        true => f64::from(u16::from_le_bytes([all[i], all[i + 1]])),
+                        true => {
+                            let v = u16::from_le_bytes([all[i], all[i + 1]]);
+                            // The upper ten bits, and nothing below them.
+                            let up = if planar == Planar::P010 { 6 } else { 0 };
+                            assert_eq!(v >> up << up, v);
+                            f64::from(v >> up)
+                        }
                         false => f64::from(all[i]),
                     };
                     let (cx, which) = match (planar, n) {
-                        (Planar::Nv12, 1) => (x / 2, 1 + x % 2),
+                        (Planar::Nv12 | Planar::P010, 1) => (x / 2, 1 + x % 2),
                         _ => (x, n),
                     };
                     let steps = if ten { 4.0 } else { 1.0 };
@@ -184,7 +197,7 @@ fn planes_are_what_the_standard_says() {
                             let [r, g, b, _] = at(x as i64, y as i64);
                             (16.0 + 219.0 * luma([r, g, b])) * steps
                         }
-                        3 => at(x as i64, y as i64)[3] * 1023.0,
+                        3 => at(x as i64, y as i64)[3] * if ten { 1023.0 } else { 255.0 },
                         _ => {
                             let c = color(cx as i64, y as i64);
                             let (from, by) = [(c[2], 1.8556), (c[0], 1.5748)][which - 1];

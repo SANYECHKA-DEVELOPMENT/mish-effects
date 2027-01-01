@@ -8,6 +8,7 @@ use crate::why::why;
 use crate::worker::Worker;
 use mish_core::{Id, Project};
 use mish_export::{Broken, Export, ExportError, Kind, Report, Unfit, Unread, Warning, Wrote};
+use mish_media::client::MediaClient;
 use mish_media::proto::VideoCodec;
 use std::error::Error;
 use std::path::PathBuf;
@@ -17,72 +18,106 @@ use std::sync::mpsc::{self, Receiver, Sender};
 
 /// What a queue item is written as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Preset {
-    H264,
-    Hevc,
-    ProRes422Hq,
-    ProRes4444,
-    Png,
-    Exr,
-    Wav,
+pub struct Preset(pub Kind);
+
+const fn film(c: VideoCodec) -> Preset {
+    Preset(Kind::Movie(c))
 }
 
 impl Preset {
-    pub const ALL: [Preset; 7] = [
-        Preset::H264,
-        Preset::Hevc,
-        Preset::ProRes422Hq,
-        Preset::ProRes4444,
-        Preset::Png,
-        Preset::Exr,
-        Preset::Wav,
+    pub const H264: Preset = film(VideoCodec::H264);
+    pub const PRORES_422_HQ: Preset = film(VideoCodec::ProRes422Hq);
+
+    /// In groups: films to show, films to work with, pictures that move, a file for every frame,
+    /// and sound.
+    pub const GROUPS: [&'static [Preset]; 5] = [
+        &[
+            Preset::H264,
+            film(VideoCodec::Hevc),
+            film(VideoCodec::HevcTen),
+            film(VideoCodec::Av1),
+            film(VideoCodec::Vp9),
+        ],
+        &[
+            film(VideoCodec::ProResProxy),
+            film(VideoCodec::ProResLt),
+            film(VideoCodec::ProRes422),
+            film(VideoCodec::ProRes422Hq),
+            film(VideoCodec::ProRes4444),
+            film(VideoCodec::ProRes4444Xq),
+            film(VideoCodec::DnxhrLb),
+            film(VideoCodec::DnxhrSq),
+            film(VideoCodec::DnxhrHq),
+            film(VideoCodec::DnxhrHqx),
+            film(VideoCodec::Dnxhr444),
+        ],
+        &[
+            film(VideoCodec::Gif),
+            film(VideoCodec::Apng),
+            film(VideoCodec::Webp),
+        ],
+        &[
+            Preset(Kind::Png8),
+            Preset(Kind::Png16),
+            Preset(Kind::Exr),
+            Preset(Kind::ExrLayers),
+        ],
+        &[Preset(Kind::Wav)],
     ];
 
     pub fn label_key(self) -> &'static str {
-        match self {
-            Preset::H264 => "rq-preset-h264",
-            Preset::Hevc => "rq-preset-hevc",
-            Preset::ProRes422Hq => "rq-preset-prores422",
-            Preset::ProRes4444 => "rq-preset-prores4444",
-            Preset::Png => "rq-preset-png",
-            Preset::Exr => "rq-preset-exr",
-            Preset::Wav => "rq-preset-wav",
+        match self.0 {
+            Kind::Movie(c) => match c {
+                VideoCodec::H264 => "rq-preset-h264",
+                VideoCodec::Hevc => "rq-preset-hevc",
+                VideoCodec::HevcTen => "rq-preset-hevc10",
+                VideoCodec::Av1 => "rq-preset-av1",
+                VideoCodec::Vp9 => "rq-preset-vp9",
+                VideoCodec::ProResProxy => "rq-preset-prores-proxy",
+                VideoCodec::ProResLt => "rq-preset-prores-lt",
+                VideoCodec::ProRes422 => "rq-preset-prores",
+                VideoCodec::ProRes422Hq => "rq-preset-prores422",
+                VideoCodec::ProRes4444 => "rq-preset-prores4444",
+                VideoCodec::ProRes4444Xq => "rq-preset-prores4444xq",
+                VideoCodec::DnxhrLb => "rq-preset-dnxhr-lb",
+                VideoCodec::DnxhrSq => "rq-preset-dnxhr-sq",
+                VideoCodec::DnxhrHq => "rq-preset-dnxhr-hq",
+                VideoCodec::DnxhrHqx => "rq-preset-dnxhr-hqx",
+                VideoCodec::Dnxhr444 => "rq-preset-dnxhr-444",
+                VideoCodec::Gif => "rq-preset-gif",
+                VideoCodec::Apng => "rq-preset-apng",
+                VideoCodec::Webp => "rq-preset-webp",
+            },
+            Kind::Png8 => "rq-preset-png",
+            Kind::Png16 => "rq-preset-png16",
+            Kind::Exr => "rq-preset-exr",
+            Kind::ExrLayers => "rq-preset-exr-layers",
+            Kind::Wav => "rq-preset-wav",
         }
     }
 
     pub fn extension(self) -> &'static str {
-        match self {
-            Preset::H264 | Preset::Hevc => "mp4",
-            Preset::ProRes422Hq | Preset::ProRes4444 => "mov",
-            Preset::Png => "png",
-            Preset::Exr => "exr",
-            Preset::Wav => "wav",
-        }
-    }
-
-    pub fn kind(self) -> Kind {
-        match self {
-            Preset::H264 => Kind::Movie(VideoCodec::H264),
-            Preset::Hevc => Kind::Movie(VideoCodec::Hevc),
-            Preset::ProRes422Hq => Kind::Movie(VideoCodec::ProRes422Hq),
-            Preset::ProRes4444 => Kind::Movie(VideoCodec::ProRes4444),
-            Preset::Png => Kind::Png8,
-            Preset::Exr => Kind::Exr,
-            Preset::Wav => Kind::Wav,
+        match self.0 {
+            // Those that any file may have.
+            Kind::Movie(c) => c.files().first().copied().unwrap_or("mp4"),
+            Kind::Png8 | Kind::Png16 => "png",
+            Kind::Exr | Kind::ExrLayers => "exr",
+            Kind::Wav => "wav",
         }
     }
 
     /// The preset a file name suggests.
     pub fn for_path(path: &std::path::Path) -> Preset {
-        match path
-            .extension()
-            .map(|e| e.to_string_lossy().to_ascii_lowercase())
-            .as_deref()
-        {
-            Some("mov") => Preset::ProRes422Hq,
-            Some("png") => Preset::Png,
-            Some("exr") => Preset::Exr,
-            Some("wav") => Preset::Wav,
+        let ext = path.extension().map(|e| e.to_string_lossy());
+        match ext.map(|e| e.to_ascii_lowercase()).as_deref() {
+            Some("mov") => Preset::PRORES_422_HQ,
+            Some("webm") => film(VideoCodec::Vp9),
+            Some("gif") => film(VideoCodec::Gif),
+            Some("apng") => film(VideoCodec::Apng),
+            Some("webp") => film(VideoCodec::Webp),
+            Some("png") => Preset(Kind::Png8),
+            Some("exr") => Preset(Kind::Exr),
+            Some("wav") => Preset(Kind::Wav),
             _ => Preset::H264,
         }
     }
@@ -141,15 +176,22 @@ pub struct Item {
     pub name: String,
     pub out: PathBuf,
     pub preset: Preset,
+    /// Without the background of the composition. Only for formats with alpha.
+    pub transparent: bool,
     /// Frames `[from, to)`.
     pub range: [i64; 2],
     pub state: State,
 }
 
 impl Item {
+    pub fn set_preset(&mut self, preset: Preset) {
+        self.preset = preset;
+        self.transparent = preset.0.usually_transparent();
+    }
+
     /// Why it cannot be rendered as it is set, if so.
     pub fn unfit(&self, project: &Project) -> Option<Unfit> {
-        self.preset.kind().unfit(project.comp(self.comp)?)
+        self.preset.0.unfit(project.comp(self.comp)?)
     }
 }
 
@@ -158,6 +200,8 @@ enum Msg {
     Progress(u64, i64, i64),
     Finished(u64, State),
     Idle,
+    /// What the encoders on this computer can write.
+    Formats(Vec<VideoCodec>),
 }
 
 /// Says that the render thread is done, also when it panics.
@@ -183,6 +227,9 @@ pub struct Queue {
     pub items: Vec<Item>,
     next: u64,
     worker: Option<Running>,
+    /// Asked for with the first item. Nothing is left out before it is known.
+    formats: Option<Vec<VideoCodec>>,
+    asking: Option<Worker>,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     ctx: egui::Context,
@@ -195,6 +242,8 @@ impl Queue {
             items: Vec::new(),
             next: 1,
             worker: None,
+            formats: None,
+            asking: None,
             tx,
             rx,
             ctx,
@@ -202,6 +251,7 @@ impl Queue {
     }
 
     pub fn add(&mut self, comp: Id, name: String, out: PathBuf, range: [i64; 2]) -> u64 {
+        self.ask_formats();
         let id = self.next;
         self.next += 1;
         let preset = Preset::for_path(&out);
@@ -211,10 +261,34 @@ impl Queue {
             name,
             out,
             preset,
+            transparent: preset.0.usually_transparent(),
             range,
             state: State::Queued,
         });
         id
+    }
+
+    fn ask_formats(&mut self) {
+        if self.asking.is_some() {
+            return;
+        }
+        let (tx, ctx) = (self.tx.clone(), self.ctx.clone());
+        self.asking = Worker::spawn("mish-formats", move || {
+            // If it cannot be asked it cannot write either, and says so then.
+            if let Ok(all) = MediaClient::for_writing().and_then(|mut c| c.formats()) {
+                let _ = tx.send(Msg::Formats(all));
+                ctx.request_repaint();
+            }
+        })
+        .ok();
+    }
+
+    /// Whether this computer can write it. A copy of FFmpeg may lack an encoder.
+    pub fn offers(&self, p: Preset) -> bool {
+        match (p.0, &self.formats) {
+            (Kind::Movie(c), Some(all)) => all.contains(&c),
+            _ => true,
+        }
     }
 
     pub fn rendering(&self) -> bool {
@@ -267,11 +341,12 @@ impl Queue {
                 let _ = tx.send(Msg::Started(job.id));
                 ctx.request_repaint();
                 let x = Export {
-                    kind: job.preset.kind(),
+                    kind: job.preset.0,
                     from: job.range[0],
                     to: job.range[1],
                     hardware: true,
                     audio: None,
+                    transparent: Some(job.transparent),
                     allow_missing: false,
                 };
                 let mut progress = |done: i64, total: i64| {
@@ -279,7 +354,7 @@ impl Queue {
                     ctx.request_repaint();
                     !flag.load(Ordering::Relaxed)
                 };
-                let out = if matches!(job.preset, Preset::Png | Preset::Exr) {
+                let out = if job.preset.0.is_sequence() {
                     numbered(&job.out)
                 } else {
                     job.out.clone()
@@ -336,6 +411,7 @@ impl Queue {
                 Msg::Started(id) => self.set(id, State::Rendering { done: 0, total: 0 }),
                 Msg::Progress(id, done, total) => self.set(id, State::Rendering { done, total }),
                 Msg::Finished(id, state) => self.set(id, state),
+                Msg::Formats(all) => self.formats = Some(all),
                 Msg::Idle => {
                     self.worker = None;
                     // Begun and never finished: the thread panicked.
@@ -501,18 +577,26 @@ mod tests {
     fn presets_follow_file_names() {
         assert_eq!(
             Preset::for_path(std::path::Path::new("a.mov")),
-            Preset::ProRes422Hq
+            Preset::PRORES_422_HQ
         );
         assert_eq!(
             Preset::for_path(std::path::Path::new("a.MP4")),
             Preset::H264
         );
-        assert_eq!(Preset::for_path(std::path::Path::new("a.exr")), Preset::Exr);
-        for p in Preset::ALL {
-            assert_eq!(
-                Preset::for_path(&PathBuf::from(format!("x.{}", p.extension()))).extension(),
-                p.extension()
-            );
+        assert_eq!(
+            Preset::for_path(std::path::Path::new("a.exr")),
+            Preset(Kind::Exr)
+        );
+        let all = || Preset::GROUPS.into_iter().flatten().copied();
+        // All that there is, each once and by a name of its own.
+        for (name, kind) in mish_export::KINDS {
+            assert_eq!(all().filter(|p| p.0 == kind).count(), 1, "{name}");
+        }
+        let names: std::collections::BTreeSet<_> = all().map(Preset::label_key).collect();
+        assert_eq!(names.len(), all().count());
+        for p in all() {
+            let file = std::path::Path::new("a").with_extension(p.extension());
+            assert_eq!(Preset::for_path(&file).extension(), p.extension(), "{p:?}");
         }
         assert_eq!(
             numbered(std::path::Path::new("/o/f.png")),

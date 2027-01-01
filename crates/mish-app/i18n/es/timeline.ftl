@@ -29,6 +29,7 @@ profile-ms = { $n } ms
 profile-cpu = Preparación (decodificación, texto, trazados): { $time }
 profile-gpu = Dibujo: { $time }
 profile-total = Todas las capas, sin usar la caché: { $time }
+profile-effects = Todos los efectos de la capa: { $time }
 profile-error = Sin medir: { $why }
 a11y-layer-time = { $name }: { $time }
 timeline-stopwatch = Animar: añadir un fotograma clave aquí o quitarlos todos

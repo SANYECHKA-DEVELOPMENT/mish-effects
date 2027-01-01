@@ -21,7 +21,8 @@
 //! picture elsewhere: mirror, offset, tiles and transform; and fractal noise. `examples/distort.mish` has a card for
 //! each effect that bends the picture, `examples/drawn.mish` one for each that draws, and
 //! `examples/strokes.mish` for what a brush does along masks. `examples/bends.mish` has every shape
-//! that a layer is bent into. `examples/keys.mish` has every key on the same subject before a
+//! that a layer is bent into, `examples/outlines.mish` what goes by the outlines of masks, a glass that
+//! blends, shells and a small picture made larger. `examples/keys.mish` has every key on the same subject before a
 //! green screen, with hair, glass, a shadow and a yellow ball. `examples/mattes.mish` has what is
 //! done to a matte afterwards, and to channels. `examples/time.mish` has the same moving picture with
 //! every effect that reads other moments. `examples/greenscreen.mish` is a finished shot: somebody
@@ -277,6 +278,21 @@ fn time_example_matches_the_reference_on_this_backend() {
 #[test]
 fn green_screen_example_matches_the_reference_on_this_backend() {
     matches("greenscreen", "Film", "greenscreen");
+}
+
+#[test]
+fn outlines_example_matches_the_reference_on_this_backend() {
+    matches("outlines", "Outlines", "outlines");
+}
+
+#[test]
+fn generated_example_matches_the_reference_on_this_backend() {
+    matches("generated", "Generated", "generated");
+}
+
+#[test]
+fn grading_example_matches_the_reference_on_this_backend() {
+    matches("grading", "Grading", "grading");
 }
 
 fn matches(example: &str, comp: &str, name: &str) {

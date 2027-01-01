@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The pen: click for a corner, drag for a smooth vertex, click on the first one to close
 //! the path. On a path that is there it adds vertices, and Alt turns corners smooth and
-//! smooth vertices into corners.
+//! smooth vertices into corners. It can draw curves by their vertices alone, too.
 
 use super::figure::{self, Target};
 use super::paths::{self, Shown};
@@ -85,7 +85,7 @@ pub(super) fn input(ui: &Ui, area: &Response, h: &mut Handles<'_>) -> bool {
             } else if alt {
                 paths::choose(h.st, (id, item, i), false);
                 paths::convert(h, &s, &path, i);
-                h.drawing.grab = Some(paths::new_tangents(id, item, i, gesture));
+                h.drawing.grab = Some(paths::turning(id, item, i, q, gesture));
             } else if now.is_none() && !path.closed && (i == 0 || i == last) {
                 // Go on from this end.
                 if i == 0 && last > 0 {
@@ -114,6 +114,7 @@ pub(super) fn input(ui: &Ui, area: &Response, h: &mut Handles<'_>) -> bool {
 
 fn close(h: &mut Handles<'_>, id: Id, item: Item, mut path: BezierPath, gesture: Gesture) {
     path.closed = true;
+    path.settle();
     h.set_path(id, item, path, gesture);
     h.drawing.pen = None;
     h.st.vertices = [(id, item, 0)].into();
@@ -127,6 +128,7 @@ fn close(h: &mut Handles<'_>, id: Id, item: Item, mut path: BezierPath, gesture:
         smooth: false,
         both: false,
         from: 4.0,
+        turn: None,
         gesture,
     }));
 }
@@ -152,6 +154,7 @@ fn begin(h: &mut Handles<'_>, q: Pos2, gesture: Gesture) {
     let Some(back) = back else { return };
     let at = back * h.under(q);
     let mut path = BezierPath::default();
+    let round = h.drawing.round;
     let next = h.project.peek_id();
     let style = h.drawing.style;
     let (command, layer, item, chosen) = match target {
@@ -160,6 +163,7 @@ fn begin(h: &mut Handles<'_>, q: Pos2, gesture: Gesture) {
                 return;
             };
             edit::append(&mut path, [at.x, at.y]);
+            edit::set_round(&mut path, round);
             let (add, item) = Maker::new(next, Some(l), style).mask(h.at(id), l, path);
             (add, id, item, Some(item))
         }
@@ -168,6 +172,7 @@ fn begin(h: &mut Handles<'_>, q: Pos2, gesture: Gesture) {
                 return;
             };
             edit::append(&mut path, [at.x, at.y]);
+            edit::set_round(&mut path, round);
             let values = [(props::PATH, Value::Path(path))];
             let mut maker = Maker::new(next, Some(l), style);
             let (shape, own) = match into {
@@ -192,6 +197,7 @@ fn begin(h: &mut Handles<'_>, q: Pos2, gesture: Gesture) {
             let s = &h.comp.settings;
             let middle = [f64::from(s.width) / 2.0, f64::from(s.height) / 2.0];
             edit::append(&mut path, [at.x - middle[0], at.y - middle[1]]);
+            edit::set_round(&mut path, round);
             let values = [(props::PATH, Value::Path(path))];
             let mut maker = Maker::new(Id(next.0 + 1), None, style);
             let figure = maker.figure(ShapeKind::Path, &values);
@@ -244,8 +250,25 @@ pub(super) fn preview(ui: &Ui, area: &Response, h: &Handles<'_>) {
     use mish_vector::kurbo::ParamCurve;
     let a = to_screen * point(v);
     let b = to_screen * point([v[0] + t[0], v[1] + t[1]]);
-    let curve = CubicBez::new(a, b, before, to);
-    let points = (0..=24).map(|i| on_screen(curve.eval(f64::from(i) / 24.0)));
+    let mut curves = vec![CubicBez::new(a, b, before, to)];
+    if path.is_round() {
+        // The vertex before it turns towards the new one.
+        let mut next = path.clone();
+        if to == first && last > 0 {
+            next.closed = true;
+            next.settle();
+        } else if let Some(back) = inverse(&to_screen) {
+            let at = back * to;
+            edit::append(&mut next, [at.x, at.y]);
+        }
+        let all = to_screen * mish_vector::geometry::bezier(&next);
+        let from = last.saturating_sub(1);
+        curves = all.segments().skip(from).map(|s| s.to_cubic()).collect();
+    }
+    let points = curves.iter().flat_map(|c| {
+        let c = *c;
+        (0..=24).map(move |i| on_screen(c.eval(f64::from(i) / 24.0)))
+    });
     let color = crate::theme::ON_IMAGE.text_dim;
     paths::line(ui.painter(), points.collect(), color);
 }

@@ -37,7 +37,10 @@ use wgpu::util::DeviceExt;
 
 const COMMON: &str = include_str!("shaders/common.wgsl");
 const LAYER: &str = include_str!("shaders/layer.wgsl");
-const BLEND: &str = include_str!("shaders/blend.wgsl");
+const BLEND: &str = concat!(
+    include_str!("../../mish-effects/src/shaders/modes.wgsl"),
+    include_str!("shaders/blend.wgsl")
+);
 const MIP: &str = include_str!("shaders/mip.wgsl");
 const CONVERT: &str = include_str!("shaders/convert.wgsl");
 /// Where the convert pass takes its pixels: from a picture, or from the planes of a frame.
@@ -641,7 +644,8 @@ struct Run<'a> {
     /// Some footage could not be read. What is drawn from then on may lack it and is not
     /// kept: the plan's keys do not know, and the footage may be there next time.
     incomplete: bool,
-    /// Times the layers of the composition rendered, but not those inside them.
+    /// Times the layers of the composition rendered and their effects, but not those inside
+    /// nested ones.
     clock: Option<Clock>,
     /// Pictures of compositions that several layers show, until the render ends. The cache
     /// may have no room for them, and does not take incomplete ones; drawing them again for
@@ -968,8 +972,8 @@ impl Engine {
         self.render_timed(plan, media, cancel, None).map(|(f, _)| f)
     }
 
-    /// Render a plan from nothing, layer by layer, and say how long each one took. Waits
-    /// for the graphics card, so this engine must not draw for a window.
+    /// Render a plan from nothing, layer by layer and effect by effect, and say how long each
+    /// one took. Waits for the graphics card, so this engine must not draw for a window.
     pub fn profile(
         &mut self,
         plan: &CompPlan,
@@ -1100,12 +1104,13 @@ impl Engine {
         if start < plan.ops.len() {
             self.stats.comps_rendered += 1;
         }
-        // Compositions in the layers do not see it.
-        let mut clock = run.clock.take();
-        if let Some(c) = &mut clock {
-            self.flush(run);
-            c.restart();
+        if let Some(c) = &mut run.clock {
+            c.enter();
         }
+        self.time(run, |c, finish| {
+            finish();
+            c.restart();
+        });
         for (i, op) in plan.ops.iter().enumerate().skip(start) {
             if run.cancel.is_cancelled() {
                 self.release(acc);
@@ -1137,12 +1142,24 @@ impl Engine {
                 self.cache.insert(keys[i + 1], t.clone(), work[i + 1]);
                 acc = Held::Shared(t);
             }
-            if let Some(c) = &mut clock {
-                c.lap(op.row, || self.flush(run));
-            }
+            self.time(run, |c, finish| c.lap(op.row, finish));
         }
-        run.clock = clock;
+        if let Some(c) = &mut run.clock {
+            c.leave();
+        }
         Ok(acc)
+    }
+
+    /// Tell the clock, if there is one and this is not inside of a nested composition. It gets
+    /// what has the work so far done.
+    fn time(&self, run: &mut Run<'_>, tell: impl FnOnce(&mut Clock, &mut dyn FnMut())) {
+        let Some(mut c) = run.clock.take() else {
+            return;
+        };
+        if c.is_outermost() {
+            tell(&mut c, &mut || self.flush(run));
+        }
+        run.clock = Some(c);
     }
 
     /// Have what is recorded so far done.
@@ -1162,7 +1179,7 @@ impl Engine {
         run: &mut Run<'_>,
     ) -> Result<Held, RenderError> {
         let adjusted = match &op.effects {
-            Some(e) => Some(self.adjusted(e, below, format, run)?),
+            Some(e) => Some(self.adjusted((op.layer, e), below, format, run)?),
             None => None,
         };
         let under = adjusted.as_ref().map_or(below, Held::tex);
@@ -1197,7 +1214,7 @@ impl Engine {
         run: &mut Run<'_>,
     ) -> Result<Held, RenderError> {
         let adjusted = match &op.effects {
-            Some(e) => Some(self.adjusted(e, below, format, run)?),
+            Some(e) => Some(self.adjusted((op.layer, e), below, format, run)?),
             None => None,
         };
         let under = adjusted.as_ref().map_or(below, Held::tex);
@@ -1352,7 +1369,7 @@ impl Engine {
             }
             SourcePlan::Effects(e) => {
                 let mips = op.samples.iter().any(|s| s.lod > 0.0);
-                let t = self.effects_source(e, None, mips, format, run)?;
+                let t = self.effects_source((op.layer, e), None, mips, format, run)?;
                 (1, Some(t), [0.0; 4], [0.0; 4])
             }
             SourcePlan::Group(ops) => {

@@ -2,11 +2,13 @@
 
 ## Next
 
+- Large shapes and masks are drawn about twice as fast: of a figure as large as the frame only the tiles along its edge go to the graphics card as pixels, and a row is worked out only where its lines are.
 - A newer version is installed from the program: "Download and install" in the window that tells of it gets the package, takes it only if the project signed for it, and puts it in place when the program closes. "Restart now" comes back as the new version, after the question about unsaved work. With a `.deb` or an `.rpm`, and where you may not change the program, the checked package is shown to be installed by hand.
 - The picture of a theme no longer keeps the window waiting: it is made ready several times faster, one that was shown before is back at once, and until a new one is there the one before stays.
 - Keyframes on the timeline are larger, and their form says what they do: each side is a point where the value goes evenly, a curve where it is eased and a wall where it is held. Selected ones have a second outline, a line runs from one to the next, and close ones share the room between them.
 - A drag over the rows of the timeline draws a rectangle that selects keyframes, also those on closed layers; with Shift it adds them. A double click on the name of a property selects all of its keyframes, and a menu selects those before, after or with the same value.
 - With Shift the playhead, keyframes, layers, markers and the work area stick to keyframes and markers in view. With Alt the selected keyframes are stretched in proportion, with the speeds of their curves, and with Ctrl or ⌘ a copy goes and they stay. A tag at the pointer says the time and how far or how much.
+- Time of each effect: a stopwatch in the Effect Controls shows how long each effect of the layer takes, with a bar for its part of the slowest one. It goes on and off with the times of the layers in the timeline.
 - The resolution and the zoom under the picture are lists to choose from. The zoom can also fit the composition without making it larger than 100 %.
 - Sizes of compositions of your own: type a width and a height in the settings of a composition, press Save, and the size is in the list from then on, in every project.
 - The ends of the work area under the ruler of the timeline can be dragged again: the ruler took the pointer and moved the playhead instead.
@@ -20,16 +22,27 @@
 - Fox, Wolf, Cat and Dragon have letters and a picture: a dancing fox by Ohara Koson, a lone wolf by Wierusz-Kowalski, the cats of Montmartre by Steinlen and a dragon in its clouds by Sōtatsu.
 - The punk themes are print made by hand. Zine is typed and photocopied, with the typewriter of 1868 and Edison's press for copies pasted up behind the panels; Acid is two fluorescent inks on black paper over a plate by Haeckel. In the title bar of all three there is a printer's strip in place of the stickers: halftone, marks of registration, a line to cut along.
 - The effects that came after the first release, for keys, mattes, channels, bends and time, the work with keyframes and the new frames from motion speak all fourteen languages.
+- Noise and grain, Rolling Shutter Correction, Sound Spectrum, Sound Wave and the masks that change their shape speak all fourteen languages too, and the hint over a layer on the timeline tells about Alt and Shift in each of them.
 - Keys move and soften their own edge, without a second effect. The effect for the edge of a matte can move it once more when it is soft. A new one quiets an edge that trembles from frame to frame, and leaves what really moves as it is.
 - Spill can be taken away more strongly, and the light that is kept can have the colour of the new background.
 - Box Blur, once or several times over; Channel Blur, with a radius for red, green, blue and opacity each; and Edge-Preserving Blur, which smooths skin and noise and leaves edges sharp, or shows only the edges. Lens Blur can take its strength from a depth map: any layer, with the depth that is in focus.
+- An effect in a project of an older version shows the parameters it has got since then. Before, one had to reset it or add it anew.
 - Channels can be turned into hue, saturation and lightness, or into YUV, for effects that then work on one of them, and back.
 - A proxy takes only the memory of its own pixels. It was scaled up to the size of its file first: for a picture of 20 000 pixels a side that was 6 GB.
+- Reshape: one outline of the picture becomes another. Both are masks of the layer; corners go to corners, and nothing beyond a third mask moves. Smear pulls a part of the picture along a path, turned and larger or smaller at the end if wanted. Enlarge with Details makes a small picture larger with its lines still sharp. `examples/outlines.mish` (ADR 053).
+- Magnify has blending modes, and its size and soft edge can grow with the magnification. Bend has two shells more.
+- New effects that draw: Scribble fills a mask to and fro as a hand would, Running Lights go along an outline with a tail behind them, Writing Brush leaves a line where its point has been, Spreading Rings come out of a point as circles, polygons or stars, and Numbers and Timecode write on the layer. Turbulent Noise swirls like smoke, Curl Noise lies in threads along a flow. `examples/generated.mish` (ADR 054).
+- Fill can stay inside a mask or around it, with a soft edge. Fractal Noise has blocks, veins and terraces, Cells have diamonds, squares and facets, Lens Flare has four lenses. The noises, Cells and 4-Colour Gradient have the blending modes of layers.
+- Grade: white balance, tones, curves, colour wheels, a second colour and a vignette in one effect, in sections that open and close, with a histogram of the result. Auto Tones finds black, white and a colour cast by itself; Shadows/Highlights opens dark and bright places without a halo at the edges. `examples/grading.mish` (ADR 052).
+- A histogram stands above Levels, Curves, Auto Tones and the keys by brightness and by colour range, with lines where their ends are, and behind the curve that is being bent.
+- Exposure has stops, offset and gamma for red, green and blue each. The range of colours in Hue/Saturation can be moved, made wider and softer. The key by brightness can go by the opacity.
 - `examples/greenscreen.mish`: a green-screen shot finished as a film, with the key, its edge, a background and a title that goes with a tracked card.
 - Sound Spectrum and Sound Wave draw the sound of a layer or of a whole composition: as bars, a line or dots, along a line, around a circle or along a mask. Put on music, which has no picture, they make a layer for it.
 - Rolling Shutter Correction: film from a camera that takes a picture row by row, where houses lean over in a pan and wobble in the hand, is put upright, by the motion of the camera or of each pixel.
 - Matte From Objects cuts any object out of a picture rendered in 3D, with exact edges: OpenEXR files with Cryptomatte say which object is in each pixel. Objects are chosen by clicks in the picture, where each has a colour meanwhile. Files whose picture is in a layer with a name, as Blender writes them, open now.
 - Rotoscoping: a mask changes its shape with what it is around, by the picture inside and by the edge. A shape corrected by hand stays, and between two of those the shapes are found from both sides, so that one correction makes the frames around it right. Keyframes that were found are smaller on the timeline than those set by hand; `.mish` schema 20.
+- The letters of a text become masks, a mask for each of their outlines, on a layer of the text's colour in its place: Layer, Create Masks from Text.
+- Curves by points alone: a button under the tools, while the pen is taken, draws masks and shapes without handles, and points of a circle give a circle. Alt and a click makes a corner of a point, Alt and a drag something in between. A path that is there can be changed to it and back without losing its handles' form. Projects saved from now on do not open in older versions.
 
 ## 0.1.0, December 2026
 

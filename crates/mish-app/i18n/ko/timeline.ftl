@@ -23,6 +23,7 @@ profile-ms = { $n } ms
 profile-cpu = 준비(디코딩, 텍스트, 패스): { $time }
 profile-gpu = 그리기: { $time }
 profile-total = 모든 레이어, 캐시 사용 안 함: { $time }
+profile-effects = 레이어의 모든 효과: { $time }
 profile-error = 측정되지 않음: { $why }
 a11y-layer-time = { $name }: { $time }
 timeline-stopwatch = 애니메이션: 여기에 키프레임을 추가하거나 모두 제거

@@ -51,4 +51,5 @@ tool-polygon = Многоугольник
 tool-star = Звезда
 tool-text = Текст
 tool-fill = Заливка новых фигур
+tool-pen-round = Кривые только по точкам, без ручек
 tool-stroke = Обводка новых фигур

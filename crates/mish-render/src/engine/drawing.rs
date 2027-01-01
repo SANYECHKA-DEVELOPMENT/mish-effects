@@ -11,13 +11,26 @@ use mish_core::value::Gradient;
 use mish_vector::feather::soften;
 use mish_vector::geometry::{Line, largest_scale, outline};
 use mish_vector::kurbo::Affine;
-use mish_vector::{Coverage, Part, coverage};
+use mish_vector::{Coverage, Part, TILE, Tiles, coverage, coverage_in_tiles};
 use wgpu::util::DeviceExt;
 
 const VECTOR: &str = include_str!("../shaders/vector.wgsl");
 
 /// Masks are numbers of full precision, whatever the project works in.
 const MASK: wgpu::TextureFormat = wgpu::TextureFormat::R32Float;
+
+/// The numbers of the tiles of a coverage.
+const PLACES: wgpu::TextureFormat = wgpu::TextureFormat::R32Uint;
+
+/// Tiles in a row of the texture with the pixels of tiles: each is a run of its pixels, so
+/// they are handed on as they lie.
+// NOTE: the shader knows this number and the side of a tile (`covered` in vector.wgsl).
+const IN_A_ROW: usize = 16;
+
+/// The bit of the flags that says whether the coverage is in tiles.
+fn in_tiles(places: &Option<impl Sized>) -> u32 {
+    u32::from(places.is_some()) << 4
+}
 
 /// Colours of a gradient that are worked out; between them it is straight.
 const RAMP: usize = 2048;
@@ -45,15 +58,57 @@ pub(super) struct VectorPipes {
     paint: Vec<(wgpu::TextureFormat, wgpu::RenderPipeline)>,
     soften: wgpu::RenderPipeline,
     join: wgpu::RenderPipeline,
+    /// For a coverage that is not in tiles.
+    no_places: wgpu::Texture,
+}
+
+/// A coverage on the GPU.
+struct Cover {
+    pixels: wgpu::Texture,
+    /// The numbers of its tiles, if `pixels` are those of tiles.
+    places: Option<wgpu::Texture>,
+    origin: [i32; 2],
+}
+
+/// What a mask covers: in tiles, unless its edge was made soft point by point.
+enum Covered {
+    Pixels(Coverage),
+    Tiles(Tiles),
 }
 
 impl VectorPipes {
     pub fn new(d: &wgpu::Device) -> VectorPipes {
         let layout = d.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("vector"),
-            entries: &[uniform_entry(0), tex_entry(1), tex_entry(2), tex_entry(3)],
+            entries: &[
+                uniform_entry(0),
+                tex_entry(1),
+                tex_entry(2),
+                tex_entry(3),
+                wgpu::BindGroupLayoutEntry {
+                    binding: 4,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Uint,
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+            ],
+        });
+        let no_places = d.create_texture(&wgpu::TextureDescriptor {
+            label: Some("no tiles"),
+            size: wgpu::Extent3d::default(),
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: PLACES,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
         });
         VectorPipes {
+            no_places,
             soften: pipeline(d, VECTOR, "fs_soften", &[&layout], MASK),
             join: pipeline(d, VECTOR, "fs_join", &[&layout], MASK),
             paint: Vec::new(),
@@ -78,10 +133,32 @@ pub(super) fn rows(a: Affine) -> ([f32; 4], [f32; 4]) {
 }
 
 impl Engine {
-    // TODO(j4sm1num): of the 30 ms that four figures as large as a 4K frame take, 17 are
-    // spent here, copying full floats. Rows without an edge need no pixels of their own.
-    fn upload(&self, c: &Coverage) -> wgpu::Texture {
-        self.texture(MASK, c.width, c.height, bytemuck::cast_slice(&c.data))
+    fn upload(&self, c: &Coverage) -> Cover {
+        Cover {
+            pixels: self.texture(MASK, c.width, c.height, bytemuck::cast_slice(&c.data)),
+            places: None,
+            origin: [c.x, c.y],
+        }
+    }
+
+    /// Only the tiles with an edge in them go as pixels: of a figure as large as the frame
+    /// that is a few hundredths of what all of its pixels would be.
+    fn upload_tiles(&self, mut t: Tiles) -> Cover {
+        let side = TILE * TILE * IN_A_ROW;
+        let rows = (t.edges.len().div_ceil(side)).max(1);
+        let down = t.index.len() / t.across;
+        let most = self.gpu.device.limits().max_texture_dimension_2d as usize;
+        if rows.max(t.across).max(down) > most {
+            // More edges than a texture has rows: a picture of noise, as large as they come.
+            return self.upload(&t.dense());
+        }
+        t.edges.resize(rows * side, 0.0);
+        let places = bytemuck::cast_slice(&t.index);
+        Cover {
+            pixels: self.texture(MASK, side, rows, bytemuck::cast_slice(&t.edges)),
+            places: Some(self.texture(PLACES, t.across, down, places)),
+            origin: [t.x, t.y],
+        }
     }
 
     fn texture(
@@ -117,6 +194,7 @@ impl Engine {
         pipe: &wgpu::RenderPipeline,
         u: &VectorU,
         textures: [Option<&wgpu::Texture>; 3],
+        places: Option<&wgpu::Texture>,
         target: &wgpu::Texture,
         run: &mut Run<'_>,
     ) {
@@ -127,6 +205,7 @@ impl Engine {
             usage: wgpu::BufferUsages::UNIFORM,
         });
         let views = textures.map(|t| full_view(t.unwrap_or(&self.dummy)));
+        let places = full_view(places.unwrap_or(&self.vector.no_places));
         let texture = |i: usize| wgpu::BindGroupEntry {
             binding: i as u32 + 1,
             resource: wgpu::BindingResource::TextureView(&views[i]),
@@ -142,6 +221,10 @@ impl Engine {
                 texture(0),
                 texture(1),
                 texture(2),
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: wgpu::BindingResource::TextureView(&places),
+                },
             ],
         });
         let clear = wgpu::Color::TRANSPARENT;
@@ -202,15 +285,17 @@ impl Engine {
                 (u, None, Some(t))
             } else {
                 let Some(c) = c else { continue };
-                let cover = self.upload(&c);
+                let cover = self.upload_tiles(c);
                 let (mut u, ramp) = self.paint_of(item);
-                u.origin = [c.x, c.y];
+                u.origin = cover.origin;
                 (u, Some(cover), ramp)
             };
-            u.flags = u32::from(done.is_some());
+            let places = cover.as_ref().and_then(|c| c.places.as_ref());
+            u.flags = u32::from(done.is_some()) | in_tiles(&places);
             let next = self.acquire(g.width, g.height, format, 1);
-            let textures = [cover.as_ref(), done.as_ref(), ramp.as_ref()];
-            self.vector_pass(&pipe, &u, textures, &next, run);
+            let pixels = cover.as_ref().map(|c| &c.pixels);
+            let textures = [pixels, done.as_ref(), ramp.as_ref()];
+            self.vector_pass(&pipe, &u, textures, places, &next, run);
             if let Some(old) = done.replace(next) {
                 self.release(Held::Pooled(old));
             }
@@ -253,6 +338,25 @@ impl Engine {
         }
     }
 
+    /// How much of each pixel of a picture is inside one of these areas: a picture of the part that has
+    /// something, and where that begins.
+    pub(super) fn filled(
+        &mut self,
+        shape: &crate::effects::Shape,
+        size: [u32; 2],
+    ) -> (Held, [i32; 2]) {
+        let part = |path| Part {
+            path,
+            rule: FillRule::NonZero,
+        };
+        let parts: Vec<Part<'_>> = shape.paths.iter().map(part).collect();
+        let clip = [0, 0, size[0] as i32, size[1] as i32];
+        match coverage(&parts, shape.to, clip, |i| i.iter().any(|i| *i)) {
+            Some(c) => (Held::Shared(self.upload(&c).pixels), [c.x, c.y]),
+            None => (Held::Shared(self.dummy.clone()), [i32::MIN / 4; 2]),
+        }
+    }
+
     /// The masks of a layer put together: how much is left of each pixel.
     pub(super) fn mask_picture(&mut self, plan: &MaskPlan, run: &mut Run<'_>) -> Held {
         if let Some(t) = self.cache.get(plan.key) {
@@ -264,20 +368,31 @@ impl Engine {
         for item in &plan.items {
             let grid = item.soft.map_or(*g, |(s, _)| s);
             let cover = mask_coverage(item, grid.to_px, [grid.width, grid.height]);
-            let mut origin = cover.as_ref().map_or([0; 2], |c| [c.x, c.y]);
+            let cover = cover.map(|c| match c {
+                Covered::Pixels(c) => self.upload(&c),
+                Covered::Tiles(t) => self.upload_tiles(t),
+            });
+            let mut origin = cover.as_ref().map_or([0; 2], |c| c.origin);
+            // In tiles until a pass has made plain pixels of it.
+            let mut places = cover.as_ref().and_then(|c| c.places.clone());
+            let covered = cover.is_some();
             // Without coverage the mask is empty: one pixel of nothing, looked up nowhere.
-            let mut mask = Held::Shared(match &cover {
-                Some(c) => self.upload(c),
+            let mut mask = Held::Shared(match cover {
+                Some(c) => c.pixels,
                 None => self.dummy.clone(),
             });
-            if let (Some((s, width)), Some(_)) = (&item.soft, &cover) {
-                for (axis, wide) in width.iter().enumerate() {
-                    let weights = feather_weights(*wide);
-                    if weights.len() == 1 {
-                        continue;
-                    }
+            if let (Some((s, width)), true) = (&item.soft, covered) {
+                let soft = width.iter().map(|wide| feather_weights(*wide)).enumerate();
+                let mut passes: Vec<_> = soft.filter(|(_, weights)| weights.len() > 1).collect();
+                // A soft edge looks every pixel up many times, and a look into tiles is two
+                // into textures: they are laid out as plain pixels first, one look for each.
+                if places.is_some() && !passes.is_empty() {
+                    passes.insert(0, (0, vec![1.0]));
+                }
+                for (axis, weights) in passes {
+                    let from = places.take();
                     let mut u = VectorU {
-                        flags: (axis as u32) << 3,
+                        flags: ((axis as u32) << 3) | in_tiles(&from),
                         reach: weights.len() as u32,
                         origin,
                         ..VectorU::default()
@@ -287,19 +402,21 @@ impl Engine {
                     }
                     let next = self.acquire(s.width, s.height, MASK, 1);
                     let pipe = self.vector.soften.clone();
-                    self.vector_pass(&pipe, &u, [Some(mask.tex()), None, None], &next, run);
+                    let textures = [Some(mask.tex()), None, None];
+                    self.vector_pass(&pipe, &u, textures, from.as_ref(), &next, run);
                     self.release(std::mem::replace(&mut mask, Held::Pooled(next)));
                     origin = [0; 2];
                 }
             }
-            if cover.is_none() {
+            if !covered {
                 origin = [i32::MAX / 2; 2];
             }
             let mut u = VectorU {
                 kind: item.mode as u32,
                 flags: u32::from(done.is_some())
                     | u32::from(item.inverted) << 1
-                    | u32::from(item.soft.is_some() && cover.is_some()) << 2,
+                    | u32::from(item.soft.is_some() && covered) << 2
+                    | in_tiles(&places),
                 origin,
                 opacity: item.opacity as f32,
                 base: plan.base as f32,
@@ -309,7 +426,7 @@ impl Engine {
             let next = self.acquire(g.width, g.height, MASK, 1);
             let pipe = self.vector.join.clone();
             let textures = [Some(mask.tex()), done.as_ref(), None];
-            self.vector_pass(&pipe, &u, textures, &next, run);
+            self.vector_pass(&pipe, &u, textures, places.as_ref(), &next, run);
             self.release(mask);
             if let Some(old) = done.replace(next) {
                 self.release(Held::Pooled(old));
@@ -329,7 +446,7 @@ pub(super) fn workers() -> usize {
 }
 
 /// What each of the shapes covers, none for one out of sight.
-fn coverages(items: &[Filled], to_px: Affine, clip: [i32; 4]) -> Vec<Option<Coverage>> {
+fn coverages(items: &[Filled], to_px: Affine, clip: [i32; 4]) -> Vec<Option<Tiles>> {
     let one = |item: &Filled| {
         let part = Part {
             path: &item.outline,
@@ -339,7 +456,7 @@ fn coverages(items: &[Filled], to_px: Affine, clip: [i32; 4]) -> Vec<Option<Cove
                 FillRule::NonZero
             },
         };
-        coverage(&[part], to_px, clip, |i| i[0])
+        coverage_in_tiles(&[part], to_px, clip, |i| i[0])
     };
     // Threads cost more than small drawings do.
     let area = i64::from(clip[2]) * i64::from(clip[3]);
@@ -363,19 +480,32 @@ fn format_salt(format: wgpu::TextureFormat) -> u64 {
 }
 
 /// What a mask covers, soft where its vertices say so.
-fn mask_coverage(item: &MaskItem, to_px: Affine, size: [u32; 2]) -> Option<Coverage> {
-    let hard = hard_coverage(item, to_px, size);
+fn mask_coverage(item: &MaskItem, to_px: Affine, size: [u32; 2]) -> Option<Covered> {
     let clip = [0, 0, size[0] as i32, size[1] as i32];
     match &item.edge {
         // Out of sight there is no path left.
-        Some(edge) if !item.path.is_empty() => soften(edge, item.expansion, hard, to_px, clip),
-        _ => hard,
+        Some(edge) if !item.path.is_empty() => {
+            let hard = hard_coverage(item, to_px, |parts, inside| {
+                coverage(parts, to_px, clip, inside)
+            });
+            soften(edge, item.expansion, hard, to_px, clip).map(Covered::Pixels)
+        }
+        _ => {
+            let hard = hard_coverage(item, to_px, |parts, inside| {
+                coverage_in_tiles(parts, to_px, clip, inside)
+            });
+            hard.map(Covered::Tiles)
+        }
     }
 }
 
-/// What a mask covers with a hard edge, grown or shrunk by its expansion.
-fn hard_coverage(item: &MaskItem, to_px: Affine, size: [u32; 2]) -> Option<Coverage> {
-    let clip = [0, 0, size[0] as i32, size[1] as i32];
+/// What a mask covers with a hard edge, grown or shrunk by its expansion. `cover` works out
+/// what is inside of paths, as pixels or as tiles.
+fn hard_coverage<C>(
+    item: &MaskItem,
+    to_px: Affine,
+    cover: impl Fn(&[Part<'_>], fn(&[bool]) -> bool) -> Option<C>,
+) -> Option<C> {
     let of = |path| Part {
         path,
         rule: FillRule::NonZero,
@@ -383,7 +513,7 @@ fn hard_coverage(item: &MaskItem, to_px: Affine, size: [u32; 2]) -> Option<Cover
     let path = of(&item.path);
     let grow = item.expansion;
     if grow == 0.0 {
-        return coverage(&[path], to_px, clip, |i| i[0]);
+        return cover(&[path], |i| i[0]);
     }
     // Everything within that distance of the path itself.
     let line = Line {
@@ -395,9 +525,9 @@ fn hard_coverage(item: &MaskItem, to_px: Affine, size: [u32; 2]) -> Option<Cover
     let edge = outline(&item.path, &line, largest_scale(to_px));
     let parts = [path, of(&edge)];
     if grow > 0.0 {
-        coverage(&parts, to_px, clip, |i| i[0] || i[1])
+        cover(&parts, |i| i[0] || i[1])
     } else {
-        coverage(&parts, to_px, clip, |i| i[0] && !i[1])
+        cover(&parts, |i| i[0] && !i[1])
     }
 }
 

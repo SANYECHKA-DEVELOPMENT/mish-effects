@@ -23,9 +23,11 @@ fn fs_hue_saturation(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32
         out = middle + (pure_hue(turned) - 0.5) * strong;
     } else {
         if (param.range != 0u) {
-            // Whole for a sixth of the circle around its hue, and gone after another twelfth.
-            let far = abs(hue - f32(param.range - 1u));
-            part = clamp(2.0 - 2.0 * min(far, 6.0 - far), 0.0, 1.0);
+            // In turns, by the shorter way around.
+            let turn = fract((hue - f32(param.range - 1u)) / 6.0 - param.range_shift / 6.283185307 + 2.0);
+            let far = min(turn, 1.0 - turn);
+            let beyond = far - param.range_width * 0.5;
+            part = clamp(1.0 - beyond / max(param.range_softness, 1e-4), 0.0, 1.0);
             // A grey has no hue.
             part = part * clamp((high - low) * 64.0, 0.0, 1.0);
         }

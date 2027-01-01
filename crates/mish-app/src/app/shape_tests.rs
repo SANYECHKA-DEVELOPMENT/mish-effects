@@ -41,6 +41,7 @@ fn round(middle: [f64; 2], far: [f64; 6]) -> BezierPath {
         out_tangents,
         closed: true,
         feather: Vec::new(),
+        round: Vec::new(),
         vertices,
     }
 }

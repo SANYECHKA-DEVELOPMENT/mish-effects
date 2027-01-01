@@ -10,6 +10,7 @@ use crate::adaptive::Adaptive;
 use crate::ahead::{self, Ahead, Aim};
 use crate::cache_bar::{CacheBar, Mark};
 use crate::cache_settings::{Limits, Now};
+use crate::histogram::Wanted;
 use crate::keeper::{Copy, Keeper};
 use crate::region::{Region, RegionDrag};
 use crate::why::why;
@@ -22,6 +23,7 @@ use mish_render::{
     CancelToken, CompPlan, Engine, FootageMedia, Look, NoMedia, Output, Picture, Place,
     RenderSettings, frame_key,
 };
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -62,8 +64,41 @@ enum Ask {
     /// Bytes of GPU memory for finished pictures.
     Limit(u64),
     Clear,
+    /// A small picture whose pixels are counted.
+    Count(Box<Count>),
     /// Which object is at a place. The answer goes to [`crate::objects`].
     Object(Box<crate::objects::Question>),
+}
+
+struct Count {
+    key: FrameKey,
+    project: Project,
+    cancel: CancelToken,
+}
+
+/// A picture on its way from the GPU, to be counted.
+struct Rows {
+    buffer: wgpu::Buffer,
+    /// Bytes from one row to the next, and those of a row that are pixels.
+    line: usize,
+    row: usize,
+}
+
+/// What became of a [`Count`].
+enum Drawn {
+    Rows(wgpu::CommandBuffer, Rows),
+    /// There is no such picture.
+    Nothing,
+    /// Something else was more urgent.
+    Later,
+}
+
+/// The one picture that is being counted.
+struct Counting {
+    of: Wanted,
+    key: FrameKey,
+    cancel: CancelToken,
+    rows: Option<(Rows, Receiver<Result<(), wgpu::BufferAsyncError>>)>,
 }
 
 /// How long the picture may stand still while newer frames are asked for, before the one
@@ -119,6 +154,7 @@ enum News {
     Commands(wgpu::CommandBuffer),
     /// A finished frame to keep.
     Keep(Copy),
+    Counted(Drawn),
     Done(Done),
 }
 
@@ -170,6 +206,9 @@ pub struct Viewer {
     /// The last request sent.
     asked: Option<FrameKey>,
     fetch: Option<Fetch>,
+    counting: Option<Counting>,
+    /// Which frame each histogram is of.
+    counted: HashMap<Wanted, FrameKey>,
     /// The last pixel fetched, and where it is from.
     pixel: Option<(Texel, Read)>,
     pub error: Option<String>,
@@ -252,6 +291,7 @@ impl Viewer {
             while let Ok(first) = rx.recv() {
                 // Only the newest request matters.
                 let mut job: Option<Job> = None;
+                let mut count = None;
                 for ask in std::iter::once(first).chain(rx.try_iter()) {
                     match ask {
                         Ask::Frame(newer) => {
@@ -261,6 +301,7 @@ impl Viewer {
                         }
                         Ask::Limit(bytes) => engine.set_cache_budget(share(bytes, helpers).0),
                         Ask::Clear => engine.clear_cache(),
+                        Ask::Count(c) => count = Some(c),
                         Ask::Object(q) => {
                             let found = media.as_ref().and_then(|m| {
                                 m.sync(&q.project);
@@ -269,6 +310,15 @@ impl Viewer {
                             crate::objects::answer(&ctx, *q, found);
                         }
                     }
+                }
+                if let Some(c) = count {
+                    let drawn = if job.is_some() {
+                        Drawn::Later
+                    } else {
+                        to_count(engine, &c, media.as_ref())
+                    };
+                    let _ = tx.send(News::Counted(drawn));
+                    ctx.request_repaint();
                 }
                 let Some(job) = job.filter(|j| !j.cancel.is_cancelled()) else {
                     continue;
@@ -330,6 +380,8 @@ impl Viewer {
             shaders: crate::shaders::Shaders::from_env(),
             asked: None,
             fetch: None,
+            counting: None,
+            counted: HashMap::new(),
             pixel: None,
             error,
             bar,
@@ -384,6 +436,9 @@ impl Viewer {
             return;
         }
         self.asked = Some(key);
+        if let Some(c) = &self.counting {
+            c.cancel.cancel();
+        }
         self.keeper.show((key.generation, key.revision));
         // The marks are of what is there when nothing is dragged.
         let fine = self.base.min(key.downsample);
@@ -464,7 +519,93 @@ impl Viewer {
 
     /// A frame is being drawn or its layers are being measured.
     pub fn working(&self) -> bool {
-        self.busy() || self.profiler.is_busy()
+        self.busy() || self.profiler.is_busy() || self.counting.is_some()
+    }
+
+    /// Have the pixels counted that a panel shows a histogram of, one picture after the other.
+    pub fn count(&mut self, ctx: &egui::Context, project: &Project, key: FrameKey, calm: bool) {
+        let all = crate::histogram::wanted(ctx);
+        self.counted.retain(|w, _| all.contains(w));
+        if !calm || self.busy() || self.counting.is_some() {
+            return;
+        }
+        for of in all {
+            let Some(c) = project.comp(of.at.comp) else {
+                continue;
+            };
+            let size = [c.settings.width, c.settings.height];
+            let key = FrameKey {
+                downsample: crate::histogram::downsample(size),
+                transparent: true,
+                look: Look::default(),
+                region: None,
+                raw: true,
+                ..key
+            };
+            if of.at.comp != key.comp || self.counted.get(&of) == Some(&key) {
+                continue;
+            }
+            let cancel = CancelToken::new();
+            let ask = Ask::Count(Box::new(Count {
+                key,
+                project: of.project(project),
+                cancel: cancel.clone(),
+            }));
+            if self.jobs.as_ref().is_some_and(|j| j.send(ask).is_ok()) {
+                self.counting = Some(Counting {
+                    of,
+                    key,
+                    cancel,
+                    rows: None,
+                });
+            }
+            return;
+        }
+    }
+
+    /// A picture to be counted was drawn, or not.
+    fn drawn_to_count(&mut self, drawn: Drawn) {
+        let Some(c) = &mut self.counting else { return };
+        match drawn {
+            Drawn::Rows(commands, rows) => {
+                self.render_state.queue.submit([commands]);
+                let (tx, ready) = mpsc::channel();
+                rows.buffer.map_async(wgpu::MapMode::Read, .., move |r| {
+                    let _ = tx.send(r);
+                });
+                c.rows = Some((rows, ready));
+            }
+            Drawn::Nothing => {
+                self.counted.insert(c.of, c.key);
+                self.counting = None;
+            }
+            Drawn::Later => self.counting = None,
+        }
+    }
+
+    fn poll_count(&mut self, ctx: &egui::Context) {
+        let Some(c) = &self.counting else { return };
+        let Some((rows, ready)) = &c.rows else { return };
+        let _ = self.render_state.device.poll(wgpu::PollType::Poll);
+        match ready.try_recv() {
+            Err(mpsc::TryRecvError::Empty) => {
+                ctx.request_repaint_after(Duration::from_millis(10));
+                return;
+            }
+            Ok(Ok(())) => {
+                if let Ok(m) = rows.buffer.get_mapped_range(..) {
+                    let pixels = m
+                        .chunks(rows.line)
+                        .flat_map(|l| l[..rows.row].chunks_exact(4));
+                    let counts = crate::histogram::Counts::new(pixels);
+                    crate::histogram::found(ctx, c.of, counts);
+                }
+            }
+            // The device is lost, and the window with it.
+            _ => {}
+        }
+        self.counted.insert(c.of, c.key);
+        self.counting = None;
     }
 
     /// Time a frame until the graphics card is done with it.
@@ -485,6 +626,7 @@ impl Viewer {
             }
         }
         self.poll_fetch();
+        self.poll_count(ctx);
         if self.keeper.is_busy() || self.timing > 0 {
             // Buffers are handed over only when the device is asked.
             let _ = self.render_state.device.poll(wgpu::PollType::Poll);
@@ -498,6 +640,7 @@ impl Viewer {
         self.bar.poll();
         self.profiler.poll();
         let mut newest = None;
+        let mut to_count = None;
         for news in self.news.try_iter() {
             match news {
                 // Of cancelled renders too: what they finished is in the engine's cache.
@@ -505,8 +648,13 @@ impl Viewer {
                     self.render_state.queue.submit([c]);
                 }
                 News::Keep(c) => c.submit(&self.render_state.queue),
+                News::Counted(d) => to_count = Some(d),
                 News::Done(d) => newest = Some(d),
             }
+        }
+        if let Some(d) = to_count {
+            self.drawn_to_count(d);
+            ctx.request_repaint();
         }
         let Some(d) = newest else {
             return;
@@ -889,6 +1037,59 @@ fn render(
         Made::Drawn(copy)
     };
     Ok((tex, frame.width, frame.height, made))
+}
+
+/// Draws a picture to be counted, and the commands that bring it back.
+fn to_count(engine: &mut Engine, c: &Count, media: Option<&FootageMedia>) -> Drawn {
+    let p = &c.project;
+    let made = plan_of(p, &c.key).and_then(|plan| {
+        let out = output_of(p, &c.key, engine.color())?;
+        let frame = match media {
+            Some(m) => {
+                m.sync(p);
+                engine.render_plan(&plan, m, &c.cancel)
+            }
+            None => engine.render_plan(&plan, &NoMedia, &c.cancel),
+        };
+        let frame = frame.map_err(|e| why(&e))?;
+        engine.output(&frame, &out).map_err(|e| why(&e))
+    });
+    if c.cancel.is_cancelled() {
+        return Drawn::Later;
+    }
+    // What is wrong the viewer says about the whole frame.
+    let Ok(texture) = made else {
+        return Drawn::Nothing;
+    };
+    let size = texture.size();
+    let row = size.width * 4;
+    let line = row.next_multiple_of(LINE);
+    let device = &engine.gpu().device;
+    let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("counted"),
+        size: u64::from(line) * u64::from(size.height),
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    let mut enc = device.create_command_encoder(&Default::default());
+    enc.copy_texture_to_buffer(
+        texture.as_image_copy(),
+        wgpu::TexelCopyBufferInfo {
+            buffer: &buffer,
+            layout: wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(line),
+                rows_per_image: None,
+            },
+        },
+        size,
+    );
+    let rows = Rows {
+        buffer,
+        line: line as usize,
+        row: row as usize,
+    };
+    Drawn::Rows(enc.finish(), rows)
 }
 
 /// A kept frame back on the graphics card.

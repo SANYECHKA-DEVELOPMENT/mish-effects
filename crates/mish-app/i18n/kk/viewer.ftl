@@ -51,4 +51,5 @@ tool-polygon = Көпбұрыш
 tool-star = Жұлдыз
 tool-text = Мәтін
 tool-fill = Жаңа фигуралардың бояуы
+tool-pen-round = Тұтқасыз, тек нүктелермен салынатын қисықтар
 tool-stroke = Жаңа фигуралардың жиегі

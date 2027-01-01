@@ -2,6 +2,10 @@
 
 ## Next
 
+## 0.2.0, January 2027
+
+The second release, still an alpha, and the last one that has to be fetched by hand: from here on the program gets the next version itself. Masks that change their shape with what they are around, objects of a render chosen by a click, keys with an edge of their own, new frames from motion, grain, the rolling shutter, sound as a picture, grading with a histogram and effects that draw; themes with letters, a picture and a drawing of their own; all of it in fourteen languages.
+
 - Large shapes and masks are drawn about twice as fast: of a figure as large as the frame only the tiles along its edge go to the graphics card as pixels, and a row is worked out only where its lines are.
 - `mish --update` gets a newer version and puts it in place without a window, for scripts and for machines nobody sits at; with `--restart` it starts the program afterwards. `mish --version` says which version a copy is.
 - A newer version is installed from the program: "Download and install" in the window that tells of it gets the package, takes it only if the project signed for it, and puts it in place when the program closes. "Restart now" comes back as the new version, after the question about unsaved work. With a `.deb` or an `.rpm`, and where you may not change the program, the checked package is shown to be installed by hand.

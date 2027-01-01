@@ -14,7 +14,9 @@ Cut anew on 28 December 2026, after 0.1.0: it held most of what 0.2 to 0.5 were 
 
 ## Where we are
 
-**0.2.0, January 2027, is the second release**, and the last one that has to be fetched by hand: from here on the program gets the next version itself. To what 0.1.0 had it adds masks that change their shape with what they are around, objects of a render chosen by a click, keys with an edge of their own, new frames from motion, grain, the rolling shutter, sound as a picture, grading with a histogram, effects that draw, masks from letters and many more formats to render to. Which of it is whole and which in part is in [PARITY.md](PARITY.md).
+**0.2.1, January 2027, is the third release**, and the first that the one before it offers and installs by itself. It adds SVG files as shapes that can be changed, eleven more effects on colours and four more transitions. Which of it is whole and which in part is in [PARITY.md](PARITY.md).
+
+0.2.0, January 2027, was the second, and the last one that had to be fetched by hand. To what 0.1.0 had it added masks that change their shape with what they are around, objects of a render chosen by a click, keys with an edge of their own, new frames from motion, grain, the rolling shutter, sound as a picture, grading with a histogram, effects that draw, masks from letters and many more formats to render to.
 
 0.1.0, December 2026, was the first: layers and keyframes, shapes and masks, text with animators, expressions, more than fifty effects, keying, the point tracker, stabilisation and masks that follow, a cache and rendering ahead, sound and export.
 

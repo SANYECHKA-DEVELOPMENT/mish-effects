@@ -24,6 +24,13 @@ filter = '''
 '''
 threads-required = "num-test-threads"
 
+# On every runner: this one compares how long the graphics card takes for a light effect and for a
+# heavy one, and what other tests draw at that moment counts as well. On the Intel runner the light
+# one took 417 ms and the heavy one 210 ms on 2027-01-01, an hour after the same code had passed.
+[[profile.default.overrides]]
+filter = 'package(mish-render) & test(=a_heavy_effect_is_found)'
+threads-required = "num-test-threads"
+
 # Without a graphics card Windows is the slowest at drawing. On 2026-12-26 this one was not done
 # after ten minutes there: what it draws are compositions of 4000 pixels a side in each other, 19
 # billion pixels in all. The Intel runner takes longer than all of this anyway.

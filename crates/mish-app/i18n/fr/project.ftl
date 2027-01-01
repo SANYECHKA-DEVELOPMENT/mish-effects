@@ -74,6 +74,30 @@ project-search = Rechercher
 project-search-clear = Effacer la recherche
 project-nothing-found = Aucun résultat
 project-folder-name = Nouveau dossier
+drawing-shape = Forme
+drawing-clip = Découpe
+drawing-not-footage = un fichier SVG devient une composition avec des formes et ne peut pas remplacer un métrage ; importez-le
+drawing-missed-title = Tout n’a pas été repris
+drawing-missed-body = Les calques de forme ne peuvent pas contenir tout ce que peut un fichier SVG. Le reste est dans sa composition.
+drawing-missed-times = { $n ->
+        [one] Une fois
+       *[other] { $n } fois
+    }.
+drawing-missed-at = D’abord à « { $name } ».
+drawing-left-text = Le texte est laissé de côté. Converti en contours dans le programme où il a été fait, il arrive comme des formes
+drawing-left-picture = Les images sont laissées de côté
+drawing-left-pattern = Ce qui est peint avec un motif est laissé de côté
+drawing-left-mask = Les masques sont laissés de côté, on voit donc ce qu’ils cachaient
+drawing-left-filter = Les filtres, comme les flous et les ombres, sont laissés de côté
+drawing-left-group-opacity = Un groupe transparent est devenu plusieurs calques, chacun transparent pour lui-même
+drawing-left-group-blend = Un groupe avec un mode de fusion est devenu plusieurs calques, chacun fusionné pour lui-même
+drawing-left-isolation = Ce qui n’était fusionné qu’à l’intérieur de son groupe l’est maintenant aussi avec ce qui se trouve sous le groupe
+drawing-left-focal-point = Un dégradé radial dont la lumière était décentrée commence maintenant au centre
+drawing-left-spread = Un dégradé qui se répète continue maintenant dans sa dernière couleur
+drawing-left-stretched-line = Un dégradé ovale sur un contour est maintenant rond
+drawing-left-dashes = Des tirets de plusieurs longueurs, seuls le premier tiret et le premier espace sont répétés
+drawing-left-clip-holes = Une découpe avec des trous a perdu ses trous
+drawing-left-clip = Une découpe n’a pas pu être conservée, on voit donc ce qu’elle coupait
 project-sequences-title = Images numérotées
 project-sequences-body = { $n ->
         [one] Ces images ressemblent à celles d’une même vidéo.

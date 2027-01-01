@@ -74,6 +74,30 @@ project-search = Buscar
 project-search-clear = Borrar la búsqueda
 project-nothing-found = No se encontró nada
 project-folder-name = Carpeta nueva
+drawing-shape = Forma
+drawing-clip = Recorte
+drawing-not-footage = un archivo SVG se convierte en una composición con formas y no puede ocupar el lugar del material; impórtelo
+drawing-missed-title = No todo se ha trasladado
+drawing-missed-body = Las capas de forma no pueden contener todo lo que puede un archivo SVG. El resto está en su composición.
+drawing-missed-times = { $n ->
+        [one] Una vez
+       *[other] { $n } veces
+    }.
+drawing-missed-at = Primero en «{ $name }».
+drawing-left-text = El texto se ha omitido. Convertido en contornos en el programa donde se hizo, llega como formas
+drawing-left-picture = Las imágenes se han omitido
+drawing-left-pattern = Lo que está pintado con un motivo se ha omitido
+drawing-left-mask = Las máscaras se han omitido, así que se ve lo que ocultaban
+drawing-left-filter = Los filtros, como desenfoques y sombras, se han omitido
+drawing-left-group-opacity = Un grupo transparente se ha convertido en varias capas, cada una transparente por sí misma
+drawing-left-group-blend = Un grupo con modo de fusión se ha convertido en varias capas, cada una fusionada por sí misma
+drawing-left-isolation = Lo que solo se fusionaba dentro de su grupo ahora se fusiona también con lo que hay debajo del grupo
+drawing-left-focal-point = Un degradado radial con la luz fuera del centro ahora empieza en el centro
+drawing-left-spread = Un degradado que se repite ahora continúa con su último color
+drawing-left-stretched-line = Un degradado ovalado sobre un trazo ahora es redondo
+drawing-left-dashes = De guiones de varias longitudes solo se repiten el primer guion y el primer hueco
+drawing-left-clip-holes = Un recorte con huecos ha perdido los huecos
+drawing-left-clip = No se ha podido conservar un recorte, así que se ve lo que cortaba
 project-sequences-title = Imágenes numeradas
 project-sequences-body = { $n ->
         [one] Estas imágenes parecen los fotogramas de un vídeo.

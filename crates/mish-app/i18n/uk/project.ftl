@@ -71,6 +71,32 @@ project-search = Пошук
 project-search-clear = Очистити пошук
 project-nothing-found = Нічого не знайдено
 project-folder-name = Нова папка
+drawing-shape = Фігура
+drawing-clip = Обрізка
+drawing-not-footage = файл SVG стає композицією з фігурами й не може замінити собою футаж; імпортуйте його
+drawing-missed-title = Перенеслося не все
+drawing-missed-body = Шари фігур вміщують не все, що може файл SVG. Решта вже в його композиції.
+drawing-missed-times = { $n ->
+        [one] { $n } раз
+        [few] { $n } рази
+        [many] { $n } разів
+       *[other] { $n } раза
+    }.
+drawing-missed-at = Уперше: «{ $name }».
+drawing-left-text = Текст пропущено. Якщо в програмі, де його зроблено, перетворити його на контури, він прийде фігурами
+drawing-left-picture = Зображення пропущено
+drawing-left-pattern = Те, що зафарбовано візерунком, пропущено
+drawing-left-mask = Маски пропущено, тому видно те, що вони приховували
+drawing-left-filter = Фільтри, як-от розмиття й тіні, пропущено
+drawing-left-group-opacity = Прозора група стала кількома шарами, кожен прозорий сам по собі
+drawing-left-group-blend = Група з режимом накладання стала кількома шарами, кожен накладається сам по собі
+drawing-left-isolation = Те, що накладалося лише всередині своєї групи, тепер накладається й на те, що під нею
+drawing-left-focal-point = Радіальний градієнт зі зміщеним відблиском тепер починається із середини
+drawing-left-spread = Градієнт, що повторюється, тепер продовжується останнім кольором
+drawing-left-stretched-line = Овальний градієнт на обведенні став круглим
+drawing-left-dashes = Зі штрихів різної довжини повторюються лише перший штрих і перший проміжок
+drawing-left-clip-holes = Обрізка з дірками втратила дірки
+drawing-left-clip = Обрізку не вдалося зберегти, тому видно те, що вона відтинала
 project-sequences-title = Пронумеровані зображення
 project-sequences-body = { $n ->
         [one] Ці зображення схожі на кадри одного відео.

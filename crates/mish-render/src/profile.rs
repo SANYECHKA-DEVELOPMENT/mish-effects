@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Where the time of a frame goes: each layer drawn and waited for on its own.
+//! Where the time of a frame goes: each layer, and each effect of it, drawn and waited for on
+//! its own.
 //!
-//! An engine that profiles waits for the graphics card after every layer, so it needs a
-//! device to itself: on the window's device it would hold the window up.
+//! An engine that profiles waits for the graphics card after every one of them, so it
+//! needs a device to itself: on the window's device it would hold the window up.
 
 use mish_core::Id;
 use std::time::{Duration, Instant};
@@ -26,11 +27,32 @@ impl LayerTime {
     }
 }
 
+/// The time of one effect, with what else it reads: another layer, other moments, a sound.
+/// It is a part of the time of its layer, or of the layer that this one is the matte of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EffectTime {
+    /// The layer that has the effect.
+    pub layer: Id,
+    pub effect: Id,
+    /// As in [`LayerTime`].
+    pub cpu: Duration,
+    pub gpu: Duration,
+}
+
+impl EffectTime {
+    pub fn total(&self) -> Duration {
+        self.cpu + self.gpu
+    }
+}
+
 /// A frame taken apart.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Profile {
     /// Bottom layer first; a layer that draws nothing in this frame is not here.
     pub layers: Vec<LayerTime>,
+    /// In the order they are drawn. One that is off, or does nothing in this frame, is not here,
+    /// nor are those inside a nested composition that is drawn as a picture.
+    pub effects: Vec<EffectTime>,
     /// False if footage could not be read.
     pub complete: bool,
 }
@@ -44,6 +66,22 @@ impl Profile {
         self.layers.iter().copied().find(|t| t.layer == layer)
     }
 
+    pub fn of_effect(&self, layer: Id, effect: Id) -> Option<EffectTime> {
+        let mut all = self.effects.iter().copied();
+        all.find(|t| (t.layer, t.effect) == (layer, effect))
+    }
+
+    fn add_effect(&mut self, t: EffectTime) {
+        let same = |e: &&mut EffectTime| (e.layer, e.effect) == (t.layer, t.effect);
+        match self.effects.iter_mut().find(same) {
+            Some(e) => {
+                e.cpu += t.cpu;
+                e.gpu += t.gpu;
+            }
+            None => self.effects.push(t),
+        }
+    }
+
     fn add(&mut self, t: LayerTime) {
         match self.layers.iter_mut().find(|l| l.layer == t.layer) {
             Some(l) => {
@@ -54,8 +92,8 @@ impl Profile {
         }
     }
 
-    /// The middle of several frames, layer by layer: one frame alone may have been
-    /// disturbed. Only layers of the first one.
+    /// The middle of several frames, layer by layer and effect by effect: one frame alone may
+    /// have been disturbed. Only what the first one has.
     pub fn median(all: &[Profile]) -> Profile {
         let Some(first) = all.first() else {
             return Profile::default();
@@ -65,8 +103,15 @@ impl Profile {
             v.sort_by_key(LayerTime::total);
             v[v.len() / 2]
         });
+        let effects = first.effects.iter().map(|e| {
+            let own = all.iter().filter_map(|p| p.of_effect(e.layer, e.effect));
+            let mut v: Vec<EffectTime> = own.collect();
+            v.sort_by_key(EffectTime::total);
+            v[v.len() / 2]
+        });
         Profile {
             layers: layers.collect(),
+            effects: effects.collect(),
             complete: all.iter().all(|p| p.complete),
         }
     }
@@ -79,6 +124,10 @@ pub(crate) struct Clock {
     /// What handing over nothing and waiting for it takes; not the layer's fault.
     pub idle: Duration,
     start: Instant,
+    /// How many compositions deep the render is. Only the outermost is taken apart.
+    depth: u32,
+    /// What the layer has taken so far: preparation and drawing.
+    so_far: [Duration; 2],
 }
 
 impl Clock {
@@ -87,24 +136,60 @@ impl Clock {
             profile: Profile::default(),
             idle,
             start: Instant::now(),
+            depth: 0,
+            so_far: [Duration::ZERO; 2],
         }
+    }
+
+    /// A composition begins.
+    pub fn enter(&mut self) {
+        self.depth += 1;
+    }
+
+    /// It is done.
+    pub fn leave(&mut self) {
+        self.depth -= 1;
+    }
+
+    /// What is drawn now belongs to the composition that is taken apart, not to one inside it.
+    pub fn is_outermost(&self) -> bool {
+        self.depth == 1
     }
 
     /// The next layer begins now.
     pub fn restart(&mut self) {
+        self.so_far = [Duration::ZERO; 2];
         self.start = Instant::now();
     }
 
-    /// A layer is recorded: `finish` hands it over and waits.
-    pub fn lap(&mut self, layer: Id, finish: impl FnOnce()) {
+    /// A part of a layer is recorded: `finish` hands it over and waits. Gives what it took.
+    pub fn part(&mut self, finish: impl FnOnce()) -> [Duration; 2] {
         let cpu = self.start.elapsed();
         let handed = Instant::now();
         finish();
-        self.profile.add(LayerTime {
+        let gpu = handed.elapsed().saturating_sub(self.idle);
+        self.so_far[0] += cpu;
+        self.so_far[1] += gpu;
+        self.start = Instant::now();
+        [cpu, gpu]
+    }
+
+    /// An effect is recorded, and nothing else since the last part.
+    pub fn effect(&mut self, layer: Id, effect: Id, finish: impl FnOnce()) {
+        let [cpu, gpu] = self.part(finish);
+        self.profile.add_effect(EffectTime {
             layer,
+            effect,
             cpu,
-            gpu: handed.elapsed().saturating_sub(self.idle),
+            gpu,
         });
+    }
+
+    /// The last part of a layer is recorded.
+    pub fn lap(&mut self, layer: Id, finish: impl FnOnce()) {
+        self.part(finish);
+        let [cpu, gpu] = self.so_far;
+        self.profile.add(LayerTime { layer, cpu, gpu });
         self.restart();
     }
 }
@@ -132,9 +217,37 @@ mod tests {
     }
 
     #[test]
+    fn an_effect_is_a_part_of_its_layer() {
+        let wait = || std::thread::sleep(Duration::from_millis(3));
+        let mut c = Clock::new(Duration::ZERO);
+        c.restart();
+        // The layer itself, two effects, and laying it over the others.
+        c.part(wait);
+        c.effect(Id(1), Id(7), wait);
+        c.effect(Id(1), Id(8), wait);
+        c.lap(Id(1), wait);
+        c.lap(Id(2), || ());
+        let p = &c.profile;
+        let of = |e| p.of_effect(Id(1), Id(e)).expect("timed").total();
+        let layer = p.of(Id(1)).expect("timed").total();
+        assert!(of(7) >= Duration::from_millis(3));
+        assert!(layer >= of(7) + of(8) + Duration::from_millis(6));
+        // The next one begins at nothing, and has no effects.
+        assert!(p.of(Id(2)).expect("timed").total() < layer);
+        assert_eq!(p.effects.len(), 2);
+        assert_eq!(p.of_effect(Id(2), Id(7)), None);
+    }
+
+    #[test]
     fn the_median_ignores_a_disturbed_frame() {
         let frame = |ms| Profile {
             layers: vec![t(1, 0, ms)],
+            effects: vec![EffectTime {
+                layer: Id(1),
+                effect: Id(9),
+                cpu: Duration::ZERO,
+                gpu: Duration::from_millis(ms),
+            }],
             complete: true,
         };
         let mut all = [frame(4), frame(90), frame(5)];

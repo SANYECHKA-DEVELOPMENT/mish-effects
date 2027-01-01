@@ -85,7 +85,7 @@ fn scene(kind: &str, values: Own<'_>) -> (B, Id) {
     let l = b.solid(c, BELOW, W, H, [f64::from(EDGE); 2]);
     if !kind.is_empty() {
         let masks = match kind {
-            "mask_stroke" => masked(&mut b, l),
+            "mask_stroke" | "fill" | "running_lights" | "scribble" => masked(&mut b, l),
             _ => Vec::new(),
         };
         let id = b.p().peek_id();
@@ -111,21 +111,28 @@ fn scene(kind: &str, values: Own<'_>) -> (B, Id) {
 }
 
 fn see(e: &mut Engine, kind: &str, values: Own<'_>, downsample: u32) -> (u32, Vec<f32>) {
-    let (b, c) = scene(kind, values);
+    see_at(e, &scene(kind, values), downsample, 0)
+}
+
+fn see_at(e: &mut Engine, (b, c): &(B, Id), downsample: u32, frame: i64) -> (u32, Vec<f32>) {
     let s = RenderSettings {
         transparent: true,
         downsample,
         ..RenderSettings::default()
     };
-    render_with(e, b.p(), c, 0, &s)
+    render_with(e, b.p(), *c, frame, &s)
 }
 
 /// How much is drawn on every pixel of the layer: with the drawing alone that is its alpha.
 /// Beside the layer there has to be nothing.
 fn parts(e: &mut Engine, kind: &str, values: Own<'_>) -> Vec<f64> {
+    parts_at(e, kind, values, 0)
+}
+
+fn parts_at(e: &mut Engine, kind: &str, values: Own<'_>, frame: i64) -> Vec<f64> {
     let mut own = values.to_vec();
     own.push(("blend", Value::Enum(2)));
-    let (w, px) = see(e, kind, &own, 1);
+    let (w, px) = see_at(e, &scene(kind, &own), 1, frame);
     let mut out = Vec::new();
     for y in 0..H + 2 * EDGE {
         for x in 0..W + 2 * EDGE {
@@ -150,8 +157,12 @@ fn covered(
     most: f64,
     is_in: impl Fn(f64, f64) -> bool,
 ) {
+    compared(&parts(e, kind, values), kind, most, is_in);
+}
+
+#[track_caller]
+fn compared(got: &[f64], kind: &str, most: f64, is_in: impl Fn(f64, f64) -> bool) {
     const N: u32 = 16;
-    let got = parts(e, kind, values);
     let (mut worst, mut sum) = (0.0f64, 0.0);
     for y in 0..H {
         for x in 0..W {
@@ -589,8 +600,12 @@ fn drawings_are_the_same_at_half_the_size() {
 /// those are few.
 #[track_caller]
 fn stroked(e: &mut Engine, values: Own<'_>, is_in: impl Fn(f64, f64) -> bool) {
+    brushed(&parts(e, "mask_stroke", values), is_in);
+}
+
+#[track_caller]
+fn brushed(got: &[f64], is_in: impl Fn(f64, f64) -> bool) {
     const N: u32 = 8;
-    let got = parts(e, "mask_stroke", values);
     let (mut few, mut sum) = (0, 0.0);
     for y in 0..H {
         for x in 0..W {
@@ -859,6 +874,430 @@ fn an_adjustment_layer_has_a_stroke_too() {
             } else if far > 6.0 {
                 assert!(red < 1e-3, "{x} {y}: {red}");
             }
+        }
+    }
+}
+
+/// Whether a place is in the triangle, and how far it is from its edge.
+fn in_triangle(x: f64, y: f64) -> bool {
+    let side = |i: usize| {
+        let ([a, b], [c, d]) = (TRIANGLE[i], TRIANGLE[(i + 1) % 3]);
+        (c - a) * (y - b) - (d - b) * (x - a) > 0.0
+    };
+    side(0) == side(1) && side(1) == side(2)
+}
+
+#[test]
+fn a_fill_stays_inside_or_around_its_mask() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    // With black the layer is as much darker as there is of it.
+    let mut fill = |within: u32, which: u64, feather: f64| {
+        let own = [
+            ("color", Value::Color([0.0, 0.0, 0.0, 1.0])),
+            ("within", Value::Enum(within)),
+            mask(which),
+            ("feather", n(feather)),
+        ];
+        let (w, px) = see(&mut e, "fill", &own, 1);
+        let own = (0..H).flat_map(|y| (0..W).map(move |x| (x, y)));
+        own.map(|(x, y)| {
+            let c = at(&px, w, x + EDGE, y + EDGE);
+            assert!((f64::from(c[3]) - BELOW[3]).abs() < 1e-3, "as transparent");
+            1.0 - f64::from(c[2]) / (BELOW[2] * BELOW[3])
+        })
+        .collect::<Vec<f64>>()
+    };
+    let circle = |x: f64, y: f64| (x - ROUND.0[0]).hypot(y - ROUND.0[1]) < ROUND.1;
+    compared(&fill(1, 1, 0.0), "in a mask", 0.03, in_triangle);
+    compared(&fill(1, 3, 0.0), "in a circle", 0.03, circle);
+    compared(&fill(2, 1, 0.0), "around a mask", 0.03, |x, y| {
+        !in_triangle(x, y)
+    });
+    // A soft edge takes as much inside as it gives outside.
+    let (hard, soft) = (fill(1, 3, 0.0), fill(1, 3, 10.0));
+    let sum = |v: &[f64]| v.iter().sum::<f64>();
+    assert!((sum(&soft) / sum(&hard) - 1.0).abs() < 0.02);
+    assert!(soft.iter().filter(|v| (0.1..0.9).contains(*v)).count() > 500);
+    // Where there is no such mask nothing is inside.
+    assert!(fill(1, 7, 0.0).iter().all(|v| v.abs() < 1e-3));
+    assert!(fill(0, 1, 0.0).iter().all(|v| (v - 1.0).abs() < 1e-3));
+}
+
+#[test]
+fn lights_run_along_a_mask() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let closed = [TRIANGLE.as_slice(), &TRIANGLE[..1]].concat();
+    let long = around(&closed);
+    let of = |turn: f64, tail: f64| {
+        vec![
+            mask(1),
+            ("count", n(3.0)),
+            ("length", n(40.0)),
+            ("turn", n(turn)),
+            ("width", n(6.0)),
+            ("softness", n(0.0)),
+            ("tail", n(tail)),
+        ]
+    };
+    for turn in [0.0, 50.0, 200.0] {
+        let mut lines = Vec::new();
+        for i in 0..3 {
+            let front = (f64::from(i) / 3.0 + turn / 360.0).rem_euclid(1.0) * long;
+            let back = front - 0.4 / 3.0 * long;
+            lines.push(cut(&closed, back, front));
+            // Over the end of the line.
+            lines.push(cut(&closed, back + long, long));
+        }
+        let got = parts(&mut e, "running_lights", &of(turn, 0.0));
+        brushed(&got, |x, y| lines.iter().any(|l| away(x, y, l) < 3.0));
+    }
+    // A whole turn is none.
+    let (a, b) = (of(20.0, 100.0), of(380.0, 100.0));
+    let first = parts(&mut e, "running_lights", &a);
+    let again = parts(&mut e, "running_lights", &b);
+    assert!(first.iter().zip(&again).all(|(a, b)| (a - b).abs() < 1e-2));
+    // With its tail there is half as much of a light.
+    let whole: f64 = parts(&mut e, "running_lights", &of(20.0, 0.0)).iter().sum();
+    let part = first.iter().sum::<f64>() / whole;
+    assert!((0.4..0.6).contains(&part), "{part}");
+}
+
+#[test]
+fn a_scribble_stays_in_its_mask() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let closed = [TRIANGLE.as_slice(), &TRIANGLE[..1]].concat();
+    let of = |gap: f64, wander: f64, end: f64| {
+        vec![
+            mask(1),
+            ("gap", n(gap)),
+            ("width", n(2.0)),
+            ("wander", n(wander)),
+            ("round", n(0.0)),
+            ("end", n(end)),
+        ]
+    };
+    let sum = |v: &[f64]| v.iter().sum::<f64>();
+    let area: f64 = (0..W * H)
+        .filter(|i| in_triangle(f64::from(i % W) + 0.5, f64::from(i / W) + 0.5))
+        .count() as f64;
+    for (gap, wander) in [(8.0, 0.0), (8.0, 60.0), (5.0, 20.0)] {
+        let got = parts(&mut e, "scribble", &of(gap, wander, 100.0));
+        for (i, v) in got.iter().enumerate() {
+            let i = i as u32;
+            let (x, y) = (f64::from(i % W) + 0.5, f64::from(i / W) + 0.5);
+            // Half its width and a pixel.
+            let near = in_triangle(x, y) || away(x, y, &closed) < 2.0;
+            assert!(near || *v < 1e-3, "{x} {y}: {v} outside");
+        }
+        if wander == 0.0 {
+            // From side to side, a little longer than straight across for it goes aslant.
+            let part = sum(&got) / area / (2.0 / gap);
+            assert!((0.9..1.15).contains(&part), "{gap}: {part}");
+        }
+    }
+    let (half, all) = (of(8.0, 0.0, 50.0), of(8.0, 0.0, 100.0));
+    let (half, all) = (
+        parts(&mut e, "scribble", &half),
+        parts(&mut e, "scribble", &all),
+    );
+    assert!((sum(&half) / sum(&all) - 0.5).abs() < 0.03, "half the way");
+    // It wanders, and is back after a whole turn.
+    let mut turned = |by: f64| {
+        let mut own = of(8.0, 40.0, 100.0);
+        own.push(("evolution", n(by)));
+        parts(&mut e, "scribble", &own)
+    };
+    let (a, b, c) = (turned(0.0), turned(90.0), turned(360.0));
+    let apart = |a: &[f64], b: &[f64]| {
+        a.iter()
+            .zip(b)
+            .fold(0.0f64, |m, (a, b)| m.max((a - b).abs()))
+    };
+    assert!(apart(&a, &b) > 0.5 && apart(&a, &c) < 1e-3);
+}
+
+#[test]
+fn a_brush_leaves_a_line_where_it_has_been() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    const WAY: [[f64; 2]; 3] = [[20.3, 30.2], [130.4, 40.1], [60.2, 95.3]];
+    let of = |more: &[(&'static str, Value)]| {
+        let mut own = vec![
+            ("brush", xy(WAY[0][0], WAY[0][1])),
+            ("width", n(8.0)),
+            ("softness", n(0.0)),
+            ("blend", Value::Enum(2)),
+        ];
+        own.extend_from_slice(more);
+        let (mut b, c) = scene("write_on", &own);
+        let comp = b.p().comp(c).expect("comp");
+        let layer = comp.order[0];
+        let step = comp.settings.frame_rate.frame_to_time(1);
+        let effect = comp.layers[&layer].effects[0].id;
+        for (i, [x, y]) in WAY.into_iter().enumerate() {
+            let t = mish_core::Time(step.0 * 10 * i as i64);
+            b.ap(Command::SetKey {
+                at: LayerRef { comp: c, layer },
+                path: Effect::prop(effect, "brush"),
+                key: mish_core::property::Keyframe::linear(t, xy(x, y), 2)
+                    .with_interp(mish_core::property::Interp::Linear),
+            });
+        }
+        (b, c)
+    };
+    let mut own = |more: &[(&'static str, Value)], frame: i64| {
+        let (w, px) = see_at(&mut e, &of(more), 1, frame);
+        let all = (0..H).flat_map(|y| (0..W).map(move |x| (x, y)));
+        all.map(|(x, y)| f64::from(at(&px, w, x + EDGE, y + EDGE)[3]))
+            .collect::<Vec<f64>>()
+    };
+    let near = |line: Vec<[f64; 2]>| move |x: f64, y: f64| away(x, y, &line) < 4.0;
+    let first = around(&WAY[..2]);
+    // Not yet gone anywhere.
+    brushed_dab(&own(&[], 0), WAY[0]);
+    brushed(&own(&[], 5), near(cut(&WAY, 0.0, first / 2.0)));
+    brushed(
+        &own(&[], 14),
+        near(cut(&WAY, 0.0, first + 0.4 * around(&WAY[1..]))),
+    );
+    brushed(&own(&[], 40), near(WAY.to_vec()));
+    // Only what is not older than so many frames.
+    let fps = {
+        let (b, c) = of(&[]);
+        let step = b
+            .p()
+            .comp(c)
+            .expect("comp")
+            .settings
+            .frame_rate
+            .frame_to_time(1);
+        mish_core::time::FLICKS_PER_SECOND as f64 / step.0 as f64
+    };
+    let last = [("lasts", n(5.0 / fps))];
+    brushed(&own(&last, 10), near(cut(&WAY, first / 2.0, first)));
+    let gone = own(&[("fade", n(100.0))], 10);
+    let there = |[x, y]: [f64; 2]| gone[(y as u32 * W + x as u32) as usize];
+    let middle = [0, 1].map(|i| (WAY[0][i] + WAY[1][i]) / 2.0);
+    assert!(there(WAY[1]) > 0.95 && there(WAY[0]) < 0.05);
+    assert!((there(middle) - 0.5).abs() < 0.03, "{}", there(middle));
+}
+
+#[track_caller]
+fn brushed_dab(got: &[f64], [x, y]: [f64; 2]) {
+    let sum: f64 = got.iter().sum();
+    let want = std::f64::consts::PI * 16.0;
+    assert!((sum / want - 1.0).abs() < 0.05, "{sum}, not {want}");
+    assert!(got[(y as u32 * W + x as u32) as usize] > 0.99);
+}
+
+#[test]
+fn rings_are_born_and_grow() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let (b, c) = scene("rings", &[]);
+    let step = b
+        .p()
+        .comp(c)
+        .expect("comp")
+        .settings
+        .frame_rate
+        .frame_to_time(1);
+    let second = step.0 as f64 / mish_core::time::FLICKS_PER_SECOND as f64;
+    let center = [71.3, 58.6];
+    let of = |more: &[(&'static str, Value)]| {
+        let mut own = vec![
+            ("center", xy(center[0], center[1])),
+            ("rate", n(2.0)),
+            ("speed", n(30.0)),
+            ("lasts", n(1.8)),
+            ("start_width", n(8.0)),
+            ("end_width", n(3.0)),
+            ("fade_out", n(0.0)),
+        ];
+        own.extend_from_slice(more);
+        own
+    };
+    let ages = |frame: i64| {
+        let now = frame as f64 * second;
+        let born = (0..)
+            .map(|i| f64::from(i) / 2.0)
+            .take_while(move |t| *t <= now + 1e-9);
+        born.map(move |t| now - t)
+            .filter(|age| *age <= 1.8)
+            .collect::<Vec<f64>>()
+    };
+    for frame in [10, 33, 59] {
+        let got = parts_at(&mut e, "rings", &of(&[]), frame);
+        let ages = ages(frame);
+        compared(&got, "rings", 0.13, |x, y| {
+            let far = (x - center[0]).hypot(y - center[1]);
+            ages.iter().any(|age| {
+                let wide = 8.0 + (3.0 - 8.0) * age / 1.8;
+                (far - age * 30.0).abs() < wide / 2.0
+            })
+        });
+    }
+    // Shapes with corners: as far from the lines between them, but for the tips.
+    for (shape, inner) in [(1u32, 1.0), (2, 0.5)] {
+        let own = [
+            ("shape", Value::Enum(shape)),
+            ("sides", n(5.0)),
+            ("depth", n(50.0)),
+            ("start_width", n(4.0)),
+            ("end_width", n(4.0)),
+            ("angle", n(10.0)),
+        ];
+        let got = parts_at(&mut e, "rings", &of(&own), 33);
+        let lines: Vec<Vec<[f64; 2]>> = ages(33)
+            .iter()
+            .map(|age| {
+                let corner = |i: u32| {
+                    let r = if i.is_multiple_of(2) {
+                        age * 30.0
+                    } else {
+                        age * 30.0 * inner * (TAU / 10.0).cos()
+                    };
+                    let (sin, cos) = (10f64.to_radians() + TAU * f64::from(i) / 10.0).sin_cos();
+                    [center[0] + r * sin, center[1] - r * cos]
+                };
+                (0..=10).map(corner).collect()
+            })
+            .collect();
+        let mut off = 0.0;
+        let mut most = 0.0;
+        for (i, v) in got.iter().enumerate() {
+            let i = i as u32;
+            let (x, y) = (f64::from(i % W) + 0.5, f64::from(i / W) + 0.5);
+            let far = lines.iter().map(|l| away(x, y, l)).fold(1e9, f64::min);
+            let want = (2.0 - far + 0.5).clamp(0.0, 1.0);
+            off += (v - want).abs();
+            most += want;
+        }
+        println!("shape {shape}: {:.4} of it is off", off / most);
+        assert!(off / most < 0.1, "{shape}: {off} of {most}");
+    }
+}
+
+/// Where the pixels are that have something.
+fn frame_of(got: &[f64]) -> Option<[u32; 4]> {
+    let on = got.iter().enumerate().filter(|(_, v)| **v > 0.5);
+    on.map(|(i, _)| [i as u32 % W, i as u32 / W])
+        .fold(None, |f, [x, y]| {
+            let [a, b, c, d] = f.unwrap_or([x, y, x, y]);
+            Some([a.min(x), b.min(y), c.max(x), d.max(y)])
+        })
+}
+
+#[test]
+fn numbers_stand_where_they_are_put() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let mut write = |more: Own<'_>, frame: i64| {
+        let mut own = vec![("position", xy(80.0, 60.0)), ("size", n(40.0))];
+        own.extend_from_slice(more);
+        parts_at(&mut e, "numbers", &own, frame)
+    };
+    let zero = write(&[], 0);
+    let [a, b, c, d] = frame_of(&zero).expect("a digit").map(f64::from);
+    assert!(((a + c + 1.0) / 2.0 - 80.0).abs() < 1.5, "{a} {c}");
+    assert!(((b + d + 1.0) / 2.0 - 60.0).abs() < 1.5, "{b} {d}");
+    assert!(
+        (d + 1.0 - b - 0.7 * 40.0).abs() < 2.5,
+        "as high as its digits"
+    );
+    // Beginning and ending there.
+    let long = ("value", n(888.0));
+    let [a, _, c, _] =
+        frame_of(&write(&[long.clone(), ("justify", Value::Enum(0))], 0)).expect("some");
+    assert!((80..86).contains(&a) && c > 130, "{a} {c}");
+    let [a, _, c, _] = frame_of(&write(&[long, ("justify", Value::Enum(2))], 0)).expect("some");
+    assert!((74..80).contains(&c) && a < 30, "{a} {c}");
+    // Another in every frame, but the same whenever it is drawn.
+    let by = [("random", n(1000.0))];
+    let (one, two) = (write(&by, 1), write(&by, 2));
+    assert_ne!(one, two);
+    assert_eq!(one, write(&by, 1));
+}
+
+#[test]
+fn a_timecode_runs_and_has_a_box() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let of = [
+        ("format", Value::Enum(1)),
+        ("position", xy(80.0, 60.0)),
+        ("size", n(20.0)),
+        ("box", n(100.0)),
+    ];
+    // Two digits of 12 with 6 around them, 13.96 high.
+    let got = parts_at(&mut e, "timecode", &of, 50);
+    compared(&got, "box", 0.07, |x, y| {
+        (x - 80.0).abs() < 18.0 && (y - 60.0).abs() < 0.349 * 20.0 + 6.0
+    });
+    let mut bare = of.to_vec();
+    bare[3] = ("box", n(0.0));
+    let (a, b) = (
+        parts_at(&mut e, "timecode", &bare, 50),
+        parts_at(&mut e, "timecode", &bare, 51),
+    );
+    assert_ne!(a, b);
+    // It counts from its first frame.
+    bare.push(("start", n(1.0)));
+    assert_eq!(parts_at(&mut e, "timecode", &bare, 50), b);
+}
+
+#[test]
+fn drawings_blend_as_layers_do() {
+    let Some(mut e) = common::engine() else {
+        return;
+    };
+    let below = [0, 1, 2].map(|i| BELOW[i]);
+    // Multiplied, added and the difference, as the menu counts them.
+    type Mix = fn(f64, f64) -> f64;
+    let ways: [(u32, Mix); 3] = [
+        (2, |b, s| b * s),
+        (6, |b, s| b + s),
+        (18, |b, s| (b - s).abs()),
+    ];
+    for (mode, want) in ways {
+        for kind in [
+            "four_colors",
+            "cells",
+            "fractal_noise",
+            "turbulent_noise",
+            "curl_noise",
+        ] {
+            let name = if kind == "cells" { "mode" } else { "blend" };
+            let mut own = vec![("evolution", n(30.0)), ("blend", Value::Enum(0))];
+            match kind {
+                "cells" => own = vec![("blend", Value::Enum(1))],
+                "four_colors" => own.clear(),
+                _ => own.truncate(1),
+            }
+            let (w, plain) = see(&mut e, kind, &own, 1);
+            own.push((name, Value::Enum(mode)));
+            let (_, mixed) = see(&mut e, kind, &own, 1);
+            let mut worst = 0.0f64;
+            for (x, y) in [(20, 20), (71, 40), (100, 90), (150, 60), (42, 111)] {
+                let (s, got) = (at(&plain, w, x, y), at(&mixed, w, x, y));
+                for i in 0..3 {
+                    let s = f64::from(s[i]) / BELOW[3];
+                    let got = f64::from(got[i]) / BELOW[3];
+                    worst = worst.max((got - want(below[i], s)).abs());
+                }
+                assert!((f64::from(got[3]) - BELOW[3]).abs() < 1e-3);
+            }
+            assert!(worst < 2e-3, "{kind} {mode}: {worst}");
         }
     }
 }

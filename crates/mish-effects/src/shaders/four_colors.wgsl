@@ -23,5 +23,6 @@ fn fs_four_colors(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let w = vec4<f32>(share(d.x, near), share(d.y, near), share(d.z, near), share(d.w, near));
     let sum = to_screen(param.color_1.rgb) * w.x + to_screen(param.color_2.rgb) * w.y
         + to_screen(param.color_3.rgb) * w.z + to_screen(param.color_4.rgb) * w.w;
-    return laid_over(at0(p), sum / (w.x + w.y + w.z + w.w));
+    let color = from_screen(sum / (w.x + w.y + w.z + w.w));
+    return laid(u32(fx.numbers.x), at0(p), color, param.amount);
 }

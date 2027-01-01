@@ -2,14 +2,16 @@
 //! Effects that draw: patterns, a ring, a beam, a bolt of lightning, light in a lens. They stay on
 //! the layer, and nothing of the picture moves.
 
+use crate::modes;
 use crate::motion::{around, whole};
 use crate::{
-    Area, Brush, Category, Description, Input, Param, ParamKind, Pass, Picture, Unit, Values, same,
+    Area, Brush, Category, Description, Input, Param, ParamKind, Pass, Picture, Unit, Values, Way,
+    same,
 };
 
-const TURNS: [f64; 2] = [-360_000.0, 360_000.0];
+pub(crate) const TURNS: [f64; 2] = [-360_000.0, 360_000.0];
 
-const fn color(id: &'static str, [r, g, b]: [f64; 3]) -> Param {
+pub(crate) const fn color(id: &'static str, [r, g, b]: [f64; 3]) -> Param {
     Param::new(
         id,
         ParamKind::Color {
@@ -18,35 +20,40 @@ const fn color(id: &'static str, [r, g, b]: [f64; 3]) -> Param {
     )
 }
 
-const fn point(id: &'static str, default: [f64; 2]) -> Param {
+pub(crate) const fn point(id: &'static str, default: [f64; 2]) -> Param {
     Param::new(id, ParamKind::Point { default })
 }
 
 /// In pixels of the layer.
-const fn length(id: &'static str, default: f64, least: f64, slider: [f64; 2]) -> Param {
+pub(crate) const fn length(id: &'static str, default: f64, least: f64, slider: [f64; 2]) -> Param {
     Param::number(id, default, [least, 10_000.0], slider)
 }
 
-const fn switch(id: &'static str) -> Param {
+/// A soft edge, in pixels of the picture.
+pub(crate) const fn soft_edge(id: &'static str) -> Param {
+    Param::of(id, Unit::Pixels, 0.0, [0.0, 1000.0], [0.0, 200.0])
+}
+
+pub(crate) const fn switch(id: &'static str) -> Param {
     Param::new(id, ParamKind::Switch { default: false })
 }
 
 /// What becomes of the layer. `draw.wgsl` goes by the places in here.
-const BLEND: Param = Param::new(
+pub(crate) const BLEND: Param = Param::new(
     "blend",
     ParamKind::Menu {
         default: 0,
         items: &["over", "inside", "alone"],
     },
 );
-const AMOUNT: Param = Param::percent("amount", 100.0);
+pub(crate) const AMOUNT: Param = Param::percent("amount", 100.0);
 
 /// Where the layer has nothing something may be drawn, but not beside it.
-fn all_of_it(v: &Values, area: Area) -> Area {
+pub(crate) fn all_of_it(v: &Values, area: Area) -> Area {
     around(whole(v, [1.0; 2]), area)
 }
 
-fn once(v: &Values, entry: &'static str, work: f64) -> Vec<Pass> {
+pub(crate) fn once(v: &Values, entry: &'static str, work: f64) -> Vec<Pass> {
     // Without the layer, nothing drawn is something else than the layer.
     if v.number("amount") <= 0.0 && v.number("blend") != 2.0 {
         return Vec::new();
@@ -162,7 +169,9 @@ pub static CELLS: Description = Description {
             "kind",
             ParamKind::Menu {
                 default: 0,
-                items: &["bubbles", "borders", "plates"],
+                items: &[
+                    "bubbles", "borders", "plates", "diamonds", "squares", "facets",
+                ],
             },
         ),
         length("size", 80.0, 1.0, [2.0, 500.0]),
@@ -182,17 +191,26 @@ pub static CELLS: Description = Description {
         color("bright", [1.0; 3]),
         BLEND,
         AMOUNT,
+        modes::menu("mode"),
     ],
     shader: concat!(
         include_str!("shaders/turns.wgsl"),
         include_str!("shaders/smooth_noise.wgsl"),
         include_str!("shaders/draw.wgsl"),
         include_str!("shaders/drawn.wgsl"),
+        include_str!("shaders/modes.wgsl"),
+        include_str!("shaders/drawn_mode.wgsl"),
         include_str!("shaders/cells.wgsl")
     ),
     covers: all_of_it,
     reads: same,
-    passes: |v, _: &Picture| once(v, "fs_cells", 25.0),
+    passes: |v, _: &Picture| {
+        let mut all = once(v, "fs_cells", 25.0);
+        for p in &mut all {
+            p.numbers[0] = modes::number(v, "mode");
+        }
+        all
+    },
 };
 
 /// It flickers with the evolution. The two ends stay where they are.
@@ -268,6 +286,7 @@ pub static MASK_STROKE: Description = Description {
             softness: v.number("softness"),
             spacing: v.number("spacing"),
             part: [v.number("start"), v.number("end")],
+            way: Way::Masks,
         };
         vec![
             Pass::along(brush),
@@ -303,13 +322,21 @@ pub static LENS_FLARE: Description = Description {
             "blend",
             ParamKind::Menu {
                 default: 0,
-                items: &["add", "screen", "alone"],
+                items: &["add", "screen", "alone", "lighten", "color_dodge"],
+            },
+        ),
+        Param::new(
+            "lens",
+            ParamKind::Menu {
+                default: 0,
+                items: &["classic", "wide", "long", "anamorphic"],
             },
         ),
     ],
     shader: concat!(
         include_str!("shaders/turns.wgsl"),
         include_str!("shaders/draw.wgsl"),
+        include_str!("shaders/modes.wgsl"),
         include_str!("shaders/lens_flare.wgsl")
     ),
     covers: all_of_it,

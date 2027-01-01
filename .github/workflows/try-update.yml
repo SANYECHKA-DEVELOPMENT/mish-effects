@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Tries the update from inside the program for real: a release that is out is installed on a
+# machine of each system, and its own `mish --update` has to bring it to the newest release.
+# Started by hand, after a release is published: it takes two of them to try at all.
+name: try-update
+
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: The tag of the release to start from, such as v0.2.0-rc.1
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "macOS ARM", os: macos-26, what: dmg }
+          - { name: "Windows x64", os: windows-2025, what: setup }
+          - { name: "Linux, the archive", os: ubuntu-24.04, what: tar }
+          - { name: "Linux, the .deb", os: ubuntu-24.04, what: deb }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FROM: ${{ inputs.from }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: From one release to the next
+        if: runner.os != 'Windows'
+        run: scripts/try-update.sh "$FROM" "${{ matrix.what }}"
+
+      - name: From one release to the next
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: scripts/try-update.ps1 $env:FROM

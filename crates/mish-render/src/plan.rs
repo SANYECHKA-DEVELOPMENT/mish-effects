@@ -19,6 +19,7 @@ use mish_core::effect::Effect;
 use mish_core::layer::{LayerKind, MatteMode, props};
 use mish_core::project::{AlphaMode, BitDepth, FieldMode, Footage, ItemKind};
 use mish_core::property::PropNode;
+use mish_core::time::FLICKS_PER_SECOND;
 use mish_core::value::Value;
 use mish_core::{Comp, FrameRate, Id, Layer, Project, Time};
 use mish_expr::Evaluator;
@@ -1458,10 +1459,10 @@ fn samples_of(per: &[Placed], scale: [f64; 2]) -> Vec<Sample> {
 }
 
 /// What `samples` show of a nested composition of `whole` render pixels, planned in
-/// pieces. `None` if it is out of sight.
+/// pieces, at a time or for a part of an enclosing shutter. `None` if it is out of sight.
 fn plan_tiled(
     ctx: &Ctx<'_>,
-    (id, t): (Id, Time),
+    (id, t, shutter): (Id, Time, Option<(Time, Time)>),
     whole: [u32; 2],
     samples: &[Sample],
     view: [u32; 2],
@@ -1480,7 +1481,7 @@ fn plan_tiled(
     let mut pieces = Vec::new();
     for p in window.pieces(crate::engine::piece_side(largest)) {
         let part = p.from.map(|v| v * ctx.settings.downsample);
-        let plan = nested_comp(ctx, (id, t, Some(part), None), depth)?;
+        let plan = nested_comp(ctx, (id, t, Some(part), shutter), depth)?;
         k.u64(plan.key);
         pieces.push((p, plan));
     }
@@ -1548,6 +1549,51 @@ fn area_of_layer(project: &Project, layer: &Layer, tau: Time, aspect: f64) -> Op
         LayerKind::Shape => vector::shape_bounds(layer, tau).map(|b| b.inflate(2.0, 2.0)),
         _ => None,
     }
+}
+
+fn half_frame(values: &[mish_effects::Values]) -> Time {
+    Time(values.first().map_or(0, |v| v.clock().frame.0 / 2))
+}
+
+/// Where a point of an effect has been until layer time `tau`: every `step`, and at each keyframe. The
+/// second number is how old the place is, 1 at the beginning. It goes back `seconds`, or to the
+/// beginning of the layer if that is 0.
+fn trail_of(
+    layer: &Layer,
+    tau: Time,
+    (effect, point): (Id, &str),
+    seconds: f64,
+    step: Time,
+) -> effects::Trail {
+    /// Of a longer time the steps are longer.
+    const MOST: i64 = 4000;
+    let Some(prop) = layer.props.get(&Effect::prop(effect, point)) else {
+        return Vec::new();
+    };
+    let begin = layer_time(layer, layer.in_point).0.min(tau.0);
+    let from = match seconds {
+        s if s > 0.0 => begin.max(tau.0.saturating_sub((s * FLICKS_PER_SECOND as f64) as i64)),
+        _ => begin,
+    };
+    let whole = tau.0.saturating_sub(from);
+    let step = step.0.max(1).max(whole / MOST);
+    let mut times: Vec<i64> = (0..=whole / step).map(|i| tau.0 - i * step).collect();
+    let keys = prop.keys.iter().map(|k| k.time.0);
+    times.extend(
+        keys.filter(|t| (from..=tau.0).contains(t))
+            .take(MOST as usize),
+    );
+    times.push(from);
+    times.sort_unstable();
+    times.dedup();
+    let one = |t: i64| match mish_anim::eval::value_at(prop, Time(t)) {
+        Value::Vec2([x, y]) => {
+            let age = (tau.0 - t) as f64 / whole.max(1) as f64;
+            Some((Point::new(x, y), age))
+        }
+        _ => None,
+    };
+    times.into_iter().filter_map(one).collect()
 }
 
 /// The effects of a layer that do something, with their values in pixels of the layer.
@@ -2310,7 +2356,12 @@ fn plan_with_effects(
             maps,
             moments,
             sounds,
-            |one| vector::mask_paths(layer, tau, one),
+            &effects::Paths {
+                masks: &|one| vector::mask_paths(layer, tau, one),
+                trail: &|effect, point, seconds| {
+                    trail_of(layer, tau, (effect, point), seconds, half_frame(&values))
+                },
+            },
         ))),
         samples,
         masks: None,
@@ -2391,9 +2442,14 @@ fn plan_adjustment(
         plan_moment_below(ctx, own, per, of, corner, rect, depth + 1)
     })?;
     let sounds = sounds_of(ctx, id, per, chain.values())?;
-    let masks = |one: Option<Id>| vector::mask_paths(layer, tau, one);
+    let paths = effects::Paths {
+        masks: &|one| vector::mask_paths(layer, tau, one),
+        trail: &|effect, point, seconds| {
+            trail_of(layer, tau, (effect, point), seconds, half_frame(&values))
+        },
+    };
     Ok(Some(Box::new(
-        chain.plan(None, frame, maps, moments, sounds, masks),
+        chain.plan(None, frame, maps, moments, sounds, &paths),
     )))
 }
 
@@ -2422,10 +2478,6 @@ fn plan_moments(
     let nested = ctx.project.comp(*item).ok_or(PlanError::NoComp(*item))?;
     let s = &nested.settings;
     let [_, _, w, h] = region_pixels([s.width, s.height], None, ctx.settings.downsample);
-    // TODO: one larger than a texture is still drawn at the time of the frame alone.
-    if w.max(h) > ctx.settings.largest {
-        return Ok(None);
-    }
     let aspect = s.pixel_ratio() / comp_par;
     let area = Rect::new(0.0, 0.0, f64::from(s.width) * aspect, f64::from(s.height));
     let (first, last) = (per.all[0].2.0 as f64, per.all[n - 1].2.0 as f64);
@@ -2469,11 +2521,20 @@ fn plan_moments(
             continue;
         }
         let part = Some((begin(from), begin(to)));
+        let source = if w.max(h) <= ctx.settings.largest {
+            SourcePlan::Comp(nested_comp(ctx, (*item, t, None, part), depth + 1)?)
+        } else {
+            match plan_tiled(ctx, (*item, t, part), [w, h], &samples, view, depth + 1)? {
+                Some(p) => SourcePlan::Tiled(Box::new(p)),
+                // Out of sight for this part of the time.
+                None => continue,
+            }
+        };
         let mut op = LayerPlan {
             key: 0,
             layer: id,
             row: id,
-            source: SourcePlan::Comp(nested_comp(ctx, (*item, t, None, part), depth + 1)?),
+            source,
             samples,
             masks: masks.clone(),
             adjustment: false,
@@ -2607,7 +2668,7 @@ fn plan_layer_alone(
                     SourcePlan::Comp(nested_comp(ctx, (*item, t, None, None), depth + 1)?)
                 } else {
                     let samples = samples_of(&per.all, [f * aspect, f]);
-                    match plan_tiled(ctx, (*item, t), [w, h], &samples, view, depth + 1)? {
+                    match plan_tiled(ctx, (*item, t, None), [w, h], &samples, view, depth + 1)? {
                         Some(p) => SourcePlan::Tiled(Box::new(p)),
                         // Out of sight, but a matte or an adjustment still counts.
                         None => SourcePlan::Solid {

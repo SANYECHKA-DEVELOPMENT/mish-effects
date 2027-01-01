@@ -23,6 +23,7 @@ profile-ms = { $n } 毫秒
 profile-cpu = 准备（解码、文本、路径）：{ $time }
 profile-gpu = 绘制：{ $time }
 profile-total = 所有图层，不使用缓存：{ $time }
+profile-effects = 此图层的所有效果：{ $time }
 profile-error = 未测量：{ $why }
 a11y-layer-time = { $name }: { $time }
 timeline-stopwatch = 动画：在此处添加关键帧，或移除所有关键帧

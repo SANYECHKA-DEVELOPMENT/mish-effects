@@ -455,6 +455,17 @@ fn menu(ui: &mut Ui, st: &mut TimelineState, cx: &mut Ctx<'_>, id: Id, l: &Layer
         let a = Action::ShapesToPaths;
         entry(ui, a, a.label_key(), figures && free);
     }
+    let paths = crate::drawing::edit::paths_among(l, &[item].into());
+    if !paths.is_empty() {
+        let round = paths.iter().all(|(_, p)| crate::drawing::edit::is_round(p));
+        let a = Action::RoundPaths;
+        let key = if round {
+            "action-round-paths-off"
+        } else {
+            a.label_key()
+        };
+        entry(ui, a, key, free);
+    }
     ui.separator();
     if let Item::Effect(_) = item {
         let a = Action::SavePreset;
@@ -512,7 +523,10 @@ fn path_menu(ui: &mut Ui, cx: &mut Ctx<'_>, id: Id, l: &Layer, item: Item) {
     let enough = now.vertices.len() > 1;
     let check = ui.check_if(enough, &mut closed, tr("part-closed"));
     if check.clicked() {
-        let prop = crate::drawing::edit::everywhere(prop, |p| p.closed = closed);
+        let prop = crate::drawing::edit::everywhere(prop, |p| {
+            p.closed = closed;
+            p.settle();
+        });
         let close = Command::SetProperty {
             at: cx.at(id),
             path,

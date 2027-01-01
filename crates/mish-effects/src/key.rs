@@ -162,7 +162,7 @@ pub static LUMA_KEY: Description = Description {
             "channel",
             ParamKind::Menu {
                 default: 0,
-                items: &["lightness", "red", "green", "blue"],
+                items: &["lightness", "red", "green", "blue", "alpha"],
             },
         ),
         Param::percent("low", 20.0),

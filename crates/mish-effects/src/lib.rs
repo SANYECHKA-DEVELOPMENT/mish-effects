@@ -17,17 +17,22 @@ mod color;
 mod control;
 mod curve;
 mod draw;
+mod enlarge;
 mod flow;
 mod generate;
+mod grade;
 mod grain;
 mod key;
 mod lens;
 mod light;
 mod live;
+mod marks;
 mod matte;
 mod median;
+mod modes;
 mod motion;
 mod noise;
+mod outline;
 #[cfg(any(test, feature = "probe"))]
 mod probe;
 mod shader;
@@ -36,9 +41,11 @@ mod soft;
 mod sound;
 mod time;
 mod tint;
+mod tones;
 mod values;
 mod warp;
 mod wipes;
+mod written;
 
 pub use curve::POINTS;
 #[cfg(any(test, feature = "probe"))]
@@ -46,11 +53,12 @@ pub use flow::SHOWN;
 pub use flow::{BETWEEN, NEXT};
 pub use key::{COLOURS, shows_colours};
 pub use live::{replace_shader, shader_text, shader_version};
+pub use modes::MODE_NAMES;
 #[cfg(any(test, feature = "probe"))]
 pub use probe::PROBE;
 pub use shader::{FxU, INPUTS, InputU, param_block, wgsl, wgsl_with};
 pub use sound::{Along, Listen, RATE, Style};
-pub use values::{Chosen, Clock, Picture, Values};
+pub use values::{Chosen, Clock, OUTLINE, Picture, Shape, Values};
 
 use mish_core::property::{PropGroup, Property};
 use mish_core::value::{BezierPath, Value, ValueKind};
@@ -73,13 +81,16 @@ pub static ALL: &[&Description] = &[
     &channel::INVERT,
     &channel::LAYER_MATTE,
     &channel::UNMULT,
+    &tones::AUTO,
     &color::COLOR_BALANCE,
     &color::CURVES,
     &color::EXPOSURE,
+    &grade::GRADE,
     &color::HUE_SATURATION,
     &color::LEVELS,
     &color::LUT,
     &color::PHOTO_FILTER,
+    &tones::SHADOWS_HIGHLIGHTS,
     &tint::TINT,
     &color::TRITONE,
     &control::ANGLE,
@@ -93,14 +104,17 @@ pub static ALL: &[&Description] = &[
     &warp::BULGE,
     &warp::CORNER_PIN,
     &warp::DISPLACEMENT_MAP,
+    &enlarge::ENLARGE,
     &warp::LENS_DISTORTION,
     &warp::MAGNIFY,
     &motion::MIRROR,
     &motion::MOTION_TILE,
     &motion::OFFSET,
     &warp::POLAR,
+    &outline::RESHAPE,
     &warp::RIPPLE,
     &shutter::ROLLING_SHUTTER,
+    &outline::SMEAR,
     &warp::SPHERIZE,
     &motion::TRANSFORM,
     &warp::TURBULENT_DISPLACE,
@@ -117,8 +131,14 @@ pub static ALL: &[&Description] = &[
     &draw::LENS_FLARE,
     &draw::LIGHTNING,
     &draw::MASK_STROKE,
+    &written::NUMBERS,
+    &marks::RINGS,
+    &marks::RUNNING_LIGHTS,
+    &marks::SCRIBBLE,
     &sound::SPECTRUM,
     &sound::WAVE,
+    &written::TIMECODE,
+    &marks::WRITE_ON,
     &key::COLOR_KEY,
     &key::CRYPTOMATTE,
     &key::DIFFERENCE_KEY,
@@ -129,6 +149,7 @@ pub static ALL: &[&Description] = &[
     &key::RANGE_KEY,
     &key::SCREEN_KEY,
     &key::SPILL,
+    &noise::CURL_NOISE,
     &median::DUST_AND_SCRATCHES,
     &noise::FRACTAL_NOISE,
     &grain::GRAIN,
@@ -136,6 +157,7 @@ pub static ALL: &[&Description] = &[
     &median::MEDIAN,
     &grain::NOISE,
     &grain::REMOVE_GRAIN,
+    &noise::TURBULENT_NOISE,
     &light::DROP_SHADOW,
     &light::GLOW,
     &time::ECHO,
@@ -248,6 +270,10 @@ pub enum ParamKind {
     /// points, a path whose tangents do not count. A new one changes nothing. The shader calls
     /// `along_<id>(x)`.
     Curve,
+    /// A place on a colour wheel, in percent of its radius from the middle: to the right and up.
+    /// Red is on the right, and the hues go round against the clock. A `vec2<f32>` that is at
+    /// most 1 long.
+    Wheel,
     /// The path of a colour table that [`Pass::table`] applies. An effect has one at most, and
     /// it is called [`FILE`](mish_core::effect::FILE). The shader does not see it.
     File,
@@ -273,6 +299,14 @@ pub enum ParamKind {
     /// A mask of the layer that has the effect, or none, which is all of them. The shader does not
     /// see which: a pass goes along it with a [`Brush`].
     Mask,
+    /// A mask of the layer that has the effect, or none. The shader gets its line: an array of
+    /// [`OUTLINE`] places in pixels of the picture, at even distances, with 1 in `z` if there is
+    /// such a mask and in `w` if it is closed.
+    Outline {
+        /// The points are not at even distances but where those of this other outline go if one
+        /// becomes the other. The second name is a parameter that takes them on along it, in percent.
+        like: Option<(&'static str, &'static str)>,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -355,7 +389,7 @@ impl Param {
     pub fn value_kind(&self) -> ValueKind {
         match self.kind {
             ParamKind::Number { .. } | ParamKind::Angle { .. } => ValueKind::Scalar,
-            ParamKind::Point { .. } => ValueKind::Vec2,
+            ParamKind::Point { .. } | ParamKind::Wheel => ValueKind::Vec2,
             ParamKind::Color { .. } => ValueKind::Color,
             ParamKind::Switch { .. } | ParamKind::Menu { .. } | ParamKind::Choice { .. } => {
                 ValueKind::Enum
@@ -366,7 +400,7 @@ impl Param {
             | ParamKind::ObjectSet
             | ParamKind::Objects => ValueKind::Text,
             ParamKind::Layer | ParamKind::Sound | ParamKind::ObjectLayer => ValueKind::Layer,
-            ParamKind::Mask => ValueKind::Mask,
+            ParamKind::Mask | ParamKind::Outline { .. } => ValueKind::Mask,
         }
     }
 
@@ -379,6 +413,7 @@ impl Param {
             ParamKind::Point { default } => {
                 Value::Vec2([default[0] * size[0], default[1] * size[1]])
             }
+            ParamKind::Wheel => Value::Vec2([0.0; 2]),
             ParamKind::Color { default } => Value::Color(default),
             ParamKind::Switch { default } => Value::Enum(default.into()),
             ParamKind::Menu { default, .. } | ParamKind::Choice { default, .. } => {
@@ -395,7 +430,7 @@ impl Param {
             }
             ParamKind::Names { default } => Value::Text(default.into()),
             ParamKind::Layer | ParamKind::Sound | ParamKind::ObjectLayer => Value::Layer(None),
-            ParamKind::Mask => Value::Mask(None),
+            ParamKind::Mask | ParamKind::Outline { .. } => Value::Mask(None),
         }
     }
 }
@@ -441,6 +476,76 @@ pub struct Brush {
     pub spacing: f64,
     /// The part of the line that is drawn, from 0 to 1, in either order.
     pub part: [f64; 2],
+    pub way: Way,
+}
+
+/// Where a [`Brush`] goes. The picture has in green how strong it is there, 1 if nothing else is
+/// said.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Way {
+    /// Along the masks.
+    Masks,
+    /// Only on some stretches of each line, one after the other.
+    Lights {
+        count: u32,
+        /// How long each is, in parts of the way from one to the next.
+        long: f64,
+        /// How far they have gone, in lengths of the line.
+        from: f64,
+        /// How far each may be from its place, in parts of the way to the next.
+        uneven: f64,
+        seed: u32,
+        /// How much weaker the end is than the front.
+        tail: f64,
+    },
+    /// To and fro inside the masks.
+    Scribble {
+        /// In radians, on the layer.
+        angle: f64,
+        /// From one stroke to the next.
+        gap: f64,
+        /// How far a stroke may end from the edge, in parts of half its length.
+        wander: f64,
+        /// How round the turns are, from 0 to 1.
+        round: f64,
+        /// What wanders comes round after a whole turn.
+        evolution: f64,
+        seed: u32,
+    },
+    /// Where a point of the effect has been until now.
+    Trail {
+        /// The parameter.
+        point: &'static str,
+        /// How long ago it begins. From the beginning of the layer if it is 0.
+        seconds: f64,
+        /// How much weaker the oldest end is.
+        fade: f64,
+    },
+}
+
+/// What a pass fills, with sharp edges.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Inside {
+    /// A mask of the layer, or all of them if there is none.
+    Masks(Option<Id>),
+    Text(Written),
+}
+
+/// A line of text that an effect writes.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Written {
+    pub text: String,
+    /// One of the fonts that come with the program.
+    pub font: &'static str,
+    /// In pixels of the layer.
+    pub size: f64,
+    pub tracking: f64,
+    /// 0 if it begins at its place, 1 if that is the middle, 2 if it ends there.
+    pub justify: u32,
+    /// Where it is in the picture. The line that the letters stand on is `down` pixels of the layer
+    /// below that.
+    pub at: [f64; 2],
+    pub down: f64,
 }
 
 /// One run of a fragment shader over a whole picture.
@@ -468,6 +573,9 @@ pub struct Pass {
     /// numbers, in red, or what [`Along`] says. An effect has one such pass at most, and which does not depend on the
     /// [`Picture`].
     pub sound: Option<Listen>,
+    /// Not the shader is run but this is filled, and it reads nothing: the picture has in red how
+    /// much of each pixel is inside. An effect has one such pass at most.
+    pub inside: Option<Inside>,
 }
 
 impl Pass {
@@ -482,6 +590,7 @@ impl Pass {
             table: false,
             brush: None,
             sound: None,
+            inside: None,
         }
     }
 
@@ -491,6 +600,15 @@ impl Pass {
             inputs: Vec::new(),
             brush: Some(brush),
             ..Pass::new("brush")
+        }
+    }
+
+    /// A pass that fills something.
+    pub fn filling(inside: Inside) -> Pass {
+        Pass {
+            inputs: Vec::new(),
+            inside: Some(inside),
+            ..Pass::new("inside")
         }
     }
 
@@ -586,6 +704,17 @@ impl PartialEq for Description {
 }
 
 impl Description {
+    /// The name of the section that begins with this parameter, in an effect with so many that
+    /// they are shown in sections.
+    pub fn section(&self, param: &str) -> Option<&'static str> {
+        let all = if self.id == grade::GRADE.id {
+            grade::SECTIONS
+        } else {
+            &[]
+        };
+        all.iter().find(|(first, _)| *first == param).map(|s| s.1)
+    }
+
     pub fn param(&self, id: &str) -> Option<&'static Param> {
         self.params.iter().find(|p| p.id == id)
     }

@@ -668,6 +668,7 @@ fn values_are_level_with_the_names_of_their_properties() {
                 ParamKind::Layer
                     | ParamKind::Sound
                     | ParamKind::Mask
+                    | ParamKind::Outline { .. }
                     | ParamKind::ObjectLayer
                     | ParamKind::ObjectSet
             ) {

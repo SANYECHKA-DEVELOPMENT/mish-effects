@@ -14,6 +14,8 @@ cargo xtask icons       # all icons from assets/brand
 - Tests that need a graphics card or FFmpeg are skipped without them. `MISH_REQUIRE_GPU=1 MISH_REQUIRE_FFMPEG=1` makes them fail instead.
 - To run all tests quickly, build them once with `cargo test --workspace --no-run`. `-p` for some crates makes cargo build everything again, because their features differ.
 - `target/debug/incremental` grows to tens of gigabytes. It can be deleted at any time.
+- Every checkout builds into a `target` of its own. Do not point `CARGO_TARGET_DIR` of a second checkout, or of a git worktree, at the `target` of the first: cargo names the crates of the workspace by their paths from its root and goes by the times of files, so it takes libraries built from the other checkout for its own. A test then fails on code that is not there, or passes on it, and says nothing of either. A checkout where no Rust was changed needs no build at all: check its commit in the first one, `git switch --detach <commit>`.
+- A `target` is 25 to 35 GB. `cargo clean` in a checkout that is done gives them back.
 - `MISH_NO_SYSTEM_FONTS=1 cargo test -p mish-app` runs as on a computer without fonts for Arabic, Chinese and others.
 
 ## Pictures
@@ -31,6 +33,7 @@ They run on Metal, Vulkan and Direct3D, and each has its own idea of the rules.
 - **No two loops in each other whose ends the compiler can work out:** Direct3D unrolls them and gives up (X3511).
 - **Nothing usual lands on a half before `round`:** one card goes up and the other down. Move the step by 0.00001 and see whether the reference changes.
 - `sin`, `atan` and the like differ between cards in the fourth digit. `turns.wgsl` has our own.
+- **No `dpdx` of what a long loop made.** Mesa's llvmpipe 25.2, which draws on the Linux check, had one pixel of a frame wrong. Put the values into a picture and take the difference of its pixels, as `pulled.wgsl` does. To see it on Windows, unpack a Mesa build and start the test with `WGPU_BACKEND=vulkan` and `VK_DRIVER_FILES` set to its `lvp_icd.x86_64.json`.
 - A pass reads each pixel at most about a hundred times: a card that takes seconds is reset by the system.
 
 ## The window

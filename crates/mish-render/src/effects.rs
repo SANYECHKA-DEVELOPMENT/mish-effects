@@ -9,13 +9,14 @@
 use crate::brush::{Rail, Stroke};
 use crate::heard::Heard;
 use crate::plan::{CompPlan, Key, compose, invert};
+use crate::vector::mask_paths;
 use crate::window::LARGEST;
 use mish_anim::eval::value_at;
 use mish_core::effect::Effect;
 use mish_core::value::Value;
 use mish_core::{Id, Layer, Time};
-use mish_effects::{Area, Clock, Input, Pass, Picture, Values};
-use mish_vector::kurbo::BezPath;
+use mish_effects::{Area, Clock, Input, Inside, Pass, Picture, Values, Way};
+use mish_vector::kurbo::{Affine, BezPath, Point};
 use std::sync::Arc;
 
 /// Pictures begin at multiples of this, counted from the corner of the layer, so that passes
@@ -73,10 +74,87 @@ pub struct Step {
     pub moments: Vec<(Time, Arc<CompPlan>)>,
     /// What the pass with a [`Brush`] draws.
     pub stroke: Option<Stroke>,
+    /// What the pass that fills something fills.
+    pub inside: Option<Shape>,
     /// What the pass that listens draws along.
     pub rail: Option<Rail>,
     /// What the pass that listens hears, all of it together.
     pub sounds: Vec<Heard>,
+}
+
+/// Areas that are filled as one.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Shape {
+    pub paths: Arc<[BezPath]>,
+    /// From them to the picture of the effect.
+    pub to: Affine,
+}
+
+impl Shape {
+    /// `map` leads from the layer to the picture of the effect.
+    fn new(of: &Inside, map: [f64; 6], masks: impl Fn(Option<Id>) -> Vec<BezPath>) -> Shape {
+        let to = Affine::new([map[0], map[3], map[1], map[4], map[2], map[5]]);
+        match of {
+            Inside::Masks(one) => Shape {
+                paths: masks(*one).into(),
+                to,
+            },
+            Inside::Text(w) => {
+                let style = mish_text::Style {
+                    font: w.font.to_owned(),
+                    size: w.size,
+                    tracking: w.tracking,
+                    justify: mish_text::Justify::from_index(w.justify),
+                    ..mish_text::Style::default()
+                };
+                let c = to.as_coeffs();
+                // Its place is in the picture already.
+                let to = Affine::new([c[0], c[1], c[2], c[3], w.at[0], w.at[1]]);
+                let scale = mish_vector::geometry::largest_scale(to);
+                let all = mish_text::outlines(&w.text, &style, &[], scale);
+                Shape {
+                    paths: all
+                        .iter()
+                        .filter_map(|o| Some((*o.letters.as_ref()?.path).clone()))
+                        .collect(),
+                    to: to * Affine::translate((0.0, w.down)),
+                }
+            }
+        }
+    }
+
+    fn key(&self, k: &mut Key) {
+        use mish_vector::kurbo::PathEl;
+        k.str("inside");
+        k.f64s(&self.to.as_coeffs());
+        for p in self.paths.iter() {
+            k.u64(p.elements().len() as u64);
+            for el in p.elements() {
+                let (kind, own) = match *el {
+                    PathEl::MoveTo(a) => (0, [a, a, a]),
+                    PathEl::LineTo(a) => (1, [a, a, a]),
+                    PathEl::QuadTo(a, b) => (2, [a, b, b]),
+                    PathEl::CurveTo(a, b, c) => (3, [a, b, c]),
+                    PathEl::ClosePath => (4, [Point::ZERO; 3]),
+                };
+                k.u64(kind);
+                for p in own {
+                    k.f64s(&[p.x, p.y]);
+                }
+            }
+        }
+    }
+}
+
+/// Where a point has been, with how old each place is, see [`Stroke::new`].
+pub(crate) type Trail = Vec<(Point, f64)>;
+
+/// The paths of a layer that its effects go by.
+pub(crate) struct Paths<'a> {
+    /// Of one mask or of all.
+    pub masks: &'a dyn Fn(Option<Id>) -> Vec<BezPath>,
+    /// Where a point of an effect has been for so many seconds.
+    pub trail: &'a dyn Fn(Id, &str, f64) -> Trail,
 }
 
 /// The other moments that an effect reads.
@@ -181,6 +259,7 @@ pub(crate) fn active(
         };
         let v = Values::new(d, size, get, &color).in_light(linear).on(area);
         let v = v.at(clock, Some(e.id));
+        let v = v.with_lines(|id| crate::brush::outline(mask_paths(layer, tau, Some(id)).first()?));
         let one = Picture {
             size: size.map(|n| n.clamp(1.0, f64::from(LARGEST)) as u32),
             scale: [1.0; 2],
@@ -392,8 +471,7 @@ impl Chain {
 
     /// `from` is where the input lies, if it is not where it was asked for. `maps` are the other
     /// layers that the effects read, one for each effect, and `moments` the other moments of what
-    /// each gets. `sounds` is what each hears. `masks` are the paths of one mask or of
-    /// all.
+    /// each gets. `sounds` is what each hears.
     pub fn plan(
         self,
         input: Option<Arc<CompPlan>>,
@@ -401,7 +479,7 @@ impl Chain {
         maps: Vec<Option<MapPlan>>,
         moments: Vec<Moments>,
         sounds: Vec<Vec<Heard>>,
-        masks: impl Fn(Option<Id>) -> Vec<BezPath>,
+        paths: &Paths<'_>,
     ) -> EffectsPlan {
         let mut k = Key::new();
         k.str("effects");
@@ -435,12 +513,22 @@ impl Chain {
             if passes.is_empty() {
                 passes.push(Pass::new("fs_half"));
             }
-            let (mut stroke, mut rail) = (None, None);
+            let (mut stroke, mut rail, mut inside) = (None, None, None);
+            let masks = paths.masks;
             for p in &mut passes {
                 if let Some(b) = &p.brush {
-                    let own = Stroke::new(b, &masks(b.mask), map, picture.size);
+                    let own = match (b.way, v.effect()) {
+                        (Way::Trail { point, seconds, .. }, Some(effect)) => {
+                            let trail = (paths.trail)(effect, point, seconds);
+                            Stroke::new(b, &[], &trail, map, picture.size)
+                        }
+                        _ => Stroke::new(b, &masks(b.mask), &[], map, picture.size),
+                    };
                     p.shrink = p.shrink.max(own.1);
                     stroke = Some(own.0);
+                }
+                if let Some(i) = &p.inside {
+                    inside = Some(Shape::new(i, map, masks));
                 }
                 if let Some((l, a)) = p.sound.and_then(|l| Some((l, l.along?))) {
                     let own = Rail::new(&masks(a.mask), l.count(), map);
@@ -476,6 +564,9 @@ impl Chain {
             }
             if let Some(r) = &rail {
                 r.key(&mut k);
+            }
+            if let Some(i) = &inside {
+                i.key(&mut k);
             }
             for h in &sounds {
                 h.key(&mut k);
@@ -513,6 +604,7 @@ impl Chain {
                 map: other,
                 moments,
                 stroke,
+                inside,
                 rail,
                 sounds,
             });
@@ -544,9 +636,11 @@ pub(crate) fn between(
         reach: 0.0,
     };
     let moments = vec![vec![(mish_effects::NEXT, next)]];
-    chain.plan(Some(first), rect, Vec::new(), moments, Vec::new(), |_| {
-        Vec::new()
-    })
+    let nothing = Paths {
+        masks: &|_| Vec::new(),
+        trail: &|_, _, _| Vec::new(),
+    };
+    chain.plan(Some(first), rect, Vec::new(), moments, Vec::new(), &nothing)
 }
 
 impl EffectsPlan {

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Colours that are laid over a layer. It stays as transparent as it is.
 
-use crate::{Category, Description, Param, ParamKind, Pass, Picture, Values, same};
+use crate::{
+    Category, Description, Input, Inside, Param, ParamKind, Pass, Picture, Values, blur, modes,
+    same,
+};
 
 const fn color(id: &'static str, [r, g, b]: [f64; 3]) -> Param {
     Param::new(
@@ -29,11 +32,43 @@ pub static FILL: Description = Description {
     params: &[
         color("color", [0.9, 0.25, 0.2]),
         Param::percent("amount", 100.0),
+        Param::new(
+            "within",
+            ParamKind::Menu {
+                default: 0,
+                items: &["layer", "mask", "around"],
+            },
+        ),
+        Param::new("mask", ParamKind::Mask),
+        crate::draw::soft_edge("feather"),
     ],
     shader: include_str!("shaders/fill.wgsl"),
     covers: same,
-    reads: same,
-    passes: |v, _: &Picture| unless_nothing(v, "fs_fill"),
+    reads: |v, a| match v.choice("within") {
+        0 => a,
+        _ => blur::around(a, v.pair("feather")),
+    },
+    passes: |v, _: &Picture| {
+        let mut all = unless_nothing(v, "fs_fill");
+        if all.is_empty() || v.choice("within") == 0 {
+            return all;
+        }
+        // Beside the picture nothing is known of the mask, so what is known is counted too.
+        all = vec![
+            Pass::filling(Inside::Masks(v.mask())),
+            Pass {
+                inputs: vec![Input::Source, Input::Pass(0)],
+                ..Pass::new("fs_fill_known")
+            },
+        ];
+        let (soft, last) = blur::passes(Input::Pass(1), all.len(), v.pair("feather"));
+        all.extend(soft);
+        all.push(Pass {
+            inputs: vec![Input::Source, last],
+            ..Pass::new("fs_fill_part")
+        });
+        all
+    },
 };
 
 pub static GRADIENT: Description = Description {
@@ -78,12 +113,21 @@ pub static FOUR_COLORS: Description = Description {
         Param::percent("softness", 50.0),
         Param::percent("scatter", 0.0),
         Param::percent("amount", 100.0),
+        modes::menu("blend"),
     ],
     shader: concat!(
         include_str!("shaders/generate.wgsl"),
+        include_str!("shaders/modes.wgsl"),
+        include_str!("shaders/laid.wgsl"),
         include_str!("shaders/four_colors.wgsl")
     ),
     covers: same,
     reads: same,
-    passes: |v, _: &Picture| unless_nothing(v, "fs_four_colors"),
+    passes: |v, _: &Picture| {
+        let mut all = unless_nothing(v, "fs_four_colors");
+        for p in &mut all {
+            p.numbers[0] = modes::number(v, "blend");
+        }
+        all
+    },
 };

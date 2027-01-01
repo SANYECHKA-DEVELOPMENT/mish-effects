@@ -356,6 +356,8 @@ pub fn mixed(a: &BezierPath, b: &BezierPath, part: f64) -> BezierPath {
         feather: (0..if is_soft { a.vertices.len() } else { 0 })
             .map(feather)
             .collect(),
+        // What was found has tangents of its own.
+        round: Vec::new(),
     }
 }
 
@@ -400,6 +402,7 @@ mod tests {
             out_tangents: vec![turn(0.0, k), turn(-k, 0.0), turn(0.0, -k), turn(k, 0.0)],
             closed: true,
             feather: Vec::new(),
+            round: Vec::new(),
         }
     }
 

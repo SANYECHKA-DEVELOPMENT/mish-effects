@@ -9,7 +9,7 @@ use crate::icons::{self, Icon};
 use crate::panels::{Request, fps, timecode};
 use crate::timeline::Edit;
 use crate::widgets::{self, Lead, ROW, Row};
-use egui::{CornerRadius, FontId, Rect, Sense, Stroke, Ui, Vec2};
+use egui::{CornerRadius, FontId, Rect, Sense, Stroke, Ui, Vec2, pos2};
 use mish_core::project::{Item, ItemKind};
 use mish_core::{Command, Id, LayerRef, Project};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -456,6 +456,9 @@ fn toolbar(ui: &mut Ui, st: &mut ProjectState, cx: &mut Ctx<'_>) {
     });
 }
 
+/// Room for the button that deletes, at the end of a row.
+const BIN: f32 = 24.0;
+
 /// Height of the line about missing files.
 const MISSING: f32 = 34.0;
 
@@ -542,10 +545,26 @@ fn row(
         selected: st.selected.contains(&id),
         open: *cx.active == Some(id),
         alternate: n % 2 == 1,
+        kept: BIN,
     }
     .show(ui);
     let rect = resp.rect;
     let mut resp = resp.interact(Sense::DRAG);
+    let what = [
+        ("what", tr("action-delete").to_owned().into()),
+        ("name", it.name.clone().into()),
+    ];
+    let bin = widgets::Bin {
+        id: egui::Id::unique(("item-bin", id)),
+        label: &trf("a11y-layer-control", &what),
+        keys: cx.keymap.first(Action::Delete),
+        kept: None,
+        seen: st.selected.contains(&id) || !st.dragging && ui.rect_contains_pointer(rect),
+    };
+    let place = pos2(rect.right() - 18.0, rect.center().y);
+    if bin.show(ui, Rect::from_center_size(place, Vec2::splat(20.0))) {
+        cx.requests.push(Request::DeleteItem(id));
+    }
     if let ItemKind::Footage(f) = &it.kind {
         let sounds = crate::footage::heard(f).map(|s| format!("\n{s}"));
         resp = resp.on_hover_text(format!("{}{}", f.path, sounds.unwrap_or_default()));

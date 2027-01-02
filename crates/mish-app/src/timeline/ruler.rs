@@ -28,7 +28,9 @@ pub(super) fn header_list(ui: &mut Ui, st: &mut TimelineState, cx: &mut Ctx<'_>,
         }
     });
     child.spacing_mut().item_spacing.x = 8.0;
-    let mut width = rect.width() - 318.0;
+    // A list that is too narrow for all of it goes without the button at the end.
+    let bin = rect.width() >= 362.0;
+    let mut width = rect.width() - if bin { 346.0 } else { 318.0 };
     if width < 90.0 {
         // Its words say the same as the sign, and need the room more.
         width += 24.0;
@@ -111,6 +113,22 @@ pub(super) fn header_list(ui: &mut Ui, st: &mut TimelineState, cx: &mut Ctx<'_>,
     ] {
         if widgets::toggle(&mut child, icon, *on, tr(key)).clicked() {
             *on = !*on;
+        }
+    }
+    if bin {
+        // Over those in the rows.
+        let at = pos2(rect.right() - 18.0, rect.center().y);
+        let r = Rect::from_center_size(at, Vec2::splat(ROW + 4.0));
+        let some = !st.selected.is_empty() || !st.keys.is_empty();
+        let bin = widgets::Bin {
+            id: egui::Id::unique(("tl-bin", cx.comp_id)),
+            label: tr("action-delete"),
+            keys: cx.keymap.first(Action::Delete),
+            kept: (!some).then(|| tr("empty-no-layer-selected")),
+            seen: true,
+        };
+        if bin.show(&child, r) {
+            *cx.delete = Some(Delete::Selection);
         }
     }
 }

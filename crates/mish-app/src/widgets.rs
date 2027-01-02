@@ -105,6 +105,56 @@ pub fn icon_button_lit(ui: &mut Ui, icon: Icon, lit: bool, tooltip: &str) -> Res
     resp.on_hover_text(tooltip)
 }
 
+/// A button that deletes, at a place that is kept for it.
+pub struct Bin<'a> {
+    pub id: egui::Id,
+    /// What it does and to what, for screen readers.
+    pub label: &'a str,
+    /// The keys that do the same.
+    pub keys: Option<Chord>,
+    /// Why it cannot be used.
+    pub kept: Option<&'a str>,
+    /// It is drawn: its row is the one that the pointer is at, or is selected.
+    pub seen: bool,
+}
+
+impl Bin<'_> {
+    /// Quiet until the pointer is on it. True if it was pressed.
+    pub fn show(self, ui: &Ui, r: Rect) -> bool {
+        let p = palette(ui);
+        let free = self.kept.is_none();
+        let sense = if free { Sense::click() } else { Sense::hover() };
+        let resp = ui.interact(r, self.id, sense);
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, free, self.label));
+        let down = resp.is_pointer_button_down_on();
+        let hot = free && (resp.hovered() || down);
+        if self.seen || hot || resp.has_focus() {
+            if hot {
+                let bg = if down { p.pressed } else { p.hover };
+                ui.painter().rect_filled(r, CornerRadius::same(4), bg);
+            }
+            let tint = match (free, hot) {
+                (true, true) => p.error,
+                (true, false) => p.text_dim,
+                (false, _) => p.text_faint.gamma_multiply(0.6),
+            };
+            // As the icons beside it: in tool bars they are larger.
+            let size = if r.width() > ROW { ICON } else { 12.0 };
+            let at = Rect::from_center_size(r.center(), Vec2::splat(size));
+            icons::paint(ui, Icon::Bin, at, tint);
+        }
+        // After the first click of two the next row is under the pointer: it stays.
+        let pressed = resp.clicked() && !resp.double_clicked() && !resp.triple_clicked();
+        resp.on_hover_ui(|ui| {
+            command_tip(ui, tr("action-delete"), self.keys);
+            if let Some(why) = self.kept {
+                ui.label(egui::RichText::new(why).size(11.0).color(p.text_dim));
+            }
+        });
+        pressed
+    }
+}
+
 /// An icon button that stays pressed while `on`, its icon in the accent colour.
 pub fn toggle(ui: &mut Ui, icon: Icon, on: bool, tooltip: &str) -> Response {
     let p = palette(ui);
@@ -337,6 +387,8 @@ pub struct Row<'a> {
     /// What the row stands for is open in another panel.
     pub open: bool,
     pub alternate: bool,
+    /// Room at its right end for a button that lies on it.
+    pub kept: f32,
 }
 
 impl Row<'_> {
@@ -357,9 +409,11 @@ impl Row<'_> {
             return resp;
         }
         let painter = ui.painter();
+        // With the pointer on a button that lies on it, too.
+        let under = resp.contains_pointer() && ui.ctx().dragged_id().is_none();
         let bg = if self.selected {
             p.selected
-        } else if resp.hovered() {
+        } else if resp.hovered() || under {
             p.hover
         } else if self.alternate {
             p.row_alt
@@ -402,6 +456,7 @@ impl Row<'_> {
             }
         }
         x += ICON + 8.0;
+        let end = rect.right() - 8.0 - self.kept;
         // The name keeps at least this much room; details give way first.
         const NAME_MIN: f32 = 120.0;
         let detail_size = if self.detail.is_empty() {
@@ -412,24 +467,21 @@ impl Row<'_> {
                 .size()
                 .x
         };
-        let show_detail =
-            detail_size > 0.0 && rect.right() - 8.0 - detail_size - 16.0 - x >= NAME_MIN;
+        // A button takes its room from the name: the details are there as without it.
+        let least = NAME_MIN - self.kept;
+        let show_detail = detail_size > 0.0 && end - detail_size - 16.0 - x >= least;
         let detail_w = if !show_detail {
             0.0
         } else {
             let g =
                 painter.layout_no_wrap(self.detail.to_owned(), FontId::monospace(11.0), p.text_dim);
             let w = g.size().x;
-            painter.galley(
-                egui::pos2(rect.right() - 8.0 - w, cy - g.size().y / 2.0),
-                g,
-                p.text_dim,
-            );
+            painter.galley(egui::pos2(end - w, cy - g.size().y / 2.0), g, p.text_dim);
             w + 16.0
         };
         let name_rect = Rect::from_min_max(
             egui::pos2(x, rect.top()),
-            egui::pos2(rect.right() - 8.0 - detail_w, rect.bottom()),
+            egui::pos2(end - detail_w, rect.bottom()),
         );
         let font = if self.open {
             FontId::new(13.0, FontFamily::Name(STRONG.into()))

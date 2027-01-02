@@ -529,6 +529,7 @@ fn long_names_in_lists_end_with_dots() {
                     selected: false,
                     open: false,
                     alternate: false,
+                    kept: 0.0,
                 };
                 row.show(ui);
             });

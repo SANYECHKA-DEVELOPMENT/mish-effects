@@ -189,6 +189,8 @@ mod bake;
 #[cfg(test)]
 mod bake_tests;
 #[cfg(test)]
+mod bin_tests;
+#[cfg(test)]
 mod cache_tests;
 mod commands;
 mod drawing;

@@ -138,11 +138,14 @@ impl MishApp {
             Action::Undo => {
                 if let Some(s) = &mut self.session {
                     s.undo();
+                    // What was said about it is not so any more.
+                    self.notice = None;
                 }
             }
             Action::Redo => {
                 if let Some(s) = &mut self.session {
                     s.redo();
+                    self.notice = None;
                 }
             }
             Action::WorkspaceStandard

@@ -314,7 +314,8 @@ fn head(
     };
 
     let known = super::find(&e.kind).is_some();
-    let mut last = if known { 24.0 } else { 0.0 };
+    // The button that deletes, and before it the one that resets.
+    let mut last = if known { 46.0 } else { 24.0 };
     let time = r.right() - last - TIME;
     let timed = *cx.timed && known && time - 4.0 >= r.left() + 48.0 + NAME_MIN;
     if timed {
@@ -373,7 +374,7 @@ fn head(
     }
 
     if known {
-        let back = ui.interact(square(r.right() - 14.0), uid("reset"), sense);
+        let back = ui.interact(square(r.right() - 36.0), uid("reset"), sense);
         let tint = if free && back.hovered() {
             p.text
         } else {
@@ -387,6 +388,18 @@ fn head(
             let reset = super::reset(at, l, e.id, source(ui, cx, at, l));
             cx.edits.extend(reset.map(|c| (c, None)));
         }
+    }
+
+    let bin = widgets::Bin {
+        id: uid("bin"),
+        label: &named("action-delete"),
+        keys: cx.keymap.first(Action::Delete),
+        kept: (!free).then(|| tr("effects-locked")),
+        seen: selected || ui.rect_contains_pointer(r),
+    };
+    if bin.show(ui, square(r.right() - 14.0)) {
+        let delete = timeline::Delete::Item(cx.layer, item);
+        cx.requests.push(Request::Delete(delete));
     }
 
     if timed {

@@ -50,6 +50,21 @@ impl TimelineState {
             .collect()
     }
 
+    /// What is not there any more is not selected either.
+    pub fn forget_gone(&mut self, comp: &Comp) {
+        let layer = |id: &Id| comp.layers.get(id);
+        let prop = |id: &Id, path: &[String]| layer(id).and_then(|l| l.props.get(path));
+        let has = |id: &Id, i: Item| layer(id).is_some_and(|l| drawing::name(l, i).is_some());
+        self.selected.retain(|id| layer(id).is_some());
+        self.keys.retain(|k| {
+            let own = prop(&k.layer, &k.path).map(|p| &p.keys);
+            own.is_some_and(|keys| keys.iter().any(|own| own.time == k.time))
+        });
+        self.props.retain(|(id, path)| prop(id, path).is_some());
+        self.items.retain(|(id, item)| has(id, *item));
+        self.vertices.retain(|(id, item, _)| has(id, *item));
+    }
+
     /// Select these masks and shapes of a layer and nothing else. They may be about to be
     /// added; they come into view once they are there.
     pub fn choose_items(&mut self, layer: Id, items: impl IntoIterator<Item = Item>) {
@@ -146,10 +161,16 @@ impl Row<'_> {
         self.list.right().min(self.list.left() + LIST)
     }
 
-    /// The place of the stopwatch in the row of a property.
+    /// The place of the stopwatch in the row of a property, and of the button that deletes in
+    /// the others.
     pub fn last(&self) -> Rect {
         let at = pos2(self.end() - 18.0, self.r.center().y);
         Rect::from_center_size(at, Vec2::splat(20.0))
+    }
+
+    /// The place before that.
+    fn before_last(&self) -> Rect {
+        self.last().translate(Vec2::new(-22.0, 0.0))
     }
 
     /// A column of the switches of layers.
@@ -259,7 +280,7 @@ pub(super) fn item_ui(
         }
         let label = named(tr("mask-inverted"), name);
         let changes = free && !m.locked;
-        let r = row.last();
+        let r = row.before_last();
         let on = Some(m.inverted);
         let resp = icon_ui(ui, r, uid("invert"), Icon::Invert, on, changes, &label);
         if resp.on_hover_text(tr("mask-inverted")).clicked() {
@@ -281,14 +302,30 @@ pub(super) fn item_ui(
         && drawing::animator(l, a).is_some()
     {
         let label = named(tr("part-add"), name);
-        let r = row.last();
+        let r = row.before_last();
         let resp = icon_ui(ui, r, uid("add"), Icon::Plus, None, free, &label);
         let resp = resp.on_hover_text(tr("part-add"));
         egui::Popup::menu(&resp).show(|ui| animator_menu(ui, st, cx, id, l, Some(a)));
     }
 
-    // The first choice is in the row, the others are in the menu.
-    let mut end = row.end() - 36.0;
+    let kept = match mask {
+        _ if !free => Some(tr("effects-locked")),
+        Some(m) if m.locked => Some(tr("tracker-mask-locked")),
+        _ => None,
+    };
+    let bin = widgets::Bin {
+        id: uid("bin"),
+        label: &named(tr("action-delete"), name),
+        keys: cx.keymap.first(Action::Delete),
+        kept,
+        seen: st.items.contains(&(id, item)) || columns::at_row(ui, st, row.list),
+    };
+    if bin.show(ui, row.last()) {
+        *cx.delete = Some(Delete::Item(id, item));
+    }
+
+    // The first choice is in the row, under the values of properties; the others are in the menu.
+    let mut end = row.end() - 56.0;
     if let Some(c) = items::choices(l, item).first() {
         let r = Rect::from_min_max(
             pos2(end - CHOICE, row.r.top() + 2.0),

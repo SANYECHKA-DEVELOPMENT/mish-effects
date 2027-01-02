@@ -80,7 +80,7 @@ const RULER: f32 = 36.0;
 /// Height of the navigator under the rows.
 const NAV: f32 = 18.0;
 /// Least width of the layer list left of the time area, if there is room.
-const LIST: f32 = 440.0;
+const LIST: f32 = 468.0;
 /// Room before the first frame and after the last one, in points.
 const MARGIN: f32 = 12.0;
 /// Pointer distance, in points, within which a drag snaps, and the same with Shift, which asks
@@ -89,6 +89,17 @@ const SNAP: f32 = 8.0;
 const SNAP_ASKED: f32 = 12.0;
 /// Grab width of a bar's ends for trimming.
 const EDGE: f32 = 6.0;
+
+/// What a button to delete was pressed for. On one of several that are selected it is about all
+/// of them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Delete {
+    /// What is selected, as with the key.
+    Selection,
+    Layer(Id),
+    /// A mask, a shape, an animator or an effect of a layer.
+    Item(Id, Item),
+}
 
 /// A change to the project, possibly part of a drag.
 pub type Edit = (Command, Option<Gesture>);
@@ -263,6 +274,8 @@ pub struct Ctx<'a> {
     pub style: crate::items::Style,
     /// An action asked for with a button.
     pub run: &'a mut Option<Action>,
+    /// What is to be deleted with a button.
+    pub delete: &'a mut Option<Delete>,
     /// An effect chosen for a layer or dropped on it.
     pub apply: &'a mut Option<(effects::What, effects::Target)>,
     /// The frames that need not be drawn again.

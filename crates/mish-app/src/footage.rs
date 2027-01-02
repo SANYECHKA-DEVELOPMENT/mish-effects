@@ -8,6 +8,7 @@ use crate::i18n::{tr, trf};
 use crate::widgets;
 use crate::widgets::Marks as _;
 use egui::{Color32, RichText};
+use mish_core::film::CYCLE;
 use mish_core::project::{AlphaMode, FieldMode, Footage, FootageMeta, ItemKind, SoundTrack};
 use mish_core::{Command, FrameRate, Id, Project};
 use std::path::Path;
@@ -61,18 +62,21 @@ impl Form {
         })
     }
 
-    /// The file to ask for its sound tracks: the project is older than the list of them.
+    /// The file to ask for its sound tracks or layers: the project is older than the lists of them.
     pub fn unlisted(&self) -> Option<&str> {
         let m = self.now.meta.as_ref()?;
-        (m.has_audio && m.sounds.is_empty()).then_some(self.now.path.as_str())
+        let exr = mish_core::frames::is_exr(Path::new(&self.now.path));
+        let unknown = m.has_audio && m.sounds.is_empty() || exr && m.layers.is_empty();
+        unknown.then_some(self.now.path.as_str())
     }
 
-    /// The sound tracks of a file that was asked.
-    pub fn listed(&mut self, file: &str, sounds: Vec<SoundTrack>) {
+    /// The sound tracks and the layers of a file that was asked.
+    pub fn listed(&mut self, file: &str, sounds: Vec<SoundTrack>, layers: Vec<String>) {
         if self.unlisted() == Some(file)
             && let Some(m) = &mut self.now.meta
         {
             m.sounds = sounds;
+            m.layers = layers;
         }
     }
 
@@ -102,6 +106,22 @@ fn change(f: &Footage, before: &Footage, now: &Footage) -> Footage {
     }
     if now.fields != before.fields {
         f.fields = now.fields;
+    }
+    if now.pulldown != before.pulldown {
+        f.pulldown = now.pulldown;
+    }
+    if now.layer != before.layer {
+        let shown = now.meta.as_ref();
+        if f.path == now.path
+            && let (Some(m), Some(shown)) = (&mut f.meta, shown)
+            && m.layers.is_empty()
+        {
+            m.layers.clone_from(&shown.layers);
+        }
+        // A file made otherwise does not have it.
+        if now.layer.as_ref().is_none_or(|l| has_layer(&f, l)) {
+            f.layer.clone_from(&now.layer);
+        }
     }
     if now.pixel_aspect != before.pixel_aspect {
         f.pixel_aspect = now.pixel_aspect;
@@ -134,6 +154,10 @@ fn change(f: &Footage, before: &Footage, now: &Footage) -> Footage {
     f
 }
 
+fn has_layer(f: &Footage, layer: &String) -> bool {
+    f.meta.as_ref().is_some_and(|m| m.layers.contains(layer))
+}
+
 /// The name an item gets when its file is imported.
 fn name_of(f: &Footage) -> String {
     let path = Path::new(&f.path);
@@ -147,8 +171,10 @@ fn name_of(f: &Footage) -> String {
 }
 
 /// Let an item show another file. What was set by hand stays: how fast it plays, how often,
-/// its fields and transparency, and its sound tracks if the new file has as many. Pixel shape and colour are those of the new file, and a
-/// proxy of the old one goes. An item named after its file gets the new name.
+/// its fields and transparency, its layer if the new file has it, and its sound tracks if that has
+/// as many. Pixel shape and colour are those of the new file, and so is film found in it, which
+/// begins where the file does. A proxy of the old one goes. An item named after its file gets the
+/// new name.
 pub fn replace(p: &Project, item: Id, new: Footage) -> Vec<Command> {
     let Some(it) = p.items.get(&item) else {
         return Vec::new();
@@ -158,10 +184,12 @@ pub fn replace(p: &Project, item: Id, new: Footage) -> Vec<Command> {
     };
     let mut footage = Footage {
         alpha: old.alpha,
-        fields: old.fields,
+        fields: new.pulldown.map_or(old.fields, |_| new.fields),
         loops: old.loops,
         ..new
     };
+    let layer = old.layer.clone();
+    footage.layer = layer.filter(|l| has_layer(&footage, l));
     let many = |f: &Footage| f.meta.as_ref().map_or(0, |m| m.sounds.len());
     if many(&footage) == many(old) {
         footage.sound_tracks.clone_from(&old.sound_tracks);
@@ -265,8 +293,7 @@ pub fn dialog(ctx: &egui::Context, f: &mut Form) -> Outcome {
 
 fn rate(ui: &mut egui::Ui, f: &mut Footage) {
     section(ui, tr("comp-rate"));
-    let own = f.meta.as_ref().map(|m| m.frame_rate);
-    let own = own.unwrap_or(FrameRate::FPS_30);
+    let own = f.own_rate().unwrap_or(FrameRate::FPS_30);
     ui.horizontal(|ui| {
         // Pictures have no rate of their own.
         if f.sequence.is_none() {
@@ -325,6 +352,21 @@ fn sound(ui: &mut egui::Ui, f: &mut Footage) {
     }
 }
 
+/// What is said after an import: where the file leaves a choice, and what was guessed of it.
+pub fn worth_saying(f: &Footage) -> Vec<&'static str> {
+    let many = f.meta.as_ref().is_some_and(|m| m.layers.len() > 1);
+    // Files of OpenEXR are like that, and it is no news.
+    let guessed = !mish_core::frames::is_exr(Path::new(&f.path));
+    let multiplied = f.alpha == AlphaMode::Premultiplied && guessed;
+    let all = [
+        (heard(f).is_some(), "status-imported-sounds"),
+        (f.film().is_some(), "status-imported-film"),
+        (many, "status-imported-layers"),
+        (multiplied, "status-imported-multiplied"),
+    ];
+    all.into_iter().filter(|a| a.0).map(|a| a.1).collect()
+}
+
 /// How many of several sound tracks are heard, for the footage in the list.
 pub fn heard(f: &Footage) -> Option<String> {
     let all = f.meta.as_ref().map_or(0, |m| m.sounds.len());
@@ -333,7 +375,52 @@ pub fn heard(f: &Footage) -> Option<String> {
     (all > 1).then(|| trf("footage-sounds-heard", &said))
 }
 
+/// Which layer of the file is shown, where there is a choice.
+fn layers(ui: &mut egui::Ui, f: &mut Footage) {
+    let all = f.meta.as_ref().map(|m| m.layers.clone());
+    let all = all.unwrap_or_default();
+    if all.len() < 2 && f.layer.is_none() {
+        return;
+    }
+    section(ui, tr("footage-layer"));
+    let none = tr("footage-layer-usual");
+    let now = f.layer.clone();
+    let combo = egui::ComboBox::from_id_salt("footage_layer")
+        .width(340.0)
+        .height(280.0)
+        .selected_text(now.as_deref().unwrap_or(none))
+        .show_ui(ui, |ui| {
+            ui.selectable_value(&mut f.layer, None, none);
+            for l in all {
+                ui.selectable_value(&mut f.layer, Some(l.clone()), l);
+            }
+        });
+    crate::focus::name(&combo.response, tr("footage-layer"));
+}
+
+/// Whether the fields are those of film, and which frame its cycle begins with.
+fn film(ui: &mut egui::Ui, f: &mut Footage) {
+    if f.fields == FieldMode::Off || !f.may_be_film() {
+        return;
+    }
+    section(ui, tr("footage-film"));
+    let named = |n: Option<u8>| match n {
+        None => tr("footage-film-off").to_owned(),
+        Some(n) => trf("footage-film-from", &[("n", (i64::from(n) + 1).into())]),
+    };
+    let combo = egui::ComboBox::from_id_salt("footage_film")
+        .width(340.0)
+        .selected_text(named(f.pulldown))
+        .show_ui(ui, |ui| {
+            for n in std::iter::once(None).chain((0..CYCLE).map(Some)) {
+                ui.selectable_value(&mut f.pulldown, n, named(n));
+            }
+        });
+    crate::focus::name(&combo.response, tr("footage-film"));
+}
+
 fn picture(ui: &mut egui::Ui, f: &mut Footage, still: bool) {
+    layers(ui, f);
     section(ui, tr("footage-alpha"));
     ui.horizontal(|ui| {
         for (mode, key) in [
@@ -355,6 +442,7 @@ fn picture(ui: &mut egui::Ui, f: &mut Footage, still: bool) {
                 ui.choice_of(&mut f.fields, mode, tr(key));
             }
         });
+        film(ui, f);
     }
     section(ui, tr("footage-pixels"));
     pixels(ui, "footage_pixels", &mut f.pixel_aspect);
@@ -465,6 +553,7 @@ mod tests {
             has_audio: true,
             still: false,
             sounds: (0..tracks).map(track).collect(),
+            layers: Vec::new(),
         });
         f
     }
@@ -503,9 +592,9 @@ mod tests {
         let mut form = Form::new(&p, &[id], id, Vec::new()).expect("form");
         assert_eq!(form.unlisted(), Some("a.mkv"));
         let sounds = recording("a.mkv", 2).meta.expect("meta").sounds;
-        form.listed("other.mkv", sounds.clone());
+        form.listed("other.mkv", sounds.clone(), Vec::new());
         assert!(form.unlisted().is_some());
-        form.listed("a.mkv", sounds.clone());
+        form.listed("a.mkv", sounds.clone(), Vec::new());
         assert!(form.commands(&p).is_empty(), "nothing was chosen");
         form.now.hear(1, true);
         let [Command::SetFootage { footage, .. }] = &form.commands(&p)[..] else {

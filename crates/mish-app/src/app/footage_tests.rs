@@ -5,6 +5,7 @@
 use super::arrange_tests::{Window, press, window};
 use crate::actions::Action;
 use crate::dialogs::Dialog;
+use egui::accesskit::Role;
 use egui::{Key, Modifiers};
 use egui_kittest::kittest::Queryable;
 use mish_core::project::{AlphaMode, FieldMode, Footage, FootageMeta, ItemKind};
@@ -40,6 +41,7 @@ fn movie(path: &Path) -> Footage {
         has_audio: false,
         still: false,
         sounds: Vec::new(),
+        layers: Vec::new(),
     });
     f
 }
@@ -357,4 +359,85 @@ fn sound_tracks_are_chosen_in_the_settings() {
     assert_eq!(said.as_deref(), Some("Sound tracks heard: 2 of 3"));
     press(&mut h, CMD, Key::Z);
     assert_eq!(footage(&h, id), f);
+}
+
+#[test]
+fn film_and_layers_are_chosen_in_the_settings() {
+    let mut h = window();
+    let mut tape = movie(Path::new("/nowhere/tape.mpg"));
+    tape.meta.as_mut().expect("meta").frame_rate = FrameRate::FPS_29_97;
+    let id = add(&mut h, "tape.mpg", tape.clone());
+    choose(&mut h, &[id]);
+    press(&mut h, CMD, Key::J);
+    h.run_steps(2);
+    // Only fields can hold film.
+    let film = "Film in the video (pulldown)";
+    assert!(h.query_by_role_and_label(Role::ComboBox, film).is_none());
+    h.get_by_label("Upper field first").click();
+    h.run_steps(2);
+    h.get_by_role_and_label(Role::ComboBox, film).click();
+    h.run_steps(2);
+    h.get_by_label("Take out, begins with frame 3").click();
+    h.run_steps(2);
+    h.get_by_label("From the file (23.976)");
+    h.get_by_label("OK").click();
+    h.run_steps(3);
+    let now = footage(&h, id);
+    assert_eq!((now.fields, now.pulldown), (FieldMode::UpperFirst, Some(2)));
+    assert_eq!(now.rate(), Some(FrameRate::FPS_23_976));
+    press(&mut h, CMD, Key::Z);
+    assert_eq!(footage(&h, id), tape);
+
+    let mut render = movie(Path::new("/nowhere/render.exr"));
+    let m = render.meta.as_mut().expect("meta");
+    m.still = true;
+    m.layers = ["RGBA", "depth.Z", "normal"].map(str::to_owned).into();
+    let id = add(&mut h, "render.exr", render.clone());
+    choose(&mut h, &[id]);
+    press(&mut h, CMD, Key::J);
+    h.run_steps(2);
+    h.get_by_role_and_label(Role::ComboBox, "Layer of the file")
+        .click();
+    h.run_steps(2);
+    h.get_by_label("depth.Z").click();
+    h.run_steps(2);
+    h.get_by_label("OK").click();
+    h.run_steps(3);
+    assert_eq!(footage(&h, id).layer.as_deref(), Some("depth.Z"));
+    press(&mut h, CMD, Key::Z);
+    assert_eq!(footage(&h, id), render);
+
+    // Another file keeps the layer if it has it, and its own film.
+    render.layer = Some("normal".into());
+    let p = |f: &Footage| {
+        let mut doc = mish_core::Doc::new(mish_core::Project::new());
+        let (id, name, parent) = (Id(1), "x".into(), None);
+        let footage = f.clone();
+        doc.apply(Command::AddFootage {
+            id,
+            name,
+            parent,
+            footage,
+        })
+        .expect("added");
+        doc.project().clone()
+    };
+    let replaced = |old: &Footage, new: &Footage| {
+        let all = crate::footage::replace(&p(old), Id(1), new.clone());
+        match all.into_iter().next_back() {
+            Some(Command::SetFootage { footage, .. }) => footage,
+            c => panic!("{c:?}"),
+        }
+    };
+    let mut other = render.clone();
+    other.layer = None;
+    assert_eq!(replaced(&render, &other).layer.as_deref(), Some("normal"));
+    other.meta.as_mut().expect("meta").layers.pop();
+    assert_eq!(replaced(&render, &other).layer, None);
+    let mut found = tape.clone();
+    (found.fields, found.pulldown) = (FieldMode::LowerFirst, Some(4));
+    let now = replaced(&tape, &found);
+    assert_eq!((now.fields, now.pulldown), (found.fields, found.pulldown));
+    let now = replaced(&found, &tape);
+    assert_eq!((now.fields, now.pulldown), (FieldMode::LowerFirst, None));
 }

@@ -78,6 +78,9 @@ status-items-deleted = { $n } आइटम मिटाए गए। पूर�
 status-importing = { $n } फ़ाइलें पढ़ी जा रही हैं…
 status-imported = { $n } फ़ाइलें आयात हुईं
 status-imported-sounds = कई ध्वनि ट्रैक हैं; कौन से सुनाई दें, यह “{ $where }” में चुना जाता है
+status-imported-film = फ़ील्ड में फ़िल्म मिली और pulldown हटा दिया गया; इसे “{ $where }” में बदला जा सकता है
+status-imported-layers = फ़ाइल में कई लेयर हैं; कौन सी दिखे, यह “{ $where }” में चुना जाता है
+status-imported-multiplied = लगता है रंग पारदर्शिता से पूर्वगुणित हैं; इसे “{ $where }” में बदला जा सकता है
 status-import-failed = { $n } फ़ाइलें आयात नहीं हो सकीं: { $why }
 
 drop-hint = आयात करने या प्रोजेक्ट खोलने के लिए यहाँ छोड़ें

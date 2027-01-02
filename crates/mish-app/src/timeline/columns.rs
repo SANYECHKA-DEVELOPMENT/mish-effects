@@ -511,6 +511,7 @@ mod tests {
                 has_audio,
                 still: false,
                 sounds: Vec::new(),
+                layers: Vec::new(),
             });
             Command::AddFootage {
                 id,

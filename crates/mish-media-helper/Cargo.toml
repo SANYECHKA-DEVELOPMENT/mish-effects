@@ -15,6 +15,7 @@ path = "src/main.rs"
 mish-core = { workspace = true }
 mish-media = { workspace = true }
 exr = { workspace = true }
+half = { workspace = true }
 serde_json = { workspace = true }
 ffmpeg-next = { version = "9.1", default-features = false, features = ["codec", "format", "software-scaling", "software-resampling"] }
 

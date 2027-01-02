@@ -90,6 +90,9 @@ status-imported = { $n ->
        *[other] Importati { $n } file
     }
 status-imported-sounds = Ci sono più tracce audio: quali si sentono si sceglie in «{ $where }»
+status-imported-film = Nei campi è stata trovata una pellicola ed è stata ricostruita; si cambia in «{ $where }»
+status-imported-layers = Il file ha più livelli: quale si vede si sceglie in «{ $where }»
+status-imported-multiplied = I colori sembrano premoltiplicati; si cambia in «{ $where }»
 status-import-failed = { $n ->
         [one] Impossibile importare un file
        *[other] Impossibile importare { $n } file

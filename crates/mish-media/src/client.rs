@@ -140,6 +140,8 @@ pub struct Handle(u32);
 struct FileSlot {
     path: PathBuf,
     opts: OpenOptions,
+    /// The layer of the file that is its picture, if another than the usual one.
+    layer: Option<String>,
     /// The helper's id for this file in the current helper process.
     remote: Option<u32>,
     /// Crashes in a row while serving this file.
@@ -450,12 +452,13 @@ impl MediaClient {
             path: slot.path.to_string_lossy().into_owned(),
             sequence: slot.opts.sequence,
             hardware: slot.opts.hardware,
+            layer: slot.layer.clone(),
         };
         let t = self.open_timeout(&slot.path);
         match self.exchange(&req, file.as_ref(), t)? {
             Response::Opened { file, info } => {
                 self.files[h.0 as usize].remote = Some(file);
-                Ok((file, info))
+                Ok((file, *info))
             }
             other => Err(self.unexpected(other)),
         }
@@ -543,6 +546,17 @@ impl MediaClient {
         path: &Path,
         opts: OpenOptions,
     ) -> Result<(Handle, MediaInfo), MediaError> {
+        self.open_layer(path, opts, None)
+    }
+
+    /// Opens a file with one of its layers as the picture, by the name that
+    /// [`crate::proto::VideoInfo::layers`] has for it.
+    pub fn open_layer(
+        &mut self,
+        path: &Path,
+        opts: OpenOptions,
+        layer: Option<&str>,
+    ) -> Result<(Handle, MediaInfo), MediaError> {
         let h = Handle(self.files.len() as u32);
         let opts = OpenOptions {
             hardware: opts.hardware && !self.hardware_off,
@@ -551,6 +565,7 @@ impl MediaClient {
         self.files.push(FileSlot {
             path: path.to_owned(),
             opts,
+            layer: layer.map(str::to_owned),
             remote: None,
             crashes: 0,
             open: true,

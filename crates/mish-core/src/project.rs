@@ -2,6 +2,7 @@
 //! Project, items, compositions.
 
 use crate::Id;
+use crate::film::Film;
 use crate::layer::{Layer, LayerKind, Marker};
 use crate::time::{FrameRate, Time};
 use imbl::{OrdMap, Vector};
@@ -152,6 +153,10 @@ pub enum AlphaMode {
     Ignore,
 }
 
+/// The most layers of a file that are listed, and how long their names may be.
+pub const MAX_LAYERS: usize = 256;
+pub const MAX_LAYER_NAME: usize = 200;
+
 /// The most sound tracks of a file that are listed and can be heard.
 pub const MAX_SOUNDS: usize = 64;
 
@@ -195,6 +200,13 @@ pub struct Footage {
     /// `None` is its main one, an empty list silence. Added in schema 22.
     #[serde(default)]
     pub sound_tracks: Option<Vec<u32>>,
+    /// Interlaced footage that was film: which of its first five frames begins the cycle of 3:2
+    /// pulldown, which is taken away. See [`Footage::film`]. Added in schema 23, as the next.
+    #[serde(default)]
+    pub pulldown: Option<u8>,
+    /// The layer of an OpenEXR file that is its picture; none named is the usual one.
+    #[serde(default)]
+    pub layer: Option<String>,
     /// What the file held when it was imported. Keeps size and duration known while the
     /// file is missing, and scales a smaller proxy up to the original size.
     #[serde(default)]
@@ -228,9 +240,36 @@ pub struct FootageMeta {
     /// Its sound tracks. Empty in projects older than schema 22, whatever the file has.
     #[serde(default)]
     pub sounds: Vec<SoundTrack>,
+    /// The layers of an OpenEXR file that can be its picture. Empty in projects older than
+    /// schema 23.
+    #[serde(default)]
+    pub layers: Vec<String>,
 }
 
 impl Footage {
+    /// Whether the file could be film in video: one movie of 29.97 or 30 frames a second.
+    pub fn may_be_film(&self) -> bool {
+        let fits = |m: &FootageMeta| !m.still && Film::fits(m.frame_rate.as_f64());
+        self.sequence.is_none() && self.meta.as_ref().is_none_or(fits)
+    }
+
+    /// The film to get back from the fields, if that is what the footage shows.
+    pub fn film(&self) -> Option<Film> {
+        let start = self.pulldown.filter(|_| self.fields != FieldMode::Off)?;
+        self.may_be_film().then_some(Film { start })
+    }
+
+    /// How fast the pictures of the file play by themselves: those of film, where it is one.
+    pub fn own_rate(&self) -> Option<FrameRate> {
+        let own = self.meta.as_ref()?.frame_rate;
+        Some(self.film().map_or(own, |_| Film::rate(own)))
+    }
+
+    /// How fast its pictures play. None if the file was never read.
+    pub fn rate(&self) -> Option<FrameRate> {
+        self.frame_rate.or_else(|| self.own_rate())
+    }
+
     /// How wide a pixel is for its height: 1 for square ones.
     pub fn pixel_ratio(&self) -> f64 {
         pixel_ratio(self.pixel_aspect)
@@ -266,7 +305,8 @@ impl Footage {
         let once = match self.frame_rate {
             Some(r) if m.has_video && m.frames > 0 => {
                 let flicks = crate::time::FLICKS_PER_SECOND as f64;
-                (m.frames as f64 / r.as_f64() * flicks).round() as i64
+                (self.film().map_or(m.frames, |f| f.count(m.frames)) as f64 / r.as_f64() * flicks)
+                    .round() as i64
             }
             _ => m.duration.0,
         };
@@ -287,6 +327,8 @@ impl Footage {
             use_proxy: false,
             fields: FieldMode::Off,
             sound_tracks: None,
+            pulldown: None,
+            layer: None,
             meta: None,
         }
     }

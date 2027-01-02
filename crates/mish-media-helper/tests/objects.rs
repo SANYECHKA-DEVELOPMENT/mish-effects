@@ -188,7 +188,7 @@ fn a_file_may_have_no_names() {
     );
 }
 
-/// FFmpeg shows nothing of a later part, and black would not say so.
+/// FFmpeg gives black for a later part, so it is read without it.
 #[test]
 fn a_picture_in_a_later_part_is_not_black() {
     let file = dir("media-objects").join("later.exr");
@@ -200,8 +200,16 @@ fn a_picture_in_a_later_part_is_not_black() {
             ..Made::default()
         },
     );
-    let e = client().open(&file, SOFTWARE).expect_err("refused");
-    assert!(e.to_string().contains("part"), "{e}");
+    let mut c = client();
+    let (h, _) = c.open(&file, SOFTWARE).expect("opens");
+    let seen = c.video(h, 0, |desc, bytes| {
+        let mut out = vec![0.0; WIDE * HIGH * 4];
+        to_rgba(desc, bytes, &mut out).expect("a picture");
+        out.as_chunks::<4>().0.to_vec()
+    });
+    same(&seen.expect("a picture"), left, "the third part");
+    let matte = matte("View.CryptoObject", &[LEFT]);
+    same(&shown(&mut c, h, 0, &matte), left, "its objects");
 }
 
 /// Each frame of a sequence has its own objects.

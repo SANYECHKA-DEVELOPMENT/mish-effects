@@ -78,6 +78,9 @@ status-items-deleted = العناصر المحذوفة: { $n }. التراجع �
 status-importing = جارٍ قراءة الملفات: { $n }…
 status-imported = الملفات المستوردة: { $n }
 status-imported-sounds = توجد عدة مسارات صوتية، ويُحدَّد المسموع منها في «{ $where }»
+status-imported-film = عُثر على فيلم في الحقول وأزيل pulldown؛ يمكن تغيير ذلك في «{ $where }»
+status-imported-layers = في الملف عدة طبقات، وتُحدَّد الطبقة الظاهرة في «{ $where }»
+status-imported-multiplied = يبدو أن الألوان مضروبة مسبقًا في الشفافية؛ يمكن تغيير ذلك في «{ $where }»
 status-import-failed = الملفات التي تعذّر استيرادها: { $n }. { $why }
 
 drop-hint = أفلت للاستيراد أو لفتح مشروع

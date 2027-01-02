@@ -7,7 +7,10 @@ use crate::command::CmdError;
 use crate::drawing::{MAX_SHAPE_DEPTH, Mask};
 use crate::effect::{MAX_EFFECTS, is_kind};
 use crate::layer::{Layer, LayerKind, Marker, props};
-use crate::project::{Comp, CompSettings, Footage, ItemKind, MAX_SOUNDS, Project, ProjectSettings};
+use crate::project::{
+    Comp, CompSettings, Footage, ItemKind, MAX_LAYER_NAME, MAX_LAYERS, MAX_SOUNDS, Project,
+    ProjectSettings,
+};
 use crate::property::{Expression, MAX_EXPRESSION, MAX_PROP_DEPTH, PropNode, Property, path};
 use crate::time::Time;
 use crate::value::{Value, ValueKind};
@@ -69,6 +72,13 @@ pub fn footage(f: &Footage) -> Result<(), CmdError> {
     {
         return Err(invalid("sound tracks are out of order or range"));
     }
+    if f.pulldown.is_some_and(|n| n >= crate::film::CYCLE) {
+        return Err(invalid("pulldown begins in the first five frames"));
+    }
+    let meant = f.meta.iter().flat_map(|m| &m.layers).chain(&f.layer);
+    if { meant }.any(|l| l.is_empty() || l.len() > MAX_LAYER_NAME || l.contains('\0')) {
+        return Err(invalid("the name of a layer of footage"));
+    }
     if f.use_proxy
         && f.proxy
             .as_deref()
@@ -80,7 +90,8 @@ pub fn footage(f: &Footage) -> Result<(), CmdError> {
         && (m.duration < Time::ZERO
             || m.width > crate::project::MAX_COMP_SIDE
             || m.height > crate::project::MAX_COMP_SIDE
-            || m.sounds.len() > MAX_SOUNDS)
+            || m.sounds.len() > MAX_SOUNDS
+            || m.layers.len() > MAX_LAYERS)
     {
         return Err(invalid("footage info out of range"));
     }

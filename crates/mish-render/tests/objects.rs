@@ -51,6 +51,7 @@ fn footage(b: &mut B, comp: Id, file: &Path) -> LayerRef {
         has_audio: false,
         still: true,
         sounds: Vec::new(),
+        layers: Vec::new(),
     });
     b.ap(Command::AddFootage {
         id: item,

@@ -8,6 +8,12 @@ const PICTURES: [&str; 9] = [
     "png", "jpg", "jpeg", "tif", "tiff", "dpx", "exr", "webp", "bmp",
 ];
 
+/// Whether a file is OpenEXR, by its type.
+pub fn is_exr(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("exr"))
+}
+
 /// Whether a file is a single picture, by its type.
 pub fn is_picture(path: &Path) -> bool {
     path.extension()

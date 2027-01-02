@@ -78,6 +78,9 @@ status-items-deleted = { $n } 項目を削除しました。取り消すと元�
 status-importing = { $n } 個のファイルを読み取り中…
 status-imported = { $n } 個のファイルを読み込みました
 status-imported-sounds = 音声トラックが複数あります。再生するものは「{ $where }」で選べます
+status-imported-film = フィールドからフィルムを検出し、プルダウンを除去しました。「{ $where }」で変更できます
+status-imported-layers = ファイルに複数のレイヤーがあります。表示するものは「{ $where }」で選べます
+status-imported-multiplied = 色は透明度と乗算済みのようです。「{ $where }」で変更できます
 status-import-failed = { $n } 個のファイルを読み込めませんでした：{ $why }
 
 drop-hint = ドロップして読み込むか、プロジェクトを開きます

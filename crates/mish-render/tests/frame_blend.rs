@@ -44,6 +44,7 @@ fn scene(rate: u32, still: bool, on: bool) -> (B, Id) {
         has_audio: false,
         still,
         sounds: Vec::new(),
+        layers: Vec::new(),
     });
     b.ap(Command::AddFootage {
         id: item,

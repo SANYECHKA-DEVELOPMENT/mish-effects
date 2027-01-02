@@ -919,6 +919,9 @@ impl Drop for Viewer {
     fn drop(&mut self) {
         // Cancel the frame in progress and let the thread run out of work, then wait.
         self.pending.cancel();
+        if let Some(c) = &self.counting {
+            c.cancel.cancel();
+        }
         self.jobs = None;
         self.ahead = None;
         self.profiler.stop();

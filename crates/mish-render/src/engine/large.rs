@@ -41,8 +41,10 @@ pub(super) fn pipeline(
     super::pipeline(d, REDUCE, "fs_reduce", &[layout], format)
 }
 
-/// How long a window may submit nothing before it is not waited for.
-const PATIENCE: Duration = Duration::from_secs(2);
+/// Portions of a frame that the window may have before it. Metal declares the device lost when
+/// 4096 command buffers wait to be submitted, a pass takes two of them, and frames that are
+/// drawn ahead come from other threads at the same time: three times five portions are half of it.
+const AHEAD_OF_THE_WINDOW: usize = 4;
 
 impl Engine {
     /// A pass over the frame is recorded. Each has textures of its own that are there until it is
@@ -78,14 +80,14 @@ impl Engine {
 
     /// A window submits by itself, whenever it draws. Until it has, and the graphics card is done,
     /// what was handed over keeps its memory, so this thread, which is not the window's, goes on
-    /// only when few portions are left. Not for ever: a window that is hidden may not draw.
+    /// only when few portions are left. There is no end to that: a window that is hidden, or has a
+    /// dialog of the system before it, submits nothing for as long as it likes, and whoever does
+    /// not want the picture any more cancels it.
     fn wait_for_the_window(&self, run: &Run<'_>) {
         let (mut left, mut since) = (self.gpu.behind(), Instant::now());
-        while left > super::PORTIONS_AT_ONCE && since.elapsed() < PATIENCE {
-            if run.cancel.is_cancelled() || self.gpu.is_lost() {
-                return;
-            }
-            std::thread::sleep(Duration::from_millis(1));
+        while left > AHEAD_OF_THE_WINDOW && !run.cancel.is_cancelled() && !self.gpu.is_lost() {
+            let idle = since.elapsed() > Duration::from_secs(2);
+            std::thread::sleep(Duration::from_millis(if idle { 20 } else { 1 }));
             let _ = self.gpu.device.poll(wgpu::PollType::Poll);
             let now = self.gpu.behind();
             if now < left {

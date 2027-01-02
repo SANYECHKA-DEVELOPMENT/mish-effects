@@ -4,7 +4,7 @@ members = ["crates/mish-*", "xtask", "experiments/exp-*"]
 default-members = ["crates/mish-*", "xtask"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.97"
 license = "GPL-3.0-only"
@@ -45,6 +45,8 @@ thiserror = "2"
 exr = { version = "1.74", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png"] }
 resvg = "0.51"
+# The same version as resvg has: it is its parser.
+usvg = { version = "0.51", default-features = false, features = ["text"] }
 rquickjs = "0.15"
 ocio = "0.3"
 memmap2 = "0.9"

@@ -19,6 +19,7 @@ mish-text = { workspace = true }
 mish-track = { workspace = true }
 mish-export = { workspace = true }
 mish-finder = { workspace = true }
+mish-interop = { workspace = true }
 mish-project = { workspace = true }
 mish-effects = { workspace = true }
 mish-expr = { workspace = true }

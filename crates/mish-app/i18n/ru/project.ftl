@@ -75,6 +75,31 @@ project-search = Поиск
 project-search-clear = Очистить поиск
 project-nothing-found = Ничего не найдено
 project-folder-name = Новая папка
+drawing-shape = Фигура
+drawing-clip = Обрезка
+drawing-not-footage = файл SVG становится композицией с фигурами и заменить собой футаж не может; импортируйте его
+drawing-missed-title = Перенеслось не всё
+drawing-missed-body = Слои с фигурами вмещают не всё, что умеет файл SVG. Остальное уже в композиции.
+drawing-missed-times = { $n ->
+        [one] { $n } раз
+        [few] { $n } раза
+       *[many] { $n } раз
+    }.
+drawing-missed-at = Первый раз: «{ $name }».
+drawing-left-text = Текст пропущен. Если в исходной программе перевести его в контуры, он придёт фигурами
+drawing-left-picture = Картинки пропущены
+drawing-left-pattern = То, что закрашено узором, пропущено
+drawing-left-mask = Маски пропущены, поэтому видно то, что они скрывали
+drawing-left-filter = Фильтры, например размытие и тени, пропущены
+drawing-left-group-opacity = Прозрачная группа стала несколькими слоями, каждый прозрачен сам по себе
+drawing-left-group-blend = Группа с режимом наложения стала несколькими слоями, каждый накладывается сам по себе
+drawing-left-isolation = То, что накладывалось только внутри своей группы, теперь накладывается и на то, что под ней
+drawing-left-focal-point = Радиальный градиент со смещённым бликом теперь начинается из центра
+drawing-left-spread = Повторяющийся градиент теперь продолжается последним цветом
+drawing-left-stretched-line = Овальный градиент на обводке стал круглым
+drawing-left-dashes = Из пунктира с разными штрихами повторяются только первый штрих и первый промежуток
+drawing-left-clip-holes = Обрезка с отверстиями потеряла отверстия
+drawing-left-clip = Обрезку не удалось сохранить, поэтому видно то, что она отсекала
 project-sequences-title = Пронумерованные изображения
 project-sequences-body = Похоже, это кадры видео. Найдено секвенций: { $n }.
 project-sequences-more = и ещё { $n }

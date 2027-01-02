@@ -71,6 +71,33 @@ project-search = بحث
 project-search-clear = مسح البحث
 project-nothing-found = لم يُعثر على شيء
 project-folder-name = مجلد جديد
+drawing-shape = شكل
+drawing-clip = قص
+drawing-not-footage = ملف SVG يصير تركيبًا فيه أشكال ولا يمكنه أن يحل محل اللقطات؛ استورده
+drawing-missed-title = لم يُنقل كل شيء
+drawing-missed-body = لا تتسع طبقات الأشكال لكل ما يتسع له ملف SVG. والباقي موجود في تركيبه.
+drawing-missed-times = { $n ->
+        [one] مرة واحدة
+        [two] مرتان
+        [few] { $n } مرات
+        [many] { $n } مرة
+       *[other] { $n } مرة
+    }.
+drawing-missed-at = أول مرة عند «{ $name }».
+drawing-left-text = تُرك النص. إذا حُوّل إلى حدود في البرنامج الذي صُنع فيه فسيأتي أشكالًا
+drawing-left-picture = تُركت الصور
+drawing-left-pattern = تُرك ما هو ملوَّن بنقش
+drawing-left-mask = تُركت الأقنعة، فظهر ما كانت تخفيه
+drawing-left-filter = تُركت المرشحات مثل الضبابية والظلال
+drawing-left-group-opacity = صارت المجموعة الشفافة عدة طبقات، كل واحدة منها شفافة بمفردها
+drawing-left-group-blend = صارت المجموعة ذات وضع المزج عدة طبقات، كل واحدة منها تُمزج بمفردها
+drawing-left-isolation = ما كان يُمزج داخل مجموعته فقط صار يُمزج أيضًا مع ما تحت المجموعة
+drawing-left-focal-point = التدرج الشعاعي الذي كان ضوؤه خارج الوسط صار يبدأ من الوسط
+drawing-left-spread = التدرج المتكرر صار يستمر بلونه الأخير
+drawing-left-stretched-line = التدرج البيضاوي على الحد صار دائريًا
+drawing-left-dashes = من الشرطات المتفاوتة الطول لا تتكرر إلا الشرطة الأولى والفجوة الأولى
+drawing-left-clip-holes = القص ذو الثقوب فقد ثقوبه
+drawing-left-clip = تعذّر الإبقاء على قص، فظهر ما كان يقطعه
 project-sequences-title = صور مرقّمة
 project-sequences-body = { $n ->
         [one] تبدو هذه الصور إطارات فيديو واحد.

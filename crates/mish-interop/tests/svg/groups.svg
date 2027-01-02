@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Groups in groups, every kind of transform, figures used again, and a view box that is
+     not the size of the picture. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320" height="240" viewBox="0 0 160 120" preserveAspectRatio="xMidYMid meet">
+  <style>
+    .ink { fill: #2b2b2b; }
+    .warm { fill: #d9523f; stroke: #2b2b2b; stroke-width: 1.5; }
+    #leaf path { fill: #5aa469; }
+  </style>
+  <defs>
+    <g id="petal">
+      <path d="M0 0 C 6 -10, 6 -22, 0 -30 C -6 -22, -6 -10, 0 0 Z" fill="#f2c14e" stroke="#2b2b2b" stroke-width="0.8"/>
+    </g>
+    <symbol id="tile" viewBox="0 0 10 10">
+      <rect width="10" height="10" fill="#3f7fd9"/>
+      <circle cx="5" cy="5" r="3" fill="#f4efe6"/>
+    </symbol>
+  </defs>
+  <rect width="160" height="120" fill="#f4efe6"/>
+  <g id="flower" transform="translate(40 50)">
+    <use xlink:href="#petal"/>
+    <use xlink:href="#petal" transform="rotate(72)"/>
+    <use xlink:href="#petal" transform="rotate(144)"/>
+    <use xlink:href="#petal" transform="rotate(216)"/>
+    <use xlink:href="#petal" transform="rotate(288)"/>
+    <circle r="5" class="ink"/>
+  </g>
+  <g id="leaf" transform="translate(40 50) rotate(150) scale(0.7 1.2)">
+    <path d="M0 34 C 10 44, 10 58, 0 66 C -10 58, -10 44, 0 34 Z"/>
+  </g>
+  <g id="stack" transform="matrix(0.8 0.2 -0.3 0.9 100 14)">
+    <rect class="warm" width="30" height="18"/>
+    <g transform="translate(6 8) skewX(-20)">
+      <rect class="warm" width="30" height="18"/>
+      <g transform="translate(6 8) scale(1 -1) translate(0 -18)">
+        <rect class="warm" width="30" height="18"/>
+        <polygon class="ink" points="4,4 12,4 8,12"/>
+      </g>
+    </g>
+  </g>
+  <use xlink:href="#tile" x="92" y="70" width="24" height="24"/>
+  <use xlink:href="#tile" x="120" y="70" width="24" height="36"/>
+  <g transform="translate(12 96)">
+    <g transform="scale(2)">
+      <g transform="rotate(-10)">
+        <g>
+          <g transform="skewY(8)">
+            <rect width="24" height="6" fill="#7b4bb0"/>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

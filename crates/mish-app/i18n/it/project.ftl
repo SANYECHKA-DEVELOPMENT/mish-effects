@@ -74,6 +74,30 @@ project-search = Cerca
 project-search-clear = Cancella la ricerca
 project-nothing-found = Nessun risultato
 project-folder-name = Nuova cartella
+drawing-shape = Forma
+drawing-clip = Ritaglio
+drawing-not-footage = un file SVG diventa una composizione con forme e non può prendere il posto di un metraggio; importalo
+drawing-missed-title = Non tutto è stato trasferito
+drawing-missed-body = I livelli forma non possono contenere tutto ciò che può un file SVG. Il resto è nella sua composizione.
+drawing-missed-times = { $n ->
+        [one] Una volta
+       *[other] { $n } volte
+    }.
+drawing-missed-at = La prima in «{ $name }».
+drawing-left-text = Il testo è stato tralasciato. Convertito in contorni nel programma in cui è stato creato, arriva come forme
+drawing-left-picture = Le immagini sono state tralasciate
+drawing-left-pattern = Ciò che è dipinto con un motivo è stato tralasciato
+drawing-left-mask = Le maschere sono state tralasciate, quindi si vede ciò che nascondevano
+drawing-left-filter = I filtri, come sfocature e ombre, sono stati tralasciati
+drawing-left-group-opacity = Un gruppo trasparente è diventato più livelli, ciascuno trasparente per conto suo
+drawing-left-group-blend = Un gruppo con un metodo di fusione è diventato più livelli, ciascuno fuso per conto suo
+drawing-left-isolation = Ciò che era fuso solo all’interno del suo gruppo ora è fuso anche con ciò che sta sotto il gruppo
+drawing-left-focal-point = Una sfumatura radiale con la luce fuori dal centro ora parte dal centro
+drawing-left-spread = Una sfumatura che si ripete ora prosegue nel suo ultimo colore
+drawing-left-stretched-line = Una sfumatura ovale su una traccia ora è rotonda
+drawing-left-dashes = Di trattini di più lunghezze si ripetono solo il primo trattino e il primo spazio
+drawing-left-clip-holes = Un ritaglio con buchi ha perso i buchi
+drawing-left-clip = Non è stato possibile mantenere un ritaglio, quindi si vede ciò che tagliava via
 project-sequences-title = Immagini numerate
 project-sequences-body = { $n ->
         [one] Queste immagini sembrano i fotogrammi di un video.

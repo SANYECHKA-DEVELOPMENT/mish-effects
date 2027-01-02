@@ -20,6 +20,7 @@ mish-media = { workspace = true }
 mish-audio = { workspace = true }
 mish-export = { workspace = true }
 mish-color = { workspace = true }
+mish-interop = { workspace = true }
 wgpu = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -27,6 +28,7 @@ image = { workspace = true, features = ["exr"] }
 
 [dev-dependencies]
 exr = { workspace = true }
+resvg = { workspace = true }
 mish-core = { workspace = true, features = ["testgen"] }
 mish-project = { workspace = true }
 

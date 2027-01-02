@@ -49,6 +49,9 @@ fn known(e: &(dyn Error + 'static)) -> Option<String> {
             PlayError::Device(_) => None,
         };
     }
+    if let Some(e) = e.downcast_ref::<mish_interop::svg::Error>() {
+        return Some(crate::drawings::refusal(e));
+    }
     match e.downcast_ref::<RenderError>() {
         Some(RenderError::Plan(e)) => of_plan(e),
         Some(RenderError::TooLarge { width, height, .. }) => Some(trf(

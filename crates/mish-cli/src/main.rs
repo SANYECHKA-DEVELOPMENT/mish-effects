@@ -25,6 +25,9 @@ usage:
   mish-cli bench --scenes <folder> --out <report.json> [--software]
 
 resave reads a project of any supported schema and writes it in the current one.
+import takes an SVG file as a composition of its size with shape layers in it, as long and as
+fast as the composition --comp if that is given; what the file has and shapes cannot hold is
+listed.
 export codecs: h264, hevc, hevc10, av1 (hardware encoder when available), vp9 (alpha);
 prores422proxy, prores422lt, prores422, prores422hq, prores4444, prores4444xq (alpha);
 dnxhrlb, dnxhrsq, dnxhrhq, dnxhrhqx, dnxhr444; gif, apng, webp (alpha); png, png16, exr,
@@ -320,7 +323,14 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 ),
                 None => None,
             };
-            let (project, item) = media::import(project, &file, o.sequence, comp).map_err(err)?;
+            let drawn = file
+                .extension()
+                .is_some_and(|x| x.eq_ignore_ascii_case("svg"));
+            let (project, item) = if drawn {
+                media::import_drawing(project, &file, comp).map_err(err)?
+            } else {
+                media::import(project, &file, o.sequence, comp).map_err(err)?
+            };
             let dst = o.out.unwrap_or(src);
             mish_project::save(&project, &dst)
                 .map_err(|e| err(format!("{}: {e}", dst.display())))?;

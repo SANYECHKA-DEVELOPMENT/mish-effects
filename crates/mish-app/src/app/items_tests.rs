@@ -339,3 +339,121 @@ fn a_dropped_folder_comes_with_its_folders_and_sequences() {
     let names = "[shoot/] >plates/ >>p_001.png >>p_002.png >>p_003.png >>p_004.png >logo.png Main";
     assert_eq!(tree(&h), names);
 }
+
+fn drop_files(h: &mut Window, files: &[PathBuf]) {
+    for f in files {
+        let f = std::sync::Arc::new(Dropped(f.clone()));
+        h.input_mut().dropped_files.push(f);
+    }
+    h.run_steps(1);
+    settle(h);
+}
+
+#[test]
+fn a_dropped_svg_file_is_a_composition_with_shapes() {
+    let dir = std::env::temp_dir().join(format!("mish-svg-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("dir");
+    let write = |name: &str, inside: &str| {
+        let text = format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">{inside}</svg>"#
+        );
+        let file = dir.join(name);
+        std::fs::write(&file, text).expect("write");
+        file
+    };
+    let logo = write(
+        "logo.svg",
+        r#"<rect id="ground" width="120" height="80" fill="teal"/><g id="pair" opacity="0.5"><circle r="30"/><circle cx="20" r="30"/></g>"#,
+    );
+    let words = write(
+        "words.SVG",
+        r#"<rect width="9" height="9"/><text id="hello" y="20">hello</text>"#,
+    );
+    let broken = write("broken.svg", "<rect");
+
+    let mut h = window();
+    let (before, like) = (tree(&h), comp(&h).settings.clone());
+    drop_files(&mut h, std::slice::from_ref(&logo));
+    assert!(!h.state().dialog.is_open(), "all of it came over");
+    assert_eq!(tree(&h), format!("[logo] {before}"));
+    let p = project(&h);
+    let (_, _, c) = p.find_comp("logo").expect("the composition");
+    assert_eq!((c.settings.width, c.settings.height), (120, 80));
+    assert_eq!(c.settings.duration, like.duration);
+    assert_eq!(c.settings.frame_rate, like.frame_rate);
+    let layers: Vec<&Layer> = c.order.iter().map(|id| &c.layers[id]).collect();
+    let names: Vec<&str> = layers.iter().map(|l| l.name.as_str()).collect();
+    assert_eq!(names, ["pair", "logo 1"]);
+    assert!(layers.iter().all(|l| l.kind == LayerKind::Shape));
+    assert_eq!(layers[1].shapes[0].name, "ground");
+    press(&mut h, CMD, Key::Z);
+    assert_eq!(tree(&h), before, "one step");
+
+    // Two at once, with ids that do not meet, and a list of what shapes cannot hold.
+    drop_files(&mut h, &[logo.clone(), words.clone()]);
+    assert_eq!(tree(&h), format!("[logo] {before} [words]"));
+    mish_core::validate::project(project(&h)).expect("a sound project");
+    let Dialog::Missed(m) = &h.state().dialog else {
+        panic!("nothing said: {:?}", h.state().notice);
+    };
+    assert_eq!(m.0.len(), 1, "only the file it is about");
+    assert_eq!(m.0[0].0, "words");
+    h.get_by_label_contains("Text is left out");
+    h.get_by_label("Once. First at “hello”.");
+    h.get_by_label("OK").click();
+    h.run_steps(2);
+    assert!(!h.state().dialog.is_open());
+
+    // The list waits for a window that is open.
+    h.state_mut().dialog = Dialog::Welcome;
+    h.state_mut().import(vec![words.clone()]);
+    settle(&mut h);
+    assert!(matches!(h.state().dialog, Dialog::Welcome));
+    h.state_mut().dialog = Dialog::None;
+    h.run_steps(2);
+    let Dialog::Missed(m) = &h.state().dialog else {
+        panic!("the list is lost");
+    };
+    assert_eq!(m.0.len(), 1);
+    h.state_mut().dialog = Dialog::None;
+    h.run_steps(2);
+
+    // What the project does not take is not said to be there.
+    let now = tree(&h);
+    let (name, mut bad) = crate::drawings::read(&logo, &crate::drawings::names()).expect("reads");
+    bad.layers[0].name = "two\nlines".into();
+    h.state_mut().add_imported(crate::files::Batch {
+        replace: None,
+        into: None,
+        folders: Vec::new(),
+        files: vec![crate::files::Imported {
+            folder: None,
+            path: logo.clone(),
+            result: Ok((name, crate::files::Content::Drawing(bad))),
+        }],
+    });
+    h.run_steps(2);
+    assert_eq!(tree(&h), now);
+    assert_eq!(h.state().notice, None, "the reason is the project's");
+
+    // A damaged one adds nothing and says why.
+    drop_files(&mut h, std::slice::from_ref(&broken));
+    assert_eq!(tree(&h), now);
+    let said = h.state().notice.clone().unwrap_or_default();
+    assert!(
+        said.contains("broken.svg") && said.contains("SVG"),
+        "{said}"
+    );
+
+    // A composition cannot take the place of footage.
+    let old = add_footage(&mut h, "plate.mov", None);
+    h.state_mut().replace_file(old, logo);
+    settle(&mut h);
+    let ItemKind::Footage(f) = &project(&h).items[&old].kind else {
+        panic!("not footage any more");
+    };
+    assert_eq!(f.path, "/nowhere/plate.mov");
+    let said = h.state().notice.clone().unwrap_or_default();
+    assert!(said.contains("cannot take the place"), "{said}");
+    std::fs::remove_dir_all(&dir).expect("remove");
+}

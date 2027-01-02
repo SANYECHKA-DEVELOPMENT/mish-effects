@@ -3,6 +3,7 @@
 //! project and reading media files for import. The interface keeps drawing while files
 //! are read; results come back through [`Jobs::poll`].
 
+use crate::drawings;
 use crate::i18n::tr;
 use crate::project_settings::Guess;
 use crate::session::{Access, OpenError, Session};
@@ -11,6 +12,7 @@ use mish_core::frames::{frame_number, is_picture, sequence_frame_path};
 use mish_core::history::Gesture;
 use mish_core::project::{Footage, SoundTrack};
 use mish_core::{FrameRate, Id, Project};
+use mish_interop::svg::Drawing;
 use mish_media::client::{MediaClient, OpenOptions};
 use mish_media::sequences::{self, Found};
 use mish_project::collect::CollectReport;
@@ -21,7 +23,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 
-/// File types offered for import, by extension.
+/// File types that become footage, by extension.
 pub const MEDIA: &[&str] = &[
     "mp4", "mov", "m4v", "mkv", "webm", "mxf", "avi", "ts", "m2ts", "mts", "mpg", "mpeg", "png",
     "apng", "jpg", "jpeg", "tif", "tiff", "dpx", "exr", "webp", "bmp", "gif", "wav", "aif", "aiff",
@@ -80,7 +82,10 @@ pub fn pick_export(name: &str) -> Option<PathBuf> {
 pub fn pick_media() -> Vec<PathBuf> {
     rfd::FileDialog::new()
         .set_title(tr("dialog-import-title"))
-        .add_filter(tr("dialog-filter-media"), MEDIA)
+        .add_filter(
+            tr("dialog-filter-media"),
+            &[MEDIA, drawings::KINDS].concat(),
+        )
         .add_filter(tr("dialog-filter-all"), &["*"])
         .pick_files()
         .unwrap_or_default()
@@ -249,7 +254,7 @@ impl Plan {
             } else if !path.is_dir() {
                 let known = |x: &str| MEDIA.iter().any(|m| x.eq_ignore_ascii_case(m));
                 let kind = path.extension().and_then(|x| x.to_str());
-                if kind.is_some_and(known) {
+                if kind.is_some_and(known) || drawings::is_drawing(&path) {
                     files.push(path);
                 }
             } else if !link && depth < MAX_DEPTH {
@@ -331,11 +336,19 @@ pub fn used_folders(
     used
 }
 
-/// A file read for import: its footage item and name, or why it could not be read.
+/// What a file is once it is read.
+pub enum Content {
+    Footage(Footage),
+    /// A composition with shape layers.
+    Drawing(Drawing),
+}
+
+/// A file read for import: its name in the project and what it is, or why it could not be
+/// read.
 pub struct Imported {
     pub folder: Option<usize>,
     pub path: PathBuf,
-    pub result: Result<(String, Footage), String>,
+    pub result: Result<(String, Content), String>,
 }
 
 /// Everything read for one import.
@@ -542,17 +555,26 @@ impl Jobs {
     /// Read media files for import. `managed`: the project manages colour, so files'
     /// colour tags are used. `rate` is how fast sequences play.
     pub fn import(&mut self, plan: Plan, managed: bool, rate: FrameRate) {
+        let names = drawings::names();
         self.spawn(move || {
-            let mut client = MediaClient::new().map_err(|e| why(&e));
+            // Drawings are read here, without the helper that reads the others.
+            let mut client = None;
             let mut files: Vec<Imported> = Vec::new();
             for e in plan.entries {
                 let (path, sequence) = match e.found {
                     Found::File(f) => (f, None),
                     Found::Sequence { first, range } => (first, Some((range, rate))),
                 };
-                let result = match &mut client {
-                    Ok(c) => read(c, &path, sequence, managed),
-                    Err(why) => Err(why.clone()),
+                let result = if !drawings::is_drawing(&path) {
+                    match client.get_or_insert_with(|| MediaClient::new().map_err(|e| why(&e))) {
+                        Ok(c) => read(c, &path, sequence, managed)
+                            .map(|(name, f)| (name, Content::Footage(f))),
+                        Err(why) => Err(why.clone()),
+                    }
+                } else if plan.replace.is_some() {
+                    Err(tr("drawing-not-footage").to_owned())
+                } else {
+                    drawings::read(&path, &names).map(|(name, d)| (name, Content::Drawing(d)))
                 };
                 files.push(Imported {
                     folder: e.folder,

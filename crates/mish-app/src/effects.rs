@@ -87,7 +87,9 @@ pub fn no_layer(key: &str) -> &'static str {
     let reads = all.any(|n| {
         use mish_effects::ParamKind::{ObjectLayer, Sound};
         let sounds = |p: &mish_effects::Param| matches!(p.kind, Sound | ObjectLayer);
-        n.of.param(mish_effects::PLACE.id).is_some() || n.of.params.iter().any(sounds)
+        // Cards without one have nothing on their back.
+        let bare = n.of.id == "cards";
+        (n.of.param(mish_effects::PLACE.id).is_some() && !bare) || n.of.params.iter().any(sounds)
     });
     tr(if reads {
         "effects-this-layer"
@@ -504,6 +506,15 @@ mod tests {
         h.get_by_label("effect-sample-on").click();
         h.run_steps(2);
         assert_eq!(*h.state(), (0, 1));
+    }
+
+    #[test]
+    fn no_layer_is_called_what_it_does() {
+        assert_eq!(
+            no_layer("effect-gradient_wipe-map"),
+            tr("effects-this-layer")
+        );
+        assert_eq!(no_layer("effect-cards-back"), tr("effects-no-layer"));
     }
 
     #[test]

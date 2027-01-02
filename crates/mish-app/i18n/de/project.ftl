@@ -74,6 +74,30 @@ project-search = Suchen
 project-search-clear = Suche leeren
 project-nothing-found = Nichts gefunden
 project-folder-name = Neuer Ordner
+drawing-shape = Form
+drawing-clip = Beschneidung
+drawing-not-footage = eine SVG-Datei wird zu einer Komposition mit Formen und kann kein Footage ersetzen; importieren Sie sie
+drawing-missed-title = Nicht alles wurde übernommen
+drawing-missed-body = Formebenen können nicht alles aufnehmen, was eine SVG-Datei kann. Der Rest ist in ihrer Komposition.
+drawing-missed-times = { $n ->
+        [one] Einmal
+       *[other] { $n }-mal
+    }.
+drawing-missed-at = Zuerst bei „{ $name }“.
+drawing-left-text = Text wurde ausgelassen. Im Ursprungsprogramm in Umrisse umgewandelt, kommt er als Formen an
+drawing-left-picture = Bilder wurden ausgelassen
+drawing-left-pattern = Was mit einem Muster gefüllt ist, wurde ausgelassen
+drawing-left-mask = Masken wurden ausgelassen, daher ist zu sehen, was sie verdeckt haben
+drawing-left-filter = Filter wie Unschärfe und Schatten wurden ausgelassen
+drawing-left-group-opacity = Eine transparente Gruppe wurde zu mehreren Ebenen, jede für sich transparent
+drawing-left-group-blend = Eine Gruppe mit Füllmethode wurde zu mehreren Ebenen, jede für sich gemischt
+drawing-left-isolation = Was nur innerhalb seiner Gruppe gemischt wurde, wird jetzt auch mit dem gemischt, was unter der Gruppe liegt
+drawing-left-focal-point = Ein radialer Verlauf, dessen Licht neben der Mitte lag, beginnt jetzt in der Mitte
+drawing-left-spread = Ein Verlauf, der sich wiederholt, läuft jetzt in seiner letzten Farbe weiter
+drawing-left-stretched-line = Ein ovaler Verlauf auf einer Kontur ist jetzt rund
+drawing-left-dashes = Von Strichen verschiedener Länge werden nur der erste Strich und die erste Lücke wiederholt
+drawing-left-clip-holes = Eine Beschneidung mit Löchern hat die Löcher verloren
+drawing-left-clip = Eine Beschneidung ließ sich nicht erhalten, daher ist zu sehen, was sie abgeschnitten hat
 project-sequences-title = Nummerierte Bilder
 project-sequences-body = { $n ->
         [one] Diese Bilder sehen aus wie die Frames eines Videos.

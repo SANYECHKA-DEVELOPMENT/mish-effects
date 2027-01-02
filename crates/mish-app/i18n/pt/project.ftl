@@ -74,6 +74,30 @@ project-search = Buscar
 project-search-clear = Limpar a busca
 project-nothing-found = Nada encontrado
 project-folder-name = Nova pasta
+drawing-shape = Forma
+drawing-clip = Recorte
+drawing-not-footage = um arquivo SVG vira uma composição com formas e não pode ocupar o lugar de uma gravação; importe-o
+drawing-missed-title = Nem tudo foi trazido
+drawing-missed-body = As camadas de forma não comportam tudo o que um arquivo SVG pode ter. O resto está na composição dele.
+drawing-missed-times = { $n ->
+        [one] Uma vez
+       *[other] { $n } vezes
+    }.
+drawing-missed-at = Primeiro em “{ $name }”.
+drawing-left-text = O texto ficou de fora. Convertido em contornos no programa em que foi feito, ele chega como formas
+drawing-left-picture = As imagens ficaram de fora
+drawing-left-pattern = O que é pintado com um padrão ficou de fora
+drawing-left-mask = As máscaras ficaram de fora, então aparece o que elas escondiam
+drawing-left-filter = Filtros como desfoques e sombras ficaram de fora
+drawing-left-group-opacity = Um grupo transparente virou várias camadas, cada uma transparente por si
+drawing-left-group-blend = Um grupo com modo de mesclagem virou várias camadas, cada uma mesclada por si
+drawing-left-isolation = O que era mesclado só dentro do seu grupo agora também é mesclado com o que está sob o grupo
+drawing-left-focal-point = Um gradiente radial com a luz fora do centro agora começa no centro
+drawing-left-spread = Um gradiente que se repete agora continua na sua última cor
+drawing-left-stretched-line = Um gradiente oval em um traçado agora é redondo
+drawing-left-dashes = De traços de vários comprimentos, só o primeiro traço e o primeiro vão se repetem
+drawing-left-clip-holes = Um recorte com buracos perdeu os buracos
+drawing-left-clip = Não foi possível manter um recorte, então aparece o que ele cortava
 project-sequences-title = Imagens numeradas
 project-sequences-body = { $n ->
         [one] Estas imagens parecem os quadros de um vídeo.

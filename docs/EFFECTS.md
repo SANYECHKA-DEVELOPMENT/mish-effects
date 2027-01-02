@@ -182,6 +182,67 @@ In projects: `auto_tones`.
 | Clip White | `cut_white` | 0 to 49 % | 0.1 % |
 | Amount | `amount` | 0 to 100 % | 100 % |
 
+### Black & White (Чёрно-белое)
+
+In projects: `black_white`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Reds | `reds` | -300 to 300 % | 40 % |
+| Yellows | `yellows` | -300 to 300 % | 60 % |
+| Greens | `greens` | -300 to 300 % | 40 % |
+| Cyans | `cyans` | -300 to 300 % | 60 % |
+| Blues | `blues` | -300 to 300 % | 20 % |
+| Magentas | `magentas` | -300 to 300 % | 80 % |
+| Tint | `toned` | on, off | off |
+| Tint Colour | `tone` | a colour | 0.88, 0.8, 0.67, alpha 1 |
+
+### Brightness & Contrast (Яркость и контраст)
+
+In projects: `brightness_contrast`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Brightness | `brightness` | -100 to 100 % | 0 % |
+| Contrast | `contrast` | -100 to 100 % | 0 % |
+| Simple (Black and White Move Too) | `plain` | on, off | off |
+
+### Change Colour (Изменение цвета)
+
+In projects: `change_color`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Colour | `color` | a colour | 0.85, 0.25, 0.2, alpha 1 |
+| Compare By | `by` | Red, Green, Blue, Hue, Colour Without Lightness | Hue |
+| Tolerance | `tolerance` | 0 to 100 % | 10 % |
+| Softness | `softness` | 0 to 100 % | 10 % |
+| Hue | `hue` | -36000 to 36000° | 0° |
+| Saturation | `saturation` | -100 to 100 % | 0 % |
+| Lightness | `lightness` | -100 to 100 % | 0 % |
+| Change All Other Colours | `others` | on, off | off |
+| Show What Is Chosen | `show` | on, off | off |
+
+### Channel Mixer (Микшер каналов)
+
+In projects: `channel_mixer`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Red: Red | `red_red` | -200 to 200 % | 100 % |
+| Red: Green | `red_green` | -200 to 200 % | 0 % |
+| Red: Blue | `red_blue` | -200 to 200 % | 0 % |
+| Red: Constant | `red_more` | -200 to 200 % | 0 % |
+| Green: Red | `green_red` | -200 to 200 % | 0 % |
+| Green: Green | `green_green` | -200 to 200 % | 100 % |
+| Green: Blue | `green_blue` | -200 to 200 % | 0 % |
+| Green: Constant | `green_more` | -200 to 200 % | 0 % |
+| Blue: Red | `blue_red` | -200 to 200 % | 0 % |
+| Blue: Green | `blue_green` | -200 to 200 % | 0 % |
+| Blue: Blue | `blue_blue` | -200 to 200 % | 100 % |
+| Blue: Constant | `blue_more` | -200 to 200 % | 0 % |
+| Monochrome (as Red) | `one` | on, off | off |
+
 ### Colour Balance (Цветовой баланс)
 
 In projects: `color_balance`.
@@ -199,6 +260,25 @@ In projects: `color_balance`.
 | Highlights: Blue | `light_blue` | -100 to 100 % | 0 % |
 | Preserve Luminosity | `keep_light` | on, off | on |
 
+### Colour Cycle (Цвета по кругу)
+
+In projects: `color_cycle`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Tones From | `tones` | Lightness, Red, Green, Blue, Hue, Saturation, Alpha | Lightness |
+| Turn | `turn` | -36000 to 36000° | 0° |
+| Repeats | `repeats` | 0 to 100 | 1 |
+| Number of Colours | `count` | 2 to 6 | 6 |
+| Colour 1 | `color_1` | a colour | 1, 0, 0, alpha 1 |
+| Colour 2 | `color_2` | a colour | 1, 1, 0, alpha 1 |
+| Colour 3 | `color_3` | a colour | 0, 1, 0, alpha 1 |
+| Colour 4 | `color_4` | a colour | 0, 1, 1, alpha 1 |
+| Colour 5 | `color_5` | a colour | 0, 0, 1, alpha 1 |
+| Colour 6 | `color_6` | a colour | 1, 0, 1, alpha 1 |
+| Smoothness | `smoothness` | 0 to 100 % | 100 % |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
 ### Curves (Кривые)
 
 In projects: `curves`.
@@ -210,6 +290,15 @@ In projects: `curves`.
 | Green | `green` | a curve from 0 to 1 | a straight line |
 | Blue | `blue` | a curve from 0 to 1 | a straight line |
 | Alpha | `alpha` | a curve from 0 to 1 | a straight line |
+
+### Equalize (Выравнивание тонов)
+
+In projects: `equalize`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Even Out | `way` | Brightness, Each Channel | Brightness |
+| Amount | `amount` | 0 to 100 % | 100 % |
 
 ### Exposure (Экспозиция)
 
@@ -229,6 +318,25 @@ In projects: `exposure`.
 | Blue: Stops | `blue_stops` | -20 to 20 | 0 |
 | Blue: Offset | `blue_offset` | -10 to 10 | 0 |
 | Blue: Gamma | `blue_gamma` | 0.01 to 100 | 1 |
+
+### Gamma, Pedestal and Gain (Гамма, подъём и усиление)
+
+In projects: `gamma_gain`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Gamma | `gamma` | 0.01 to 100 | 1 |
+| Pedestal | `pedestal` | -100 to 100 % | 0 % |
+| Gain | `gain` | 0 to 100 | 1 |
+| Red: Gamma | `red_gamma` | 0.01 to 100 | 1 |
+| Red: Pedestal | `red_pedestal` | -100 to 100 % | 0 % |
+| Red: Gain | `red_gain` | 0 to 100 | 1 |
+| Green: Gamma | `green_gamma` | 0.01 to 100 | 1 |
+| Green: Pedestal | `green_pedestal` | -100 to 100 % | 0 % |
+| Green: Gain | `green_gain` | 0 to 100 | 1 |
+| Blue: Gamma | `blue_gamma` | 0.01 to 100 | 1 |
+| Blue: Pedestal | `blue_pedestal` | -100 to 100 % | 0 % |
+| Blue: Gain | `blue_gain` | 0 to 100 | 1 |
 
 ### Grade (Цветокоррекция)
 
@@ -286,6 +394,18 @@ In projects: `hue_saturation`.
 | Range Width | `range_width` | 0 to 360° | 60° |
 | Range Softness | `range_softness` | 0 to 180° | 30° |
 
+### Leave One Colour (Оставить один цвет)
+
+In projects: `leave_color`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Colour | `color` | a colour | 0.85, 0.25, 0.2, alpha 1 |
+| Compare By | `by` | Red, Green, Blue, Hue, Colour Without Lightness | Hue |
+| Tolerance | `tolerance` | 0 to 100 % | 10 % |
+| Softness | `softness` | 0 to 100 % | 10 % |
+| Amount | `amount` | 0 to 100 % | 100 % |
+
 ### Levels (Уровни)
 
 In projects: `levels`.
@@ -320,6 +440,64 @@ In projects: `photo_filter`.
 | Density | `density` | 0 to 100 % | 25 % |
 | Preserve Luminosity | `keep_light` | on, off | on |
 
+### Replace Colour (Замена цвета)
+
+In projects: `replace_color`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Colour | `color` | a colour | 0.85, 0.25, 0.2, alpha 1 |
+| Becomes | `into` | a colour | 0.15, 0.45, 0.85, alpha 1 |
+| What Changes | `what` | Hue, Saturation and Lightness, Hue, Hue and Saturation, Hue and Lightness | Hue, Saturation and Lightness |
+| Compare By | `by` | Red, Green, Blue, Hue, Colour Without Lightness | Hue |
+| Tolerance | `tolerance` | 0 to 100 % | 10 % |
+| Softness | `softness` | 0 to 100 % | 10 % |
+| Show What Is Chosen | `show` | on, off | off |
+
+### Selective Colour (Выборочная коррекция цвета)
+
+In projects: `selective_color`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Method | `way` | Relative, Absolute | Relative |
+| Reds: Cyan | `reds_cyan` | -100 to 100 % | 0 % |
+| Reds: Magenta | `reds_magenta` | -100 to 100 % | 0 % |
+| Reds: Yellow | `reds_yellow` | -100 to 100 % | 0 % |
+| Reds: Black | `reds_black` | -100 to 100 % | 0 % |
+| Yellows: Cyan | `yellows_cyan` | -100 to 100 % | 0 % |
+| Yellows: Magenta | `yellows_magenta` | -100 to 100 % | 0 % |
+| Yellows: Yellow | `yellows_yellow` | -100 to 100 % | 0 % |
+| Yellows: Black | `yellows_black` | -100 to 100 % | 0 % |
+| Greens: Cyan | `greens_cyan` | -100 to 100 % | 0 % |
+| Greens: Magenta | `greens_magenta` | -100 to 100 % | 0 % |
+| Greens: Yellow | `greens_yellow` | -100 to 100 % | 0 % |
+| Greens: Black | `greens_black` | -100 to 100 % | 0 % |
+| Cyans: Cyan | `cyans_cyan` | -100 to 100 % | 0 % |
+| Cyans: Magenta | `cyans_magenta` | -100 to 100 % | 0 % |
+| Cyans: Yellow | `cyans_yellow` | -100 to 100 % | 0 % |
+| Cyans: Black | `cyans_black` | -100 to 100 % | 0 % |
+| Blues: Cyan | `blues_cyan` | -100 to 100 % | 0 % |
+| Blues: Magenta | `blues_magenta` | -100 to 100 % | 0 % |
+| Blues: Yellow | `blues_yellow` | -100 to 100 % | 0 % |
+| Blues: Black | `blues_black` | -100 to 100 % | 0 % |
+| Magentas: Cyan | `magentas_cyan` | -100 to 100 % | 0 % |
+| Magentas: Magenta | `magentas_magenta` | -100 to 100 % | 0 % |
+| Magentas: Yellow | `magentas_yellow` | -100 to 100 % | 0 % |
+| Magentas: Black | `magentas_black` | -100 to 100 % | 0 % |
+| Whites: Cyan | `whites_cyan` | -100 to 100 % | 0 % |
+| Whites: Magenta | `whites_magenta` | -100 to 100 % | 0 % |
+| Whites: Yellow | `whites_yellow` | -100 to 100 % | 0 % |
+| Whites: Black | `whites_black` | -100 to 100 % | 0 % |
+| Neutrals: Cyan | `neutrals_cyan` | -100 to 100 % | 0 % |
+| Neutrals: Magenta | `neutrals_magenta` | -100 to 100 % | 0 % |
+| Neutrals: Yellow | `neutrals_yellow` | -100 to 100 % | 0 % |
+| Neutrals: Black | `neutrals_black` | -100 to 100 % | 0 % |
+| Blacks: Cyan | `blacks_cyan` | -100 to 100 % | 0 % |
+| Blacks: Magenta | `blacks_magenta` | -100 to 100 % | 0 % |
+| Blacks: Yellow | `blacks_yellow` | -100 to 100 % | 0 % |
+| Blacks: Black | `blacks_black` | -100 to 100 % | 0 % |
+
 ### Shadows/Highlights (Тени/Света)
 
 In projects: `shadows_highlights`.
@@ -353,6 +531,15 @@ In projects: `tritone`.
 | Midtones | `middle` | a colour | 0.5, 0.38, 0.27, alpha 1 |
 | Highlights | `highlights` | a colour | 1, 1, 1, alpha 1 |
 | Amount | `amount` | 0 to 100 % | 100 % |
+
+### Vibrance (Красочность)
+
+In projects: `vibrance`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Vibrance | `vibrance` | -100 to 100 % | 0 % |
+| Saturation | `saturation` | -100 to 100 % | 0 % |
 
 ## Expression Controls
 
@@ -1362,6 +1549,48 @@ In projects: `time_displacement`.
 
 ## Transitions
 
+### Blinds (Жалюзи)
+
+In projects: `blinds`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Completion | `completion` | 0 to 100 % | 0 % |
+| Direction | `angle` | any angle | 180° |
+| Slat Width | `width` | 1 to 10000 px | 60 px |
+| Feather | `feather` | 0 to 10000 px | 0 px |
+
+### Block Dissolve (Растворение блоками)
+
+In projects: `block_dissolve`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Completion | `completion` | 0 to 100 % | 0 % |
+| Block Width | `width` | 1 to 10000 px | 32 px |
+| Block Height | `height` | 1 to 10000 px | 32 px |
+| Feather | `feather` | 0 to 100 % | 0 % |
+| Softness | `softness` | 0 to 100 % | 0 % |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+
+### Turning Cards (Поворот карточек)
+
+In projects: `cards`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Completion | `completion` | 0 to 100 % | 0 % |
+| Columns | `columns` | 1 to 200 | 8 |
+| Rows | `rows` | 1 to 200 | 5 |
+| Turn | `turn` | Right, Left, Down, Up, Random | Right |
+| Order | `order` | Right, Left, Down, Up, Random | Right |
+| Time per Card | `together` | 1 to 100 % | 50 % |
+| Perspective | `perspective` | 0 to 100 % | 50 % |
+| Shading | `shade` | 0 to 100 % | 40 % |
+| Layer on the Back | `back` | a layer of the composition | none |
+| Back Placement | `place` | Stretched over the Layer, In Its Place | Stretched over the Layer |
+| Random Seed | `seed` | 0 to 100000 | 0 |
+
 ### Gradient Wipe (Градиентная шторка)
 
 In projects: `gradient_wipe`.
@@ -1373,6 +1602,20 @@ In projects: `gradient_wipe`.
 | Bright First | `invert` | on, off | off |
 | Map Layer | `map` | a layer of the composition | none |
 | Map Placement | `place` | Stretched over the Layer, In Its Place | Stretched over the Layer |
+
+### Iris (Диафрагма)
+
+In projects: `iris`.
+
+| Parameter | In projects | Values | Default |
+|---|---|---|---|
+| Completion | `completion` | 0 to 100 % | 0 % |
+| Way | `way` | Opens, Closes | Opens |
+| Centre | `center` | a point | 50 %, 50 % of the layer |
+| Points | `points` | 3 to 100 | 6 |
+| Star Depth | `star` | 0 to 95 % | 0 % |
+| Angle | `angle` | any angle | 0° |
+| Feather | `feather` | 0 to 10000 px | 0 px |
 
 ### Linear Wipe (Линейная шторка)
 

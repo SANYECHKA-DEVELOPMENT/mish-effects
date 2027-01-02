@@ -74,6 +74,30 @@ project-search = Search
 project-search-clear = Clear the search
 project-nothing-found = Nothing found
 project-folder-name = New Folder
+drawing-shape = Shape
+drawing-clip = Clip
+drawing-not-footage = an SVG file becomes a composition with shapes and cannot take the place of footage; import it
+drawing-missed-title = Not Everything Came Over
+drawing-missed-body = Shape layers cannot hold all that an SVG file can. The rest is in its composition.
+drawing-missed-times = { $n ->
+        [one] Once
+       *[other] { $n } times
+    }.
+drawing-missed-at = First at “{ $name }”.
+drawing-left-text = Text is left out. Turned into outlines in the program it was made in, it comes over as shapes
+drawing-left-picture = Pictures are left out
+drawing-left-pattern = What is painted with a pattern is left out
+drawing-left-mask = Masks are left out, so what they hid is seen
+drawing-left-filter = Filters such as blurs and shadows are left out
+drawing-left-group-opacity = A transparent group became several layers, each transparent by itself
+drawing-left-group-blend = A group with a blending mode became several layers, each blended by itself
+drawing-left-isolation = Something blended only within its group is now blended with what is under the group too
+drawing-left-focal-point = A radial gradient with its light off the middle now begins in the middle
+drawing-left-spread = A gradient that repeats now goes on in its last colour
+drawing-left-stretched-line = An oval gradient on a line is now a round one
+drawing-left-dashes = Of dashes of several lengths only the first dash and the first gap are repeated
+drawing-left-clip-holes = A clip with holes lost the holes
+drawing-left-clip = A clip could not be kept, so what it cut off is seen
 project-sequences-title = Numbered Pictures
 project-sequences-body = { $n ->
         [one] These pictures look like the frames of one video.

@@ -125,6 +125,8 @@ pub struct MishApp {
     jobs: Jobs,
     /// A message about files for the status bar (opening, import results).
     notice: Option<String>,
+    /// What drawings had that shapes cannot hold, until there is room to say it.
+    missed: crate::drawings::Missed,
     /// The window may close: unsaved changes were dealt with.
     allow_close: bool,
     /// It closes to come back as the newer version.
@@ -448,6 +450,7 @@ impl MishApp {
             most_scale: crate::settings::SCALE_MAX,
             jobs: Jobs::new(cc.egui_ctx.clone()),
             notice: None,
+            missed: Default::default(),
             titled: String::new(),
             allow_close: false,
             start_again: false,

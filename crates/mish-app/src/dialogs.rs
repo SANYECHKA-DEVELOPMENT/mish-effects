@@ -54,6 +54,8 @@ pub enum Dialog {
     Footage(Box<crate::footage::Form>),
     /// Deleting items takes layers along.
     DeleteItems(crate::project_panel::Deletion),
+    /// What drawings had that shapes cannot hold.
+    Missed(crate::drawings::Missed),
 }
 
 /// What to do with numbered pictures.

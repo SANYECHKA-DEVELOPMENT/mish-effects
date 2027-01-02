@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every basic figure with fills, lines, ends, corners, dashes and a hole. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">
+  <rect id="ground" x="0" y="0" width="320" height="240" fill="#f4efe6"/>
+  <rect id="box" x="16" y="16" width="80" height="56" fill="#d9523f" stroke="#2b2b2b" stroke-width="4"/>
+  <rect id="soft-box" x="112" y="16" width="80" height="56" rx="14" ry="20" fill="#3f7fd9"/>
+  <circle id="ball" cx="250" cy="44" r="28" fill="#f2c14e" stroke="#2b2b2b" stroke-width="6" stroke-opacity="0.5"/>
+  <ellipse id="egg" cx="56" cy="116" rx="40" ry="22" fill="#5aa469" fill-opacity="0.6"/>
+  <line id="rule" x1="112" y1="96" x2="192" y2="136" stroke="#7b4bb0" stroke-width="10" stroke-linecap="round"/>
+  <polyline id="zigzag" points="212,136 232,96 252,136 272,96 292,136" fill="none" stroke="#2b2b2b" stroke-width="8" stroke-linejoin="round" stroke-linecap="square"/>
+  <polygon id="arrow" points="16,160 76,160 76,148 104,176 76,204 76,192 16,192" fill="#d9523f" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="bevel"/>
+  <path id="wave" d="M120 180 C 140 140, 160 220, 180 180 S 220 140, 240 180 Q 255 210 270 180 T 300 180" fill="none" stroke="#3f7fd9" stroke-width="5" stroke-dasharray="12 6"/>
+  <path id="ring" fill-rule="evenodd" fill="#2b2b2b" d="M150 200 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0 Z M162 200 a12 12 0 1 1 24 0 a12 12 0 1 1 -24 0 Z"/>
+  <path id="corner" d="M230 212 L260 226 L290 212" fill="none" stroke="#5aa469" stroke-width="9" stroke-miterlimit="10"/>
+</svg>

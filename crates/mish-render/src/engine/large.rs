@@ -9,6 +9,7 @@ use crate::plan::{FootagePlan, Key, RenderSettings, TiledPlan, region_pixels};
 use crate::window::Window;
 use mish_core::{Id, Project, Time};
 use mish_gpu::{Gpu, GpuError};
+use std::time::{Duration, Instant};
 use wgpu::util::DeviceExt;
 
 const REDUCE: &str = include_str!("../shaders/reduce.wgsl");
@@ -40,16 +41,32 @@ pub(super) fn pipeline(
     super::pipeline(d, REDUCE, "fs_reduce", &[layout], format)
 }
 
+/// How long a window may submit nothing before it is not waited for.
+const PATIENCE: Duration = Duration::from_secs(2);
+
 impl Engine {
+    /// A pass over the frame is recorded. Each has textures of its own that are there until it is
+    /// done, so a layer of thousands of shapes is handed over in portions, as one of thousands of
+    /// layers is: all of them at once are more than a graphics card takes.
+    pub(super) fn passed(&mut self, run: &mut Run<'_>) {
+        run.waiting += 1;
+        if run.waiting >= super::PASSES_AT_ONCE {
+            self.hand_over(run);
+            // What is done gives its memory back.
+            let _ = self.gpu.device.poll(wgpu::PollType::Poll);
+        }
+    }
+
     /// Hand over what is recorded so far, so that pieces do not pile up in memory.
     pub(super) fn hand_over(&mut self, run: &mut Run<'_>) {
         run.waiting = 0;
         self.stats.portions += 1;
         let next = self.gpu.device.create_command_encoder(&Default::default());
         let commands = std::mem::replace(&mut run.enc, next).finish();
-        // NOTE: a window submits by itself and is not waited for: it must not be held up, and
-        // its frames are of a few portions.
-        run.portions.extend(self.gpu.submit(commands));
+        match self.gpu.submit(commands) {
+            Some(portion) => run.portions.push_back(portion),
+            None => self.wait_for_the_window(run),
+        }
         if run.portions.len() > PORTIONS_AT_ONCE {
             // A lost device is noticed where the frame is finished.
             let _ = self.gpu.device.poll(wgpu::PollType::Wait {
@@ -59,8 +76,26 @@ impl Engine {
         }
     }
 
-    /// Wait until all that was handed over is done, so that what it used is given back. A window
-    /// is not waited for, see above.
+    /// A window submits by itself, whenever it draws. Until it has, and the graphics card is done,
+    /// what was handed over keeps its memory, so this thread, which is not the window's, goes on
+    /// only when few portions are left. Not for ever: a window that is hidden may not draw.
+    fn wait_for_the_window(&self, run: &Run<'_>) {
+        let (mut left, mut since) = (self.gpu.behind(), Instant::now());
+        while left > super::PORTIONS_AT_ONCE && since.elapsed() < PATIENCE {
+            if run.cancel.is_cancelled() || self.gpu.is_lost() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(1));
+            let _ = self.gpu.device.poll(wgpu::PollType::Poll);
+            let now = self.gpu.behind();
+            if now < left {
+                (left, since) = (now, Instant::now());
+            }
+        }
+    }
+
+    /// Wait until all that was handed over is done, so that what it used is given back. For a
+    /// window there is nothing to wait for here, see above.
     pub(super) fn catch_up(&mut self, run: &mut Run<'_>) {
         self.pool.made = 0;
         if let Some(last) = run.portions.pop_back() {

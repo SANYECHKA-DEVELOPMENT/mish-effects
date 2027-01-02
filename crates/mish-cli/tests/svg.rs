@@ -2,10 +2,12 @@
 //! SVG files as the program draws them once they are shape layers, beside the same files as
 //! Chrome drew them (`tests/svg/chrome` of `mish-interop`) and as resvg draws them now.
 
-use mish_core::project::{CompSettings, MotionBlur};
+use mish_core::project::{CompSettings, Footage, MotionBlur};
 use mish_core::time::FLICKS_PER_SECOND;
-use mish_core::{FrameRate, Project, Time};
+use mish_core::{FrameRate, Id, ItemKind, Project, Time};
 use mish_interop::svg::{self, Drawing, Names};
+use mish_render::{Image, Media};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -49,7 +51,23 @@ impl Picture {
     }
 }
 
-/// The file as shape layers in a composition on white, drawn by the program.
+/// The pictures of a drawing, by their footage.
+struct Inside(BTreeMap<Id, Arc<Image>>);
+
+impl Media for Inside {
+    fn frame(&self, item: Id, _seconds: f64) -> Option<Arc<Image>> {
+        self.0.get(&item).cloned()
+    }
+}
+
+fn decoded(data: &[u8]) -> Arc<Image> {
+    let p = image::load_from_memory(data)
+        .expect("a picture")
+        .to_rgba32f();
+    Arc::new(Image::new(p.width(), p.height(), p.into_raw()))
+}
+
+/// The file as layers in a composition on white, drawn by the program.
 fn ours(engine: &mut mish_render::Engine, data: &[u8]) -> (Picture, Drawing) {
     let mut p = Project::new();
     let comp = p.peek_id();
@@ -64,12 +82,23 @@ fn ours(engine: &mut mish_render::Engine, data: &[u8]) -> (Picture, Drawing) {
         background: [1.0; 3],
         motion_blur: MotionBlur::default(),
     };
-    for c in drawing.commands(comp, "drawing", None, &like) {
+    let footage: Vec<_> = (0..drawing.pictures.len())
+        .map(|i| Some(Footage::file(i.to_string())))
+        .collect();
+    for c in drawing.commands(comp, "drawing", None, &like, &footage) {
         c.apply(&mut p).expect("the project takes it");
     }
+    let pictures = p.items.iter().filter_map(|(id, item)| {
+        let ItemKind::Footage(f) = &item.kind else {
+            return None;
+        };
+        let n: usize = f.path.parse().ok()?;
+        Some((*id, decoded(&drawing.pictures[n].data)))
+    });
+    let media = Inside(pictures.collect());
     let settings = mish_render::RenderSettings::default();
     let (width, height, rgba) = engine
-        .render_rgba8(&p, comp, 0, &settings, &mish_render::NoMedia)
+        .render_rgba8(&p, comp, 0, &settings, &media)
         .expect("renders");
     let picture = Picture {
         width,
@@ -192,13 +221,11 @@ fn files_of_other_programs_look_as_they_should() {
         let data = std::fs::read(&path).expect("the file");
         let (a, drawing) = ours(&mut engine, &data);
         let left: Vec<svg::What> = drawing.left_out.iter().map(|l| l.what).collect();
-        // cairo writes transparency of a group as a mask and blending as a filter. Neither
-        // comes over, and the file is here to show that the list says so.
-        if name == "cairo-opacity" {
-            assert!(left.contains(&svg::What::Mask) && left.contains(&svg::What::Filter));
-            continue;
-        }
-        let mut others = vec![("resvg", theirs(&data))];
+        // resvg has no fonts here.
+        let mut others = match name.as_str() {
+            "text" => Vec::new(),
+            _ => vec![("resvg", theirs(&data))],
+        };
         if tested {
             others.push(("chrome", in_chrome(&name)));
         }

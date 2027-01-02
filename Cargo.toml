@@ -47,6 +47,7 @@ half = "2.7"
 image = { version = "0.25", default-features = false, features = ["png"] }
 resvg = "0.51"
 # The same version as resvg has: it is its parser.
+imagesize = "0.15"
 usvg = { version = "0.51", default-features = false, features = ["text"] }
 rquickjs = "0.15"
 ocio = "0.3"

@@ -65,7 +65,23 @@ pub fn import_drawing(
         layer: &name,
         ..svg::Names::default()
     };
-    let drawing = svg::read(&data, &names).map_err(|e| format!("{}: {e}", file.display()))?;
+    let mut drawing = svg::read(&data, &names).map_err(|e| format!("{}: {e}", file.display()))?;
+    let managed = project.settings.working_space.is_some();
+    let mut pictures = Vec::new();
+    for (i, saved) in drawing.save_pictures(file).into_iter().enumerate() {
+        let read = saved.map_err(|e| e.to_string()).and_then(|path| {
+            let path = std::fs::canonicalize(path).map_err(|e| e.to_string())?;
+            let info = probe(&path, None)?;
+            let path = path.to_string_lossy();
+            Ok(mish_media::source::footage_for(&path, None, &info, managed))
+        });
+        if let Err(why) = &read {
+            let name = drawing.pictures[i].name.clone();
+            eprintln!("{name}: {why}");
+            drawing.lost_picture(&name);
+        }
+        pictures.push(read.ok());
+    }
     let like = match like {
         Some(id) => project
             .comp(id)
@@ -86,7 +102,7 @@ pub fn import_drawing(
     let mut doc = Doc::new(project);
     doc.apply(Command::Batch {
         label: "cmd-import".into(),
-        commands: drawing.commands(comp, &name, None, &like),
+        commands: drawing.commands(comp, &name, None, &like, &pictures),
     })
     .map_err(|e| e.to_string())?;
     for l in &drawing.left_out {

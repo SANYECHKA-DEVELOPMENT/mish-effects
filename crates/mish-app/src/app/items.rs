@@ -233,9 +233,9 @@ impl MishApp {
                             });
                             id
                         }
-                        files::Content::Drawing(d) => {
+                        files::Content::Drawing(d, pictures) => {
                             let id = new_ids(d.ids);
-                            commands.extend(d.commands(id, &name, parent, &like));
+                            commands.extend(d.commands(id, &name, parent, &like, &pictures));
                             if !d.left_out.is_empty() {
                                 missed.0.push((name, d.left_out));
                             }

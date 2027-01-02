@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Paints, lines and geometry of an SVG file in the terms of a shape layer.
 
-use super::{Reader, What};
+use super::draft::Reader;
+use super::{Place, What};
 use mish_core::drawing::{LineCap, LineJoin, PaintKind, ShapeKind, StrokeWidth};
 use mish_core::layer::{BlendMode, props};
 use mish_core::value::{BezierPath, Gradient, GradientStop, Value};
@@ -30,7 +31,7 @@ pub(super) fn part(o: usvg::Opacity) -> f64 {
 }
 
 /// Without the noise of a calculation: 99.99999999999999 is 100.
-fn tidy(x: f64) -> f64 {
+pub(super) fn tidy(x: f64) -> f64 {
     (x * 1e9).round() / 1e9 + 0.0
 }
 
@@ -118,6 +119,40 @@ pub(super) fn placed(by: Affine) -> Vec<(&'static str, Value)> {
     let lean = tidy(lean.atan().to_degrees());
     out.push((props::SKEW, Value::Scalar(lean)));
     out
+}
+
+/// A map as the place of a layer, and of one that it is tied to if that is not enough: a layer
+/// turns and stretches, but it leans only when one that is stretched holds one that is turned.
+pub(super) fn laid(by: Affine) -> (Place, Option<Place>) {
+    let [a, b, c, d, e, f] = by.as_coeffs();
+    let position = [e, f].map(tidy);
+    let (wide, tall) = (a.hypot(b), c.hypot(d));
+    let straight = (a * c + b * d).abs() <= 1e-6 * wide * tall;
+    let turn = |t: f64| tidy(t.to_degrees());
+    if straight {
+        let high = if a * d - b * c < 0.0 { -tall } else { tall };
+        let place = Place {
+            position,
+            scale: [wide, high].map(|s| tidy(s * 100.0)),
+            rotation: turn(b.atan2(a)),
+        };
+        return (place, None);
+    }
+    // Any map is a turn, a stretch along the axes and one more turn.
+    let (p, q) = ((a + d) / 2.0, (a - d) / 2.0);
+    let (r, s) = ((b + c) / 2.0, (b - c) / 2.0);
+    let (sum, diff) = (p.hypot(s), q.hypot(r));
+    let (one, two) = (r.atan2(q), s.atan2(p));
+    let outer = Place {
+        position,
+        scale: [sum + diff, sum - diff].map(|s| tidy(s * 100.0)),
+        rotation: turn((two + one) / 2.0),
+    };
+    let inner = Place {
+        rotation: turn((two - one) / 2.0),
+        ..Place::default()
+    };
+    (inner, Some(outer))
 }
 
 pub(super) fn blend(mode: usvg::BlendMode) -> BlendMode {
@@ -239,10 +274,8 @@ pub(super) fn painted(
             }
             Some(gradient(PaintKind::Radial, stops, center, edge, Some(by)))
         }
-        usvg::Paint::Pattern(_) => {
-            r.note(What::Pattern, at);
-            None
-        }
+        // It is a layer of its own.
+        usvg::Paint::Pattern(_) => None,
     }
 }
 
@@ -267,7 +300,8 @@ pub(super) fn ends(by: Affine, from: Point, along: Vec2) -> Option<(Point, Point
 pub(super) struct Lined {
     cap: LineCap,
     join: LineJoin,
-    pub values: Vec<(&'static str, Value)>,
+    /// For each stroke it takes: one has dashes of one length only.
+    pub strokes: Vec<Vec<(&'static str, Value)>>,
 }
 
 impl Lined {
@@ -281,25 +315,48 @@ impl Lined {
     }
 }
 
+/// Dashes of more lengths than this are not kept: each of them is a stroke.
+const MAX_DASHES: usize = 16;
+
 pub(super) fn line(r: &mut Reader<'_>, s: &usvg::Stroke, at: &str) -> Lined {
     let n = |name, v: f32| (name, Value::Scalar(wide(v)));
-    let mut values = vec![
+    let values = vec![
         n(props::STROKE_WIDTH, s.width().get()),
         n(props::MITER_LIMIT, s.miterlimit().get()),
     ];
+    let mut strokes = Vec::new();
     if let Some(list) = s.dasharray() {
-        let dash = list.first().copied().unwrap_or(0.0);
-        let gap = list.get(1).copied().unwrap_or(0.0);
-        if list.chunks(2).any(|pair| pair != [dash, gap].as_slice()) {
+        let mut pairs: Vec<[f64; 2]> = list
+            .chunks(2)
+            .map(|p| [wide(p[0]), wide(p.get(1).copied().unwrap_or(0.0))])
+            .collect();
+        if pairs.iter().all(|p| *p == pairs[0]) {
+            pairs.truncate(1);
+        }
+        if pairs.len() > MAX_DASHES {
             r.note(What::Dashes, at);
+            pairs.truncate(1);
         }
+        let all: f64 = pairs.iter().flatten().sum();
+        let gaps = pairs.iter().any(|[_, gap]| *gap > 0.0);
+        let mut begins = 0.0;
         // Without a gap it is one line, here as there. Without a dash it is dots under round
-        // ends, and a dash here has to have a length.
-        if gap > 0.0 {
-            values.push((props::DASH, Value::Scalar(wide(dash).max(1e-3))));
-            values.push(n(props::GAP, gap));
-            values.push(n(props::DASH_OFFSET, s.dashoffset()));
+        // ends, and a dash here has to have a length. Of several dashes each is a stroke of
+        // its own, which waits while the others are drawn.
+        for [dash, gap] in pairs.into_iter().filter(|_| gaps) {
+            let mut one = values.clone();
+            let offset = wide(s.dashoffset()) - begins;
+            one.extend([
+                (props::DASH, Value::Scalar(dash.max(1e-3))),
+                (props::GAP, Value::Scalar(tidy(all - dash))),
+                (props::DASH_OFFSET, Value::Scalar(tidy(offset))),
+            ]);
+            strokes.push(one);
+            begins += dash + gap;
         }
+    }
+    if strokes.is_empty() {
+        strokes.push(values);
     }
     Lined {
         cap: match s.linecap() {
@@ -312,7 +369,7 @@ pub(super) fn line(r: &mut Reader<'_>, s: &usvg::Stroke, at: &str) -> Lined {
             usvg::LineJoin::Round => LineJoin::Round,
             usvg::LineJoin::Bevel => LineJoin::Bevel,
         },
-        values,
+        strokes,
     }
 }
 
@@ -360,4 +417,46 @@ pub(super) fn covers(set: &[BezierPath], by: Affine, canvas: Rect) -> bool {
         && all.y0 <= canvas.y0 + near
         && all.x1 >= canvas.x1 - near
         && all.y1 >= canvas.y1 - near
+}
+
+/// A rectangle of the file where `by` takes it, as an outline.
+pub(super) fn boxed(r: Rect, by: Affine) -> BezierPath {
+    let corners = [(r.x0, r.y0), (r.x1, r.y0), (r.x1, r.y1), (r.x0, r.y1)];
+    let at = |(x, y)| {
+        let p = by * Point::new(x, y);
+        [p.x, p.y]
+    };
+    BezierPath {
+        vertices: corners.into_iter().map(at).collect(),
+        in_tangents: vec![[0.0; 2]; 4],
+        out_tangents: vec![[0.0; 2]; 4],
+        closed: true,
+        ..BezierPath::default()
+    }
+}
+
+pub(super) fn rect(r: usvg::Rect) -> Rect {
+    Rect::new(
+        wide(r.left()),
+        wide(r.top()),
+        wide(r.right()),
+        wide(r.bottom()),
+    )
+}
+
+/// Whether `a` holds all of `b`, but for the noise of a calculation.
+pub(super) fn holds(a: Rect, b: Rect) -> bool {
+    let near = 1e-3 * (a.width() + a.height());
+    b.x0 >= a.x0 - near && b.y0 >= a.y0 - near && b.x1 <= a.x1 + near && b.y1 <= a.y1 + near
+}
+
+/// One straight colour with its alpha above another one.
+pub(super) fn above(top: [f64; 4], under: [f64; 4]) -> [f64; 4] {
+    let rest = under[3] * (1.0 - top[3]);
+    let alpha = top[3] + rest;
+    if alpha <= 0.0 {
+        return [0.0; 4];
+    }
+    let mix = |i: usize| (top[i] * top[3] + under[i] * rest) / alpha;
+    [mix(0), mix(1), mix(2), alpha]
 }

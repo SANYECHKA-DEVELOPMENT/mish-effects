@@ -2787,8 +2787,10 @@ dependencies = [
 name = "mish-interop"
 version = "0.2.1"
 dependencies = [
+ "imagesize",
  "imbl",
  "mish-core",
+ "mish-text",
  "mish-vector",
  "thiserror 2.0.21",
  "usvg",

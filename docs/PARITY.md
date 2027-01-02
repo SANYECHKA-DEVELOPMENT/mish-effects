@@ -37,7 +37,7 @@
 | Проект | Импорт многослойных EXR | готово | любой слой любой части файла выбирается в окне «Настройки футажа», в том числе глубина и нормали; объекты Cryptomatte (ADR 049, ADR 061) | `mish-media-helper` tests/look.rs, tests/objects.rs; `mish-app` app/footage_tests.rs film_and_layers_are_chosen_in_the_settings |
 | Проект | Импорт PSD со слоями | нет | — | — |
 | Проект | Импорт AI/PDF | нет | — | — |
-| Проект | Импорт SVG как фигур | готово | композиция со слоями фигур: пути, заливки, обводки, градиенты, группы, обрезка, прозрачность, режимы наложения; текст, картинки, узоры, маски и фильтры не переносятся, и программа перечисляет их (ADR 059) | `mish-cli` tests/svg.rs files_of_other_programs_look_as_they_should; `mish-app` app/items_tests.rs a_dropped_svg_file_is_a_composition_with_shapes |
+| Проект | Импорт SVG как фигур | готово | композиция со слоями: пути, заливки, обводки, градиенты, группы, обрезка, прозрачность, режимы наложения, текст, картинки, узоры, маски, размытия и тени; шум, освещение и смещение из фильтров не переносятся, и программа перечисляет их (ADR 059, 062) | `mish-cli` tests/svg.rs files_of_other_programs_look_as_they_should; `mish-app` app/items_tests.rs a_dropped_svg_file_is_a_composition_with_shapes |
 | Проект | Импорт 3D-моделей (glTF/GLB/OBJ) | нет | — | — |
 | Проект | Сплошные цвета (solids) в проекте | нет | — | — |
 

@@ -340,7 +340,8 @@ pub fn used_folders(
 pub enum Content {
     Footage(Footage),
     /// A composition with shape layers.
-    Drawing(Drawing),
+    /// With what became of its pictures, in their order.
+    Drawing(Drawing, Vec<Option<Footage>>),
 }
 
 /// A file read for import: its name in the project and what it is, or why it could not be
@@ -574,7 +575,10 @@ impl Jobs {
                 } else if plan.replace.is_some() {
                     Err(tr("drawing-not-footage").to_owned())
                 } else {
-                    drawings::read(&path, &names).map(|(name, d)| (name, Content::Drawing(d)))
+                    drawings::read(&path, &names).map(|(name, mut d)| {
+                        let pictures = pictures(&mut client, &path, &mut d, managed);
+                        (name, Content::Drawing(d, pictures))
+                    })
                 };
                 files.push(Imported {
                     folder: e.folder,
@@ -680,6 +684,32 @@ fn read(
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     Ok((name, footage))
+}
+
+/// The pictures inside a drawing as footage: they are written beside its file and read from
+/// there. One that cannot be is none, and the drawing says so.
+fn pictures(
+    client: &mut Option<Result<MediaClient, String>>,
+    file: &Path,
+    d: &mut Drawing,
+    managed: bool,
+) -> Vec<Option<Footage>> {
+    let saved = d.save_pictures(file);
+    let mut out = Vec::with_capacity(saved.len());
+    for (i, path) in saved.into_iter().enumerate() {
+        let read = path.map_err(|e| why(&e)).and_then(|path| {
+            let client = client.get_or_insert_with(|| MediaClient::new().map_err(|e| why(&e)));
+            let client = client.as_mut().map_err(|e| e.clone())?;
+            // Nothing to guess: pictures of these formats are never premultiplied.
+            read(client, &path, None, managed, false)
+        });
+        if read.is_err() {
+            let name = d.pictures[i].name.clone();
+            d.lost_picture(&name);
+        }
+        out.push(read.ok().map(|(_, f)| f));
+    }
+    out
 }
 
 #[cfg(test)]

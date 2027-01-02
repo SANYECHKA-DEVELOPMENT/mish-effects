@@ -96,7 +96,7 @@ impl State {
             Request::Open { .. } if self.writes => {
                 error(ErrorKind::BadRequest, "this helper only writes")
             }
-            Request::EncodeStart { .. } if !self.writes => {
+            Request::EncodeStart { .. } | Request::JoinStart { .. } if !self.writes => {
                 error(ErrorKind::BadRequest, "this helper only reads")
             }
             Request::Hello { .. } => Response::Hello {
@@ -179,6 +179,35 @@ impl State {
                     Err(f) => fail(ErrorKind::Encode, f),
                 }
             }
+            Request::JoinStart {
+                path,
+                first,
+                rate,
+                audio,
+            } => {
+                let (path, first) = (Path::new(&path), Path::new(&first));
+                match encode::Movie::join(path, first, rate, audio.as_ref()) {
+                    Ok(m) => {
+                        let id = self.next_id();
+                        let r = Response::EncodeStarted {
+                            id,
+                            video: m.video_name.clone(),
+                            audio: m.audio_name.clone(),
+                            takes: None,
+                        };
+                        self.encoders.insert(id, m);
+                        r
+                    }
+                    Err(f) => fail(ErrorKind::Encode, f),
+                }
+            }
+            Request::JoinPiece { id, path } => match self.encoders.get_mut(&id) {
+                Some(m) => match m.piece(Path::new(&path)) {
+                    Ok(()) => Response::Done,
+                    Err(f) => fail(ErrorKind::Encode, f),
+                },
+                None => error(ErrorKind::BadRequest, "unknown encoder"),
+            },
             Request::EncodeVideo {
                 id,
                 width,

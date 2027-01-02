@@ -13,6 +13,7 @@
 pub mod client;
 #[cfg(windows)]
 mod container;
+pub mod disk;
 pub mod frame;
 pub mod launch;
 pub mod objects;

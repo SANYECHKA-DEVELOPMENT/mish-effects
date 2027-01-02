@@ -3,6 +3,7 @@
 
 use super::arrange_tests::{A, B, C, COMP, Window, comp, press, select, stack, window};
 use super::layout_tests;
+use crate::actions::Action;
 use crate::dialogs::Dialog;
 use crate::i18n::Lang;
 use crate::panels::Panel;
@@ -13,7 +14,7 @@ use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use mish_anim::drawing::Item;
 use mish_core::layer::{Switch, props};
 use mish_core::property::path;
-use mish_core::{Command, Id, Layer, LayerRef};
+use mish_core::{Command, Id, Layer, LayerRef, Time};
 
 fn run(h: &mut Window, c: Command) {
     let s = h.state_mut().session.as_mut().expect("a project");
@@ -86,8 +87,52 @@ fn drawn(h: &Window) -> Vec<Rect> {
     all.collect()
 }
 
-fn notice(h: &Window) -> &str {
-    h.state().notice.as_deref().unwrap_or_default()
+/// What the status bar says.
+fn said(h: &Window) -> &str {
+    let a = h.state();
+    let status = a.session.as_ref().map(|s| s.status.as_str());
+    a.notice.as_deref().or(status).unwrap_or_default()
+}
+
+/// What has the focus: its name.
+fn focused(h: &Window) -> String {
+    let all = h.query_all_by(|n| n.is_focused());
+    let names: Vec<String> = all.filter_map(|n| n.accesskit_node().label()).collect();
+    names.join(" and ")
+}
+
+/// Go to the button with this name, as with Tab.
+fn go_to(h: &mut Window, name: &str) {
+    crate::focus::set_visible(&h.ctx, true);
+    h.get_by_role_and_label(Role::Button, name).focus();
+    h.run_steps(2);
+    assert_eq!(focused(h), name);
+}
+
+/// The opacity keyframes of A that are selected, or all there are, by their frames.
+fn frames(h: &Window, selected: bool) -> Vec<i64> {
+    let rate = comp(h).settings.frame_rate;
+    let opacity = path(&[props::TRANSFORM, props::OPACITY]);
+    let times: Vec<Time> = if selected {
+        let st = &h.state().timelines[&COMP];
+        st.keys.iter().map(|k| k.time).collect()
+    } else {
+        let p = comp(h).layers[&A].props.get(&opacity).expect("opacity");
+        p.keys.iter().map(|k| k.time).collect()
+    };
+    times.into_iter().map(|t| rate.time_to_frame(t)).collect()
+}
+
+fn select_keys(h: &mut Window, frames: &[i64]) {
+    let rate = comp(h).settings.frame_rate;
+    let key = |f: &i64| KeyRef {
+        layer: A,
+        path: path(&[props::TRANSFORM, props::OPACITY]),
+        time: rate.frame_to_time(*f),
+    };
+    let st = h.state_mut().timelines.entry(COMP).or_default();
+    st.keys = frames.iter().map(key).collect();
+    h.run_steps(2);
 }
 
 #[test]
@@ -98,17 +143,17 @@ fn a_layer_is_deleted_with_the_button_in_its_row() {
     // Only this one, for it is not selected; and what is selected stays so.
     click(&mut h, "Delete: B");
     assert_eq!(stack(&h), "[A] C");
-    assert_eq!(notice(&h), "Deleted: B. Undo brings it all back");
+    assert_eq!(said(&h), "Deleted: B. Undo brings it all back");
     assert_eq!(steps(&h), before + 1);
     undo(&mut h);
     assert_eq!(stack(&h), "[A] B C");
-    assert_eq!(notice(&h), "", "it is back");
+    assert_eq!(said(&h), "Undone: Delete Layer");
 
     // One of the selected ones takes the others along.
     select(&mut h, &[A, C]);
     click(&mut h, "Delete: C");
     assert_eq!(stack(&h), "B");
-    assert_eq!(notice(&h), "Deleted: A, C. Undo brings it all back");
+    assert_eq!(said(&h), "Deleted: A, C. Undo brings it all back");
     undo(&mut h);
     assert_eq!(stack(&h), "A B C");
 
@@ -313,8 +358,8 @@ fn what_is_in_a_layer_is_deleted_with_the_buttons_in_their_rows() {
         click_at(&mut h, at[0].center());
         assert_eq!(parts(&own(&h, layer)), left, "{name}");
         assert_eq!(steps(&h), before + 1, "{name}");
-        let said = name.replace("Delete: ", "Deleted: ");
-        assert!(notice(&h).starts_with(&said), "{name}: {}", notice(&h));
+        let gone = name.replace("Delete: ", "Deleted: ");
+        assert!(said(&h).starts_with(&gone), "{name}: {}", said(&h));
         assert!(h.state().timelines[&c].selected.contains(&layer), "{name}");
         undo(&mut h);
         assert_eq!(own(&h, layer), all, "{name}");
@@ -458,7 +503,7 @@ fn the_button_in_the_bar_deletes_what_is_selected() {
     h.run_steps(2);
     click_at(&mut h, at);
     assert_eq!(keys(&h), times[1..]);
-    assert_eq!(notice(&h), "Deleted: one keyframe. Undo brings it all back");
+    assert_eq!(said(&h), "Deleted: one keyframe. Undo brings it all back");
     assert_eq!(steps(&h), before + 1);
     click_at(&mut h, at);
     assert_eq!(stack(&h), "C");
@@ -499,7 +544,7 @@ fn an_item_of_the_project_is_deleted_with_the_button_in_its_row() {
     click(&mut h, "Delete: two.png");
     assert!(!h.state().dialog.is_open() && has(&h, one) && !has(&h, two));
     assert!(h.state().project.selected.contains(&one));
-    assert_eq!(notice(&h), "1 item deleted. Undo brings them back");
+    assert_eq!(said(&h), "1 item deleted. Undo brings them back");
     undo(&mut h);
     assert!(has(&h, two));
     // Selected, both go.
@@ -540,6 +585,364 @@ fn an_item_of_the_project_is_deleted_with_the_button_in_its_row() {
     assert_eq!((stack(&h).as_str(), steps(&h)), ("A B C", before + 1));
     undo(&mut h);
     assert!(has(&h, one));
+}
+
+/// It offers Undo, and that would be about something else after the next change. What is wrong
+/// with that one is said as well.
+#[test]
+fn what_was_deleted_is_said_until_something_else_is_done() {
+    let mut h = window();
+    click(&mut h, "Delete: B");
+    assert!(said(&h).starts_with("Deleted: B"));
+    // Looking around changes nothing.
+    select(&mut h, &[C]);
+    assert!(said(&h).starts_with("Deleted: B"));
+    let lock = h.get_by_role_and_label(Role::CheckBox, "Lock: C").rect();
+    click_at(&mut h, lock.center());
+    assert!(comp(&h).layers[&C].switches.lock);
+    assert_eq!(said(&h), "");
+
+    click(&mut h, "Delete: A");
+    assert!(said(&h).starts_with("Deleted: A"));
+    let at = LayerRef {
+        comp: COMP,
+        layer: A,
+    };
+    let s = h.state_mut().session.as_mut().expect("a project");
+    assert!(!s.apply_in(Command::RemoveLayer { at }, None), "it is gone");
+    h.run_steps(2);
+    assert_eq!(said(&h), "No layer #2 in composition #1");
+
+    // The same with the items of the project.
+    let id = layout_tests::project(&h).peek_id();
+    let folder = |id: Id| Command::AddFolder {
+        id,
+        name: "Plates".into(),
+        parent: None,
+    };
+    run(&mut h, folder(id));
+    click(&mut h, "Delete: Plates");
+    assert!(said(&h).starts_with("1 item deleted"), "{}", said(&h));
+    let id = layout_tests::project(&h).peek_id();
+    run(&mut h, folder(id));
+    assert_eq!(said(&h), "");
+}
+
+/// A keyframe that Undo moved back is still the one that is selected, and one that is not there
+/// does not keep the others from being deleted.
+#[test]
+fn keyframes_are_deleted_after_undo() {
+    let mut h = window();
+    select(&mut h, &[A]);
+    select_keys(&mut h, &[10]);
+    press(&mut h, Modifiers::ALT, Key::ArrowRight);
+    assert_eq!(
+        (frames(&h, false), frames(&h, true)),
+        (vec![11, 20], vec![11])
+    );
+    undo(&mut h);
+    assert_eq!(
+        (frames(&h, false), frames(&h, true)),
+        (vec![10, 20], vec![10])
+    );
+    press(&mut h, Modifiers::COMMAND | Modifiers::SHIFT, Key::Z);
+    assert_eq!(frames(&h, true), [11]);
+    undo(&mut h);
+    press(&mut h, Modifiers::NONE, Key::Delete);
+    assert_eq!(frames(&h, false), [20]);
+    assert!(frames(&h, true).is_empty());
+    undo(&mut h);
+
+    // One that is there, and one that is not.
+    select_keys(&mut h, &[10, 77]);
+    press(&mut h, Modifiers::NONE, Key::Delete);
+    assert_eq!(frames(&h, false), [20]);
+    assert_eq!(said(&h), "Deleted: one keyframe. Undo brings it all back");
+    undo(&mut h);
+
+    // None that is there: the layer, which is selected too, is not meant.
+    for cut in [false, true] {
+        select_keys(&mut h, &[77]);
+        let before = steps(&h);
+        let a = if cut { Action::Cut } else { Action::Delete };
+        h.state_mut().run(a);
+        h.run_steps(2);
+        assert_eq!(
+            (stack(&h).as_str(), steps(&h)),
+            ("[A] B C", before),
+            "{a:?}"
+        );
+        assert!(frames(&h, true).is_empty(), "{a:?}");
+    }
+}
+
+/// What Undo and Redo take away is not selected any more: it stopped everything that is done
+/// with the selection.
+#[test]
+fn nothing_that_is_gone_is_selected() {
+    let chosen = |h: &Window| h.state().timelines[&COMP].selected.clone();
+    for a in [Action::Delete, Action::Cut, Action::SplitLayer] {
+        let mut h = window();
+        h.state_mut().run(Action::NewSolid);
+        h.run_steps(3);
+        assert_eq!(chosen(&h).len(), 1);
+        let time = h.state_mut().times.entry(COMP).or_default();
+        *time = 30;
+        undo(&mut h);
+        assert!(chosen(&h).is_empty() && !h.state().enabled(Action::Delete));
+        // Another one is added to the selection, as a click with the primary key does.
+        let row = h.get_by_role_and_label(Role::Row, "B");
+        row.click_modifiers(Modifiers::COMMAND);
+        h.run_steps(3);
+        assert_eq!(stack(&h), "A [B] C");
+        assert!(h.state().enabled(a));
+        h.state_mut().run(a);
+        h.run_steps(3);
+        let now = stack(&h);
+        if a == Action::SplitLayer {
+            assert_eq!(comp(&h).layers.len(), 4, "{now}");
+        } else {
+            assert_eq!(now, "A C", "{a:?}");
+        }
+    }
+
+    // Redo takes it away again, and what is in it.
+    let (mut h, layer) = dressed();
+    let c = h.state().active_comp.expect("a composition");
+    let mask = own(&h, layer).masks[0].id;
+    let st = h.state_mut().timelines.entry(c).or_default();
+    st.choose_items(layer, [Item::Mask(mask)]);
+    h.run_steps(2);
+    press(&mut h, Modifiers::NONE, Key::Delete);
+    undo(&mut h);
+    let st = h.state_mut().timelines.entry(c).or_default();
+    st.choose_items(layer, [Item::Mask(mask)]);
+    h.run_steps(2);
+    press(&mut h, Modifiers::COMMAND | Modifiers::SHIFT, Key::Z);
+    assert!(own(&h, layer).masks.is_empty());
+    let st = &h.state().timelines[&c];
+    assert!(st.items.is_empty() && st.selected.contains(&layer));
+}
+
+/// The keys that do something with the selection wait until the name is there.
+#[test]
+fn nothing_is_done_to_a_layer_while_its_name_is_typed() {
+    let mut h = window();
+    select(&mut h, &[B]);
+    press(&mut h, Modifiers::NONE, Key::F2);
+    assert!(h.ctx.text_edit_focused());
+    h.event(egui::Event::Text("Sky".into()));
+    h.run_steps(2);
+    let before = steps(&h);
+    let cmd = Modifiers::COMMAND;
+    for (m, key) in [
+        (cmd, Key::D),
+        (cmd, Key::B),
+        (cmd, Key::L),
+        (cmd | Modifiers::SHIFT, Key::H),
+        (cmd | Modifiers::SHIFT, Key::C),
+    ] {
+        press(&mut h, m, key);
+        assert_eq!(steps(&h), before, "{key:?}");
+        assert!(
+            h.ctx.text_edit_focused() && !h.state().dialog.is_open(),
+            "{key:?}"
+        );
+    }
+    press(&mut h, Modifiers::NONE, Key::Enter);
+    assert_eq!(stack(&h), "A [Sky] C");
+    press(&mut h, cmd, Key::D);
+    assert_eq!(comp(&h).layers.len(), 4);
+}
+
+/// A finger comes down where there was nothing to see: only a button that was drawn before is
+/// pressed.
+#[test]
+fn a_tap_at_the_end_of_a_row_does_not_delete_it() {
+    let mut h = window();
+    h.state_mut().timelines.entry(COMP).or_default().choose([]);
+    h.state_mut().project.selected.clear();
+    h.run_steps(2);
+    let tap = |h: &mut Window, at: Pos2| {
+        let button = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        // It is there and pressed in the same frame, as the system says it.
+        let came = [egui::Event::PointerMoved(at), button(true)];
+        h.input_mut().events.extend(came);
+        h.run_steps(1);
+        let left = [button(false), egui::Event::PointerGone];
+        h.input_mut().events.extend(left);
+        h.run_steps(30);
+    };
+    for name in ["Delete: B", "Delete: Main"] {
+        let at = places(&h, name)[0].center();
+        tap(&mut h, at);
+        assert_eq!(stack(&h), "A B C", "{name}");
+        assert!(!h.state().dialog.is_open(), "{name}");
+        assert!(layout_tests::project(&h).comp(COMP).is_some(), "{name}");
+    }
+    // On the name it selects the layer, and then there is a button.
+    let row = h.get_by_role_and_label(Role::Row, "B").rect().center();
+    tap(&mut h, row);
+    assert_eq!(stack(&h), "A [B] C");
+    let at = places(&h, "Delete: B")[0].center();
+    tap(&mut h, at);
+    assert_eq!(stack(&h), "A C");
+}
+
+/// The focus goes to the row that moves up, or to the one above the last; held down, the key
+/// does not go through the list.
+#[test]
+fn the_focus_goes_on_to_the_next_row() {
+    let mut h = window();
+    select(&mut h, &[]);
+    go_to(&mut h, "Delete: A");
+    h.key_press(Key::Enter);
+    h.run_steps(3);
+    assert_eq!(
+        (stack(&h).as_str(), focused(&h)),
+        ("B C", "Delete: B".into())
+    );
+    // It is drawn there.
+    let b = places(&h, "Delete: B")[0];
+    assert!(drawn(&h).iter().any(|r| b.contains_rect(*r)));
+    undo(&mut h);
+
+    go_to(&mut h, "Delete: C");
+    h.key_press(Key::Enter);
+    h.run_steps(3);
+    assert_eq!(
+        (stack(&h).as_str(), focused(&h)),
+        ("A B", "Delete: B".into())
+    );
+    undo(&mut h);
+
+    // One that cannot be deleted has the focus on its name.
+    lock(&mut h, B, true);
+    go_to(&mut h, "Delete: A");
+    h.key_press(Key::Enter);
+    h.run_steps(3);
+    assert_eq!((stack(&h).as_str(), focused(&h)), ("B C", "B".into()));
+    undo(&mut h);
+    lock(&mut h, B, false);
+
+    go_to(&mut h, "Delete: A");
+    for _ in 0..5 {
+        h.event(egui::Event::Key {
+            key: Key::Enter,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        });
+        h.run_steps(2);
+    }
+    assert_eq!(
+        (stack(&h).as_str(), focused(&h)),
+        ("B C", "Delete: B".into())
+    );
+}
+
+#[test]
+fn the_focus_goes_on_among_parts_and_effects() {
+    let (mut h, layer) = dressed();
+    let c = h.state().active_comp.expect("a composition");
+    let all = own(&h, layer);
+    // The only mask: then the next group of properties has it.
+    let mask = crate::items::name(&all, Item::Mask(all.masks[0].id)).expect("a name");
+    let st = h.state_mut().timelines.entry(c).or_default();
+    st.choose_items(layer, [Item::Mask(all.masks[0].id)]);
+    h.run_steps(2);
+    go_to(&mut h, &format!("Delete: {mask}"));
+    h.key_press(Key::Enter);
+    h.run_steps(3);
+    assert!(own(&h, layer).masks.is_empty());
+    assert_eq!(focused(&h), "Text");
+
+    let dock = &mut h.state_mut().dock;
+    let tab = dock.find_tab(&Panel::EffectControls).expect("the panel");
+    dock.set_active_tab(tab).expect("it opens");
+    h.state_mut()
+        .timelines
+        .entry(c)
+        .or_default()
+        .expanded
+        .clear();
+    h.run_steps(4);
+    let [one, two] = [0, 1].map(|i| crate::effects::name(&all.effects[i]));
+    go_to(&mut h, &format!("Delete: {one}"));
+    h.key_press(Key::Enter);
+    h.run_steps(3);
+    assert_eq!(own(&h, layer).effects.len(), all.effects.len() - 1);
+    assert_eq!(focused(&h), format!("Delete: {two}"));
+
+    // The last one comes back while something is being written: that goes on.
+    h.key_press(Key::Enter);
+    h.run_steps(3);
+    assert!(own(&h, layer).effects.is_empty());
+    let search = crate::i18n::tr_in(Lang::En, "timeline-search");
+    h.get_by_role_and_label(Role::TextInput, search).focus();
+    h.run_steps(2);
+    h.state_mut().run(Action::Undo);
+    h.run_steps(3);
+    assert_eq!(own(&h, layer).effects.len(), 1);
+    assert_eq!(focused(&h), search);
+}
+
+/// Thousands of items are in the list, and only those in view have a button. After a question
+/// the focus is where it was, or on the next one.
+#[test]
+fn items_out_of_view_have_no_button() {
+    let mut h = window();
+    let s = h.state_mut().session.as_mut().expect("a project");
+    let first = s.doc.project().peek_id();
+    for n in 0..400 {
+        let add = Command::AddFootage {
+            id: Id(first.0 + n),
+            name: format!("{n:03}.png"),
+            parent: None,
+            footage: mish_core::project::Footage::file(format!("/nowhere/{n}.png")),
+        };
+        assert!(s.apply_in(add, None));
+    }
+    h.run_steps(3);
+    let rows = h.query_all_by_role(Role::ListItem).count();
+    let bins = h.query_all_by_role(Role::Button).filter(|n| {
+        let label = n.accesskit_node().label().unwrap_or_default();
+        label.starts_with("Delete: ") && label.ends_with(".png")
+    });
+    let bins = bins.count();
+    assert!(rows > 400 && (5..40).contains(&bins), "{bins} of {rows}");
+
+    let end = comp(&h).settings.duration;
+    let kind = mish_core::LayerKind::Footage { item: first };
+    let id = layout_tests::project(&h).peek_id();
+    let shows = Command::AddLayer {
+        comp: COMP,
+        id,
+        index: 0,
+        layer: Box::new(Layer::new("shows it", kind, Time::ZERO, end)),
+    };
+    run(&mut h, shows);
+    for (answer, then) in [
+        ("Cancel", "Delete: 000.png"),
+        ("Delete All", "Delete: 001.png"),
+    ] {
+        go_to(&mut h, "Delete: 000.png");
+        h.key_press(Key::Enter);
+        h.run_steps(4);
+        assert!(
+            matches!(h.state().dialog, Dialog::DeleteItems(_)),
+            "{answer}"
+        );
+        h.get_by_role_and_label(Role::Button, answer).click();
+        h.run_steps(4);
+        assert_eq!(focused(&h), then, "{answer}");
+    }
 }
 
 /// Pictures to look at, into the folder `MISH_LOOK`: the button on rows that are selected,

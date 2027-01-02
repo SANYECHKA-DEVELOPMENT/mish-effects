@@ -9,6 +9,7 @@
 //! single undo step.
 
 use crate::actions::{Action, Keymap};
+use crate::bin::{self, Heirs};
 use crate::effects;
 use crate::i18n::tr;
 use crate::icons::{self, Icon};
@@ -172,6 +173,9 @@ pub struct TimelineState {
     renaming: Option<Rename>,
     /// A marker whose window opens on the next draw.
     open_marker: Option<MarkerRef>,
+    /// Who gets the focus from a row that is deleted, here and among the effects in their panel.
+    heirs: Heirs<(Id, RowKind)>,
+    pub effect_heirs: Heirs<Id>,
 }
 
 impl Default for TimelineState {
@@ -200,6 +204,8 @@ impl Default for TimelineState {
             drag: None,
             renaming: None,
             open_marker: None,
+            heirs: Heirs::default(),
+            effect_heirs: Heirs::default(),
         }
     }
 }
@@ -463,6 +469,9 @@ pub fn show(ui: &mut Ui, st: &mut TimelineState, mut cx: Ctx<'_>) {
     let (first, count) = visible_range(rows.len(), st.scroll, body.height());
     let mut body_ui = ui.new_child(egui::UiBuilder::new().max_rect(body));
     body_ui.set_clip_rect(body);
+    let heir = st.heirs.take(ui, |(layer, kind)| {
+        rows.iter().any(|r| r.layer == *layer && r.kind == *kind)
+    });
     // The properties of the layer whose rows are being drawn.
     let mut own: Option<(Id, Vec<groups::Named>)> = None;
     for (i, row) in rows.iter().enumerate().skip(first).take(count) {
@@ -485,6 +494,20 @@ pub fn show(ui: &mut Ui, st: &mut TimelineState, mut cx: Ctx<'_>) {
             );
         }
     }
+    if let Some((layer, kind)) = heir
+        && let Some(l) = comp.layers.get(&layer)
+    {
+        let id = match kind {
+            RowKind::Item(item) => items::heir(&cx, layer, l, item),
+            RowKind::Group(name) => rows::group_id(&cx, layer, name),
+            _ => columns::heir(&cx, &lay, layer, l),
+        };
+        bin::focus(ui, id);
+    }
+    // Properties are not among them: they go by their number, and that changes.
+    let whole = |r: &&RowItem| !matches!(r.kind, RowKind::Prop(_) | RowKind::Wave(_));
+    let whole = rows.iter().filter(whole);
+    st.heirs.among(whole.map(|r| (r.layer, r.kind.clone())));
     check_rename(st, &mut cx);
     drags(ui, st, &geo, &mut cx, len, &rows);
     items::effect_drop(ui, st, &geo, &mut cx, &rows);

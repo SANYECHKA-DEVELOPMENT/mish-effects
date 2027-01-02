@@ -835,7 +835,8 @@ pub fn welcome(ctx: &egui::Context, s: &mut Settings, logo: &egui::TextureHandle
                 ui.add(egui::Image::new(logo).fit_to_exact_size(Vec2::splat(40.0)));
                 ui.vertical(|ui| {
                     title(ui, tr("welcome-title"));
-                    ui.label(egui::RichText::new(tr("welcome-subtitle")).color(p.text_dim));
+                    let more = egui::RichText::new(tr("welcome-subtitle")).color(p.text_dim);
+                    ui.add(egui::Label::new(more).selectable(false));
                 });
             });
             // With the mark beside it.

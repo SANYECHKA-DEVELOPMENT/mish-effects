@@ -91,7 +91,8 @@ impl MishApp {
             let left = &s.doc.project().items;
             self.project.selected.retain(|i| left.contains_key(i));
             let n = [("n", (d.items as i64).into())];
-            self.notice = Some(trf("status-items-deleted", &n));
+            s.say_deleted(trf("status-items-deleted", &n));
+            self.notice = None;
             if self.comp_info().is_none() {
                 self.playback = None;
             }

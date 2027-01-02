@@ -4,6 +4,7 @@
 
 use super::groups::Named;
 use super::*;
+use crate::bin::{Bin, Press};
 use crate::effects::Target;
 use crate::items::{self, Choice, Set};
 use crate::widgets::Marks as _;
@@ -48,6 +49,41 @@ impl TimelineState {
             .map(|(id, l)| (id, l, self.items_of(id, l)))
             .filter(|(_, _, items)| !items.is_empty())
             .collect()
+    }
+
+    /// The same before something is done with the selection. False if that was about keyframes and
+    /// none of them is left: the layer they were on is not meant.
+    pub fn still_there(&mut self, comp: &Comp) -> bool {
+        let keys = !self.keys.is_empty();
+        self.forget_gone(comp);
+        !keys || !self.keys.is_empty()
+    }
+
+    /// After Undo or Redo: keyframes that it moved stay selected where they are now, and what is
+    /// gone is not selected any more.
+    pub fn catch_up(&mut self, before: &Comp, now: &Comp) {
+        let times = |c: &Comp, k: &KeyRef| -> BTreeSet<Time> {
+            let p = c.layers.get(&k.layer).and_then(|l| l.props.get(&k.path));
+            let keys = p.into_iter().flat_map(|p| p.keys.iter());
+            keys.map(|k| k.time).collect()
+        };
+        let chosen: Vec<KeyRef> = self.keys.iter().cloned().collect();
+        for row in chosen.chunk_by(|a, b| (a.layer, &a.path) == (b.layer, &b.path)) {
+            let here = times(now, &row[0]);
+            let lost = row.iter().filter(|k| !here.contains(&k.time)).count();
+            if lost == 0 {
+                continue;
+            }
+            let moved = &here - &times(before, &row[0]);
+            if moved.len() == lost {
+                let one = |time| KeyRef {
+                    time,
+                    ..row[0].clone()
+                };
+                self.keys.extend(moved.into_iter().map(one));
+            }
+        }
+        self.forget_gone(now);
     }
 
     /// What is not there any more is not selected either.
@@ -224,6 +260,16 @@ fn named(what: &str, name: &str) -> String {
     crate::i18n::trf("a11y-layer-control", &args)
 }
 
+/// What has the focus in the row of a mask or a shape after the row that had it: the button that
+/// deletes, or the name if that cannot be used.
+pub(super) fn heir(cx: &Ctx<'_>, id: Id, l: &Layer, item: Item) -> egui::Id {
+    if !l.switches.lock && drawing::is_free(l, item) {
+        egui::Id::unique(("tl_item", "bin", cx.comp_id, id, item))
+    } else {
+        egui::Id::unique(("tl_item_name", cx.comp_id, id, item))
+    }
+}
+
 /// The row of a mask or a shape.
 pub(super) fn item_ui(
     ui: &mut Ui,
@@ -313,15 +359,18 @@ pub(super) fn item_ui(
         Some(m) if m.locked => Some(tr("tracker-mask-locked")),
         _ => None,
     };
-    let bin = widgets::Bin {
+    let bin = Bin {
         id: uid("bin"),
-        label: &named(tr("action-delete"), name),
+        label: &|| named(tr("action-delete"), name),
         keys: cx.keymap.first(Action::Delete),
         kept,
         seen: st.items.contains(&(id, item)) || columns::at_row(ui, st, row.list),
     };
-    if bin.show(ui, row.last()) {
+    if let Some(by) = bin.show(ui, row.last()) {
         *cx.delete = Some(Delete::Item(id, item));
+        if by == Press::Keys {
+            st.heirs.press((id, RowKind::Item(item)));
+        }
     }
 
     // The first choice is in the row, under the values of properties; the others are in the menu.

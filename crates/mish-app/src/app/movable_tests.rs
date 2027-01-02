@@ -199,6 +199,19 @@ fn every_window_is_moved_by_its_title() {
     }
 }
 
+/// The line under the name of the program lies beside its mark: it is not a text to be marked.
+#[test]
+fn the_welcome_is_moved_by_all_of_its_head() {
+    let mut h = window(LARGE, Lang::En, "effects", None, "");
+    open(&mut h, Dialog::Welcome);
+    let before = place(&h, "welcome").min;
+    let line = crate::i18n::tr_in(Lang::En, "welcome-subtitle");
+    let from = h.get_by_label(line).rect().center();
+    let by = vec2(90.0, -40.0);
+    drag(&mut h, from, from + by);
+    near(place(&h, "welcome").min, before + by, "by the line");
+}
+
 /// What is set with the pointer is set, and the window stays where it is.
 #[test]
 fn a_drag_in_a_window_does_not_move_it() {

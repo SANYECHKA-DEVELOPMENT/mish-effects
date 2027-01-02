@@ -136,6 +136,9 @@ impl MishApp {
         let Some((id, c, st)) = self.on_timeline() else {
             return false;
         };
+        if !st.still_there(c) {
+            return false;
+        }
         let keys = st.keys.iter();
         let keys = arrange::copy_keys(c, keys.map(|k| (k.layer, k.path.clone(), k.time)));
         let items = st.chosen_items(c).into_iter().next();
@@ -261,6 +264,9 @@ impl MishApp {
         let Some((id, c, st)) = self.on_timeline() else {
             return;
         };
+        if !st.still_there(c) {
+            return;
+        }
         let items = st.chosen_items(c);
         let going = if !st.keys.is_empty() {
             Going::keys(id, c, &st.keys)
@@ -307,12 +313,12 @@ impl MishApp {
         if !s.apply_in(batch(label, going.commands), None) {
             return;
         }
-        if let Some(c) = s.doc.project().comp(id) {
-            self.timelines.entry(id).or_default().forget_gone(c);
-        }
         if !cut {
             let names = [("names", going.names.into())];
-            self.notice = Some(trf("status-deleted", &names));
+            s.say_deleted(trf("status-deleted", &names));
+        }
+        if let Some(c) = s.doc.project().comp(id) {
+            self.timelines.entry(id).or_default().forget_gone(c);
         }
     }
 

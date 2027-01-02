@@ -16,6 +16,7 @@ mod animators;
 mod app;
 mod audio_panel;
 mod backdrop;
+mod bin;
 mod cache_bar;
 mod cache_settings;
 mod colour;

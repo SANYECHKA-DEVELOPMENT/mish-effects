@@ -3,6 +3,7 @@
 //! markers and the playhead, and the navigator.
 
 use super::*;
+use crate::bin::Bin;
 
 pub(super) fn header_list(ui: &mut Ui, st: &mut TimelineState, cx: &mut Ctx<'_>, rect: Rect) {
     let p = widgets::palette(ui);
@@ -128,14 +129,14 @@ pub(super) fn header_list(ui: &mut Ui, st: &mut TimelineState, cx: &mut Ctx<'_>,
         let at = pos2(rect.right() - 18.0, rect.center().y);
         let r = Rect::from_center_size(at, Vec2::splat(ROW + 4.0));
         let some = !st.selected.is_empty() || !st.keys.is_empty();
-        let bin = widgets::Bin {
+        let bin = Bin {
             id: egui::Id::unique(("tl-bin", cx.comp_id)),
-            label: tr("action-delete"),
+            label: &|| tr("action-delete").to_owned(),
             keys: cx.keymap.first(Action::Delete),
             kept: (!some).then(|| tr("empty-no-layer-selected")),
             seen: true,
         };
-        if bin.show(&child, r) {
+        if bin.show(&child, r).is_some() {
             *cx.delete = Some(Delete::Selection);
         }
     }

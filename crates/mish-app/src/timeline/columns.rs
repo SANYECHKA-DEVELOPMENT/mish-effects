@@ -5,6 +5,7 @@
 
 use super::menus::{self, Picker};
 use super::*;
+use crate::bin::{Bin, Press};
 use crate::settings::Columns;
 use mish_core::layer::{BlendMode, MatteMode};
 use mish_core::project::ItemKind;
@@ -271,17 +272,34 @@ pub(super) fn cells(
         crate::profiler::cell(ui, key, &l.name, part, &cx.times, cell(x, TIME - GAP));
     }
     if let Some(x) = lay.bin {
-        let bin = widgets::Bin {
-            id: egui::Id::unique(("tl-bin", cx.comp_id, id)),
-            label: &named(tr("action-delete"), l),
+        let bin = Bin {
+            id: bin_id(cx, id),
+            label: &|| named(tr("action-delete"), l),
             keys: cx.keymap.first(Action::Delete),
             kept: l.switches.lock.then(|| tr("effects-locked")),
             seen: st.selected.contains(&id) || at_row(ui, st, row),
         };
         let place = Rect::from_center_size(cell(x, CELL).center(), Vec2::splat(CELL));
-        if bin.show(ui, place) {
+        if let Some(by) = bin.show(ui, place) {
             *cx.delete = Some(Delete::Layer(id));
+            if by == Press::Keys {
+                st.heirs.press((id, RowKind::Layer));
+            }
         }
+    }
+}
+
+/// The button that deletes the layer.
+fn bin_id(cx: &Ctx<'_>, layer: Id) -> egui::Id {
+    egui::Id::unique(("tl-bin", cx.comp_id, layer))
+}
+
+/// What has the focus in the row of a layer after the row that had it: the same button, or the
+/// name if that cannot be used.
+pub(super) fn heir(cx: &Ctx<'_>, lay: &Layout, layer: Id, l: &Layer) -> egui::Id {
+    match lay.bin {
+        Some(_) if !l.switches.lock => bin_id(cx, layer),
+        _ => egui::Id::unique(("tl-row", cx.comp_id, layer)),
     }
 }
 

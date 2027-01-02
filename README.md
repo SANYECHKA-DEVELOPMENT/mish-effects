@@ -166,7 +166,7 @@ Not all that works is fast. A long row of echoes, time displacement, the removal
 
 Not all of it has been tried by anybody but us. The installers carry no signature that macOS or Windows knows: the checksums of a release are signed with a key of our own, which impresses neither. Nobody has installed one on a clean Windows 10 yet. The update from inside the program was gone through by hand on Windows 11, installed for one person and for everybody; what it does when the administrator says no, nobody has tried. Matte From Objects has only ever met files that our own tests wrote, which is a polite audience, and nobody has timed it in 4K. Twelve of the fourteen translations have never met a person who speaks the language.
 
-[docs/PARITY.md](docs/PARITY.md) lists 515 functions of After Effects and the state of each: 315 are ready, and with those done in part counted as halves that makes 65 %. Not one has been compared with a frame rendered by After Effects yet: the scenes and the script are ready ([docs/FIDELITY.md](docs/FIDELITY.md)) and wait for someone who has it.
+[docs/PARITY.md](docs/PARITY.md) lists 515 functions of After Effects and the state of each: 316 are ready, and with those done in part counted as halves that makes 65 %. Not one has been compared with a frame rendered by After Effects yet: the scenes and the script are ready ([docs/FIDELITY.md](docs/FIDELITY.md)) and wait for someone who has it.
 
 ## Found a bug?
 

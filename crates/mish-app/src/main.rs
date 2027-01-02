@@ -41,6 +41,7 @@ mod icons;
 mod info;
 mod items;
 mod keeper;
+mod movable;
 mod objects;
 mod panels;
 #[cfg(test)]

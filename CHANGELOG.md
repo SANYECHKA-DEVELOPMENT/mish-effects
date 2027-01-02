@@ -2,6 +2,7 @@
 
 ## Next
 
+- Windows that open over the program, from the settings to the questions before something is lost, are moved aside by their title, to see what is behind them. One stays where it was put, also when it is opened again, and never leaves the screen for good; a double click on its title brings it back.
 - PDF files and Illustrator files with a PDF in them come in as shapes that can be changed: the first page becomes a composition with its paths, fills, strokes, gradients, patterns, clips, masks, blending and pictures, and its layers keep their names. Text comes as outlines. What did not come over is in the list, and a damaged file or one behind a password is refused with the reason (ADR 063).
 - Footage needs less setting by hand. Colours that are premultiplied are recognised from the picture at import. Film in interlaced video of 29.97 frames is found and comes back as whole pictures at 23.976, from tapes of 24 frames too. What was found is said after the import and changed in Footage Settings (ADR 061).
 - Any layer of an OpenEXR file can be its picture, in every part of the file, depth, normals and other channels included: "Layer of the file" in Footage Settings. Files with their picture in a later part open.

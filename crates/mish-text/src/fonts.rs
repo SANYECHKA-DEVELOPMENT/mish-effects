@@ -83,7 +83,7 @@ const WEIGHTS_TOO: &[(f32, &str)] = &[
 ];
 
 /// A style by its name in a project: "SemiBold Italic", "Condensed Light", "450".
-fn style_name(a: &Attributes) -> String {
+pub(crate) fn style_name(a: &Attributes) -> String {
     let mut words = Vec::new();
     let width = a.width.percentage();
     if (width - 100.0).abs() > 1.0

@@ -5,14 +5,16 @@
 //! only (see `mish_media::frame`): Y'CbCr, G'B'R' or grey planes, little-endian, one
 //! sample per element, 8/16-bit integers or 32-bit float. A frame in such a format is sent
 //! as it is. One with the two colours beside each other in one plane, as graphics cards decode,
-//! is taken apart on its way into shared memory, so that this is no copy more. Any other format
-//! (packed, big-endian, paletted, half float) is rearranged with swscale into the nearest canonical one, which never changes a value:
-//! only the order and width of samples change.
+//! is taken apart on its way into shared memory, so that this is no copy more. Planes of half
+//! floats become floats here. Any other format (packed, big-endian, paletted) is rearranged with
+//! swscale into the nearest canonical one. None of this changes a value: only the order and width
+//! of samples change.
 
 use ff::ffi;
 use ff::format::Pixel;
 use ff::software::scaling;
 use ffmpeg_next as ff;
+use half::f16;
 use mish_media::frame::{ColorDesc, Family, FrameDesc};
 
 /// Layout of a canonical format.
@@ -32,6 +34,12 @@ pub enum Plan {
         to: Pixel,
         layout: Layout,
     },
+    /// Planes of half floats. swscale makes 16 bits of them on the way, which cuts off all that is
+    /// brighter than 1.
+    Widen {
+        to: Pixel,
+        layout: Layout,
+    },
     Convert {
         to: Pixel,
         layout: Layout,
@@ -43,6 +51,7 @@ impl Plan {
         match *self {
             Plan::Direct(p, l)
             | Plan::Split { to: p, layout: l }
+            | Plan::Widen { to: p, layout: l }
             | Plan::Convert { to: p, layout: l } => (p, l),
         }
     }
@@ -164,6 +173,19 @@ fn is_split(d: &Desc) -> bool {
         && (sides == [0, bytes] || sides == [bytes, 0])
 }
 
+/// Half floats, each colour in a plane of its own, in the order of the canonical ones.
+fn is_half(d: &Desc) -> bool {
+    use ffi::*;
+    let other = AV_PIX_FMT_FLAG_BE | AV_PIX_FMT_FLAG_HWACCEL | AV_PIX_FMT_FLAG_BITSTREAM;
+    let planes: Vec<i32> = d.comp[..d.nb].iter().map(|c| c.plane).collect();
+    let apart = |c: &AVComponentDescriptor| (c.depth, c.step, c.offset, c.shift) == (16, 2, 0, 0);
+    has(d, AV_PIX_FMT_FLAG_FLOAT)
+        && !has(d, other)
+        && cfg!(target_endian = "little")
+        && d.comp[..d.nb].iter().all(apart)
+        && matches!(planes[..], [0] | [2, 0, 1] | [2, 0, 1, 3])
+}
+
 fn by_name(name: &str) -> Option<Pixel> {
     name.parse::<Pixel>().ok().filter(|p| *p != Pixel::None)
 }
@@ -183,6 +205,9 @@ fn target(d: &Desc) -> Option<Pixel> {
         9 | 10 | 12 | 14 => format!("{depth}le"),
         _ => "16le".to_owned(),
     };
+    if has(d, AV_PIX_FMT_FLAG_FLOAT) && d.nb == 1 {
+        return by_name("grayf32le");
+    }
     if has(d, AV_PIX_FMT_FLAG_FLOAT) {
         return by_name(if alpha { "gbrapf32le" } else { "gbrpf32le" });
     }
@@ -225,7 +250,40 @@ pub fn plan(p: Pixel) -> Option<Plan> {
     if is_split(&d) && i32::from(layout.bits) == d.comp[0].depth {
         return Some(Plan::Split { to, layout });
     }
+    if is_half(&d) {
+        return Some(Plan::Widen { to, layout });
+    }
     Some(Plan::Convert { to, layout })
+}
+
+/// The same picture with floats in place of half floats.
+fn widened(frame: &ff::frame::Video, to: Pixel) -> Result<ff::frame::Video, String> {
+    let (w, h) = (frame.width() as usize, frame.height() as usize);
+    let mut out = ff::frame::Video::new(to, frame.width(), frame.height());
+    if out.planes() != frame.planes() {
+        return Err("no memory for the picture".into());
+    }
+    for p in 0..frame.planes() {
+        let (from, step) = (frame.data(p), frame.stride(p));
+        let stride = out.stride(p);
+        let rows = out.data_mut(p).chunks_mut(stride).zip(from.chunks(step));
+        for (out, from) in rows.take(h) {
+            let (Some(out), Some(from)) = (out.get_mut(..w * 4), from.get(..w * 2)) else {
+                return Err("decoder plane is smaller than its format".into());
+            };
+            let out = out.as_chunks_mut::<4>().0.iter_mut();
+            for (o, v) in out.zip(from.as_chunks::<2>().0) {
+                *o = f16::from_le_bytes(*v).to_f32().to_le_bytes();
+            }
+        }
+    }
+    // SAFETY: both are valid frames; only what describes the picture is copied.
+    #[allow(unsafe_code)]
+    let r = unsafe { ffi::av_frame_copy_props(out.as_mut_ptr(), frame.as_ptr()) };
+    if r < 0 {
+        return Err(format!("the picture could not be described ({r})"));
+    }
+    Ok(out)
 }
 
 /// Color description of a decoded frame in H.273 code points.
@@ -369,6 +427,7 @@ pub fn canonicalize(
     let (w, h) = (frame.width(), frame.height());
     let (src, (pix, layout)) = match plan {
         Plan::Direct(..) | Plan::Split { .. } => (shared(frame)?, plan.target()),
+        Plan::Widen { to, .. } => (widened(frame, to)?, plan.target()),
         Plan::Convert { to, .. } => {
             let reuse = matches!(scaler, Some((f, sw, sh, _)) if *f == fmt && *sw == w && *sh == h);
             if !reuse {
@@ -442,9 +501,10 @@ mod tests {
 
     fn name_of(p: Pixel) -> String {
         match plan(p).unwrap() {
-            Plan::Direct(p, _) | Plan::Split { to: p, .. } | Plan::Convert { to: p, .. } => {
-                p.descriptor().unwrap().name().to_owned()
-            }
+            Plan::Direct(p, _)
+            | Plan::Split { to: p, .. }
+            | Plan::Widen { to: p, .. }
+            | Plan::Convert { to: p, .. } => p.descriptor().unwrap().name().to_owned(),
         }
     }
 
@@ -470,11 +530,40 @@ mod tests {
             ("ya8", "gbrap"),
             ("gbrp10le", "gbrp10le"),
             ("gbrapf32le", "gbrapf32le"),
+            ("gbrpf16le", "gbrpf32le"),
+            ("gbrapf16le", "gbrapf32le"),
+            ("grayf16le", "grayf32le"),
             ("yuv420p10be", "yuv420p10le"),
         ];
         for (from, want) in cases {
             let p: Pixel = from.parse().unwrap();
             assert_eq!(name_of(p), want, "{from}");
+        }
+    }
+
+    /// Light brighter than white, and less than none, stays what it is.
+    #[test]
+    fn half_floats_keep_their_values() {
+        for name in ["gbrpf16le", "gbrapf16le", "grayf16le"] {
+            let p: Pixel = name.parse().expect(name);
+            assert!(matches!(plan(p), Some(Plan::Widen { .. })), "{name}");
+            let mut frame = ff::frame::Video::new(p, 33, 5);
+            let value = |plane: usize, x: usize| (x as f32 - 4.0) * 1.5 + plane as f32 * 1000.0;
+            for i in 0..frame.planes() {
+                let stride = frame.stride(i);
+                for row in frame.data_mut(i).chunks_mut(stride) {
+                    for (x, v) in row[..66].as_chunks_mut::<2>().0.iter_mut().enumerate() {
+                        *v = f16::from_f32(value(i, x)).to_le_bytes();
+                    }
+                }
+            }
+            let c = canonicalize(&frame, &mut None).expect(name);
+            assert_eq!(c.desc.bits, 32);
+            let bytes = c.packed();
+            for (n, v) in bytes.as_chunks::<4>().0.iter().enumerate() {
+                let want = f16::from_f32(value(n / (33 * 5), n % 33)).to_f32();
+                assert_eq!(f32::from_le_bytes(*v), want, "{name}: {n}");
+            }
         }
     }
 

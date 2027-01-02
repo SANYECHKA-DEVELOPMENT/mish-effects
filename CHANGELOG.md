@@ -2,6 +2,8 @@
 
 ## Next
 
+- OpenEXR files with half floats keep what is brighter than white. It was cut off at 1, and the rest was rounded to 16 bits.
+
 ## 0.2.1, January 2027
 
 The third release, still an alpha, and the first one that 0.2.0 gets by itself. Fifteen effects that were missing, eleven on colours and four transitions, and SVG files that come in as shapes.

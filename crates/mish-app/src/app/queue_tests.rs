@@ -325,6 +325,14 @@ fn click(h: &mut Window, label: &str) {
 /// So many that there is time to do something meanwhile.
 const MANY: i64 = 1500;
 
+/// Make a composition so many frames long.
+fn lasts(h: &mut Window, comp: Id, frames: i64) {
+    let mut settings = settings();
+    settings.duration = settings.frame_rate.frame_to_time(frames);
+    let s = h.state_mut().session.as_mut().expect("session");
+    assert!(s.apply_in(Command::SetCompSettings { comp, settings }, None));
+}
+
 fn frames_done(h: &Window) -> i64 {
     match h.state().queue.items[0].state {
         State::Rendering { done, .. } => done,
@@ -375,6 +383,7 @@ fn one_render_writes_the_files_of_a_template_and_waits_when_told() {
     h.key_press(egui::Key::Escape);
     h.run_steps(4);
 
+    lasts(&mut h, GOOD, MANY);
     let q = &mut h.state_mut().queue;
     let first = q.items[0].id;
     q.remove(first);
@@ -426,6 +435,7 @@ fn a_render_that_was_cut_off_is_in_the_next_window() {
     let dir = Folder::new("mish-queue-cut");
     let data = dir.join("data");
     let mut h = window_in(Lang::En, Some(&data));
+    lasts(&mut h, GOOD, MANY);
     let q = &mut h.state_mut().queue;
     q.add(GOOD, "Good".into(), dir.join("film.mp4"), [0, MANY]);
     h.run_steps(4);
@@ -471,6 +481,7 @@ fn a_render_that_was_cut_off_can_be_given_up() {
     let dir = Folder::new("mish-queue-up");
     let data = dir.join("data");
     let mut h = window_in(Lang::En, Some(&data));
+    lasts(&mut h, GOOD, MANY);
     let q = &mut h.state_mut().queue;
     q.add(GOOD, "Good".into(), dir.join("film.mp4"), [0, MANY]);
     h.run_steps(4);
@@ -547,13 +558,100 @@ fn what_is_missing_is_said_before_the_start() {
     assert!(matches!(&r.warnings[..], [Warning::Without(f)] if f[0].name == "gone.mp4"));
 
     // A film of some years does not fit on a disk.
+    lasts(&mut h, GOOD, 1 << 34);
     let q = &mut h.state_mut().queue;
     q.items.clear();
-    q.add(GOOD, "Long".into(), dir.join("long.exr"), [0, 1 << 40]);
+    q.add(GOOD, "Long".into(), dir.join("long.exr"), [0, 1 << 34]);
     h.run_steps(4);
     click(&mut h, "Render");
     let said = written(&h);
     let room = |s: &String| s.starts_with("The disk may not have enough room: about ");
     assert!(said.iter().any(room), "{said:?}");
     assert!(!h.state().queue.rendering());
+}
+
+/// A render waits for the project it was made for, whatever is opened meanwhile: the numbers of
+/// compositions begin anew in every project.
+#[test]
+fn a_waiting_render_stays_with_its_project() {
+    let _turn = super::viewer_tests::gpu_turn();
+    if !ready() {
+        return;
+    }
+    let dir = Folder::new("mish-queue-project");
+    let mut h = window(Lang::En);
+    let out = dir.join("good.png");
+    h.state_mut().queue.add(GOOD, "Good".into(), out, [0, 1]);
+    let other = {
+        let mut s = Session::untitled();
+        comp(&mut s, GOOD, "Another");
+        let solid = LayerKind::Solid {
+            color: [1.0; 4],
+            width: 64,
+            height: 48,
+        };
+        let layer = Layer::new("white", solid, Time::ZERO, settings().duration);
+        let add = Command::AddLayer {
+            comp: GOOD,
+            id: Id(50),
+            index: 0,
+            layer: Box::new(layer),
+        };
+        assert!(s.apply_in(add, None));
+        s
+    };
+    h.state_mut().replace_session(other);
+    h.run_steps(4);
+    click(&mut h, "Render");
+    wait(&mut h, Duration::from_secs(120), |a| !a.queue.rendering());
+    let state = &h.state().queue.items[0].state;
+    assert!(matches!(state, State::Done(_)), "{state:?}");
+    let px = image::open(dir.join("good_00000.png")).expect("the file");
+    let px = px.into_rgba8().get_pixel(60, 40).0;
+    assert!(
+        px[0] < 60,
+        "the background of its own composition, not {px:?}"
+    );
+    // Once more it is the same again, and not called cut off.
+    h.state_mut().queue.items[0].again();
+    assert!(matches!(h.state().queue.items[0].state, State::Queued));
+}
+
+/// The queue renders what the composition has now, and says what that is.
+#[test]
+fn the_frames_of_a_render_follow_its_composition() {
+    let mut h = window(Lang::En);
+    let id = {
+        let q = &mut h.state_mut().queue;
+        let id = q.add(GOOD, "Good".into(), "good.png".into(), [5, 25]);
+        q.items[0].rate = Some(FrameRate::FPS_25);
+        id
+    };
+    let set = |h: &mut Window, change: &dyn Fn(&mut CompSettings)| {
+        let mut settings = settings();
+        change(&mut settings);
+        let s = h.state_mut().session.as_mut().expect("session");
+        let set = Command::SetCompSettings {
+            comp: GOOD,
+            settings,
+        };
+        assert!(s.apply_in(set, None));
+        h.run_steps(4);
+    };
+    h.run_steps(4);
+    assert_said(&h, &["frames 5–24"]);
+    // Twice as many frames in the same time.
+    set(&mut h, &|s| {
+        s.frame_rate = FrameRate::new(50, 1).expect("a rate")
+    });
+    assert_said(&h, &["frames 10–49"]);
+    // Shorter: what is left of it.
+    set(&mut h, &|s| s.duration = s.frame_rate.frame_to_time(8));
+    assert_said(&h, &["frames 5–7"]);
+    // Nothing is left, so it does not start.
+    set(&mut h, &|s| s.duration = s.frame_rate.frame_to_time(5));
+    assert_said(&h, &["The composition ends before these frames"]);
+    let open = h.state().session.as_ref().expect("session");
+    assert!(!h.state().queue.can_start(open.doc.project()));
+    assert_eq!(h.state().queue.items[0].id, id);
 }

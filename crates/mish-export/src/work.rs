@@ -229,6 +229,17 @@ impl Drop for Work {
     }
 }
 
+/// Whether a render to `out` that did not end has left something to go on with.
+pub fn waits(out: &Path) -> bool {
+    let dir = beside(out, "");
+    dir.join(NOTE).is_file() && names(&dir).iter().any(|n| ours(n) && !at_hand(n))
+}
+
+/// Of every such folder, whatever was done.
+fn at_hand(name: &str) -> bool {
+    [NOTE, LOCK].contains(&name) || name.split('.').nth(1) == Some(HALF)
+}
+
 /// Throw away what a render to `out` that did not end has left, unless one is at it now.
 pub fn forget(out: &Path) {
     let dir = beside(out, "");
@@ -303,6 +314,7 @@ mod tests {
         let b = Work::open(&out, "one").expect("open");
         assert_ne!(a.dir(), b.dir());
         std::fs::write(a.file(0, "mp4"), "piece").expect("write");
+        assert!(waits(&out));
         forget(&out);
         assert!(a.file(0, "mp4").is_file(), "it is being rendered");
         let own = a.dir().join("letter.txt");
@@ -310,7 +322,7 @@ mod tests {
         drop(b);
         drop(a);
         forget(&out);
-        assert!(own.is_file());
+        assert!(own.is_file() && !waits(&out));
         assert_eq!(names(own.parent().expect("dir")), ["letter.txt"]);
         // It is a folder of somebody now.
         let c = Work::open(&out, "one").expect("open");

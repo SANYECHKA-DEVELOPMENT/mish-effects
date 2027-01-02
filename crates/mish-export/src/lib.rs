@@ -21,7 +21,7 @@ pub use run::export_all;
 pub use size::room_needed;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-pub use work::forget;
+pub use work::{forget, waits};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -82,7 +82,7 @@ pub fn used_footage(project: &Project, comp: Id) -> Vec<Id> {
 }
 
 /// `comp` and the compositions nested in it through layers that `through` accepts, each once.
-pub(crate) fn used_comps(project: &Project, comp: Id, through: fn(&Layer) -> bool) -> Vec<&Comp> {
+pub fn used_comps(project: &Project, comp: Id, through: fn(&Layer) -> bool) -> Vec<&Comp> {
     let (mut seen, mut open) = (BTreeSet::new(), vec![comp]);
     let mut out = Vec::new();
     while let Some(id) = open.pop() {

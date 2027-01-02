@@ -120,6 +120,8 @@ impl Film {
                 (client, work) = (c, w);
                 continue;
             }
+            // No need to ask the graphics card again at every piece.
+            film.video.hardware &= !now.by.starts_with("lib");
             film.work.set_encoded(now.clone())?;
             film.encoded = now;
             let end = (at + film.len).min(to);

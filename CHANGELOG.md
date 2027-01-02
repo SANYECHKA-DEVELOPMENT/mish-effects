@@ -2,6 +2,7 @@
 
 ## Next
 
+- SVG files bring their text, pictures, masks, filters and patterns. Text is a text layer where it lies just as in the file, and outlines elsewhere; pictures become footage in a folder beside the file; masks and clips with holes are hidden layers; blurs, shadows and colours are the effects of the program; patterns are copied shapes or tiles; dashes may have several lengths. A group that is transparent or blended as a whole is so now, also inside another one (ADR 062).
 - A render that was cut off goes on. If the program or the computer stops in the middle of one, it is in the queue of the next window, starts where it was, and the file is the same as without that. `mish-cli export` goes on too when the same command is given again (ADR 060).
 - One render can write several files, such as a ProRes for the archive, an MP4 to send and a row of pictures: every frame is drawn once. Formats that are wanted together are saved as a template and taken from a menu.
 - Renders can wait: Pause gives the graphics card back, and Go On carries on. The queue says how much time is left, and a log keeps what was rendered, when, how long it took and what went wrong.

@@ -326,7 +326,7 @@ fn open(
             let (still, kept) = match o.kind {
                 Kind::Png8 => (Still::Png8, whole(255)),
                 Kind::Png16 => (Still::Png16, whole(65535)),
-                _ => (Still::Exr, Kept::Float),
+                _ => (Still::Exr, Kept::Light),
             };
             let parts = match o.kind {
                 Kind::ExrLayers => layers::named(c)
@@ -399,9 +399,12 @@ fn frames(
         }
         Ok(())
     };
-    let draw = |engine: &mut Engine, project: &Project, s: &RenderSettings, f: i64| {
+    let draw = |engine: &mut Engine, project: &Project, s: &RenderSettings, f: i64, light| {
         let before = engine.stats.missing_media;
-        let frame = engine.render_output_f32(project, comp, f, s, media)?;
+        let frame = match light {
+            true => engine.render_light_f32(project, comp, f, s, media)?,
+            false => engine.render_output_f32(project, comp, f, s, media)?,
+        };
         whole(engine, before, f)?;
         Ok::<_, ExportError>(frame)
     };
@@ -501,9 +504,12 @@ fn frames(
                                 if failed.lock().is_ok_and(|e| e.is_some()) {
                                     return Ok(End::Whole);
                                 }
+                                let light = matches!(kept, Kept::Light);
                                 let values = match send(engine, &l.settings, f, *kept)? {
                                     Some(l) => Values::Leaving(l),
-                                    None => Values::Here(draw(engine, project, &l.settings, f)?.2),
+                                    None => Values::Here(
+                                        draw(engine, project, &l.settings, f, light)?.2,
+                                    ),
                                 };
                                 let over_nothing = RenderSettings {
                                     transparent: true,
@@ -511,7 +517,7 @@ fn frames(
                                 };
                                 let mut beside = Vec::new();
                                 for (name, alone) in parts {
-                                    let px = draw(engine, alone, &over_nothing, f)?.2;
+                                    let px = draw(engine, alone, &over_nothing, f, light)?.2;
                                     beside.push((name.clone(), px));
                                 }
                                 let shot = Shot {
@@ -541,7 +547,8 @@ fn frames(
                                         match send(engine, &l.settings, f, kept)? {
                                             Some(l) => Pixels::Leaving(l),
                                             None => {
-                                                let px = draw(engine, project, &l.settings, f)?.2;
+                                                let px =
+                                                    draw(engine, project, &l.settings, f, false)?.2;
                                                 Pixels::Here(sixteen(&px, *alpha))
                                             }
                                         }

@@ -437,7 +437,7 @@
 | Экспорт и очередь | GIF с хорошей палитрой | готово | палитра по кадру держится, пока подходит; узор не «кипит» | `mish-media-helper` encode/palette.rs |
 | Экспорт и очередь | APNG | готово | 8 бит с альфой, без потерь | `mish-media-helper` tests/formats.rs |
 | Экспорт и очередь | WebP | готово | с движением и альфой | `mish-media-helper` tests/formats.rs |
-| Экспорт и очередь | Секвенции изображений | готово | PNG 8/16 бит, EXR float | `mish-cli` tests/export.rs (png16) |
+| Экспорт и очередь | Секвенции изображений | готово | PNG 8/16 бит, EXR float с умноженной альфой | `mish-cli` tests/export.rs (png16), tests/formats.rs an_exr_that_comes_back_looks_the_same |
 | Экспорт и очередь | Многослойный EXR | готово | готовая картинка и каждый слой сам по себе | `mish-cli` tests/formats.rs |
 | Экспорт и очередь | HDR10 и HLG с метаданными | нет | — | — |
 | Экспорт и очередь | WAV | готово | 24 бит, щелчки на месте до 1 мс | `mish-cli` tests/export.rs |

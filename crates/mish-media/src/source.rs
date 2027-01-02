@@ -299,7 +299,7 @@ pub fn suggest_color_space(v: &VideoInfo) -> Option<&'static str> {
         (BT2020, 18) => "Rec.2100-HLG - Display",
         (BT709, 13) => "sRGB Encoded Rec.709 (sRGB)",
         (P3_D65, 13) => "sRGB Encoded P3-D65",
-        (BT709, 8) => "Linear Rec.709 (sRGB)",
+        (BT709, 8) => LINEAR,
         (BT2020, 8) => "Linear Rec.2020",
         (P3_D65, 8) => "Linear P3-D65",
         // BT.709, BT.601 and BT.2020 SDR transfer: video meant for a BT.1886 display.
@@ -310,13 +310,16 @@ pub fn suggest_color_space(v: &VideoInfo) -> Option<&'static str> {
     })
 }
 
+/// Linear light with the colours of sRGB: what OpenEXR files hold that do not say otherwise.
+pub const LINEAR: &str = "Linear Rec.709 (sRGB)";
+
 /// The colour space files of this kind have when they do not say: linear light in EXR and
 /// HDR pictures, sRGB in others, and video meant for a BT.1886 display.
 pub fn usual_color_space(file: &str) -> &'static str {
     let path = Path::new(file);
     let ext = path.extension().unwrap_or_default();
     if ["exr", "hdr"].iter().any(|e| ext.eq_ignore_ascii_case(e)) {
-        "Linear Rec.709 (sRGB)"
+        LINEAR
     } else if mish_core::frames::is_picture(path) {
         "sRGB Encoded Rec.709 (sRGB)"
     } else {

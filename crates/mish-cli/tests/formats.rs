@@ -4,12 +4,14 @@
 
 use mish_core::command::{Command, LayerRef};
 use mish_core::layer::{Layer, LayerKind, Switch, props};
-use mish_core::project::{BitDepth, CompSettings, MotionBlur};
+use mish_core::project::{BitDepth, CompSettings, ItemKind, MotionBlur};
 use mish_core::property::path;
 use mish_core::time::{FLICKS_PER_SECOND, FrameRate, Time};
 use mish_core::value::Value;
 use mish_core::{Doc, Id, Project};
 use mish_export::Export;
+use mish_media::client::MediaClient;
+use mish_render::{FootageMedia, NoMedia, RenderSettings};
 use std::path::{Path, PathBuf};
 use std::process::Command as Proc;
 
@@ -326,12 +328,17 @@ fn an_exr_has_every_layer_by_itself() {
             px
         };
         check(&picture(""), wanted(false), 0.1, "the whole");
+        // Colours are multiplied by alpha in such files.
+        let multiplied = |[r, g, b, a]: [f64; 4]| {
+            let by = a / 255.0;
+            [r * by, g * by, b * by, a]
+        };
         // The upper of two with one name keeps it.
         for (i, name) in [(0, "Red_box_2"), (1, "Половина"), (2, "Red_box")] {
             let px = picture(name);
             for (k, place) in places().into_iter().enumerate() {
                 let want = match k == i {
-                    true => wanted(true)[i],
+                    true => multiplied(wanted(true)[i]),
                     false => [0.0; 4],
                 };
                 let got = at(&px, place);
@@ -342,5 +349,68 @@ fn an_exr_has_every_layer_by_itself() {
         // Programs that know nothing of layers see the finished picture.
         let raw = shown(&file.to_string_lossy(), 0, &[]);
         check(&raw, wanted(false), 1.5, "ffmpeg");
+    }
+}
+
+/// What is written is what is read: half transparent colours and every way
+/// of handling colours, with nothing set by hand.
+#[test]
+fn an_exr_that_comes_back_looks_the_same() {
+    if !have_tools() {
+        return;
+    }
+    let color = std::sync::Arc::new(mish_color::Ocio::new());
+    let Ok(mut engine) = mish_render::Engine::new(mish_gpu::AdapterChoice::Auto, color) else {
+        let needed = std::env::var("MISH_REQUIRE_GPU").as_deref() == Ok("1");
+        assert!(!needed, "no GPU");
+        return;
+    };
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("cli-exr-back");
+    std::fs::create_dir_all(&dir).expect("dir");
+    let set = RenderSettings::default();
+    let ways = [(false, None), (true, None), (false, Some("ACEScg"))];
+    for (linear, space) in ways {
+        let who = format!("{linear} {space:?}");
+        let mut before = project();
+        before.settings.bit_depth = BitDepth::ThirtyTwo;
+        before.settings.linear_blending = linear;
+        before.settings.working_space = space.map(str::to_owned);
+        let (w, h, want) = engine
+            .render_rgba8(&before, COMP, 0, &set, &NoMedia)
+            .expect("drawn");
+        let x = Export {
+            kind: mish_export::kind("exr").expect("exr"),
+            from: 0,
+            to: 1,
+            hardware: false,
+            audio: None,
+            transparent: Some(true),
+            allow_missing: false,
+        };
+        let out = dir.join("back_##.exr");
+        mish_export::export(&mut engine, &before, COMP, &out, &x, &mut |_, _| true)
+            .expect("written");
+
+        // The same composition with nothing in it but the file.
+        let mut empty = before.clone();
+        if let Some(ItemKind::Comp(c)) = empty.items.get_mut(&COMP).map(|i| &mut i.kind) {
+            c.layers.clear();
+            c.order.clear();
+        }
+        let p = dir.join("p.mish");
+        mish_project::save(&empty, &p).expect("save");
+        let p = p.to_string_lossy().into_owned();
+        let file = dir.join("back_00.exr").to_string_lossy().into_owned();
+        cli(&["import", "--project", &p, "--file", &file, "--comp", "Main"]).expect("imported");
+        let after = mish_project::load(Path::new(&p)).expect("load");
+        let media = FootageMedia::new(MediaClient::new().expect("the helper"));
+        media.sync(&after);
+        let (w2, h2, got) = engine
+            .render_rgba8(&after, COMP, 0, &set, &media)
+            .expect("drawn");
+        assert_eq!((w2, h2), (w, h));
+        let far = got.iter().zip(&want).map(|(g, w)| g.abs_diff(*w)).max();
+        assert!(far <= Some(1), "{who}: {far:?} apart");
+        assert!(want.chunks_exact(4).any(|p| p[..3] != want[..3]), "{who}");
     }
 }

@@ -296,6 +296,7 @@ impl Engine {
             let pixels = cover.as_ref().map(|c| &c.pixels);
             let textures = [pixels, done.as_ref(), ramp.as_ref()];
             self.vector_pass(&pipe, &u, textures, places, &next, run);
+            self.passed(run);
             if let Some(old) = done.replace(next) {
                 self.release(Held::Pooled(old));
             }
@@ -404,6 +405,7 @@ impl Engine {
                     let pipe = self.vector.soften.clone();
                     let textures = [Some(mask.tex()), None, None];
                     self.vector_pass(&pipe, &u, textures, from.as_ref(), &next, run);
+                    self.passed(run);
                     self.release(std::mem::replace(&mut mask, Held::Pooled(next)));
                     origin = [0; 2];
                 }
@@ -427,6 +429,7 @@ impl Engine {
             let pipe = self.vector.join.clone();
             let textures = [Some(mask.tex()), done.as_ref(), None];
             self.vector_pass(&pipe, &u, textures, places.as_ref(), &next, run);
+            self.passed(run);
             self.release(mask);
             if let Some(old) = done.replace(next) {
                 self.release(Held::Pooled(old));

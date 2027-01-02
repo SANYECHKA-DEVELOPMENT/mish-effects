@@ -603,6 +603,8 @@ pub fn command(p: &Project, rng: &mut Rng) -> Command {
                         let heard = (0..4).filter(|_| rng.chance(50));
                         heard.collect()
                     }),
+                    pulldown: rng.chance(30).then(|| rng.below(5) as u8),
+                    layer: rng.chance(20).then(|| "depth".to_owned()),
                     meta: rng.chance(50).then(|| FootageMeta {
                         width: 1 + rng.below(4000) as u32,
                         height: 1 + rng.below(4000) as u32,
@@ -613,6 +615,7 @@ pub fn command(p: &Project, rng: &mut Rng) -> Command {
                         has_audio: rng.chance(50),
                         still: false,
                         sounds: Vec::new(),
+                        layers: Vec::new(),
                     }),
                 },
             },

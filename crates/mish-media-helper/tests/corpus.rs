@@ -963,7 +963,15 @@ fn random_frames_match_reference_ffmpeg() {
         } else {
             Some(*n)
         };
-        let want = reference_frame(&file, refn, &desc.pix_fmt);
+        let want = if it.name == "exr half" {
+            // Asked for floats, ffmpeg makes 16 bits of half floats first. As they are in the file
+            // each of them is a float exactly.
+            let halves = reference_frame(&file, refn, "gbrapf16le");
+            let wide = |v: &[u8; 2]| exr::prelude::f16::from_le_bytes(*v).to_f32().to_le_bytes();
+            halves.as_chunks::<2>().0.iter().flat_map(wide).collect()
+        } else {
+            reference_frame(&file, refn, &desc.pix_fmt)
+        };
         if want != ours {
             let diff = want.iter().zip(&ours).filter(|(a, b)| a != b).count();
             bad.push(format!(

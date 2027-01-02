@@ -64,6 +64,12 @@ impl Planes {
         })
     }
 
+    /// Take the lines of a field from another frame of the same file. `None` if it is not laid out
+    /// as this one.
+    pub fn weave(&mut self, desc: &FrameDesc, payload: &[u8], field: Field) -> Option<()> {
+        source::weave(&self.desc, &mut self.data, (desc, payload), field).then_some(())
+    }
+
     /// Size of the picture once it is turned.
     fn size(&self) -> (u32, u32) {
         let (w, h) = (self.desc.width, self.desc.height);

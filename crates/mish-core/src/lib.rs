@@ -9,6 +9,7 @@ pub mod animator;
 pub mod command;
 pub mod drawing;
 pub mod effect;
+pub mod film;
 pub mod frames;
 pub mod history;
 pub mod layer;

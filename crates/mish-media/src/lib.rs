@@ -16,6 +16,7 @@ mod container;
 pub mod disk;
 pub mod frame;
 pub mod launch;
+pub mod look;
 pub mod objects;
 pub mod planar;
 pub mod proto;

@@ -84,7 +84,15 @@ pub(crate) fn source_path(f: &Footage) -> &str {
 }
 
 fn same_file(a: &Footage, b: &Footage) -> bool {
-    source_path(a) == source_path(b) && a.sequence == b.sequence && a.use_proxy == b.use_proxy
+    source_path(a) == source_path(b)
+        && a.sequence == b.sequence
+        && a.use_proxy == b.use_proxy
+        && layer(a) == layer(b)
+}
+
+/// The layer that is asked for. A proxy need not have the layers of the file it stands for.
+fn layer(f: &Footage) -> Option<&str> {
+    f.layer.as_deref().filter(|_| !f.use_proxy)
 }
 
 impl Ready {
@@ -272,7 +280,8 @@ fn open(inner: &mut Inner, item: Id) {
         hardware,
     };
     let sound = e.footage.meta.as_ref().is_some_and(|m| !m.has_video);
-    match inner.client.open(Path::new(&path), opts) {
+    let layer = layer(&e.footage);
+    match inner.client.open_layer(Path::new(&path), opts, layer) {
         Ok(o) if sound || o.1.video.is_some() => e.opened = Some(o),
         Ok(_) => e.error = Some(format!("{path} has no pictures")),
         Err(err) => {
@@ -423,12 +432,27 @@ impl Media for FootageMedia {
             .as_ref()
             .filter(|m| e.footage.use_proxy && m.width > 0 && m.height > 0)
             .map(|m| (m.width, m.height));
-        let decoded = inner.client.video(h, pick.frame, |desc, payload| {
-            let planes = Planes::new(desc, payload, rotation, pick.field)?;
-            let img = Image::from_planes(planes)?;
-            Some(match target {
-                Some((w, h)) => img.standing_for(w, h),
-                None => img,
+        // A picture of film has a field of another frame, which comes first.
+        let other = match pick.woven {
+            Some((frame, field)) => {
+                let read = inner.client.video(h, frame, |desc, payload| {
+                    (desc.clone(), payload.to_vec(), field)
+                });
+                read.map(Some)
+            }
+            None => Ok(None),
+        };
+        let decoded = other.and_then(|other| {
+            inner.client.video(h, pick.frame, |desc, payload| {
+                let mut planes = Planes::new(desc, payload, rotation, pick.field)?;
+                if let Some((desc, payload, field)) = &other {
+                    planes.weave(desc, payload, *field)?;
+                }
+                let img = Image::from_planes(planes)?;
+                Some(match target {
+                    Some((w, h)) => img.standing_for(w, h),
+                    None => img,
+                })
             })
         });
         let img = match decoded {

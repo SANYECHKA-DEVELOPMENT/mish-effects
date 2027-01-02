@@ -12,6 +12,7 @@
 
 use crate::canon::{self, Canonical};
 use crate::hw;
+use crate::openexr;
 use crate::source::{Source, next_packet};
 use ff::ffi;
 use ff::format::context::Input;
@@ -253,15 +254,10 @@ fn new_decoder(
     }
     let mut options = ff::Dictionary::new();
     if ctx.id() == ff::codec::Id::EXR
-        && let Some((layer, part)) = crate::objects::picture_layer(source)
+        && let Some(layer) = openexr::for_ffmpeg(source)
     {
-        // HACK: FFmpeg 9.1 has an option for the part, but gives black for every later one. With one
-        // that reads them this goes, and the option comes.
-        if part > 0 {
-            return Err(Fail::new(
-                "its picture is in a later part of the file, which cannot be read yet",
-            ));
-        }
+        // NOTE: FFmpeg 9.1 has an option for the part as well, but gives black for every later
+        // one: `openexr` reads those before it comes to this.
         options.set("layer", &layer);
     }
     let codec = with_alpha
@@ -433,6 +429,7 @@ fn stream_info(
         },
         rotation,
         hardware: None,
+        layers: Vec::new(),
     }
 }
 
@@ -455,6 +452,8 @@ pub struct Movie {
     hw_used: bool,
     /// Its inputs need no look into the pictures: it is a still, and all is known of it.
     undecoded: bool,
+    /// It has no decoder: its picture is read by `openexr`, this layer or the usual one.
+    apart: Option<Option<String>>,
     /// FFmpeg's name of the container.
     pub container: String,
     pub info: VideoInfo,
@@ -464,13 +463,58 @@ pub struct Movie {
 
 impl Movie {
     /// `None` when the file has no video stream.
-    pub fn open(source: &Source, hardware: bool) -> Result<Option<Movie>, Fail> {
-        if is_picture(source.path())
+    /// `layer` is that of an OpenEXR file which is its picture, if not the usual one.
+    pub fn open(
+        source: &Source,
+        hardware: bool,
+        layer: Option<String>,
+    ) -> Result<Option<Movie>, Fail> {
+        let mut m = if let Some(m) = Movie::open_apart(source, layer)? {
+            Some(m)
+        } else if is_picture(source.path())
             && let Some(m) = Movie::open_still(source, hardware)
         {
-            return Ok(Some(m));
+            Some(m)
+        } else {
+            Movie::open_any(source, hardware)?
+        };
+        if let Some(m) = &mut m {
+            m.info.layers = openexr::names(source);
         }
-        Movie::open_any(source, hardware)
+        Ok(m)
+    }
+
+    /// A still that FFmpeg does not read. `None` if it does.
+    fn open_apart(source: &Source, layer: Option<String>) -> Result<Option<Movie>, Fail> {
+        let Some(shown) = openexr::read(source, layer.as_deref())? else {
+            return Ok(None);
+        };
+        let first = canon::canonicalize(&shown.frame, &mut None).map_err(Fail::new)?;
+        let mut info = still_info(&first, "exr");
+        if shown.aspect.is_finite() && shown.aspect > 0.0 {
+            info.sample_aspect = approx_fraction(f64::from(shown.aspect), 1000);
+        }
+        let m = Movie {
+            id: next_movie_id(),
+            source: source.clone(),
+            stream: 0,
+            hardware: false,
+            index: Index {
+                pts: vec![0],
+                keys: vec![0],
+            },
+            decs: Vec::new(),
+            clock: 0,
+            last_request: None,
+            hw_used: false,
+            undecoded: true,
+            apart: Some(layer),
+            container: "exr_pipe".into(),
+            info,
+            origin: 0.0,
+        };
+        cache().put((m.id, 0), Arc::new(first));
+        Ok(Some(m))
     }
 
     /// A still, from decoding it once. `None` when it is something else or does not decode:
@@ -501,6 +545,7 @@ impl Movie {
             last_request: Some(0),
             hw_used: false,
             undecoded: true,
+            apart: None,
             container,
             info: stream_info(
                 codec,
@@ -598,6 +643,7 @@ impl Movie {
             last_request: None,
             hw_used: false,
             undecoded: false,
+            apart: None,
             container,
             info,
             origin: 0.0,
@@ -719,6 +765,11 @@ impl Movie {
         let backward = self.last_request.is_some_and(|r| n < r);
         self.last_request = Some(n);
         if let Some(f) = cache().get((self.id, n)) {
+            return Ok(f);
+        }
+        if let Some(layer) = &self.apart {
+            let f = decode_image(&self.source, layer.as_deref())?;
+            cache().put((self.id, n), f.clone());
             return Ok(f);
         }
         let target = self.index.pts[n as usize];
@@ -1060,8 +1111,12 @@ pub fn codec_name(id: ff::codec::Id) -> String {
     }
 }
 
-/// Decodes the single picture of an image file.
-pub fn decode_image(source: &Source) -> Result<Frame, Fail> {
+/// Decodes the single picture of an image file, of an OpenEXR file `layer` if one is named.
+pub fn decode_image(source: &Source, layer: Option<&str>) -> Result<Frame, Fail> {
+    if let Some(shown) = openexr::read(source, layer)? {
+        let c = canon::canonicalize(&shown.frame, &mut None).map_err(Fail::new)?;
+        return Ok(Arc::new(c));
+    }
     let mut input = source.input()?;
     let stream = find_stream(&input).ok_or_else(|| Fail::new("no picture in file"))?;
     let (mut dec, _) = new_decoder(source, &input, stream, false)?;
@@ -1097,19 +1152,28 @@ pub struct Sequence {
     first_path: PathBuf,
     first: u32,
     id: u32,
+    /// The layer of OpenEXR files that is the picture, if not the usual one.
+    layer: Option<String>,
     pub info: VideoInfo,
 }
 
 impl Sequence {
-    pub fn open(path: &Path, range: [u32; 2], file: Option<File>) -> Result<Sequence, Fail> {
+    pub fn open(
+        path: &Path,
+        range: [u32; 2],
+        file: Option<File>,
+        layer: Option<String>,
+    ) -> Result<Sequence, Fail> {
         let [a, b] = range;
         if a > b {
             return Err(Fail::new("sequence range is reversed"));
         }
         let p0 = mish_media::source::sequence_frame_path(path, a)
             .ok_or_else(|| Fail::new("sequence file names have no frame number"))?;
-        let f0 = decode_image(&Source::new(&p0, file)?)?;
+        let source = Source::new(&p0, file)?;
+        let f0 = decode_image(&source, layer.as_deref())?;
         let mut info = still_info(&f0, "image");
+        info.layers = openexr::names(&source);
         info.still = false;
         info.frames = u64::from(b - a) + 1;
         info.rate = [30, 1];
@@ -1119,6 +1183,7 @@ impl Sequence {
             first_path: path.to_owned(),
             first: a,
             id,
+            layer,
             info,
         })
     }
@@ -1139,7 +1204,7 @@ impl Sequence {
         if let Some(f) = cache().get((self.id, n)) {
             return Ok(f);
         }
-        let mut f = decode_image(&self.source(n, file)?)?;
+        let mut f = decode_image(&self.source(n, file)?, self.layer.as_deref())?;
         if let Some(c) = Arc::get_mut(&mut f) {
             c.desc.index = n;
         }
@@ -1165,6 +1230,7 @@ pub fn still_info(f: &Canonical, codec: &str) -> VideoInfo {
         field_order: FieldOrder::Progressive,
         rotation: 0,
         hardware: None,
+        layers: Vec::new(),
     }
 }
 
@@ -1214,7 +1280,7 @@ mod tests {
             return;
         }
         let clip = Source::at(&clip);
-        let open = || Movie::open(&clip, false).unwrap().expect("a movie");
+        let open = || Movie::open(&clip, false, None).unwrap().expect("a movie");
         let (mut plays, mut jumps) = (open(), open());
         assert!(plays.index.keys.len() >= 5, "{:?}", plays.index.keys);
         let played: Vec<Frame> = (0..50).map(|n| plays.frame(n).unwrap()).collect();
@@ -1338,7 +1404,9 @@ mod tests {
         };
         let film = clip.with_file_name("film.png");
         std::fs::copy(&clip, &film).unwrap();
-        let m = Movie::open(&Source::at(&film), false).unwrap().unwrap();
+        let m = Movie::open(&Source::at(&film), false, None)
+            .unwrap()
+            .unwrap();
         assert_eq!((m.info.frames, m.info.still), (25, false));
         assert!(!m.is_picture());
 
@@ -1346,7 +1414,9 @@ mod tests {
         let bytes = std::fs::read(&photo).unwrap();
         let plain = photo.with_file_name("photo.dat");
         std::fs::write(&plain, &bytes).unwrap();
-        let m = Movie::open(&Source::at(&plain), false).unwrap().unwrap();
+        let m = Movie::open(&Source::at(&plain), false, None)
+            .unwrap()
+            .unwrap();
         assert!(m.info.still && m.is_picture());
 
         // Damaged ones say what they said before, or open as they did.
@@ -1362,7 +1432,7 @@ mod tests {
                 r.map(|m| m.map(|m| m.info.clone())).map_err(|e| e.message)
             };
             assert_eq!(
-                tell(Movie::open(&source, false)),
+                tell(Movie::open(&source, false, None)),
                 tell(Movie::open_any(&source, false)),
                 "{name}"
             );

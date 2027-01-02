@@ -93,6 +93,7 @@ fn project(dir: &Path) -> Project {
                 has_audio: true,
                 still: false,
                 sounds: Vec::new(),
+                layers: Vec::new(),
             }),
             ..Footage::file(tone.to_string_lossy())
         },

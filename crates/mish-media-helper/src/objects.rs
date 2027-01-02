@@ -1,18 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! What an OpenEXR file has besides one picture: objects as Cryptomatte keeps them, and layers.
-//!
-//! FFmpeg gives one picture of such a file. The rest is read here, without it.
+//! The objects in an OpenEXR file, as Cryptomatte keeps them. FFmpeg does not give them.
 
+use crate::openexr::{failed, guarded, lines, place, split, text};
 use crate::source::Source;
 use crate::video::Fail;
-use exr::block::UncompressedBlock;
-use exr::block::reader::ChunksReader;
-use exr::meta::attribute::{AttributeValue, SampleType, Text};
+use exr::meta::attribute::{AttributeValue, SampleType};
 use exr::meta::header::Header;
 use mish_media::frame::{ColorDesc, Family, FrameDesc, PlaneDesc, code};
 use mish_media::objects::{Found, Wanted, written};
-use std::collections::HashMap;
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::collections::{HashMap, HashSet};
 
 /// The objects of one frame take no more memory than that.
 const MOST_BYTES: usize = 3 << 30;
@@ -57,32 +53,6 @@ pub struct Objects {
 pub struct Shown {
     pub desc: FrameDesc,
     pub bytes: Vec<u8>,
-}
-
-fn text(t: &Text) -> String {
-    String::from_utf8_lossy(t.as_slice()).into_owned()
-}
-
-/// The reader of these files is not to take the helper with it, whatever is in one.
-fn guarded<T>(f: impl FnOnce() -> Result<T, Fail>) -> Result<T, Fail> {
-    catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|_| Err(Fail::new("the file is broken")))
-}
-
-fn failed(e: &exr::error::Error) -> Fail {
-    Fail::new(format!("OpenEXR: {e}"))
-}
-
-/// The name of a channel without its colour, and which colour that is.
-fn split(name: &str) -> (&str, Option<usize>) {
-    let (base, last) = name.rsplit_once('.').unwrap_or(("", name));
-    let which = match last.to_ascii_lowercase().as_str() {
-        "r" | "red" => Some(0),
-        "g" | "green" => Some(1),
-        "b" | "blue" => Some(2),
-        "a" | "alpha" => Some(3),
-        _ => None,
-    };
-    (base, which)
 }
 
 /// The set and the level a channel is of: `CryptoObject02` is the third of `CryptoObject`.
@@ -168,6 +138,17 @@ fn sets(headers: &[Header]) -> Vec<Set> {
     out
 }
 
+/// The names of all channels that hold objects, without their colours.
+pub fn levels(headers: &[Header]) -> HashSet<String> {
+    let all = sets(headers);
+    let of = |s: &Set| {
+        (0..MOST_RANKS / 2)
+            .map(|n| format!("{}{n:02}", s.name))
+            .collect()
+    };
+    all.iter().flat_map(|s| -> Vec<String> { of(s) }).collect()
+}
+
 /// The names in a manifest, by number.
 fn names(manifest: Option<&str>) -> HashMap<u32, String> {
     let all: Option<HashMap<String, String>> = manifest.and_then(|m| serde_json::from_str(m).ok());
@@ -178,18 +159,6 @@ fn names(manifest: Option<&str>) -> HashMap<u32, String> {
         .filter(|(name, _)| !name.is_empty() && !name.contains(['\n', '\r']))
         .filter_map(|(name, n)| Some((number(&n)?, name)))
         .collect()
-}
-
-/// The place of a part in the picture, whose window it may leave.
-fn corner(h: &Header) -> [i64; 2] {
-    let (at, window) = (
-        h.own_attributes.layer_position,
-        h.shared_attributes.display_window.position,
-    );
-    [
-        i64::from(at.x()) - i64::from(window.x()),
-        i64::from(at.y()) - i64::from(window.y()),
-    ]
 }
 
 fn read(source: &Source, of: (u32, u64, String)) -> Result<Frame, Fail> {
@@ -213,8 +182,7 @@ fn read(source: &Source, of: (u32, u64, String)) -> Result<Frame, Fail> {
     }
     let set = all.swap_remove(at);
     let header = reader.headers()[set.header].clone();
-    let window = header.shared_attributes.display_window.size;
-    let size = [window.x(), window.y()];
+    let (size, _) = place(&header);
     let ranks = set.ranks.len();
     let bytes = size[0]
         .checked_mul(size[1])
@@ -224,7 +192,6 @@ fn read(source: &Source, of: (u32, u64, String)) -> Result<Frame, Fail> {
         return Err(Fail::new("the objects of the picture take too much memory"));
     }
     let mut parts = vec![[0.0f32; 2]; size[0] * size[1] * ranks];
-    let [left, top] = corner(&header);
     // What each channel is: the rank, and the number or the cover.
     let mut role = vec![None; header.channels.list.len()];
     for (r, pair) in set.ranks.iter().enumerate() {
@@ -232,54 +199,23 @@ fn read(source: &Source, of: (u32, u64, String)) -> Result<Frame, Fail> {
             role[*c] = Some((r, i));
         }
     }
-    let own = set.header;
-    let mut chunks = reader
-        .filter_chunks(false, |_, tile, block| {
-            block.layer == own && tile.level_index.x() == 0 && tile.level_index.y() == 0
-        })
-        .map_err(|e| failed(&e))?;
-    let meta = chunks.meta_data().clone();
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
-    loop {
-        let mut some = Vec::new();
-        for c in chunks.by_ref().take(threads) {
-            some.push(c.map_err(|e| failed(&e))?);
+    lines(reader, set.header, |line| {
+        let Some(Some((rank, which))) = role.get(line.channel).copied() else {
+            return;
+        };
+        let [from, y] = line.at;
+        if !(0..size[1] as i64).contains(&y) {
+            return;
         }
-        if some.is_empty() {
-            break;
-        }
-        let blocks = std::thread::scope(|s| {
-            let each = some.into_iter().map(|c| {
-                let meta = &meta;
-                s.spawn(move || UncompressedBlock::decompress_chunk(c, meta, false))
-            });
-            let each: Vec<_> = each.collect();
-            let ends = each.into_iter().map(|t| {
-                t.join()
-                    .map_err(|_| Fail::new("the file is broken"))?
-                    .map_err(|e| failed(&e))
-            });
-            ends.collect::<Result<Vec<_>, Fail>>()
-        })?;
-        for line in blocks.iter().flat_map(|b| b.lines(&header.channels)) {
-            let Some(Some((rank, which))) = role.get(line.location.channel).copied() else {
-                continue;
-            };
-            let y = line.location.position.y() as i64 + top;
-            if !(0..size[1] as i64).contains(&y) {
-                continue;
-            }
-            let row = y as usize * size[0];
-            let from = line.location.position.x() as i64 + left;
-            let (samples, _) = line.value.as_chunks::<4>();
-            for (x, v) in (from..).zip(samples) {
-                if (0..size[0] as i64).contains(&x) {
-                    let at = (row + x as usize) * ranks + rank;
-                    parts[at][which] = f32::from_ne_bytes(*v);
-                }
+        let row = y as usize * size[0];
+        let (samples, _) = line.bytes.as_chunks::<4>();
+        for (x, v) in (from..).zip(samples) {
+            if (0..size[0] as i64).contains(&x) {
+                let at = (row + x as usize) * ranks + rank;
+                parts[at][which] = f32::from_ne_bytes(*v);
             }
         }
-    }
+    })?;
     Ok(Frame {
         of,
         size,
@@ -437,49 +373,4 @@ impl Objects {
     pub fn close(&mut self, file: u32) {
         self.kept.take_if(|f| f.of.0 == file);
     }
-}
-
-/// Which layer of a file is its picture, and in which part, if FFmpeg would not find it: it
-/// takes the channels R, G and B of the first part, and some programs give every layer a name.
-pub fn picture_layer(source: &Source) -> Option<(String, usize)> {
-    let headers = guarded(|| {
-        let r = exr::block::read(source.reader(), false).map_err(|e| failed(&e))?;
-        Ok(r.into_meta_data().headers)
-    })
-    .ok()?;
-    let mut all: Vec<(u32, usize, String)> = Vec::new();
-    for (i, h) in headers.iter().enumerate().filter(|(_, h)| !h.deep) {
-        let mut layers: HashMap<String, [bool; 3]> = HashMap::new();
-        for c in &h.channels.list {
-            let name = text(&c.name);
-            if matches!(name.as_str(), "Y" | "y") {
-                layers.insert(String::new(), [true; 3]);
-            }
-            if let (base, Some(which @ 0..3)) = split(&name) {
-                layers.entry(base.to_owned()).or_default()[which] = true;
-            }
-        }
-        let part = h.own_attributes.layer_name.as_ref().map(text);
-        for (name, _) in layers.into_iter().filter(|(_, has)| *has == [true; 3]) {
-            let full = format!("{}.{name}", part.as_deref().unwrap_or_default());
-            let full = full.to_ascii_lowercase();
-            let known = ["combined", "beauty", "rgba"];
-            let rank = if full.contains("crypto") {
-                3
-            } else if known.iter().any(|k| full.contains(k)) {
-                0
-            } else if name.is_empty() {
-                1
-            } else {
-                2
-            };
-            // What has no name at all comes before everything.
-            if name.is_empty() && i == 0 && rank < 3 {
-                return None;
-            }
-            all.push((rank, i, name));
-        }
-    }
-    let (_, part, name) = all.into_iter().min()?;
-    Some((name, part))
 }

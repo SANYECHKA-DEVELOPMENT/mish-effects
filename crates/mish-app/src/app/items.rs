@@ -213,7 +213,7 @@ impl MishApp {
             .collect();
         let mut failed = Vec::new();
         let mut added = 0i64;
-        let mut choice = false;
+        let mut told = std::collections::BTreeSet::new();
         let mut missed = Missed::default();
         for f in batch.files {
             match f.result {
@@ -224,7 +224,7 @@ impl MishApp {
                     let id = match content {
                         files::Content::Footage(footage) => {
                             let id = new_ids(1);
-                            choice |= crate::footage::heard(&footage).is_some();
+                            told.extend(crate::footage::worth_saying(&footage));
                             commands.push(Command::AddFootage {
                                 id,
                                 name,
@@ -267,9 +267,9 @@ impl MishApp {
         }
         self.notice = if failed.is_empty() {
             let mut said = trf("status-imported", &[("n", added.into())]);
-            if choice {
+            for key in told {
                 let place = tr(Action::FootageSettings.label_key());
-                let more = trf("status-imported-sounds", &[("where", place.into())]);
+                let more = trf(key, &[("where", place.into())]);
                 said = format!("{said}. {more}");
             }
             Some(said)

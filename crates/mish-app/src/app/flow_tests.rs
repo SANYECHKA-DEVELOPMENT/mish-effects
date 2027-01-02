@@ -578,3 +578,73 @@ fn another_choice_of_sound_tracks_is_heard_at_once() {
     assert_eq!(f.meta.expect("meta").sounds, listed);
     assert_eq!(heard(&w), 0.6);
 }
+
+/// A tape with film on it and a file with multiplied colours are dropped, and nothing is set by
+/// hand. What was found is one step of undo with the import, and can be changed.
+#[test]
+fn dropped_files_are_read_as_they_were_made() {
+    use mish_core::project::{AlphaMode, FieldMode};
+    if !tools() {
+        return;
+    }
+    let dir = super::scenario::Folder::new("mish-app-read-right");
+    let (tape, cut) = (dir.join("tape.mpg"), dir.join("cut.png"));
+    let film = "testsrc2=s=720x480:r=24000/1001:d=3,telecine=first_field=bottom";
+    let round = "clip((70-hypot(X-96\\,Y-80))*6\\,0\\,255)";
+    let soft = format!(
+        "color=black:s=192x160,format=rgba,geq=r='200*{round}/255':g='120*{round}/255':b=0:a='{round}'"
+    );
+    let tv = ["-c:v", "mpeg2video", "-q:v", "2", "-flags", "+ilme+ildct"];
+    for (filter, more, file) in [(film, &tv[..], &tape), (&soft, &["-frames:v", "1"], &cut)] {
+        let o = std::process::Command::new("ffmpeg")
+            .args(["-y", "-v", "error", "-f", "lavfi", "-i", filter])
+            .args(more)
+            .arg(file)
+            .output()
+            .expect("ffmpeg");
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    }
+    let mut w = Window::new(Session::untitled());
+    w.step(egui::RawInput::default());
+    let files = [&tape, &cut];
+    w.step(egui::RawInput {
+        dropped_files: files
+            .map(|f| std::sync::Arc::new(Dropped(f.clone())) as _)
+            .into(),
+        ..Default::default()
+    });
+    w.settle(Duration::from_secs(30));
+    let p = |w: &Window| {
+        w.app
+            .session
+            .as_ref()
+            .expect("session")
+            .doc
+            .project()
+            .clone()
+    };
+    let of = |w: &Window, name: &str| {
+        let p = p(w);
+        let mut all = p.items.iter().filter(|(_, i)| i.name == name);
+        let (id, i) = all.next().expect(name);
+        match &i.kind {
+            ItemKind::Footage(f) => (*id, f.clone()),
+            k => panic!("{k:?}"),
+        }
+    };
+    let (id, f) = of(&w, "tape.mpg");
+    assert_eq!((f.fields, f.pulldown), (FieldMode::LowerFirst, Some(0)));
+    assert_eq!(f.alpha, AlphaMode::Straight);
+    assert_eq!(of(&w, "cut.png").1.alpha, AlphaMode::Premultiplied);
+    let notice = w.app.notice.clone().expect("a notice");
+    assert!(
+        notice.contains("Film was found") && notice.contains("premultiplied"),
+        "{notice}"
+    );
+    w.app.comp_from_footage(id);
+    let now = p(&w);
+    let (_, _, c) = now.comps().next().expect("a composition");
+    assert_eq!(c.settings.frame_rate, mish_core::FrameRate::FPS_23_976);
+    let frames = c.settings.duration_frames();
+    assert!((71..=72).contains(&frames), "{frames} frames of film");
+}

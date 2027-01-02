@@ -18,6 +18,7 @@ mod canon;
 mod encode;
 mod hw;
 mod objects;
+mod openexr;
 mod scale;
 mod sounds;
 mod source;
@@ -116,8 +117,12 @@ impl State {
                 path,
                 sequence,
                 hardware,
-            } => match self.open(Path::new(&path), file, sequence, hardware) {
-                Ok((file, info)) => Response::Opened { file, info },
+                layer,
+            } => match self.open(Path::new(&path), file, sequence, hardware, layer) {
+                Ok((file, info)) => Response::Opened {
+                    file,
+                    info: Box::new(info),
+                },
                 Err(f) => fail(ErrorKind::Unsupported, f),
             },
             Request::Close { file } => {
@@ -277,6 +282,7 @@ impl State {
         file: Option<File>,
         sequence: Option<[u32; 2]>,
         hardware: bool,
+        layer: Option<String>,
     ) -> Result<(u32, MediaInfo), Fail> {
         #[cfg(debug_assertions)]
         if let Some(bad) = std::env::var_os("MISH_MEDIA_HELPER_CRASH_ON")
@@ -298,7 +304,7 @@ impl State {
             std::process::abort();
         }
         let (file, info) = if let Some(range) = sequence {
-            let seq = video::Sequence::open(path, range, file)?;
+            let seq = video::Sequence::open(path, range, file, layer)?;
             let v = seq.info.clone();
             let info = MediaInfo {
                 container: "image sequence".into(),
@@ -318,7 +324,7 @@ impl State {
             )
         } else {
             let source = Source::new(path, file)?;
-            let movie = video::Movie::open(&source, hardware)?;
+            let movie = video::Movie::open(&source, hardware, layer)?;
             let origin = movie.as_ref().map(|m| m.origin);
             let mut warnings = Vec::new();
             // A sound track that cannot be decoded does not take the pictures with it.
@@ -610,7 +616,7 @@ mod tests {
             let mut s = state();
             decodes::take();
             let (id, info) = s
-                .open(&path, File::open(&path).ok(), None, false)
+                .open(&path, File::open(&path).ok(), None, false, None)
                 .expect(ext);
             assert!(info.video.expect(ext).still, "{ext}");
             assert_eq!(decodes::take(), 1, "{ext} was opened");

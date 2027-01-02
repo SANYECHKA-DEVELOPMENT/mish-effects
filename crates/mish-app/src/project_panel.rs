@@ -504,7 +504,7 @@ fn facts(it: &Item) -> String {
         ItemKind::Footage(f) => match &f.meta {
             Some(m) if m.still => format!("{}×{}", m.width, m.height),
             Some(m) if m.has_video => {
-                let rate = f.frame_rate.unwrap_or(m.frame_rate);
+                let rate = f.rate().unwrap_or(m.frame_rate);
                 format!("{}×{}  {}", m.width, m.height, fps(rate.as_f64()))
             }
             Some(m) if m.has_audio => tr("footage-audio").to_owned(),

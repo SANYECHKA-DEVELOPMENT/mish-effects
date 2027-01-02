@@ -105,6 +105,7 @@ fn bench(name: &str) -> Bench {
         has_audio: false,
         still: true,
         sounds: Vec::new(),
+        layers: Vec::new(),
     });
     b.run(Command::AddFootage {
         id: item,

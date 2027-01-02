@@ -371,8 +371,8 @@ pub enum Done {
     Collected(Result<CollectReport, NotCollected>),
     Baked(Box<Baked>),
     Told(Told),
-    /// A file and its sound tracks.
-    Sounds(String, Vec<SoundTrack>),
+    /// A file, its sound tracks and its layers.
+    Parts(String, Vec<SoundTrack>, Vec<String>),
 }
 
 /// What files say of their colour where a project had to guess.
@@ -567,7 +567,7 @@ impl Jobs {
                 };
                 let result = if !drawings::is_drawing(&path) {
                     match client.get_or_insert_with(|| MediaClient::new().map_err(|e| why(&e))) {
-                        Ok(c) => read(c, &path, sequence, managed)
+                        Ok(c) => read(c, &path, sequence, managed, true)
                             .map(|(name, f)| (name, Content::Footage(f))),
                         Err(why) => Err(why.clone()),
                     }
@@ -596,14 +596,15 @@ impl Jobs {
         });
     }
 
-    /// Ask a file for its sound tracks. One that does not open says nothing.
-    pub fn ask_for_sounds(&mut self, file: String) {
+    /// Ask a file for its sound tracks and layers. One that does not open says nothing.
+    pub fn ask_for_parts(&mut self, file: String) {
         self.spawn(move || {
             let read = MediaClient::new()
                 .map_err(|e| why(&e))
-                .and_then(|mut c| read(&mut c, Path::new(&file), None, false));
+                .and_then(|mut c| read(&mut c, Path::new(&file), None, false, false));
             let meta = read.ok().and_then(|(_, f)| f.meta);
-            Done::Sounds(file, meta.map(|m| m.sounds).unwrap_or_default())
+            let (sounds, layers) = meta.map(|m| (m.sounds, m.layers)).unwrap_or_default();
+            Done::Parts(file, sounds, layers)
         });
     }
 
@@ -615,7 +616,7 @@ impl Jobs {
                 for g in guesses {
                     // The rate does not matter here.
                     let sequence = g.sequence.map(|r| (r, FrameRate::FPS_25));
-                    let read = read(&mut client, Path::new(&g.file), sequence, true);
+                    let read = read(&mut client, Path::new(&g.file), sequence, true, false);
                     if let Some(space) = read.ok().and_then(|(_, f)| f.color_space) {
                         spaces.push((g, space));
                     }
@@ -640,11 +641,13 @@ impl Jobs {
     }
 }
 
+/// `look`: what the file does not say is guessed from its pictures, which takes a moment.
 fn read(
     client: &mut MediaClient,
     path: &Path,
     sequence: Option<([u32; 2], FrameRate)>,
     managed: bool,
+    look: bool,
 ) -> Result<(String, Footage), String> {
     let abs = std::fs::canonicalize(path).map_err(|e| why(&e))?;
     let range = sequence.map(|(r, _)| r);
@@ -657,9 +660,12 @@ fn read(
             },
         )
         .map_err(|e| why(&e))?;
-    client.close(h);
     let file = abs.to_string_lossy();
     let mut footage = mish_media::source::footage_for(&file, range, &info, managed);
+    if look {
+        mish_media::look::interpret(client, h, &info, &mut footage);
+    }
+    client.close(h);
     if let Some((range, rate)) = sequence {
         // Pictures have no rate of their own.
         footage.frame_rate = Some(rate);

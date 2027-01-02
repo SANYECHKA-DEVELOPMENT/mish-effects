@@ -78,7 +78,7 @@ impl MishApp {
         if let Dialog::Footage(form) = &self.dialog
             && let Some(file) = form.unlisted()
         {
-            self.jobs.ask_for_sounds(file.to_owned());
+            self.jobs.ask_for_parts(file.to_owned());
         }
     }
 

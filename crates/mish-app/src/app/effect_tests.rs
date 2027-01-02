@@ -482,6 +482,7 @@ fn an_effect_that_shows_sound_is_put_on_music() {
         has_audio: true,
         still: false,
         sounds: Vec::new(),
+        layers: Vec::new(),
     });
     let add = Command::AddFootage {
         id: item,

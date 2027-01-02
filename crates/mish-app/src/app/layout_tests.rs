@@ -386,6 +386,7 @@ fn the_settings_of_footage_fit_the_smallest_window() {
         has_audio: true,
         still: false,
         sounds: (0..12).map(track).collect(),
+        layers: Vec::new(),
     });
     let s = h.state_mut().session.as_mut().expect("open");
     let id = s.doc.project().peek_id();

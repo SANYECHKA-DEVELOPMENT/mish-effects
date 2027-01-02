@@ -155,6 +155,7 @@ fn sized(
         has_audio: false,
         still: false,
         sounds: Vec::new(),
+        layers: Vec::new(),
     });
     b.ap(Command::AddFootage {
         id: item,

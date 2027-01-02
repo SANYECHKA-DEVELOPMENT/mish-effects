@@ -59,6 +59,7 @@ fn scene(kind: &str, own: &[(&str, Value)]) -> (B, Id, LayerRef) {
         has_audio: true,
         still: false,
         sounds: Vec::new(),
+        layers: Vec::new(),
     });
     b.ap(Command::AddFootage {
         id: item,

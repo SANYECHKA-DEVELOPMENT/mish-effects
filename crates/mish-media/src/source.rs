@@ -7,17 +7,22 @@
 //!    frame `n` plays at `n / rate`. Otherwise the file's own timing decides: an exact
 //!    rate for constant-rate video, the recorded frame times for variable-rate video.
 //! 3. Fields: separated fields play at twice the frame rate, each field as a picture.
+//!    Film in such video plays at four fifths of its rate, each picture put together from its
+//!    fields (`mish_core::film`).
 //! 4. Times before the first frame show the first frame, times after the last show the
 //!    last (Time Remap can reach both).
 //!
 //! Audio is not conformed: it keeps the file's own timing, as a conformed frame rate is
 //! a statement about the pictures.
 
+use crate::frame::FrameDesc;
 use crate::proto::{MediaInfo, VideoInfo};
 use mish_core::Id;
+use mish_core::film::Film;
 use mish_core::layer::{Layer, LayerKind, props};
 use mish_core::project::{
-    AlphaMode, CompSettings, FieldMode, Footage, FootageMeta, MAX_SOUNDS, SoundTrack,
+    AlphaMode, CompSettings, FieldMode, Footage, FootageMeta, MAX_LAYER_NAME, MAX_LAYERS,
+    MAX_SOUNDS, SoundTrack,
 };
 use mish_core::property::path;
 use mish_core::time::{FLICKS_PER_SECOND, FrameRate, Time};
@@ -39,6 +44,23 @@ pub struct Pick {
     pub frame: u64,
     /// Which field of the frame, when fields are separated.
     pub field: Option<Field>,
+    /// The lines of this field come from another frame: that, and the field.
+    pub woven: Option<(u64, Field)>,
+}
+
+impl Pick {
+    fn whole(frame: u64) -> Pick {
+        Pick {
+            frame,
+            field: None,
+            woven: None,
+        }
+    }
+}
+
+/// The film to take out of an open file. A proxy made of the film itself has none in it.
+fn film(info: &VideoInfo, footage: &Footage) -> Option<Film> {
+    footage.film().filter(|_| Film::fits(rate_f64(info.rate)))
 }
 
 fn rate_f64(r: [u32; 2]) -> f64 {
@@ -51,10 +73,15 @@ fn rate_f64(r: [u32; 2]) -> f64 {
 
 /// Seconds one pass of the pictures lasts under this interpretation.
 pub fn video_duration(info: &VideoInfo, footage: &Footage) -> f64 {
+    let film = film(info, footage);
+    let frames = film.map_or(info.frames, |f| f.count(info.frames)) as f64;
     if let Some(r) = footage.frame_rate {
-        return info.frames as f64 / r.as_f64();
+        return frames / r.as_f64();
     }
     let rate = rate_f64(info.rate);
+    if film.is_some() {
+        return frames / (rate * 0.8);
+    }
     match (&info.times, rate > 0.0) {
         (Some(t), true) if !t.is_empty() => t[t.len() - 1] + 1.0 / rate,
         (_, true) => info.frames as f64 / rate,
@@ -74,14 +101,25 @@ fn wrap(seconds: f64, pass: f64, loops: u32) -> f64 {
 pub fn pick(info: &VideoInfo, footage: &Footage, seconds: f64) -> Pick {
     let last = info.frames.saturating_sub(1);
     if info.still || info.frames <= 1 {
-        return Pick {
-            frame: 0,
-            field: None,
-        };
+        return Pick::whole(0);
     }
     let s = wrap(seconds, video_duration(info, footage), footage.loops);
     let conform = footage.frame_rate.map(FrameRate::as_f64);
     let rate = conform.unwrap_or_else(|| rate_f64(info.rate));
+    if let Some(film) = film(info, footage) {
+        let rate = conform.unwrap_or(rate * 0.8);
+        let n = (s * rate + EPS_FRAMES).floor().max(0.0) as u64;
+        let made = film.picture(n.min(film.count(info.frames) - 1));
+        let second = if footage.fields == FieldMode::UpperFirst {
+            Field::Bottom
+        } else {
+            Field::Top
+        };
+        return Pick {
+            woven: made.second.map(|n| (n.min(last), second)),
+            ..Pick::whole(made.frame.min(last))
+        };
+    }
     if footage.fields != FieldMode::Off && rate > 0.0 {
         let f = (s * 2.0 * rate + EPS_FRAMES).floor().max(0.0) as u64;
         let frame = (f / 2).min(last);
@@ -90,6 +128,7 @@ pub fn pick(info: &VideoInfo, footage: &Footage, seconds: f64) -> Pick {
         return Pick {
             frame,
             field: Some(if top { Field::Top } else { Field::Bottom }),
+            woven: None,
         };
     }
     let frame = match (&info.times, conform) {
@@ -101,10 +140,7 @@ pub fn pick(info: &VideoInfo, footage: &Footage, seconds: f64) -> Pick {
         _ if rate > 0.0 => (s * rate + EPS_FRAMES).floor().max(0.0) as u64,
         _ => 0,
     };
-    Pick {
-        frame: frame.min(last),
-        field: None,
-    }
+    Pick::whole(frame.min(last))
 }
 
 /// The audio sample at `rate` Hz that plays at `seconds` of source time. Not clamped:
@@ -211,6 +247,13 @@ pub fn footage_layer(name: &str, item: Id, f: &Footage, comp: &CompSettings) -> 
     layer
 }
 
+/// The layers a file can show, as far as their names can be kept.
+fn layers(v: &VideoInfo) -> Vec<String> {
+    let fits = |l: &&String| !l.is_empty() && l.len() <= MAX_LAYER_NAME && !l.contains('\0');
+    let all = v.layers.iter().filter(fits);
+    all.take(MAX_LAYERS).cloned().collect()
+}
+
 /// What to record in the project about a file just imported.
 pub fn meta(info: &MediaInfo) -> FootageMeta {
     let v = info.video.as_ref();
@@ -239,6 +282,7 @@ pub fn meta(info: &MediaInfo) -> FootageMeta {
         has_audio: info.audio.is_some(),
         still: v.is_some_and(|v| v.still),
         sounds: sounds(info),
+        layers: v.map_or_else(Vec::new, layers),
     }
 }
 
@@ -323,6 +367,27 @@ pub fn separate_field(rgba: &mut [f32], width: u32, height: u32, field: Field) {
     }
 }
 
+/// Puts the lines of `field` of another frame of the same file into this one. False if the two
+/// are not laid out alike.
+pub fn weave(desc: &FrameDesc, bytes: &mut [u8], other: (&FrameDesc, &[u8]), field: Field) -> bool {
+    let alike = desc.family == other.0.family
+        && desc.bits == other.0.bits
+        && desc.planes == other.0.planes
+        && desc.validate(bytes.len()).is_ok()
+        && other.0.validate(other.1.len()).is_ok();
+    if !alike {
+        return false;
+    }
+    for p in &desc.planes {
+        let wide = p.width as usize * desc.bytes_per_sample();
+        for y in (u32::from(field == Field::Bottom)..p.height).step_by(2) {
+            let at = (p.offset + u64::from(y) * p.stride) as usize;
+            bytes[at..at + wide].copy_from_slice(&other.1[at..at + wide]);
+        }
+    }
+    true
+}
+
 /// Turns an RGBA picture by a multiple of 90° clockwise. Returns the new size.
 pub fn rotate(rgba: &[f32], width: u32, height: u32, degrees: u16) -> (Vec<f32>, u32, u32) {
     let (w, h) = (width as usize, height as usize);
@@ -369,7 +434,68 @@ mod tests {
             field_order: FieldOrder::Progressive,
             rotation: 0,
             hardware: None,
+            layers: Vec::new(),
         }
+    }
+
+    #[test]
+    fn film_plays_at_its_own_rate_from_the_fields() {
+        let v = video(100, [30000, 1001], None);
+        let mut f = Footage::file("a.mov");
+        f.fields = FieldMode::UpperFirst;
+        f.pulldown = Some(1);
+        f.meta = Some(meta(&MediaInfo {
+            duration: 100.0 * 1001.0 / 30000.0,
+            video: Some(v.clone()),
+            ..Default::default()
+        }));
+        assert_eq!(f.rate(), Some(FrameRate::FPS_23_976));
+        // Frame 0 is the last of a cycle, which begins with frame 1.
+        let t = |n: i64| FrameRate::FPS_23_976.frame_to_time(n).as_seconds_f64();
+        let at = |f: &Footage, n| pick(&v, f, t(n));
+        let whole: Vec<u64> = [0, 1, 2, 4, 5, 6, 7].map(|n| at(&f, n).frame).into();
+        assert_eq!(whole, [0, 1, 2, 5, 6, 7, 9]);
+        let woven = at(&f, 3);
+        assert_eq!((woven.frame, woven.woven), (4, Some((3, Field::Bottom))));
+        assert!((0..90).all(|n| at(&f, n).field.is_none()));
+        // At a rate of its own, and as often as it is set.
+        f.frame_rate = Some(FrameRate::FPS_24);
+        let frames = f.film().expect("film").count(100);
+        assert_eq!(
+            f.length(),
+            Some(FrameRate::FPS_24.frame_to_time(frames as i64))
+        );
+        f.loops = 2;
+        let again = pick(&v, &f, (frames as f64 + 3.5) / 24.0);
+        assert_eq!(again, pick(&v, &f, 3.5 / 24.0));
+        // A proxy of the film itself is played as it is.
+        let proxy = video(80, [24000, 1001], None);
+        f.frame_rate = None;
+        f.loops = 1;
+        f.fields = FieldMode::LowerFirst;
+        assert_eq!(pick(&proxy, &f, t(50)).woven, None);
+        assert_eq!(at(&f, 3).woven, Some((3, Field::Top)));
+    }
+
+    #[test]
+    fn the_lines_of_a_field_come_from_another_frame() {
+        let desc = crate::frame::packed(4, 5, crate::frame::Family::Yuv, 8, false, [1, 1]);
+        let mut a = vec![1u8; desc.payload_len().expect("length")];
+        let b = vec![2u8; a.len()];
+        assert!(weave(&desc, &mut a, (&desc, &b), Field::Bottom));
+        let rows = |p: usize| {
+            let p = desc.planes[p];
+            (0..p.height)
+                .map(|y| a[(p.offset + u64::from(y) * p.stride) as usize])
+                .collect()
+        };
+        let (light, color): (Vec<u8>, Vec<u8>) = (rows(0), rows(1));
+        assert_eq!(light, [1, 2, 1, 2, 1]);
+        assert_eq!(color, [1, 2, 1]);
+        let mut other = desc.clone();
+        other.bits = 10;
+        assert!(!weave(&desc, &mut a, (&other, &b), Field::Top));
+        assert!(!weave(&desc, &mut a, (&desc, &b[1..]), Field::Top));
     }
 
     #[test]

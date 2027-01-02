@@ -34,6 +34,7 @@ pub fn info() -> MediaInfo {
             field_order: FieldOrder::TopFirst,
             rotation: 90,
             hardware: None,
+            layers: vec!["depth".into()],
         }),
         audio: Some(AudioInfo {
             codec: "aac".into(),
@@ -66,7 +67,7 @@ pub fn responses() -> Vec<Response> {
         Response::Done,
         Response::Opened {
             file: 1,
-            info: info(),
+            info: Box::new(info()),
         },
         frame(Family::Yuv, 8, false, [1, 1]),
         frame(Family::Yuv, 10, true, [1, 0]),
@@ -122,11 +123,13 @@ pub fn requests() -> Vec<Request> {
             path: "a.mov".into(),
             sequence: None,
             hardware: false,
+            layer: None,
         },
         Request::Open {
             path: "a_001.png".into(),
             sequence: Some([1, 3]),
             hardware: false,
+            layer: Some("depth".into()),
         },
         Request::Close { file: 1 },
         Request::Video { file: 1, frame: 3 },

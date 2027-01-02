@@ -319,6 +319,7 @@ fn film(file: &Path) -> Session {
         has_audio: false,
         still: false,
         sounds: Vec::new(),
+        layers: Vec::new(),
     });
     let item = s.doc.project().peek_id();
     assert!(s.apply_in(

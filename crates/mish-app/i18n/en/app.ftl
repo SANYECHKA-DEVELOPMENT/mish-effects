@@ -91,6 +91,9 @@ status-imported = Imported { $n ->
        *[other] { $n } files
     }
 status-imported-sounds = There are several sound tracks; which are heard is chosen in “{ $where }”
+status-imported-film = Film was found in the fields and taken out; this is changed in “{ $where }”
+status-imported-layers = There are several layers in the file; which is shown is chosen in “{ $where }”
+status-imported-multiplied = The colours are premultiplied, as it seems; this is changed in “{ $where }”
 status-import-failed = { $n ->
         [one] One file
        *[other] { $n } files

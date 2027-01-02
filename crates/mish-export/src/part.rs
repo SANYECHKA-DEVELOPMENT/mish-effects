@@ -13,20 +13,26 @@ pub struct Part {
     remove: bool,
 }
 
+fn beside(out: &Path) -> PathBuf {
+    let text = |s: Option<&std::ffi::OsStr>| s.map(|s| s.to_string_lossy().into_owned());
+    let stem = text(out.file_stem()).unwrap_or_default();
+    let mut name = format!("{stem}.part-{}", std::process::id());
+    if let Some(ext) = text(out.extension()) {
+        name = format!("{name}.{ext}");
+    }
+    out.with_file_name(name)
+}
+
 impl Part {
     /// The final name is `out`; the extension stays, writers go by it.
     pub fn new(out: &Path) -> Part {
-        let text = |s: Option<&std::ffi::OsStr>| s.map(|s| s.to_string_lossy().into_owned());
-        let mut name = format!(
-            "{}.part-{}",
-            text(out.file_stem()).unwrap_or_default(),
-            std::process::id()
-        );
-        if let Some(ext) = text(out.extension()) {
-            name = format!("{name}.{ext}");
-        }
+        Part::at(beside(out), out)
+    }
+
+    /// The same, written at `path`, on the same disk.
+    pub fn at(path: PathBuf, out: &Path) -> Part {
         Part {
-            path: out.with_file_name(name),
+            path,
             out: out.to_path_buf(),
             remove: true,
         }
@@ -41,10 +47,18 @@ impl Part {
     /// be done (another program holds it), the new file stays where it is.
     pub fn finish(mut self) -> Result<(), ExportError> {
         self.remove = false;
-        std::fs::rename(&self.path, &self.out).map_err(|error| ExportError::Unnamed {
-            out: self.out.clone(),
-            kept: self.path.clone(),
-            error,
+        std::fs::rename(&self.path, &self.out).map_err(|error| {
+            // Out of a folder that goes away.
+            let near = beside(&self.out);
+            let kept = match std::fs::rename(&self.path, &near) {
+                Ok(()) => near,
+                Err(_) => self.path.clone(),
+            };
+            ExportError::Unnamed {
+                out: self.out.clone(),
+                kept,
+                error,
+            }
         })
     }
 

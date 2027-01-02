@@ -64,7 +64,8 @@ pub fn alone(project: &Project, comp: Id, layer: Id) -> Project {
     p
 }
 
-/// Red, green and blue, multiplied by alpha, and alpha of a picture, by the name of its layer. The finished one has none.
+/// Red, green and blue, multiplied by alpha, and alpha of a picture, by the name of its layer. The
+/// finished one has none.
 pub type Picture = (String, Vec<f32>);
 
 pub fn write(to: &Path, [w, h]: [u32; 2], pictures: Vec<Picture>) -> Result<(), exr::error::Error> {

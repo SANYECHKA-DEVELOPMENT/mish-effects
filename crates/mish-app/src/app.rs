@@ -241,7 +241,7 @@ mod panel_tests;
 #[cfg(test)]
 mod project_tests;
 #[cfg(test)]
-mod queue_tests;
+pub(crate) mod queue_tests;
 #[cfg(test)]
 mod reach_tests;
 #[cfg(test)]
@@ -489,6 +489,7 @@ impl MishApp {
         }
         app.apply_settings(&cc.egui_ctx);
         if let Some(store) = app.store.clone() {
+            app.queue.keep_in(store.root());
             app.jobs.look_for_unsaved(store);
         }
         // A project that was double-clicked comes before the one of the last time.
@@ -694,6 +695,7 @@ impl eframe::App for MishApp {
             requests: Vec::new(),
             playing: self.playback.is_some(),
             queue: &mut self.queue,
+            templates: &mut self.settings.render_templates,
             surround: self.settings.surround,
             preview: &mut self.settings.preview,
             probe: &mut self.probe,

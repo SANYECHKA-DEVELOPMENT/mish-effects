@@ -124,6 +124,7 @@ pub struct Panels<'a> {
     /// Playback is running.
     pub playing: bool,
     pub queue: &'a mut crate::queue::Queue,
+    pub templates: &'a mut Vec<crate::queue::Template>,
     pub preview: &'a mut crate::settings::Preview,
     pub surround: crate::settings::Surround,
     pub probe: &'a mut crate::info::Probe,
@@ -458,7 +459,13 @@ impl TabViewer for Panels<'_> {
                 let project = s.map(|s| s.doc.project());
                 let open = self.active_comp.and_then(|id| project?.comp(id));
                 let keymap = open.map(|_| self.keymap);
-                let asked = crate::queue_panel::show(ui, self.queue, project, keymap);
+                let mut cx = crate::queue_panel::Ctx {
+                    project,
+                    gone: self.gone,
+                    templates: self.templates,
+                    keymap,
+                };
+                let asked = crate::queue_panel::show(ui, self.queue, &mut cx);
                 self.requests.extend(asked.map(Request::Run));
             }
             (Panel::Align, s) => {
@@ -801,9 +808,8 @@ impl Panels<'_> {
             v.request(project, key);
             let calm = picking.is_none();
             let ahead =
-                calm && self.preview.ahead && !self.queue.rendering() && !v.adaptive.is_dragging();
-            let calm =
-                calm && !self.playing && !self.queue.rendering() && !v.adaptive.is_dragging();
+                calm && self.preview.ahead && !self.queue.busy() && !v.adaptive.is_dragging();
+            let calm = calm && !self.playing && !self.queue.busy() && !v.adaptive.is_dragging();
             v.measure(ui.ctx(), project, key, self.columns.times, calm);
             v.count(ui.ctx(), project, key, calm);
             v.look_ahead(project, key, ahead, self.preview.range, self.playing);

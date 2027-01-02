@@ -353,7 +353,7 @@ fn an_exr_has_every_layer_by_itself() {
 }
 
 /// What is written is what is read: half transparent colours and every way
-///  of handling colours, with nothing set by hand.
+/// of handling colours, with nothing set by hand.
 #[test]
 fn an_exr_that_comes_back_looks_the_same() {
     if !have_tools() {

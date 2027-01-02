@@ -76,9 +76,9 @@ drawing-clip = قص
 drawing-picture = صورة
 drawing-pattern = نقش
 drawing-parts = أجزاء
-drawing-not-footage = ملف SVG يصير تركيبًا فيه أشكال ولا يمكنه أن يحل محل اللقطات؛ استورده
+drawing-not-footage = ملف SVG أو PDF يصير تركيبًا فيه أشكال ولا يمكنه أن يحل محل اللقطات؛ استورده
 drawing-missed-title = لم يُنقل كل شيء
-drawing-missed-body = لا تتسع الطبقات لكل ما يتسع له ملف SVG. والباقي موجود في تركيبه.
+drawing-missed-body = لا تتسع الطبقات لكل ما يتسع له ملف SVG أو PDF. والباقي موجود في تركيبه.
 drawing-missed-times = { $n ->
         [one] مرة واحدة
         [two] مرتان
@@ -102,6 +102,9 @@ drawing-left-spread = التدرج المتكرر صار يستمر بلونه �
 drawing-left-stretched-line = التدرج البيضاوي على الحد صار دائريًا
 drawing-left-dashes = من الشرطات المتفاوتة الطول لا تتكرر إلا الشرطة الأولى والفجوة الأولى
 drawing-left-clip = تعذّر الإبقاء على قص، فظهر ما كان يقطعه
+drawing-left-pages = وصلت الصفحة الأولى فقط
+drawing-left-shading = وصل تدرّج من نوع لا تعرفه الأشكال هنا على هيئة صورة
+drawing-left-knockout = ما كان يقتطع داخل مجموعة ما تحته صار الآن فوقه
 project-sequences-title = صور مرقّمة
 project-sequences-body = { $n ->
         [one] تبدو هذه الصور إطارات فيديو واحد.

@@ -76,9 +76,9 @@ drawing-clip = Обрізка
 drawing-picture = Зображення
 drawing-pattern = Візерунок
 drawing-parts = частини
-drawing-not-footage = файл SVG стає композицією з фігурами й не може замінити собою футаж; імпортуйте його
+drawing-not-footage = файл SVG або PDF стає композицією з фігурами й не може замінити собою футаж; імпортуйте його
 drawing-missed-title = Перенеслося не все
-drawing-missed-body = Шари вміщують не все, що може файл SVG. Решта вже в його композиції.
+drawing-missed-body = Шари вміщують не все, що може файл SVG або PDF. Решта вже в його композиції.
 drawing-missed-times = { $n ->
         [one] { $n } раз
         [few] { $n } рази
@@ -101,6 +101,9 @@ drawing-left-spread = Градієнт, що повторюється, тепе�
 drawing-left-stretched-line = Овальний градієнт на обведенні став круглим
 drawing-left-dashes = Зі штрихів різної довжини повторюються лише перший штрих і перший проміжок
 drawing-left-clip = Обрізку не вдалося зберегти, тому видно те, що вона відтинала
+drawing-left-pages = Узято лише першу сторінку
+drawing-left-shading = Градієнт такого виду, якого фігури тут не мають, прийшов картинкою
+drawing-left-knockout = Те, що вирізало в групі розташоване під ним, тепер лежить поверх
 project-sequences-title = Пронумеровані зображення
 project-sequences-body = { $n ->
         [one] Ці зображення схожі на кадри одного відео.

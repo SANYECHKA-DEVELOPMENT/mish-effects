@@ -79,9 +79,9 @@ drawing-clip = Découpe
 drawing-picture = Image
 drawing-pattern = Motif
 drawing-parts = parties
-drawing-not-footage = un fichier SVG devient une composition avec des formes et ne peut pas remplacer un métrage ; importez-le
+drawing-not-footage = un fichier SVG ou PDF devient une composition avec des formes et ne peut pas remplacer un métrage ; importez-le
 drawing-missed-title = Tout n’a pas été repris
-drawing-missed-body = Les calques ne peuvent pas contenir tout ce que peut un fichier SVG. Le reste est dans sa composition.
+drawing-missed-body = Les calques ne peuvent pas contenir tout ce que peut un fichier SVG ou PDF. Le reste est dans sa composition.
 drawing-missed-times = { $n ->
         [one] Une fois
        *[other] { $n } fois
@@ -102,6 +102,9 @@ drawing-left-spread = Un dégradé qui se répète continue maintenant dans sa d
 drawing-left-stretched-line = Un dégradé ovale sur un contour est maintenant rond
 drawing-left-dashes = Des tirets de plusieurs longueurs, seuls le premier tiret et le premier espace sont répétés
 drawing-left-clip = Une découpe n’a pas pu être conservée, on voit donc ce qu’elle coupait
+drawing-left-pages = Seule la première page a été reprise
+drawing-left-shading = Un dégradé d’un type que les formes n’ont pas ici est venu comme image
+drawing-left-knockout = Ce qui, dans un groupe, évidait ce qui était dessous se trouve maintenant par-dessus
 project-sequences-title = Images numérotées
 project-sequences-body = { $n ->
         [one] Ces images ressemblent à celles d’une même vidéo.

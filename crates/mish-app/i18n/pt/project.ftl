@@ -79,9 +79,9 @@ drawing-clip = Recorte
 drawing-picture = Imagem
 drawing-pattern = Padrão
 drawing-parts = partes
-drawing-not-footage = um arquivo SVG vira uma composição com formas e não pode ocupar o lugar de uma gravação; importe-o
+drawing-not-footage = um arquivo SVG ou PDF vira uma composição com formas e não pode ocupar o lugar de uma gravação; importe-o
 drawing-missed-title = Nem tudo foi trazido
-drawing-missed-body = As camadas não comportam tudo o que um arquivo SVG pode ter. O resto está na composição dele.
+drawing-missed-body = As camadas não comportam tudo o que um arquivo SVG ou PDF pode ter. O resto está na composição dele.
 drawing-missed-times = { $n ->
         [one] Uma vez
        *[other] { $n } vezes
@@ -102,6 +102,9 @@ drawing-left-spread = Um gradiente que se repete agora continua na sua última c
 drawing-left-stretched-line = Um gradiente oval em um traçado agora é redondo
 drawing-left-dashes = De traços de vários comprimentos, só o primeiro traço e o primeiro vão se repetem
 drawing-left-clip = Não foi possível manter um recorte, então aparece o que ele cortava
+drawing-left-pages = Só veio a primeira página
+drawing-left-shading = Um gradiente de um tipo que as formas não têm aqui veio como imagem
+drawing-left-knockout = O que recortava, dentro de um grupo, o que estava embaixo agora fica por cima
 project-sequences-title = Imagens numeradas
 project-sequences-body = { $n ->
         [one] Estas imagens parecem os quadros de um vídeo.

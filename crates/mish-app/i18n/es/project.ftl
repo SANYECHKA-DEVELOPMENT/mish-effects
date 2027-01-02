@@ -79,9 +79,9 @@ drawing-clip = Recorte
 drawing-picture = Imagen
 drawing-pattern = Motivo
 drawing-parts = partes
-drawing-not-footage = un archivo SVG se convierte en una composición con formas y no puede ocupar el lugar del material; impórtelo
+drawing-not-footage = un archivo SVG o PDF se convierte en una composición con formas y no puede ocupar el lugar del material; impórtelo
 drawing-missed-title = No todo se ha trasladado
-drawing-missed-body = Las capas no pueden contener todo lo que puede un archivo SVG. El resto está en su composición.
+drawing-missed-body = Las capas no pueden contener todo lo que puede un archivo SVG o PDF. El resto está en su composición.
 drawing-missed-times = { $n ->
         [one] Una vez
        *[other] { $n } veces
@@ -102,6 +102,9 @@ drawing-left-spread = Un degradado que se repite ahora continúa con su último 
 drawing-left-stretched-line = Un degradado ovalado sobre un trazo ahora es redondo
 drawing-left-dashes = De guiones de varias longitudes solo se repiten el primer guion y el primer hueco
 drawing-left-clip = No se ha podido conservar un recorte, así que se ve lo que cortaba
+drawing-left-pages = Solo se ha traído la primera página
+drawing-left-shading = Un degradado de un tipo que las formas no tienen aquí ha llegado como imagen
+drawing-left-knockout = Lo que en un grupo recortaba lo que tenía debajo ahora queda encima
 project-sequences-title = Imágenes numeradas
 project-sequences-body = { $n ->
         [one] Estas imágenes parecen los fotogramas de un vídeo.

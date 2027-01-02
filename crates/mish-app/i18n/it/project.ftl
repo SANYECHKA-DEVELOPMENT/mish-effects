@@ -79,9 +79,9 @@ drawing-clip = Ritaglio
 drawing-picture = Immagine
 drawing-pattern = Motivo
 drawing-parts = parti
-drawing-not-footage = un file SVG diventa una composizione con forme e non può prendere il posto di un metraggio; importalo
+drawing-not-footage = un file SVG o PDF diventa una composizione con forme e non può prendere il posto di un metraggio; importalo
 drawing-missed-title = Non tutto è stato trasferito
-drawing-missed-body = I livelli non possono contenere tutto ciò che può un file SVG. Il resto è nella sua composizione.
+drawing-missed-body = I livelli non possono contenere tutto ciò che può un file SVG o PDF. Il resto è nella sua composizione.
 drawing-missed-times = { $n ->
         [one] Una volta
        *[other] { $n } volte
@@ -102,6 +102,9 @@ drawing-left-spread = Una sfumatura che si ripete ora prosegue nel suo ultimo co
 drawing-left-stretched-line = Una sfumatura ovale su una traccia ora è rotonda
 drawing-left-dashes = Di trattini di più lunghezze si ripetono solo il primo trattino e il primo spazio
 drawing-left-clip = Non è stato possibile mantenere un ritaglio, quindi si vede ciò che tagliava via
+drawing-left-pages = È arrivata solo la prima pagina
+drawing-left-shading = Una sfumatura di un tipo che qui le forme non hanno è arrivata come immagine
+drawing-left-knockout = Ciò che in un gruppo bucava quello che aveva sotto ora gli sta sopra
 project-sequences-title = Immagini numerate
 project-sequences-body = { $n ->
         [one] Queste immagini sembrano i fotogrammi di un video.

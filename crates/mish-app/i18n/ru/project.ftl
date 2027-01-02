@@ -80,9 +80,9 @@ drawing-clip = Обрезка
 drawing-picture = Картинка
 drawing-pattern = Узор
 drawing-parts = части
-drawing-not-footage = файл SVG становится композицией с фигурами и заменить собой футаж не может; импортируйте его
+drawing-not-footage = файл SVG или PDF становится композицией с фигурами и заменить собой футаж не может; импортируйте его
 drawing-missed-title = Перенеслось не всё
-drawing-missed-body = Слои вмещают не всё, что умеет файл SVG. Остальное уже в композиции.
+drawing-missed-body = Слои вмещают не всё, что умеет файл SVG или PDF. Остальное уже в композиции.
 drawing-missed-times = { $n ->
         [one] { $n } раз
         [few] { $n } раза
@@ -104,6 +104,9 @@ drawing-left-spread = Повторяющийся градиент теперь �
 drawing-left-stretched-line = Овальный градиент на обводке стал круглым
 drawing-left-dashes = Из пунктира с разными штрихами повторяются только первый штрих и первый промежуток
 drawing-left-clip = Обрезку не удалось сохранить, поэтому видно то, что она отсекала
+drawing-left-pages = Взята только первая страница
+drawing-left-shading = Градиент такого вида, какого у фигур здесь нет, пришёл картинкой
+drawing-left-knockout = То, что вырезало в группе лежащее под ним, теперь лежит поверх
 project-sequences-title = Пронумерованные изображения
 project-sequences-body = Похоже, это кадры видео. Найдено секвенций: { $n }.
 project-sequences-more = и ещё { $n }

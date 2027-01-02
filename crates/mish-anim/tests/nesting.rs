@@ -96,6 +96,7 @@ impl World {
             has_audio,
             still: seconds == 0.0,
             sounds: Vec::new(),
+            layers: Vec::new(),
         });
         self.run(Command::AddFootage {
             id,

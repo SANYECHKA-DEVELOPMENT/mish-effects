@@ -17,7 +17,7 @@ use std::io::{self, Read, Write};
 /// Bumped on any change that the other side does not understand; the client checks it in the
 /// answer to `Hello`. That answer has to stay readable for all of them: what is added to it has
 /// a default.
-pub const PROTOCOL: u32 = 8;
+pub const PROTOCOL: u32 = 9;
 
 /// Largest message either side reads. Frame times of a long variable-rate video fit.
 pub const MAX_MESSAGE: usize = 32 << 20;
@@ -45,6 +45,8 @@ pub enum Request {
         sequence: Option<[u32; 2]>,
         /// Allow hardware decoding.
         hardware: bool,
+        /// Which of [`VideoInfo::layers`] is the picture; none named is the usual one.
+        layer: Option<String>,
     },
     Close {
         file: u32,
@@ -135,7 +137,7 @@ pub enum Response {
     Done,
     Opened {
         file: u32,
-        info: MediaInfo,
+        info: Box<MediaInfo>,
     },
     Frame {
         desc: FrameDesc,
@@ -228,6 +230,8 @@ pub struct VideoInfo {
     /// Hardware decoder in use (`videotoolbox`, `d3d11va`, `vaapi`, `cuda`), or `None`
     /// for software decoding.
     pub hardware: Option<String>,
+    /// The layers of an OpenEXR file that can be its picture.
+    pub layers: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

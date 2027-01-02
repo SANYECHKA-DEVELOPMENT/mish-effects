@@ -211,6 +211,7 @@ impl Scene {
             has_audio: false,
             still: false,
             sounds: Vec::new(),
+            layers: Vec::new(),
         });
         let item = self.next();
         self.run(Command::AddFootage {

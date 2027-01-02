@@ -95,6 +95,9 @@ status-imported = Импортировано: { $n ->
        *[many] { $n } файлов
     }
 status-imported-sounds = Звуковых дорожек несколько: какие слышны, выбирается в окне «{ $where }»
+status-imported-film = В полях найдена киноплёнка, pulldown убран; изменить это можно в окне «{ $where }»
+status-imported-layers = В файле несколько слоёв: какой показывать, выбирается в окне «{ $where }»
+status-imported-multiplied = Похоже, цвета умножены на прозрачность; изменить это можно в окне «{ $where }»
 status-import-failed = Не удалось импортировать { $n ->
         [one] { $n } файл
         [few] { $n } файла

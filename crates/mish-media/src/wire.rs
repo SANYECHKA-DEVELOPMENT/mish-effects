@@ -308,6 +308,7 @@ mod tests {
             path: "/not/there".into(),
             sequence: None,
             hardware: false,
+            layer: None,
         };
         to.send(&Request::Close { file: 1 }, None).unwrap();
         to.send(&open, Some(&file)).unwrap();
@@ -336,6 +337,7 @@ mod tests {
             path: "x".repeat(3 << 20),
             sequence: Some([1, 2]),
             hardware: true,
+            layer: None,
         };
         let sent = long.clone();
         let file = File::open(std::env::current_exe().unwrap()).unwrap();

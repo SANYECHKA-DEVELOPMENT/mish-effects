@@ -78,6 +78,9 @@ status-items-deleted = 항목 { $n }개를 삭제했습니다. 실행 취소하�
 status-importing = 파일 { $n }개 읽는 중…
 status-imported = 파일 { $n }개를 가져왔습니다
 status-imported-sounds = 사운드 트랙이 여러 개입니다. 들을 트랙은 ‘{ $where }’에서 고릅니다
+status-imported-film = 필드에서 필름을 찾아 풀다운을 제거했습니다. ‘{ $where }’에서 바꿀 수 있습니다
+status-imported-layers = 파일에 레이어가 여러 개입니다. 표시할 레이어는 ‘{ $where }’에서 고릅니다
+status-imported-multiplied = 색상에 투명도가 미리 곱해진 것 같습니다. ‘{ $where }’에서 바꿀 수 있습니다
 status-import-failed = 파일 { $n }개를 가져올 수 없음: { $why }
 
 drop-hint = 놓으면 가져오거나 프로젝트를 엽니다

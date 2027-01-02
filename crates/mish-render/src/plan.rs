@@ -2847,8 +2847,8 @@ fn mixed_frames(layer: &Layer, f: &Footage, t: Time, comp: FrameRate) -> (Vec<(f
     };
     // NOTE: of a file whose frames take different times only the mean rate is known here. There
     // two that are the same may be mixed, which is no worse than one of them.
-    let rate = f.frame_rate.unwrap_or(m.frame_rate).as_f64();
-    let rate = if f.fields == FieldMode::Off {
+    let rate = f.rate().unwrap_or(m.frame_rate).as_f64();
+    let rate = if f.fields == FieldMode::Off || f.film().is_some() {
         rate
     } else {
         2.0 * rate

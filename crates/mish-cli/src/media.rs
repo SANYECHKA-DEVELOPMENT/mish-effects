@@ -2,14 +2,30 @@
 //! Media commands: probe a file, import it into a project, export a composition.
 
 use mish_core::command::Command;
+use mish_core::project::AlphaMode;
 use mish_core::{Doc, Id, Project};
-use mish_media::client::{MediaClient, OpenOptions};
+use mish_media::client::{Handle, MediaClient, OpenOptions};
 use mish_media::proto::MediaInfo;
 use std::path::Path;
 
 pub fn probe(file: &Path, sequence: Option<[u32; 2]>) -> Result<MediaInfo, String> {
+    let (_, _, mut info) = open(file, sequence)?;
+    if let Some(v) = info.video.as_mut()
+        && let Some(t) = v.times.as_mut()
+        && t.len() > 8
+    {
+        // Variable-rate times can run to tens of thousands; show the start.
+        t.truncate(8);
+    }
+    Ok(info)
+}
+
+fn open(
+    file: &Path,
+    sequence: Option<[u32; 2]>,
+) -> Result<(MediaClient, Handle, MediaInfo), String> {
     let mut c = MediaClient::new().map_err(|e| e.to_string())?;
-    let (_, mut info) = c
+    let (h, info) = c
         .open(
             file,
             OpenOptions {
@@ -18,13 +34,6 @@ pub fn probe(file: &Path, sequence: Option<[u32; 2]>) -> Result<MediaInfo, Strin
             },
         )
         .map_err(|e| format!("{}: {e}", file.display()))?;
-    if let Some(v) = info.video.as_mut()
-        && let Some(t) = v.times.as_mut()
-        && t.len() > 8
-    {
-        // Variable-rate times can run to tens of thousands; show the start.
-        t.truncate(8);
-    }
     eprintln!("helper: {}", c.ffmpeg_version().unwrap_or("?"));
     if let Some(hold) = c.hold() {
         eprintln!("helper runs {hold}");
@@ -32,7 +41,7 @@ pub fn probe(file: &Path, sequence: Option<[u32; 2]>) -> Result<MediaInfo, Strin
     for w in &info.warnings {
         eprintln!("warning: {}: {w}", file.display());
     }
-    Ok(info)
+    Ok((c, h, info))
 }
 
 /// Adds `file` as footage and, when `comp` is given, as a layer on top of it, centred and
@@ -114,13 +123,23 @@ pub fn import(
     comp: Option<Id>,
 ) -> Result<(Project, Id), String> {
     let abs = std::fs::canonicalize(file).map_err(|e| format!("{}: {e}", file.display()))?;
-    let info = probe(&abs, sequence)?;
-    let footage = mish_media::source::footage_for(
+    let (mut client, h, info) = open(&abs, sequence)?;
+    let mut footage = mish_media::source::footage_for(
         &abs.to_string_lossy(),
         sequence,
         &info,
         project.settings.working_space.is_some(),
     );
+    mish_media::look::interpret(&mut client, h, &info, &mut footage);
+    if footage.alpha == AlphaMode::Premultiplied {
+        eprintln!("transparency: multiplied into the colours");
+    }
+    if let Some(film) = footage.film() {
+        eprintln!(
+            "film in the fields, its cycle begins with frame {}",
+            film.start + 1
+        );
+    }
     let name = abs
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())

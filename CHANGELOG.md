@@ -2,6 +2,9 @@
 
 ## Next
 
+- Footage needs less setting by hand. Colours that are premultiplied are recognised from the picture at import. Film in interlaced video of 29.97 frames is found and comes back as whole pictures at 23.976, from tapes of 24 frames too. What was found is said after the import and changed in Footage Settings (ADR 061).
+- Any layer of an OpenEXR file can be its picture, in every part of the file, depth, normals and other channels included: "Layer of the file" in Footage Settings. Files with their picture in a later part open.
+- OpenEXR files with half floats keep what is brighter than white. It was cut off at 1, and the rest was rounded to 16 bits.
 - SVG files bring their text, pictures, masks, filters and patterns. Text is a text layer where it lies just as in the file, and outlines elsewhere; pictures become footage in a folder beside the file; masks and clips with holes are hidden layers; blurs, shadows and colours are the effects of the program; patterns are copied shapes or tiles; dashes may have several lengths. A group that is transparent or blended as a whole is so now, also inside another one (ADR 062).
 - A render that was cut off goes on. If the program or the computer stops in the middle of one, it is in the queue of the next window, starts where it was, and the file is the same as without that. `mish-cli export` goes on too when the same command is given again (ADR 060).
 - One render can write several files, such as a ProRes for the archive, an MP4 to send and a row of pictures: every frame is drawn once. Formats that are wanted together are saved as a template and taken from a menu.

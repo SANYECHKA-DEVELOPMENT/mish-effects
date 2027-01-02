@@ -199,6 +199,7 @@ mod tests {
             has_audio: true,
             still: false,
             sounds: Vec::new(),
+            layers: Vec::new(),
         });
         Job {
             item: Id(1),

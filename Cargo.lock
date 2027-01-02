@@ -2819,6 +2819,7 @@ version = "0.2.1"
 dependencies = [
  "exr",
  "ffmpeg-next",
+ "half",
  "mish-core",
  "mish-media",
  "serde_json",

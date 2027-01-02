@@ -47,7 +47,7 @@ FFmpeg and third-party plugins run in their own processes. If they crash, the ma
 | `mish-effects` | Built-in effects |
 | `mish-scene3d` | Cameras, lights, meshes, shadows |
 | `mish-media` | Client of the media helper: protocol, shared memory, frame conversion, footage timing |
-| `mish-media-helper` | The helper process: decoding and encoding with FFmpeg. The only crate that links FFmpeg ([ADR 009](adr/009-media-helper.md)) |
+| `mish-media-helper` | The helper process: decoding and encoding with FFmpeg. The only crate that links FFmpeg ([ADR 009](adr/009-media-helper.md)). Layers and objects of OpenEXR are read there without it ([ADR 061](adr/061-footage-read-right.md)) |
 | `mish-audio` | Mixer, effects, A/V sync |
 | `mish-track` | Tracking, stabilization, camera solver |
 | `mish-plugin` | OpenFX, WASM, public SDK |

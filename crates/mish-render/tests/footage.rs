@@ -241,6 +241,7 @@ fn a_proxy_takes_no_more_memory_than_it_has_pixels() {
         has_audio: false,
         still: true,
         sounds: Vec::new(),
+        layers: Vec::new(),
     });
     b.ap(Command::AddFootage {
         id: item,
@@ -313,6 +314,7 @@ fn a_file_is_heard_where_it_sounds() {
         has_audio: true,
         still: false,
         sounds: Vec::new(),
+        layers: Vec::new(),
     });
     let mut d = Doc::new(Project::new());
     d.apply(Command::AddFootage {
@@ -383,4 +385,69 @@ fn chosen_sound_tracks_are_heard() {
     assert_eq!(heard(&|f| f.hear(0, false)), 0.5);
     assert_eq!(heard(&|f| f.hear(1, false)), 0.0);
     assert_eq!(heard(&|f| f.hear(0, true)), 0.1);
+}
+
+/// Film is put together from the fields of two frames before it is drawn.
+#[test]
+fn film_in_video_is_drawn_whole() {
+    let Some(helper) = helper() else { return };
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("render-footage-film");
+    std::fs::create_dir_all(&dir).unwrap();
+    let Some(mut engine) = common::engine() else {
+        return;
+    };
+    // Each picture of the film is another grey: 20, 30, 40 and so on.
+    let film = "color=black:s=64x48:r=24000/1001:d=1,format=gray,geq=lum='20+N*10'";
+    let tape = dir.join("tape.mkv");
+    let Ok(o) = Proc::new("ffmpeg")
+        .args(["-y", "-v", "error", "-f", "lavfi", "-i"])
+        .arg(format!("{film},telecine=first_field=top,format=gbrp"))
+        .args(["-c:v", "ffv1"])
+        .arg(&tape)
+        .output()
+    else {
+        return;
+    };
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let show = |engine: &mut mish_render::Engine, footage: Footage, frame: i64| {
+        let mut b = common::B::new();
+        let c = b.comp(64, 48, [0.0; 3]);
+        let item = b.p().peek_id();
+        b.ap(Command::AddFootage {
+            id: item,
+            name: "tape".into(),
+            parent: None,
+            footage,
+        });
+        b.layer(c, LayerKind::Footage { item }, [0.0, 0.0]);
+        let media = FootageMedia::new(MediaClient::with_command(HelperCommand::new(&helper)));
+        media.sync(b.p());
+        let rate = b.p().comp(c).unwrap().settings.frame_rate.as_f64();
+        let pick = media.frame(item, (frame as f64 + 0.5) / rate);
+        assert!(pick.is_some(), "{:?}", media.error(item));
+        let set = RenderSettings::default();
+        engine
+            .render_rgba8(b.p(), c, frame, &set, &media)
+            .unwrap()
+            .2
+    };
+    let mut footage = Footage::file(tape.to_string_lossy());
+    footage.fields = mish_core::project::FieldMode::UpperFirst;
+    footage.pulldown = Some(0);
+    // At the rate of the composition each frame has one picture of the film.
+    for n in 0..10i64 {
+        let mut one = footage.clone();
+        one.frame_rate = Some(FrameRate::FPS_30);
+        let px = show(&mut engine, one, n);
+        let want = (20 + n * 10) as u8;
+        let off = px
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .position(|p| p[0].abs_diff(want) > 1);
+        assert_eq!(off, None, "picture {n} is {want} all over");
+    }
+    footage.pulldown = None;
+    let px = show(&mut engine, footage, 0);
+    assert!(px[0].abs_diff(20) <= 1);
 }

@@ -215,9 +215,9 @@ impl MishApp {
                 files::Done::Collected(r) => self.collected(r),
                 files::Done::Baked(b) => self.baked(*b),
                 files::Done::Told(t) => self.spaces_told(&t),
-                files::Done::Sounds(file, sounds) => {
+                files::Done::Parts(file, sounds, layers) => {
                     if let Dialog::Footage(form) = &mut self.dialog {
-                        form.listed(&file, sounds);
+                        form.listed(&file, sounds, layers);
                     }
                 }
             }
@@ -468,7 +468,7 @@ impl MishApp {
         };
         let base = crate::dialogs::default_comp();
         let rate = if m.has_video && !m.still {
-            f.frame_rate.unwrap_or(m.frame_rate)
+            f.rate().unwrap_or(m.frame_rate)
         } else {
             base.frame_rate
         };

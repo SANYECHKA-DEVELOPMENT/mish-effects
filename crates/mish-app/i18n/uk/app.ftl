@@ -78,6 +78,9 @@ status-items-deleted = Видалено елементів: { $n }. Скасув
 status-importing = Читання файлів: { $n }…
 status-imported = Імпортовано файлів: { $n }
 status-imported-sounds = Звукових доріжок кілька: які з них чути, вибирається у вікні «{ $where }»
+status-imported-film = У полях знайдено кіноплівку, pulldown прибрано; змінити це можна у вікні «{ $where }»
+status-imported-layers = У файлі кілька шарів: який показувати, вибирається у вікні «{ $where }»
+status-imported-multiplied = Схоже, кольори помножені на прозорість; змінити це можна у вікні «{ $where }»
 status-import-failed = Не вдалося імпортувати файлів: { $n }. { $why }
 
 drop-hint = Відпустіть, щоб імпортувати або відкрити проєкт

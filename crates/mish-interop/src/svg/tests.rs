@@ -604,7 +604,8 @@ fn numbers_no_project_takes_are_refused_here() {
 
 #[test]
 fn a_file_copied_from_a_page_has_no_namespace() {
-    let file = r#"<svg width="100" height="100"><rect width="9" height="9"/><text id="t" y="20">hi</text></svg>"#;
+    // The font comes with the program: with one that is not here the text would be outlines.
+    let file = r#"<svg width="100" height="100"><rect width="9" height="9"/><text id="t" y="20" font-family="IBM Plex Sans">hi</text></svg>"#;
     let (d, _) = put_file(file.as_bytes()).expect("reads");
     assert_eq!(d.layers.len(), 2, "the figure and the text");
 }

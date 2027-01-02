@@ -67,13 +67,23 @@ fn whole_numbers_are_what_the_floats_say() {
         let there = want.chunks_exact(4).filter(|p| p[3] > 0.0 && p[3] < 1.0);
         assert!(there.count() > 1000, "something half transparent");
 
-        let l = send(&mut e, &b, c, Kept::Float);
+        let (_, _, light) = e
+            .render_light_f32(b.p(), c, 0, &s, &NoMedia)
+            .expect("drawn");
+        for (got, want) in light.chunks_exact(4).zip(want.chunks_exact(4)) {
+            assert_eq!(got[3], want[3]);
+            for i in 0..3 {
+                let far = (got[i] - want[i] * want[3]).abs();
+                assert!(far < 1e-6, "{depth:?}: {got:?}, straight {want:?}");
+            }
+        }
+        let l = send(&mut e, &b, c, Kept::Light);
         assert_eq!((l.width, l.height), (w, h));
         let all = bytes(l);
         let got = all
             .chunks_exact(4)
             .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]));
-        assert!(got.eq(want.iter().copied()), "{depth:?}: the floats");
+        assert!(got.eq(light.iter().copied()), "{depth:?}: the floats");
 
         for most in [255u16, 65535] {
             let got = shorts(send(&mut e, &b, c, Kept::Whole { most, alpha: true }));
@@ -271,7 +281,7 @@ fn a_frame_that_is_too_large_is_left_to_the_slow_way() {
         largest: 128,
         ..RenderSettings::default()
     };
-    let l = e.send_output(b.p(), c, 0, &s, &NoMedia, Kept::Float);
+    let l = e.send_output(b.p(), c, 0, &s, &NoMedia, Kept::Light);
     assert!(l.expect("no error").is_none());
 }
 
@@ -292,7 +302,7 @@ fn time_of_a_4k_frame_on_its_way() {
     let planes = Planar::ALL.map(|p| (format!("{p:?}"), Kept::Planes(p)));
     let others = [
         ("whole".to_owned(), whole),
-        ("float".to_owned(), Kept::Float),
+        ("float".to_owned(), Kept::Light),
     ];
     for (name, kept) in planes.into_iter().chain(others) {
         let (to, from) = std::sync::mpsc::sync_channel::<Leaving>(2);

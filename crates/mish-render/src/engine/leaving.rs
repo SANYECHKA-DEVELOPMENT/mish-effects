@@ -18,13 +18,14 @@ pub enum Kept {
     /// Whole numbers from 0 to `most`, 16 bits each. Without `alpha` the picture is laid over
     /// black.
     Whole { most: u16, alpha: bool },
-    /// 32 bit floats, as they are.
-    Float,
+    /// 32 bit floats as OpenEXR has them, see [`Output::light`].
+    Light,
     /// The planes that an encoder takes. Without alpha among them the picture is laid over black.
     Planes(Planar),
 }
 
-/// A frame on its way: rows of red, green, blue and straight alpha, or planes.
+/// A frame on its way: rows of red, green, blue and alpha, or planes. Alpha is straight in whole
+/// numbers, and multiplied into the colours of [`Kept::Light`].
 #[derive(Debug)]
 pub struct Leaving {
     pub width: u32,
@@ -105,8 +106,8 @@ impl Leaving {
 }
 
 impl Engine {
-    /// Draw a frame for a file, in the output encoding, and begin to read it. `None` if it is too
-    /// large to be read at once: [`Engine::render_output_f32`] does it in parts.
+    /// Draw a frame for a file and begin to read it. `None` if it is too large to be read at once:
+    /// [`Engine::render_output_f32`] and [`Engine::render_light_f32`] do it in parts.
     pub fn send_output(
         &mut self,
         project: &Project,
@@ -121,7 +122,7 @@ impl Engine {
         let [_, _, w, h] = region_pixels(size, settings.region, settings.downsample.max(1));
         let format = match kept {
             Kept::Whole { .. } | Kept::Planes(_) => wgpu::TextureFormat::Rgba16Uint,
-            Kept::Float => wgpu::TextureFormat::Rgba32Float,
+            Kept::Light => wgpu::TextureFormat::Rgba32Float,
         };
         let bytes = u64::from(format.block_copy_size(None).unwrap_or(16));
         let row =
@@ -131,7 +132,10 @@ impl Engine {
             return Ok(None);
         }
         let t = c.settings.frame_rate.frame_to_time(frame);
-        let out = Output::for_project(project, &*self.color, format)?;
+        let out = match kept {
+            Kept::Light => Output::light(project),
+            _ => Output::for_project(project, &*self.color, format)?,
+        };
         let drawn = self.render(project, comp, t, settings, media, &CancelToken::new())?;
         // It is copied before anything else is drawn on it, so it can be used again at once.
         let target = self.acquire(drawn.width, drawn.height, format, 1);
@@ -240,7 +244,7 @@ impl Engine {
         let (most, over_black) = match kept {
             Kept::Whole { most, alpha } => (f32::from(most), !alpha),
             Kept::Planes(p) => (65535.0, !p.alpha()),
-            Kept::Float => (1.0, false),
+            Kept::Light => (1.0, false),
         };
         let cancel = CancelToken::new();
         let mut run = Run {

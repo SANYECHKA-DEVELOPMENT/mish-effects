@@ -4,6 +4,7 @@
 
 - Footage needs less setting by hand. Colours that are premultiplied are recognised from the picture at import. Film in interlaced video of 29.97 frames is found and comes back as whole pictures at 23.976, from tapes of 24 frames too. What was found is said after the import and changed in Footage Settings (ADR 061).
 - Any layer of an OpenEXR file can be its picture, in every part of the file, depth, normals and other channels included: "Layer of the file" in Footage Settings. Files with their picture in a later part open.
+- OpenEXR files that are rendered here are what other programs expect of them. Colours are multiplied by their transparency, in every layer too, so half transparent edges no longer come out too bright. In a project with a working space the file has linear light, no longer the picture made for a display.
 - OpenEXR files with half floats keep what is brighter than white. It was cut off at 1, and the rest was rounded to 16 bits.
 
 ## 0.2.1, January 2027

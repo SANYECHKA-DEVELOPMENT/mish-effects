@@ -296,9 +296,13 @@ pub fn export(
         buf
     };
     // Footage that opened can still fail at a later frame: that is a hole as well.
+    let light = matches!(x.kind, Kind::Exr | Kind::ExrLayers);
     let draw = |engine: &mut Engine, project: &Project, s: &RenderSettings, f: i64| {
         let before = engine.stats.missing_media;
-        let frame = engine.render_output_f32(project, comp, f, s, &media)?;
+        let frame = match light {
+            true => engine.render_light_f32(project, comp, f, s, &media)?,
+            false => engine.render_output_f32(project, comp, f, s, &media)?,
+        };
         if engine.stats.missing_media > before && !x.allow_missing {
             return Err(ExportError::Missing {
                 files: unreadable(project, comp, &media),
@@ -378,7 +382,7 @@ pub fn export(
             let kept = match still {
                 Still::Png8 => whole(255, true),
                 Still::Png16 => whole(65535, true),
-                Still::Exr => Kept::Float,
+                Still::Exr => Kept::Light,
             };
             // A picture that waits, and what is made of it.
             let one = c.settings.width as usize * c.settings.height as usize * 16;

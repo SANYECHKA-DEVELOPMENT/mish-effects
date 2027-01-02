@@ -221,6 +221,27 @@ impl Output {
         Output::for_project(project, color, wgpu::TextureFormat::Rgba8Unorm)
     }
 
+    /// What an OpenEXR file holds: colours that are multiplied by alpha, and linear light without
+    /// the look of a display. A project without colour management keeps its own values, which is
+    /// how it reads such files.
+    pub fn light(project: &mish_core::Project) -> Output {
+        let (conversion, encode_srgb) = match crate::plan::WorkingColor::of(project) {
+            crate::plan::WorkingColor::Unmanaged { linear } => (None, linear),
+            crate::plan::WorkingColor::Managed { config, space } => {
+                let to = mish_media::source::LINEAR.to_owned();
+                let from = space;
+                (Some(Conversion::Spaces { config, from, to }), false)
+            }
+        };
+        Output {
+            format: wgpu::TextureFormat::Rgba32Float,
+            conversion,
+            encode_srgb,
+            straight_alpha: false,
+            look: Look::default(),
+        }
+    }
+
     pub fn for_project(
         project: &mish_core::Project,
         color: &dyn ColorEngine,
@@ -1686,7 +1707,7 @@ impl Engine {
     }
 
     /// Render one frame for a file: straight RGBA as `f32` in the output encoding (the
-    /// project's display transform or sRGB), unclamped. Movies, 16-bit PNG and EXR take it.
+    /// project's display transform or sRGB), unclamped. Movies and 16-bit PNG take it.
     pub fn render_output_f32(
         &mut self,
         project: &mish_core::Project,
@@ -1695,12 +1716,43 @@ impl Engine {
         settings: &crate::plan::RenderSettings,
         media: &dyn Media,
     ) -> Result<(u32, u32, Vec<f32>), RenderError> {
+        let out = Output::for_project(project, &*self.color, wgpu::TextureFormat::Rgba32Float)?;
+        self.floats(project, comp, frame, settings, media, &out)
+    }
+
+    /// Render one frame as an OpenEXR file holds it, see [`Output::light`].
+    pub fn render_light_f32(
+        &mut self,
+        project: &mish_core::Project,
+        comp: Id,
+        frame: i64,
+        settings: &crate::plan::RenderSettings,
+        media: &dyn Media,
+    ) -> Result<(u32, u32, Vec<f32>), RenderError> {
+        self.floats(
+            project,
+            comp,
+            frame,
+            settings,
+            media,
+            &Output::light(project),
+        )
+    }
+
+    fn floats(
+        &mut self,
+        project: &mish_core::Project,
+        comp: Id,
+        frame: i64,
+        settings: &crate::plan::RenderSettings,
+        media: &dyn Media,
+        out: &Output,
+    ) -> Result<(u32, u32, Vec<f32>), RenderError> {
         let c = project
             .comp(comp)
             .ok_or(crate::plan::PlanError::NoComp(comp))?;
         let t = c.settings.frame_rate.frame_to_time(frame);
-        let out = Output::for_project(project, &*self.color, wgpu::TextureFormat::Rgba32Float)?;
-        self.read_frame(project, comp, t, settings, media, &out, |gpu, tex| {
+        self.read_frame(project, comp, t, settings, media, out, |gpu, tex| {
             gpu.read_texture_rgba_f32(tex)
         })
     }

@@ -34,8 +34,10 @@ dnxhrlb, dnxhrsq, dnxhrhq, dnxhrhqx, dnxhr444; gif, apng, webp (alpha); png, png
 exrlayers (one file per frame: name_####.png; the last with every layer by itself); wav.
 AV1 goes into .mp4 or .webm, VP9 into .webm, ProRes and DNxHR into .mov. The
 frame range defaults to the work area; --to is exclusive. Export stops if footage the
-composition uses cannot be read, unless --allow-missing. The background of the composition is
-left out of vp9 and prores4444, and with --transparent of every format with alpha.
+composition uses cannot be read, unless --allow-missing. An export that was cut off goes on when
+the same command is given again; until then its work is in <file>.rendering. The background of
+the composition is left out of vp9 and prores4444, and with --transparent of every format with
+alpha.
 fidelity renders the test scenes and compares them with After Effects renders (EXR) in
 --renders, if given; the report is <out>/report.html. See docs/FIDELITY.md.
 bench times the frames of every project in a folder. See benches/README.md.

@@ -168,6 +168,16 @@ pub fn requests() -> Vec<Request> {
             planar: true,
         },
         Request::EncodeAudio { id: 1, count: 1024 },
+        Request::JoinStart {
+            path: "a.mp4".into(),
+            first: "00000.mp4".into(),
+            rate: [25, 1],
+            audio: settings(VideoCodec::H264, AudioCodec::Aac).audio,
+        },
+        Request::JoinPiece {
+            id: 1,
+            path: "00001.mp4".into(),
+        },
         Request::EncodeFinish { id: 1 },
     ]
 }

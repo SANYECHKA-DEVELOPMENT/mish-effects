@@ -2749,6 +2749,8 @@ dependencies = [
  "mish-expr",
  "mish-media",
  "mish-render",
+ "serde",
+ "serde_json",
  "thiserror 2.0.21",
 ]
 

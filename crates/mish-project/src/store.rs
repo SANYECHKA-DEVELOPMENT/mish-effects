@@ -69,6 +69,11 @@ impl Store {
         Store { root }
     }
 
+    /// The folder of it all.
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
     /// The presets of effects.
     pub fn presets(&self) -> Presets {
         Presets::new(self.root.join("presets"))

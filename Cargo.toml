@@ -46,6 +46,8 @@ exr = { version = "1.74", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png"] }
 resvg = "0.51"
 # The same version as resvg has: it is its parser.
+# PDF and Illustrator files. Its makers say that it still changes, so one version is named.
+hayro-interpret = "=0.10.0"
 imagesize = "0.15"
 usvg = { version = "0.51", default-features = false, features = ["text"] }
 rquickjs = "0.15"

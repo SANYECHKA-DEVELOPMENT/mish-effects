@@ -79,9 +79,9 @@ drawing-clip = Beschneidung
 drawing-picture = Bild
 drawing-pattern = Muster
 drawing-parts = Teile
-drawing-not-footage = eine SVG-Datei wird zu einer Komposition mit Formen und kann kein Footage ersetzen; importieren Sie sie
+drawing-not-footage = eine SVG- oder PDF-Datei wird zu einer Komposition mit Formen und kann kein Footage ersetzen; importieren Sie sie
 drawing-missed-title = Nicht alles wurde übernommen
-drawing-missed-body = Ebenen können nicht alles aufnehmen, was eine SVG-Datei kann. Der Rest ist in ihrer Komposition.
+drawing-missed-body = Ebenen können nicht alles aufnehmen, was eine SVG- oder PDF-Datei kann. Der Rest ist in ihrer Komposition.
 drawing-missed-times = { $n ->
         [one] Einmal
        *[other] { $n }-mal
@@ -102,6 +102,9 @@ drawing-left-spread = Ein Verlauf, der sich wiederholt, läuft jetzt in seiner l
 drawing-left-stretched-line = Ein ovaler Verlauf auf einer Kontur ist jetzt rund
 drawing-left-dashes = Von Strichen verschiedener Länge werden nur der erste Strich und die erste Lücke wiederholt
 drawing-left-clip = Eine Beschneidung ließ sich nicht erhalten, daher ist zu sehen, was sie abgeschnitten hat
+drawing-left-pages = Nur die erste Seite wurde übernommen
+drawing-left-shading = Ein Verlauf einer Art, die Formen hier nicht kennen, kam als Bild
+drawing-left-knockout = Was in einer Gruppe das Darunterliegende ausstanzte, liegt jetzt darüber
 project-sequences-title = Nummerierte Bilder
 project-sequences-body = { $n ->
         [one] Diese Bilder sehen aus wie die Frames eines Videos.

@@ -37,7 +37,7 @@ pub fn probe(file: &Path, sequence: Option<[u32; 2]>) -> Result<MediaInfo, Strin
 
 /// Adds `file` as footage and, when `comp` is given, as a layer on top of it, centred and
 /// as long as the footage (or the composition, for stills).
-/// An SVG file as a composition with shape layers. It is as long and as fast as `like`, or ten
+/// An SVG or PDF file as a composition with shape layers. It is as long and as fast as `like`, or ten
 /// seconds at 30 frames. Gives the project and the id of the composition, and says on stderr
 /// what did not come over.
 pub fn import_drawing(
@@ -56,7 +56,8 @@ pub fn import_drawing(
         layer: &name,
         ..svg::Names::default()
     };
-    let mut drawing = svg::read(&data, &names).map_err(|e| format!("{}: {e}", file.display()))?;
+    let mut drawing =
+        mish_interop::read(&data, &names).map_err(|e| format!("{}: {e}", file.display()))?;
     let managed = project.settings.working_space.is_some();
     let mut pictures = Vec::new();
     for (i, saved) in drawing.save_pictures(file).into_iter().enumerate() {

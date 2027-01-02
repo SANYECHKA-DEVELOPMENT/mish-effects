@@ -79,9 +79,9 @@ drawing-clip = Clip
 drawing-picture = Picture
 drawing-pattern = Pattern
 drawing-parts = parts
-drawing-not-footage = an SVG file becomes a composition with shapes and cannot take the place of footage; import it
+drawing-not-footage = an SVG or PDF file becomes a composition with shapes and cannot take the place of footage; import it
 drawing-missed-title = Not Everything Came Over
-drawing-missed-body = Layers cannot hold all that an SVG file can. The rest is in its composition.
+drawing-missed-body = Layers cannot hold all that an SVG or PDF file can. The rest is in its composition.
 drawing-missed-times = { $n ->
         [one] Once
        *[other] { $n } times
@@ -102,6 +102,9 @@ drawing-left-spread = A gradient that repeats now goes on in its last colour
 drawing-left-stretched-line = An oval gradient on a line is now a round one
 drawing-left-dashes = Of dashes of several lengths only the first dash and the first gap are repeated
 drawing-left-clip = A clip could not be kept, so what it cut off is seen
+drawing-left-pages = Only the first page came over
+drawing-left-shading = A gradient of a kind that no shape here has came over as a picture
+drawing-left-knockout = Things in a group that cut out what is under them in it now lie over it
 project-sequences-title = Numbered Pictures
 project-sequences-body = { $n ->
         [one] These pictures look like the frames of one video.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! SVG files among what is imported: reading one, and the list of what shapes cannot hold.
+//! Drawings among what is imported, SVG and PDF files: reading one, and the list of what shapes cannot hold.
 
 use crate::dialogs::{self, Outcome};
 use crate::i18n::{tr, trf};
@@ -7,16 +7,9 @@ use crate::{why::why, widgets};
 use egui::{Color32, RichText};
 use mish_core::project::MAX_COMP_SIDE;
 use mish_interop::svg::{self, Drawing, LeftOut, Names, What};
+pub use mish_interop::{KINDS, is_drawing};
 use std::io::Read;
 use std::path::Path;
-
-/// Drawings offered for import, by extension.
-pub const KINDS: &[&str] = &["svg"];
-
-pub fn is_drawing(file: &Path) -> bool {
-    let kind = file.extension().and_then(|x| x.to_str());
-    kind.is_some_and(|x| KINDS.iter().any(|k| x.eq_ignore_ascii_case(k)))
-}
 
 /// Names for what has none in a file, in the language of the window.
 pub fn names() -> Names<'static> {
@@ -52,7 +45,7 @@ pub fn read(file: &Path, names: &Names<'_>) -> Result<(String, Drawing), String>
         layer: &name,
         ..*names
     };
-    let drawing = svg::read(&data, &names).map_err(|e| why(&e))?;
+    let drawing = mish_interop::read(&data, &names).map_err(|e| why(&e))?;
     Ok((name, drawing))
 }
 
@@ -67,6 +60,10 @@ pub fn refusal(e: &svg::Error) -> String {
         svg::Error::TooWide => limit("why-drawing-wide", MAX_COMP_SIDE as usize),
         svg::Error::TooManyShapes => limit("why-drawing-shapes", svg::MAX_SHAPES),
         svg::Error::Empty => tr("why-drawing-empty").to_owned(),
+        svg::Error::NotPdf(e) => trf("why-drawing-pdf", &[("why", e.as_str().into())]),
+        svg::Error::Locked => tr("why-drawing-locked").to_owned(),
+        svg::Error::PostScript => tr("why-drawing-postscript").to_owned(),
+        svg::Error::TooLong => tr("why-drawing-slow").to_owned(),
     }
 }
 
@@ -91,6 +88,9 @@ fn said(what: What) -> &'static str {
         What::StretchedLine => "drawing-left-stretched-line",
         What::Dashes => "drawing-left-dashes",
         What::Clip => "drawing-left-clip",
+        What::Pages => "drawing-left-pages",
+        What::Shading => "drawing-left-shading",
+        What::Knockout => "drawing-left-knockout",
     })
 }
 
@@ -195,5 +195,24 @@ mod tests {
             "motion_tile",
         ];
         assert_eq!(seen.into_iter().collect::<Vec<_>>(), want);
+    }
+
+    /// A file says itself what it is, and why it is not read is said in words.
+    #[test]
+    fn a_page_is_read_by_what_is_in_it() {
+        let dir = std::env::temp_dir().join(format!("mish-page-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let page = include_bytes!("../../mish-interop/tests/pdf/hand/turned.pdf");
+        let file = dir.join("Logo.AI");
+        std::fs::write(&file, page).expect("writes");
+        assert!(is_drawing(&file));
+        let (name, d) = read(&file, &names()).expect("reads");
+        assert_eq!((name.as_str(), d.size), ("Logo", [160.0, 200.0]));
+        assert_eq!(d.left_out.len(), 1);
+        assert_eq!(said(d.left_out[0].what), tr("drawing-left-pages"));
+        std::fs::write(&file, b"%!PS-Adobe-3.0").expect("writes");
+        let why = read(&file, &names()).expect_err("no page in it");
+        assert_eq!(why, tr("why-drawing-postscript"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

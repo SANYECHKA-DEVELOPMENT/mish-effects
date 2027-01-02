@@ -364,6 +364,12 @@ pub enum What {
     Dashes,
     /// A clip that could not be kept: what it cuts is drawn whole.
     Clip,
+    /// Pages after the first.
+    Pages,
+    /// A gradient over a mesh or by a formula: it became a picture.
+    Shading,
+    /// Things in a group that cut out what is under them there are laid over it.
+    Knockout,
 }
 
 /// How often something was left out, and where first.
@@ -430,10 +436,27 @@ pub enum Error {
     TooManyShapes,
     #[error("nothing in it can be drawn")]
     Empty,
+    #[error("not a PDF file, or a broken one: {0}")]
+    NotPdf(String),
+    #[error("the file opens with a password only")]
+    Locked,
+    #[error("the file has no PDF inside: save it again with one")]
+    PostScript,
+    #[error("reading the page takes too long")]
+    TooLong,
 }
 
 /// Read an SVG file.
 pub fn read(data: &[u8], names: &Names<'_>) -> Result<Drawing, Error> {
+    read_with(data, names, &[])
+}
+
+/// Read a drawing that names the PNG files in `given` as `mish:0`, `mish:1` and so on.
+pub(crate) fn read_with(
+    data: &[u8],
+    names: &Names<'_>,
+    given: &[Arc<Vec<u8>>],
+) -> Result<Drawing, Error> {
     if data.len() > MAX_BYTES {
         return Err(Error::TooLarge);
     }
@@ -468,9 +491,13 @@ pub fn read(data: &[u8], names: &Names<'_>) -> Result<Drawing, Error> {
                 }
                 found
             }),
-            resolve_string: Box::new(|_, _, _| {
-                pictures.fetch_add(1, Ordering::Relaxed);
-                None
+            resolve_string: Box::new(|href, _, _| {
+                let n = href.strip_prefix("mish:").and_then(|n| n.parse().ok());
+                let own = n.and_then(|n: usize| given.get(n)).cloned();
+                if own.is_none() {
+                    pictures.fetch_add(1, Ordering::Relaxed);
+                }
+                own.map(usvg::ImageKind::PNG)
             }),
         },
         font: &fonts,

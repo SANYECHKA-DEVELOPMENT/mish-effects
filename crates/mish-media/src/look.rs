@@ -31,7 +31,12 @@ pub fn interpret(client: &mut MediaClient, h: Handle, info: &MediaInfo, footage:
         }
         // OpenEXR keeps its colours multiplied. Programs that do not know this are told apart.
         let usual = info.container.contains("exr") || is_exr(Path::new(&footage.path));
-        footage.alpha = if all.premultiplied().unwrap_or(usual) {
+        let multiplied = if usual {
+            !all.plainly_straight()
+        } else {
+            all.premultiplied().unwrap_or(false)
+        };
+        footage.alpha = if multiplied {
             AlphaMode::Premultiplied
         } else {
             AlphaMode::Straight
@@ -137,28 +142,42 @@ impl Alpha {
         }
     }
 
+    /// For files whose colours are multiplied as a rule and may be brighter than white: such a
+    /// colour can be above its alpha all the same. Straight ones do not get darker with it.
+    fn plainly_straight(&self) -> bool {
+        let darker = self.darker().map_or(0.0, |(darker, _)| darker);
+        self.brighter >= 16 && (0.75..1.35).contains(&darker)
+    }
+
+    /// How bright the faint pixels are beside the dense ones, and how bright they would be if all
+    /// of them had the same colour, multiplied. Straight it is 1.
+    fn darker(&self) -> Option<(f64, f64)> {
+        let (faint, dense) = (self.faint, self.dense);
+        if faint.pixels < 16 || dense.pixels < 16 || dense.color / dense.pixels as f64 <= 0.02 {
+            return None;
+        }
+        let mean = |s: f64, of: Sum| s / of.pixels as f64;
+        Some((
+            mean(faint.color, faint) / mean(dense.color, dense),
+            mean(faint.alpha, faint) / mean(dense.alpha, dense),
+        ))
+    }
+
     /// Whether the colours are multiplied; `None` if the pictures do not tell.
     ///
     /// A multiplied colour is never brighter than its alpha, and gets darker as the alpha does.
     /// The first alone would also be so in a dark picture.
     fn premultiplied(&self) -> Option<bool> {
-        let (faint, dense) = (self.faint, self.dense);
         if self.partly < 16 {
             // Colour where nothing is to be seen can only be straight.
             return (self.brighter >= 16).then_some(false);
         }
         let share = self.brighter as f64 / self.partly as f64;
         let few = if self.coarse { 0.02 } else { 0.002 };
-        if share > few && faint.pixels < 16 {
+        if share > few && self.faint.pixels < 16 {
             return Some(false);
         }
-        if faint.pixels < 16 || dense.pixels < 16 || dense.color / dense.pixels as f64 <= 0.02 {
-            return None;
-        }
-        let mean = |s: f64, of: Sum| s / of.pixels as f64;
-        let darker = mean(faint.color, faint) / mean(dense.color, dense);
-        // What it would be if all of them had the same colour, multiplied; straight it is 1.
-        let multiplied = mean(faint.alpha, faint) / mean(dense.alpha, dense);
+        let (darker, multiplied) = self.darker()?;
         let between = multiplied.sqrt();
         if share <= few {
             (0.25 * multiplied..between)

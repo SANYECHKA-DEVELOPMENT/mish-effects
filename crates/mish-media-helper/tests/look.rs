@@ -423,6 +423,9 @@ fn colours_of_openexr_are_multiplied_unless_it_is_plain_to_see() {
     // Light that covers nothing.
     let glow = write("glow.exr", &|x| 0.5 * cover(x) + 0.05 * (x as f32 / 40.0));
     assert_eq!(read(&glow), AlphaMode::Premultiplied);
+    // Brighter than white, and so brighter than its alpha.
+    let bright = write("bright.exr", &|x| 5.0 * cover(x));
+    assert_eq!(read(&bright), AlphaMode::Premultiplied);
     let other = write("straight.exr", &|_| 0.6);
     assert_eq!(read(&other), AlphaMode::Straight);
 }

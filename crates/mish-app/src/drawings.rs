@@ -28,6 +28,12 @@ pub fn names() -> Names<'static> {
         fill: tr("shape-fill"),
         stroke: tr("shape-stroke"),
         clip: tr("drawing-clip"),
+        text: tr("layer-text"),
+        picture: tr("drawing-picture"),
+        mask: tr("mask-name"),
+        pattern: tr("drawing-pattern"),
+        shadow: tr("effect-drop_shadow"),
+        parts: tr("drawing-parts"),
     }
 }
 
@@ -71,10 +77,12 @@ pub struct Missed(pub Vec<(String, Vec<LeftOut>)>);
 fn said(what: What) -> &'static str {
     tr(match what {
         What::Text => "drawing-left-text",
+        What::Font => "drawing-left-font",
         What::Picture => "drawing-left-picture",
         What::Pattern => "drawing-left-pattern",
         What::Mask => "drawing-left-mask",
         What::Filter => "drawing-left-filter",
+        What::Light => "drawing-left-light",
         What::GroupOpacity => "drawing-left-group-opacity",
         What::GroupBlend => "drawing-left-group-blend",
         What::Isolation => "drawing-left-isolation",
@@ -82,7 +90,6 @@ fn said(what: What) -> &'static str {
         What::Spread => "drawing-left-spread",
         What::StretchedLine => "drawing-left-stretched-line",
         What::Dashes => "drawing-left-dashes",
-        What::ClipWithHoles => "drawing-left-clip-holes",
         What::Clip => "drawing-left-clip",
     })
 }
@@ -131,4 +138,62 @@ pub fn missed(ctx: &egui::Context, m: &Missed) -> Outcome {
         out = Outcome::Close;
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mish_core::effect::Effect;
+    use std::collections::BTreeSet;
+
+    /// The import cannot see the effects it names: here both are known.
+    #[test]
+    fn a_drawing_has_effects_as_they_are() {
+        let file = br##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+            <filter id="s" x="-1" y="-1" width="3" height="3"><feDropShadow dx="3" dy="4" stdDeviation="2"/></filter>
+            <filter id="g" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.3"/></filter>
+            <filter id="b" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="6 2"/></filter>
+            <filter id="f" x="-1" y="-1" width="3" height="3"><feFlood flood-color="#f00"/><feComposite in2="SourceAlpha" operator="in"/><feOffset dx="5"/></filter>
+            <pattern id="p" width="10" height="10" patternUnits="userSpaceOnUse"><circle cy="5" r="3"/></pattern>
+            <g filter="url(#s)"><rect width="20" height="20"/></g>
+            <rect x="30" width="20" height="20" fill="red" filter="url(#g)"/>
+            <rect x="60" width="20" height="20" filter="url(#b)"/>
+            <rect x="90" width="20" height="20" filter="url(#f)"/>
+            <rect x="120" width="50" height="50" fill="url(#p)"/>
+        </svg>"##;
+        let d = svg::read(file, &Names::default()).expect("reads");
+        assert!(d.left_out.is_empty(), "{:?}", d.left_out);
+        let mut seen = BTreeSet::new();
+        let sheets = d.sheets.iter().flat_map(|s| &s.layers);
+        for l in d.layers.iter().chain(sheets) {
+            for e in &l.effects {
+                let known = mish_effects::find(&e.kind).expect("an effect of the program");
+                seen.insert(known.id);
+                for p in known.params {
+                    let own = l.props.get(&Effect::prop(e.id, p.id));
+                    let own = own.unwrap_or_else(|| panic!("{} has no {}", known.id, p.id));
+                    assert_eq!(own.value.kind(), p.value_kind(), "{} {}", known.id, p.id);
+                }
+                let prefix = format!("effects.{}.", e.id.0);
+                let all = l.props.walk();
+                let own = all
+                    .iter()
+                    .filter(|(path, _)| path.join(".").starts_with(&prefix));
+                assert_eq!(
+                    own.count(),
+                    known.params.len(),
+                    "{}: nothing more",
+                    known.id
+                );
+            }
+        }
+        let want = [
+            "channel_mixer",
+            "drop_shadow",
+            "fill",
+            "gaussian_blur",
+            "motion_tile",
+        ];
+        assert_eq!(seen.into_iter().collect::<Vec<_>>(), want);
+    }
 }

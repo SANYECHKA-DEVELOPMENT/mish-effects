@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Patterns: dots and a grid of shapes, one that is turned, one whose figures go beyond the tile,
+     one in the frame of the figure, and a line that is painted with one. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320" height="240" viewBox="0 0 320 240">
+  <rect width="320" height="240" fill="#f4efe6"/>
+  <defs>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="7" fill="#d9523f"/></pattern>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="translate(3 5)"><path d="M0 8H16M8 0V16" stroke="#3f7fd9" stroke-width="2"/></pattern>
+    <pattern id="stripes" width="24" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="12" height="10" fill="#2b2b2b"/></pattern>
+    <pattern id="beyond" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="0" cy="10" r="8" fill="#5aa469"/><circle cx="20" cy="10" r="8" fill="#5aa469"/><rect x="8" y="2" width="4" height="4" fill="#7b4bb0"/></pattern>
+    <pattern id="framed" width="0.25" height="0.5"><rect width="12" height="20" fill="#f2c14e"/></pattern>
+  </defs>
+  <rect x="10" y="10" width="90" height="90" fill="url(#dots)"/>
+  <circle cx="160" cy="55" r="45" fill="url(#grid)"/>
+  <rect x="220" y="10" width="90" height="90" fill="url(#stripes)" opacity="0.6"/>
+  <rect x="20" y="120" width="80" height="80" fill="url(#beyond)"/>
+  <rect x="120" y="120" width="80" height="80" fill="url(#framed)" stroke="#2b2b2b" stroke-width="2"/>
+  <circle cx="265" cy="160" r="32" fill="none" stroke="url(#dots)" stroke-width="24"/>
+</svg>

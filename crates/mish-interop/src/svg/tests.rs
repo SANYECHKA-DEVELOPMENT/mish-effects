@@ -1,20 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
+use mish_core::drawing::MaskMode;
 use mish_core::drawing::{FillRule, PaintKind};
+use mish_core::layer::MatteMode;
 use mish_core::project::MotionBlur;
 use mish_core::time::FLICKS_PER_SECOND;
 use mish_core::{FrameRate, Project};
+use mish_vector::kurbo::Affine;
 use mish_vector::kurbo::{Point, Vec2};
 use mish_vector::scene::GroupTransform;
 
 /// A file of 200 by 100 with `inside` in it.
-fn svg(inside: &str) -> String {
+pub(super) fn svg(inside: &str) -> String {
     format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="200" height="100" viewBox="0 0 200 100">{inside}</svg>"#
     )
 }
 
-fn like() -> CompSettings {
+pub(super) fn like() -> CompSettings {
     CompSettings {
         width: 1,
         height: 1,
@@ -28,11 +31,12 @@ fn like() -> CompSettings {
 }
 
 /// Read a file and put it into an empty project, which has to take all of it.
-fn put_file(file: &[u8]) -> Result<(Drawing, Project), Error> {
+pub(super) fn put_file(file: &[u8]) -> Result<(Drawing, Project), Error> {
     let mut p = Project::new();
     let comp = p.peek_id();
     let d = read(file, &Names::default())?;
-    for c in d.commands(comp, "drawing", None, &like()) {
+    let pictures = vec![Some(Footage::file("a.png")); d.pictures.len()];
+    for c in d.commands(comp, "drawing", None, &like(), &pictures) {
         c.apply(&mut p)
             .unwrap_or_else(|e| panic!("the project refuses {c:?}: {e}"));
     }
@@ -46,12 +50,12 @@ fn put_file(file: &[u8]) -> Result<(Drawing, Project), Error> {
     Ok((d, p))
 }
 
-fn put(inside: &str) -> Drawing {
+pub(super) fn put(inside: &str) -> Drawing {
     put_file(svg(inside).as_bytes()).expect("reads").0
 }
 
 /// The shapes of a layer as text: a line for each, deeper ones further in.
-fn tree(l: &Drawn) -> String {
+pub(super) fn tree(l: &Drawn) -> String {
     fn go(items: &Vector<Shape>, depth: usize, out: &mut String) {
         for s in items {
             let kind = match &s.kind {
@@ -82,20 +86,20 @@ fn tree(l: &Drawn) -> String {
     out
 }
 
-fn find<'a>(l: &'a Drawn, name: &str) -> &'a Shape {
+pub(super) fn find<'a>(l: &'a Drawn, name: &str) -> &'a Shape {
     let all = l.shapes.iter().flat_map(|s| s.walk());
     let mut named = all.filter(|s| s.name == name);
     named.next().unwrap_or_else(|| panic!("no shape {name}"))
 }
 
-fn value(l: &Drawn, shape: &Shape, name: &str) -> Value {
+pub(super) fn value(l: &Drawn, shape: &Shape, name: &str) -> Value {
     let p = l.props.get(&Shape::prop(shape.id, name));
     p.unwrap_or_else(|| panic!("{} has no {name}", shape.name))
         .value
         .clone()
 }
 
-fn numbers(l: &Drawn, shape: &Shape, name: &str) -> Vec<f64> {
+pub(super) fn numbers(l: &Drawn, shape: &Shape, name: &str) -> Vec<f64> {
     value(l, shape, name).components()
 }
 
@@ -121,7 +125,7 @@ fn close(a: Affine, b: Affine) -> bool {
     a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-6)
 }
 
-fn left_out(d: &Drawing) -> Vec<(What, usize)> {
+pub(super) fn left_out(d: &Drawing) -> Vec<(What, usize)> {
     d.left_out.iter().map(|l| (l.what, l.times)).collect()
 }
 
@@ -344,7 +348,7 @@ fn what_is_transparent_as_a_whole_is_a_layer() {
         r##"<rect id="lined" width="50" height="50" fill="red" stroke="blue" opacity="0.5"/>"##,
     );
     assert_eq!((d.layers.len(), d.layers[0].opacity), (1, 0.5));
-    // A transparent group in a transparent group: two layers, each for itself, and that is said.
+    // A transparent group in a transparent group: the outer one is a picture of its own.
     let d = put(
         r##"<g id="outer" opacity="0.8"><rect width="90" height="40"/><g id="inner" opacity="0.5"><rect width="40" height="20" fill="red"/><rect x="30" width="40" height="20" fill="blue"/></g></g>"##,
     );
@@ -353,8 +357,18 @@ fn what_is_transparent_as_a_whole_is_a_layer() {
         .iter()
         .map(|l| (l.name.as_str(), l.opacity))
         .collect();
-    assert_eq!(names, [("inner", 0.4), ("outer", 0.8)]);
-    assert_eq!(left_out(&d), [(What::GroupOpacity, 1)]);
+    assert_eq!(names, [("outer", 0.8)]);
+    let [sheet] = d.sheets.as_slice() else {
+        panic!("one sheet, not {}", d.sheets.len())
+    };
+    assert_eq!(d.layers[0].kind, Kind::Sheet(sheet.id));
+    let names: Vec<(&str, f64)> = sheet
+        .layers
+        .iter()
+        .map(|l| (l.name.as_str(), l.opacity))
+        .collect();
+    assert_eq!(names, [("inner", 0.5), ("Shapes 1", 1.0)]);
+    assert!(d.left_out.is_empty());
 }
 
 #[test]
@@ -420,11 +434,17 @@ fn a_clip_is_the_masks_of_a_layer() {
     };
     assert_eq!(outline.vertices[0], [100.0, 50.0]);
     assert_eq!(outline.vertices[2], [110.0, 60.0]);
-    // A hole in a clip cannot be said with masks that add up.
+    // A hole in a clip cannot be said with masks that add up: the clip is a layer that cuts.
     let d = put(&format!(
         r#"{defs}<rect id="r" width="200" height="100" clip-path="url(#holed)"/>"#
     ));
-    assert_eq!(left_out(&d), [(What::ClipWithHoles, 1)]);
+    assert!(d.left_out.is_empty());
+    let [cut, r] = d.layers.as_slice() else {
+        panic!("two layers, not {}", d.layers.len())
+    };
+    assert_eq!((cut.seen, r.seen, r.masks.len()), (false, true, 0));
+    let matte = r.matte.expect("a matte");
+    assert_eq!((matte.layer, matte.mode), (cut.id, MatteMode::Alpha));
     // A clip of nothing hides everything in it, and nothing else.
     let d = put(&format!(
         r#"{defs}<clipPath id="none"/><rect id="gone" width="9" height="9" clip-path="url(#none)"/><rect id="there" width="9" height="9"/>"#
@@ -502,12 +522,12 @@ fn what_blends_in_a_group_of_its_own_stays_there() {
     assert!(left.is_empty());
     // So it has as the first of the picture.
     assert_eq!(modes(red).0, [BlendMode::Normal]);
-    // Over something else of its group it blends with more than that, which is said once.
+    // With something else of its group it is a picture of its own, and blends only there.
     let (got, left) = modes(&format!(
         r#"{grey}<g style="isolation:isolate"><g opacity="0.5"><rect width="9" height="9"/>{red}</g></g>"#
     ));
-    assert_eq!(got[0], BlendMode::Multiply);
-    assert!(left.contains(&(What::Isolation, 1)), "{left:?}");
+    assert_eq!(got, [BlendMode::Normal; 2]);
+    assert!(left.is_empty(), "{left:?}");
     // Without a group of its own it blends with all that is under it.
     let (got, left) = modes(&format!("{grey}<g>{red}</g>"));
     assert_eq!(got, [BlendMode::Multiply, BlendMode::Normal]);
@@ -586,7 +606,7 @@ fn numbers_no_project_takes_are_refused_here() {
 fn a_file_copied_from_a_page_has_no_namespace() {
     let file = r#"<svg width="100" height="100"><rect width="9" height="9"/><text id="t" y="20">hi</text></svg>"#;
     let (d, _) = put_file(file.as_bytes()).expect("reads");
-    assert_eq!(left_out(&d), [(What::Text, 1)]);
+    assert_eq!(d.layers.len(), 2, "the figure and the text");
 }
 
 #[test]
@@ -618,32 +638,39 @@ fn a_line_keeps_its_ends_its_corners_and_its_dashes() {
     }
     // Dashes without gaps are one line; here a dash without a gap would have one as long.
     assert_eq!(numbers(l, &line("b"), props::DASH), [0.0]);
-    assert_eq!(numbers(l, &line("c"), props::DASH), [8.0]);
+    // Dashes of two lengths are two lines, each with the other one in its gap.
+    let items = find(l, "c").items().expect("a group").clone();
+    let said = |i: usize, name: &str| numbers(l, &items[i], name)[0];
+    let dashes: Vec<[f64; 3]> = (1..items.len())
+        .map(|i| [props::DASH, props::GAP, props::DASH_OFFSET].map(|n| said(i, n)))
+        .collect();
+    assert_eq!(dashes, [[8.0, 5.0, 0.0], [1.0, 12.0, -10.0]]);
+    assert!(d.left_out.is_empty());
+    let many: String = (1..40).map(|i| format!("{i} ")).collect();
+    let d = put(&format!(
+        r##"<path id="a" d="M0 0L50 50" fill="none" stroke="#000" stroke-dasharray="{many}"/>"##
+    ));
     assert_eq!(left_out(&d), [(What::Dashes, 1)]);
 }
 
 #[test]
 fn what_does_not_come_over_is_counted() {
     let d = put(r##"<defs>
-            <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2"/></pattern>
-            <mask id="m"><rect width="50" height="50" fill="#fff"/></mask>
-            <filter id="f"><feGaussianBlur stdDeviation="3"/></filter>
+            <filter id="f"><feTurbulence baseFrequency="0.1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5"/></filter>
             <radialGradient id="off" cx="0.5" cy="0.5" r="0.5" fx="0.2" fy="0.2" spreadMethod="reflect"><stop offset="0" stop-color="#fff"/><stop offset="1"/></radialGradient>
         </defs>
-        <text id="words" x="10" y="20">words</text>
+        <text x="10" y="20" font-family="No Such Font">words</text>
+        <text id="leaning" x="10" y="20" rotate="20" font-family="IBM Plex Sans">words</text>
         <image id="photo" width="10" height="10" xlink:href="data:image/png;base64,iVBORw0KGgo="/>
         <image width="10" height="10" xlink:href="/etc/hosts"/>
-        <rect id="dotted" width="40" height="40" fill="url(#dots)"/>
-        <rect id="masked" width="40" height="40" mask="url(#m)"/>
         <rect id="soft" width="40" height="40" filter="url(#f)"/>
         <rect id="lit" width="40" height="40" fill="url(#off)"/>"##);
     assert_eq!(
         left_out(&d),
         [
             (What::Text, 1),
+            (What::Font, 1),
             (What::Picture, 2),
-            (What::Pattern, 1),
-            (What::Mask, 1),
             (What::Filter, 1),
             (What::FocalPoint, 1),
             (What::Spread, 1),
@@ -655,26 +682,37 @@ fn what_does_not_come_over_is_counted() {
             .find(|l| l.what == what)
             .map(|l| l.at.as_str())
     };
-    assert_eq!(named(What::Pattern), Some("dotted"));
-    assert_eq!(named(What::Mask), Some("masked"));
-    // What was only painted with a pattern is not there at all; the rest is, without its extras.
+    assert_eq!(named(What::Font), Some("No Such Font"));
+    assert_eq!(named(What::Text), Some("leaning"));
+    assert_eq!(named(What::Filter), Some("soft"));
+    // They are there all the same, without their extras.
     let l = &d.layers[0];
-    assert_eq!(
-        tree(l),
-        "group lit\n  path\n  fill radial\ngroup soft\n  path\n  fill\ngroup masked\n  path\n  fill\n"
-    );
+    assert!(tree(l).starts_with("group lit\n  path\n  fill radial\ngroup soft\n  path\n  fill\n"));
 }
 
 #[test]
-fn a_box_that_a_filter_paints_over_is_not_drawn() {
+fn a_box_that_a_filter_paints_over_is_drawn_as_it_says() {
     let d = put(r##"<defs>
             <filter id="flood"><feFlood flood-color="#0a0"/></filter>
-            <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+            <filter id="clouds"><feTurbulence baseFrequency="0.1"/></filter>
+            <filter id="soft" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="3"/></filter>
         </defs>
         <rect id="soft-one" width="40" height="40" filter="url(#soft)"/>
-        <rect id="stand-in" width="200" height="100" filter="url(#flood)"/>"##);
-    assert_eq!(left_out(&d), [(What::Filter, 2)]);
-    assert_eq!(tree(&d.layers[0]), "group soft-one\n  path\n  fill\n");
+        <rect id="stand-in" width="200" height="100" filter="url(#flood)"/>
+        <rect id="gone" width="200" height="100" filter="url(#clouds)"/>"##);
+    assert_eq!(left_out(&d), [(What::Filter, 1)]);
+    let [flood, soft] = d.layers.as_slice() else {
+        panic!("two layers, not {}", d.layers.len())
+    };
+    assert_eq!(soft.effects[0].kind, "gaussian_blur");
+    assert_eq!((flood.name.as_str(), flood.effects.len()), ("stand-in", 0));
+    let green = flood.shapes[0].items().expect("a group")[1].clone();
+    let color = numbers(flood, &green, props::COLOR);
+    let near = |(a, b): (&f64, f64)| (a - b).abs() < 1e-6;
+    assert!(
+        color.iter().zip([0.0, 2.0 / 3.0, 0.0, 1.0]).all(near),
+        "{color:?}"
+    );
 }
 
 #[test]
@@ -687,6 +725,7 @@ fn names_are_those_of_the_file_or_those_given() {
         fill: "Заливка",
         stroke: "Обводка",
         clip: "Обрезка",
+        ..Names::default()
     };
     let file = svg(
         r#"<rect width="5" height="5" stroke="black"/><g transform="translate(1 1)"><rect width="5" height="5"/><rect width="5" height="5"/></g><rect id="  named&#10;twice " width="5" height="5"/>"#,

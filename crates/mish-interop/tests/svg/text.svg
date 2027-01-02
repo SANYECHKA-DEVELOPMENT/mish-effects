@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Text: one line, lines below each other, letters of several colours and sizes, set from the
+     middle and from the end, turned, spaced and with a line around them. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320" height="240" viewBox="0 0 320 240">
+  <rect width="320" height="240" fill="#f4efe6"/>
+  <g font-family="IBM Plex Sans" fill="#2b2b2b">
+    <text x="12" y="34" font-size="26">One line</text>
+    <text x="12" y="62" font-size="15"><tspan x="12">Several lines,</tspan><tspan x="12" dy="19">one below</tspan><tspan x="12" dy="19">the other</tspan></text>
+    <text x="235" y="34" font-size="20" text-anchor="middle" font-weight="600">Middle</text>
+    <text x="308" y="62" font-size="18" text-anchor="end" fill="#3f7fd9">The end</text>
+    <text x="12" y="136" font-size="22">Red <tspan fill="#d9523f" font-weight="500">words</tspan> and <tspan font-size="30">large</tspan></text>
+    <text x="12" y="172" font-size="18" letter-spacing="4">Spaced out</text>
+    <text font-size="20" transform="translate(190 200) rotate(-12)" fill="#5aa469" fill-opacity="0.7">Turned</text>
+    <text x="12" y="222" font-size="40" font-weight="600" fill="#f2c14e" stroke="#2b2b2b" stroke-width="1.5">Lined</text>
+  </g>
+</svg>

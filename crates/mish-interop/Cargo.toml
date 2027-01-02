@@ -9,7 +9,9 @@ publish.workspace = true
 
 [dependencies]
 mish-core = { workspace = true }
+mish-text = { workspace = true }
 mish-vector = { workspace = true }
+imagesize = { workspace = true }
 imbl = { workspace = true }
 thiserror = { workspace = true }
 usvg = { workspace = true }

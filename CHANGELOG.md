@@ -2,6 +2,7 @@
 
 ## Next
 
+- PDF files and Illustrator files with a PDF in them come in as shapes that can be changed: the first page becomes a composition with its paths, fills, strokes, gradients, patterns, clips, masks, blending and pictures, and its layers keep their names. Text comes as outlines. What did not come over is in the list, and a damaged file or one behind a password is refused with the reason (ADR 063).
 - SVG files bring their text, pictures, masks, filters and patterns. Text is a text layer where it lies just as in the file, and outlines elsewhere; pictures become footage in a folder beside the file; masks and clips with holes are hidden layers; blurs, shadows and colours are the effects of the program; patterns are copied shapes or tiles; dashes may have several lengths. A group that is transparent or blended as a whole is so now, also inside another one (ADR 062).
 - A render that was cut off goes on. If the program or the computer stops in the middle of one, it is in the queue of the next window, starts where it was, and the file is the same as without that. `mish-cli export` goes on too when the same command is given again (ADR 060).
 - One render can write several files, such as a ProRes for the archive, an MP4 to send and a row of pictures: every frame is drawn once. Formats that are wanted together are saved as a template and taken from a menu.

@@ -9,6 +9,7 @@
 //! are is in `formats` (ADR 056).
 
 pub mod formats;
+mod join;
 mod palette;
 mod surface;
 
@@ -109,6 +110,8 @@ struct AEnc {
 pub struct Movie {
     out: ff::format::context::Output,
     video: Option<VEnc>,
+    /// Pictures that are encoded already, in place of an encoder.
+    joined: Option<join::Joined>,
     audio: Option<AEnc>,
     pub video_name: Option<String>,
     pub audio_name: Option<String>,
@@ -145,14 +148,7 @@ impl Movie {
             }
         }
         if let Some(a) = &s.audio {
-            if ext == "mp4" && a.codec != AudioCodec::Aac {
-                return Err(Fail::new(
-                    "PCM audio is written to .mov files; use AAC in .mp4",
-                ));
-            }
-            if (ext == "webm") != (a.codec == AudioCodec::Opus) {
-                return Err(Fail::new("audio of .webm files is Opus, and of no others"));
-            }
+            fits_audio(a, &ext)?;
         }
         let mut out =
             ff::format::output(path).map_err(|e| Fail::new(format!("{}: {e}", path.display())))?;
@@ -186,16 +182,11 @@ impl Movie {
             }
             None => (None, None),
         };
-        let (audio, audio_name) = match audio {
-            Some((mut a, name)) => {
-                a.tb = out.stream(a.stream).map_or(a.tb, |st| st.time_base());
-                (Some(a), Some(name))
-            }
-            None => (None, None),
-        };
+        let (audio, audio_name) = placed(audio, &out);
         Ok(Movie {
             out,
             video,
+            joined: None,
             audio,
             video_name,
             audio_name,
@@ -326,6 +317,32 @@ impl Movie {
         }
         self.out.write_trailer()?;
         Ok(())
+    }
+}
+
+fn fits_audio(a: &AudioEncode, ext: &str) -> Result<(), Fail> {
+    if ext == "mp4" && a.codec != AudioCodec::Aac {
+        return Err(Fail::new(
+            "PCM audio is written to .mov files; use AAC in .mp4",
+        ));
+    }
+    if (ext == "webm") != (a.codec == AudioCodec::Opus) {
+        return Err(Fail::new("audio of .webm files is Opus, and of no others"));
+    }
+    Ok(())
+}
+
+/// The sound of a file whose header is written: that may have changed how it counts time.
+fn placed(
+    audio: Option<(AEnc, String)>,
+    out: &ff::format::context::Output,
+) -> (Option<AEnc>, Option<String>) {
+    match audio {
+        Some((mut a, name)) => {
+            a.tb = out.stream(a.stream).map_or(a.tb, |st| st.time_base());
+            (Some(a), Some(name))
+        }
+        None => (None, None),
     }
 }
 

@@ -136,10 +136,23 @@ fn queue(comp: mish_core::Id) -> Queue {
     q.add(comp, long.into(), file.into(), [0, 12_500]);
     q.add(comp, "Failed".into(), "/films/failed.mov".into(), [0, 250]);
     let (done, total) = (1200, 12_500);
-    q.items[1].state = crate::queue::State::Rendering { done, total };
+    q.items[1].state = crate::queue::State::Rendering {
+        done,
+        total,
+        left: Some(std::time::Duration::from_secs(5025)),
+    };
     let why = "the disk is full, nothing more can be written to it";
     let why = crate::queue::Failure::of(std::io::Error::other(why));
     q.items[2].state = crate::queue::State::Failed(why);
+    q.add(
+        comp,
+        "Several".into(),
+        "/films/Several.mov".into(),
+        [0, 250],
+    );
+    q.items[3].add_file();
+    q.items[3].set_preset(1, crate::queue::Preset::named("exrlayers").expect("known"));
+    q.items[3].add_file();
     q
 }
 
@@ -429,7 +442,13 @@ fn the_render_queue_keeps_its_columns_apart() {
             .with_size(vec2(width, 260.0))
             .build_ui_state(
                 |ui, q: &mut Queue| {
-                    crate::queue_panel::show(ui, q, None, None);
+                    let mut cx = crate::queue_panel::Ctx {
+                        project: None,
+                        gone: &Default::default(),
+                        templates: &mut Vec::new(),
+                        keymap: None,
+                    };
+                    crate::queue_panel::show(ui, q, &mut cx);
                 },
                 queue(mish_core::Id(1)),
             );

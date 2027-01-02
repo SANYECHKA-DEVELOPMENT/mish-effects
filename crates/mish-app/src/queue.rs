@@ -1,150 +1,75 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The render queue: compositions waiting to be written to files, rendered one after
 //! another on a background thread with a GPU device of its own, so the window stays
-//! responsive. Progress comes back frame by frame; a render can be stopped.
+//! responsive. Progress comes back frame by frame; a render can wait and be stopped, and one
+//! that was cut off goes on in the next window.
+
+mod item;
+mod kept;
+mod log;
+mod preset;
+mod run;
+mod told;
 
 use crate::i18n::{tr, trf};
 use crate::why::why;
 use crate::worker::Worker;
+use item::path_of;
+pub use item::{File, Item};
+use kept::Kept;
+use log::Log;
 use mish_core::{Id, Project};
-use mish_export::{Broken, Export, ExportError, Kind, Report, Unfit, Unread, Warning, Wrote};
+use mish_export::{ExportError, Go, Kind, Report};
 use mish_media::client::MediaClient;
 use mish_media::proto::VideoCodec;
+pub use preset::{FILES, NAME, Preset, Set, TEMPLATES, Template};
+use run::{Gate, Want, render};
+use std::collections::{BTreeMap, HashMap};
 use std::error::Error;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
-
-/// What a queue item is written as.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Preset(pub Kind);
-
-const fn film(c: VideoCodec) -> Preset {
-    Preset(Kind::Movie(c))
-}
-
-impl Preset {
-    pub const H264: Preset = film(VideoCodec::H264);
-    pub const PRORES_422_HQ: Preset = film(VideoCodec::ProRes422Hq);
-
-    /// In groups: films to show, films to work with, pictures that move, a file for every frame,
-    /// and sound.
-    pub const GROUPS: [&'static [Preset]; 5] = [
-        &[
-            Preset::H264,
-            film(VideoCodec::Hevc),
-            film(VideoCodec::HevcTen),
-            film(VideoCodec::Av1),
-            film(VideoCodec::Vp9),
-        ],
-        &[
-            film(VideoCodec::ProResProxy),
-            film(VideoCodec::ProResLt),
-            film(VideoCodec::ProRes422),
-            film(VideoCodec::ProRes422Hq),
-            film(VideoCodec::ProRes4444),
-            film(VideoCodec::ProRes4444Xq),
-            film(VideoCodec::DnxhrLb),
-            film(VideoCodec::DnxhrSq),
-            film(VideoCodec::DnxhrHq),
-            film(VideoCodec::DnxhrHqx),
-            film(VideoCodec::Dnxhr444),
-        ],
-        &[
-            film(VideoCodec::Gif),
-            film(VideoCodec::Apng),
-            film(VideoCodec::Webp),
-        ],
-        &[
-            Preset(Kind::Png8),
-            Preset(Kind::Png16),
-            Preset(Kind::Exr),
-            Preset(Kind::ExrLayers),
-        ],
-        &[Preset(Kind::Wav)],
-    ];
-
-    pub fn label_key(self) -> &'static str {
-        match self.0 {
-            Kind::Movie(c) => match c {
-                VideoCodec::H264 => "rq-preset-h264",
-                VideoCodec::Hevc => "rq-preset-hevc",
-                VideoCodec::HevcTen => "rq-preset-hevc10",
-                VideoCodec::Av1 => "rq-preset-av1",
-                VideoCodec::Vp9 => "rq-preset-vp9",
-                VideoCodec::ProResProxy => "rq-preset-prores-proxy",
-                VideoCodec::ProResLt => "rq-preset-prores-lt",
-                VideoCodec::ProRes422 => "rq-preset-prores",
-                VideoCodec::ProRes422Hq => "rq-preset-prores422",
-                VideoCodec::ProRes4444 => "rq-preset-prores4444",
-                VideoCodec::ProRes4444Xq => "rq-preset-prores4444xq",
-                VideoCodec::DnxhrLb => "rq-preset-dnxhr-lb",
-                VideoCodec::DnxhrSq => "rq-preset-dnxhr-sq",
-                VideoCodec::DnxhrHq => "rq-preset-dnxhr-hq",
-                VideoCodec::DnxhrHqx => "rq-preset-dnxhr-hqx",
-                VideoCodec::Dnxhr444 => "rq-preset-dnxhr-444",
-                VideoCodec::Gif => "rq-preset-gif",
-                VideoCodec::Apng => "rq-preset-apng",
-                VideoCodec::Webp => "rq-preset-webp",
-            },
-            Kind::Png8 => "rq-preset-png",
-            Kind::Png16 => "rq-preset-png16",
-            Kind::Exr => "rq-preset-exr",
-            Kind::ExrLayers => "rq-preset-exr-layers",
-            Kind::Wav => "rq-preset-wav",
-        }
-    }
-
-    pub fn extension(self) -> &'static str {
-        match self.0 {
-            // Those that any file may have.
-            Kind::Movie(c) => c.files().first().copied().unwrap_or("mp4"),
-            Kind::Png8 | Kind::Png16 => "png",
-            Kind::Exr | Kind::ExrLayers => "exr",
-            Kind::Wav => "wav",
-        }
-    }
-
-    /// The preset a file name suggests.
-    pub fn for_path(path: &std::path::Path) -> Preset {
-        let ext = path.extension().map(|e| e.to_string_lossy());
-        match ext.map(|e| e.to_ascii_lowercase()).as_deref() {
-            Some("mov") => Preset::PRORES_422_HQ,
-            Some("webm") => film(VideoCodec::Vp9),
-            Some("gif") => film(VideoCodec::Gif),
-            Some("apng") => film(VideoCodec::Apng),
-            Some("webp") => film(VideoCodec::Webp),
-            Some("png") => Preset(Kind::Png8),
-            Some("exr") => Preset(Kind::Exr),
-            Some("wav") => Preset(Kind::Wav),
-            _ => Preset::H264,
-        }
-    }
-}
+use std::time::{Duration, Instant};
+pub use told::{clock, concern, details, named, told};
 
 /// How it went is kept as it was reported, and said when it is shown: it follows the language
 /// of the window.
 #[derive(Clone, Debug)]
 pub enum State {
     Queued,
-    Rendering { done: i64, total: i64 },
+    Rendering {
+        done: i64,
+        total: i64,
+        /// How long the rest will take, once that can be told.
+        left: Option<Duration>,
+    },
     Done(Report),
     Failed(Failure),
     Stopped,
+    /// The program ended in the middle of it. It goes on where it was.
+    CutOff,
 }
 
 impl State {
-    fn of(r: Result<Report, ExportError>) -> State {
-        match r {
-            Ok(r) => State::Done(r),
-            Err(ExportError::Stopped) => State::Stopped,
+    fn of(r: Result<Vec<Report>, ExportError>) -> State {
+        match r.map(|all| all.into_iter().next()) {
+            Ok(Some(r)) => State::Done(r),
+            Ok(None) | Err(ExportError::Stopped) => State::Stopped,
             Err(e) => State::Failed(Failure::of(e)),
         }
     }
 
     pub fn is_queued(&self) -> bool {
         matches!(self, State::Queued)
+    }
+
+    /// Whether it is rendered when the queue starts.
+    fn waits(&self) -> bool {
+        matches!(self, State::Queued | State::CutOff)
+    }
+
+    pub fn is_rendering(&self) -> bool {
+        matches!(self, State::Rendering { .. })
     }
 }
 
@@ -169,39 +94,31 @@ impl Failure {
     }
 }
 
-#[derive(Clone, Debug)]
-pub struct Item {
-    pub id: u64,
-    pub comp: Id,
-    pub name: String,
-    pub out: PathBuf,
-    pub preset: Preset,
-    /// Without the background of the composition. Only for formats with alpha.
-    pub transparent: bool,
-    /// Frames `[from, to)`.
-    pub range: [i64; 2],
-    pub state: State,
-}
-
-impl Item {
-    pub fn set_preset(&mut self, preset: Preset) {
-        self.preset = preset;
-        self.transparent = preset.0.usually_transparent();
-    }
-
-    /// Why it cannot be rendered as it is set, if so.
-    pub fn unfit(&self, project: &Project) -> Option<Unfit> {
-        self.preset.0.unfit(project.comp(self.comp)?)
-    }
+/// What somebody should know before a render that may take all night.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Concern {
+    /// Files of footage that are not there. Their layers would be empty.
+    Files(Vec<String>),
+    /// Another font stands in for these.
+    Fonts(Vec<String>),
+    /// Bytes that are needed, about, and that there are on that disk.
+    Room { needs: u64, has: u64 },
 }
 
 enum Msg {
     Started(u64),
-    Progress(u64, i64, i64),
+    Progress {
+        id: u64,
+        done: i64,
+        total: i64,
+        left: Option<Duration>,
+    },
     Finished(u64, State),
     Idle,
     /// What the encoders on this computer can write.
     Formats(Vec<VideoCodec>),
+    /// Renders that an earlier window did not end.
+    Left(Vec<(Kept, Item)>),
 }
 
 /// Says that the render thread is done, also when it panics.
@@ -218,7 +135,7 @@ impl Drop for Leaving {
 }
 
 struct Running {
-    stop: Arc<AtomicBool>,
+    gate: Arc<Gate>,
     /// Waited for when this is dropped.
     _thread: Worker,
 }
@@ -230,6 +147,14 @@ pub struct Queue {
     /// Asked for with the first item. Nothing is left out before it is known.
     formats: Option<Vec<VideoCodec>>,
     asking: Option<Worker>,
+    /// Where renders under way are noted, and the notes of those of an earlier window.
+    notes: Option<PathBuf>,
+    left: HashMap<u64, Kept>,
+    looking: Option<Worker>,
+    pub log: Log,
+    /// Said before the start, and waiting for an answer.
+    pub concerns: Vec<Concern>,
+    began: Option<Instant>,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     ctx: egui::Context,
@@ -244,28 +169,45 @@ impl Queue {
             worker: None,
             formats: None,
             asking: None,
+            notes: None,
+            left: HashMap::new(),
+            looking: None,
+            log: Log::default(),
+            concerns: Vec::new(),
+            began: None,
             tx,
             rx,
             ctx,
         }
     }
 
+    /// Keep notes and the log in this folder, and take over what an earlier window left there.
+    pub fn keep_in(&mut self, dir: &Path) {
+        let dir = dir.join("renders");
+        let _ = std::fs::create_dir_all(&dir);
+        self.log = Log::at(dir.join("log.txt"));
+        self.notes = Some(dir.clone());
+        let (tx, ctx) = (self.tx.clone(), self.ctx.clone());
+        self.looking = Worker::spawn("mish-renders", move || {
+            let found = kept::left_behind(&dir);
+            if !found.is_empty() {
+                let _ = tx.send(Msg::Left(found));
+                ctx.request_repaint();
+            }
+        })
+        .ok();
+    }
+
     pub fn add(&mut self, comp: Id, name: String, out: PathBuf, range: [i64; 2]) -> u64 {
         self.ask_formats();
-        let id = self.next;
-        self.next += 1;
-        let preset = Preset::for_path(&out);
-        self.items.push(Item {
-            id,
-            comp,
-            name,
-            out,
-            preset,
-            transparent: preset.0.usually_transparent(),
-            range,
-            state: State::Queued,
-        });
+        let id = self.number();
+        self.items.push(Item::new(id, comp, name, out, range));
         id
+    }
+
+    fn number(&mut self) -> u64 {
+        self.next += 1;
+        self.next - 1
     }
 
     fn ask_formats(&mut self) {
@@ -291,79 +233,156 @@ impl Queue {
         }
     }
 
+    /// The thread has work, also if that waits.
     pub fn rendering(&self) -> bool {
         self.worker.is_some()
     }
 
-    /// Items that would be rendered now: queued, and able to be written as they are set.
-    fn ready(&self, project: &Project) -> impl Iterator<Item = &Item> {
-        self.items
-            .iter()
-            .filter(|i| i.state.is_queued() && i.unfit(project).is_none())
+    pub fn paused(&self) -> bool {
+        let w = self.worker.as_ref();
+        w.is_some_and(|w| w.gate.want() == Want::Wait)
     }
 
-    pub fn can_start(&self, project: &Project) -> bool {
-        self.ready(project).next().is_some()
+    /// It needs the graphics card now.
+    pub fn busy(&self) -> bool {
+        self.rendering() && !self.paused()
     }
 
-    /// Render every item of `project` that is ready, in order.
-    pub fn start(&mut self, project: &Project) {
+    /// Items that would be rendered now, as they are set.
+    fn ready<'a>(&'a self, open: Option<&'a Project>) -> impl Iterator<Item = &'a Item> {
+        self.items.iter().filter(move |i| {
+            i.state.waits() && i.project(open).is_some() && i.unfit(open).is_none()
+        })
+    }
+
+    pub fn can_start<'a>(&self, open: impl Into<Option<&'a Project>>) -> bool {
+        self.ready(open.into()).next().is_some()
+    }
+
+    /// What should be known before the start. `gone` says which files of the open project are not
+    /// there and which fonts.
+    pub fn look(&self, open: Option<&Project>, gone: &crate::gone::Gone) -> Vec<Concern> {
+        let (mut files, mut fonts) = (Vec::new(), Vec::new());
+        // The same number of free bytes is the same disk.
+        let mut disks: BTreeMap<u64, u64> = BTreeMap::new();
+        for i in self.ready(open) {
+            let Some(p) = i.project(open) else { continue };
+            for id in mish_export::used_footage(p, i.comp) {
+                let Some(item) = p.items.get(&id) else {
+                    continue;
+                };
+                if let mish_core::project::ItemKind::Footage(f) = &item.kind
+                    && gone.is_gone(f)
+                {
+                    files.push(item.name.to_string());
+                }
+            }
+            for c in mish_export::used_comps(p, i.comp, |_| true) {
+                let used = c.layers.values().flat_map(crate::gone::fonts_of);
+                fonts.extend(used.filter(|f| gone.fonts().contains(*f)).cloned());
+            }
+            let Some(c) = p.comp(i.comp) else { continue };
+            for f in &i.files {
+                let needs = mish_export::room_needed(f.preset.0, c, i.range[1] - i.range[0]);
+                let dir = f.out.parent().unwrap_or(Path::new(""));
+                if let Some(has) = mish_media::disk::room(dir) {
+                    *disks.entry(has).or_default() += needs;
+                }
+            }
+        }
+        let mut all = Vec::new();
+        for (names, concern) in [
+            (&mut files, Concern::Files as fn(_) -> _),
+            (&mut fonts, Concern::Fonts),
+        ] {
+            names.sort();
+            names.dedup();
+            if !names.is_empty() {
+                all.push(concern(std::mem::take(names)));
+            }
+        }
+        let short = disks.into_iter().filter(|(has, needs)| has < needs);
+        all.extend(short.map(|(has, needs)| Concern::Room { needs, has }));
+        all
+    }
+
+    /// Start as it is, whatever was said: layers without their footage come out empty.
+    pub fn start_anyway(&mut self, open: Option<&Project>) {
+        let asked = std::mem::take(&mut self.concerns);
+        if asked.iter().any(|c| matches!(c, Concern::Files(_))) {
+            for i in self.items.iter_mut().filter(|i| i.state.waits()) {
+                i.allow_missing = true;
+            }
+        }
+        self.start(open);
+    }
+
+    /// Render every item that is ready, in order: those of `open`, and those that were cut off.
+    pub fn start<'a>(&mut self, open: impl Into<Option<&'a Project>>) {
         if self.worker.is_some() {
             return;
         }
-        let jobs: Vec<Item> = self.ready(project).cloned().collect();
-        if jobs.is_empty() {
+        let open = open.into();
+        self.concerns.clear();
+        let ready: Vec<Item> = self.ready(open).cloned().collect();
+        if ready.is_empty() {
             return;
         }
-        let project = project.clone();
-        let ids: Vec<u64> = jobs.iter().map(|j| j.id).collect();
-        let started = self.launch(move |tx, ctx, flag| {
+        let shared = open.map(|p| Arc::new(p.clone()));
+        let job = |i: Item| {
+            let p = i.own.clone().or_else(|| shared.clone())?;
+            Some((i, p))
+        };
+        let jobs: Vec<(Item, Arc<Project>)> = ready.into_iter().filter_map(job).collect();
+        let ids: Vec<u64> = jobs.iter().map(|(i, _)| i.id).collect();
+        for i in self.items.iter_mut().filter(|i| ids.contains(&i.id)) {
+            i.begun = true;
+        }
+        // The thread writes notes of its own.
+        for id in &ids {
+            self.left.remove(id);
+        }
+        let notes = self.notes.clone();
+        let started = self.launch(move |tx, ctx, gate| {
+            // First of all, so that none is forgotten if the program ends in an earlier one.
+            let mut kept: Vec<Option<Kept>> = (jobs.iter())
+                .map(|(i, p)| Kept::write(notes.as_ref()?, i, p).ok())
+                .collect();
             let engine = mish_render::Engine::new(
                 mish_gpu::AdapterChoice::Auto,
                 Arc::new(mish_color::Ocio::new()),
             );
             let mut engine = match engine {
-                Ok(e) => Some(e),
+                Ok(e) => e,
                 Err(e) => {
                     let failed = State::Failed(Failure::of(e));
-                    for j in &jobs {
+                    for (j, _) in &jobs {
                         let _ = tx.send(Msg::Finished(j.id, failed.clone()));
                     }
-                    None
+                    return;
                 }
             };
-            for job in jobs {
-                let Some(engine) = engine.as_mut() else { break };
-                if flag.load(Ordering::Relaxed) {
-                    let _ = tx.send(Msg::Finished(job.id, State::Stopped));
-                    continue;
+            for ((job, project), kept) in jobs.iter().zip(&mut kept) {
+                let state = match gate.pass().0 {
+                    Go::Leave => return,
+                    Go::Stop => State::Stopped,
+                    Go::On => {
+                        let _ = tx.send(Msg::Started(job.id));
+                        ctx.request_repaint();
+                        let r = render(&mut engine, project, job, tx, ctx, gate);
+                        if gate.want() == Want::Leave {
+                            return;
+                        }
+                        State::of(r)
+                    }
+                };
+                // One that failed can go on if it had come to something.
+                let some = || job.files.iter().any(|f| mish_export::waits(&path_of(f)));
+                let over = !matches!(state, State::Failed(_)) || !some();
+                if let Some(k) = kept.take().filter(|_| over) {
+                    k.remove();
                 }
-                let _ = tx.send(Msg::Started(job.id));
-                ctx.request_repaint();
-                let x = Export {
-                    kind: job.preset.0,
-                    from: job.range[0],
-                    to: job.range[1],
-                    hardware: true,
-                    audio: None,
-                    transparent: Some(job.transparent),
-                    allow_missing: false,
-                };
-                let mut progress = |done: i64, total: i64| {
-                    let _ = tx.send(Msg::Progress(job.id, done, total));
-                    ctx.request_repaint();
-                    !flag.load(Ordering::Relaxed)
-                };
-                let out = if job.preset.0.is_sequence() {
-                    numbered(&job.out)
-                } else {
-                    job.out.clone()
-                };
-                if let Some(dir) = out.parent() {
-                    let _ = std::fs::create_dir_all(dir);
-                }
-                let r = mish_export::export(engine, &project, job.comp, &out, &x, &mut progress);
-                let _ = tx.send(Msg::Finished(job.id, State::of(r)));
+                let _ = tx.send(Msg::Finished(job.id, state));
                 ctx.request_repaint();
             }
         });
@@ -377,10 +396,10 @@ impl Queue {
 
     fn launch(
         &mut self,
-        work: impl FnOnce(&Sender<Msg>, &egui::Context, &AtomicBool) + Send + 'static,
+        work: impl FnOnce(&Sender<Msg>, &egui::Context, &Gate) + Send + 'static,
     ) -> std::io::Result<()> {
-        let stop = Arc::new(AtomicBool::new(false));
-        let flag = stop.clone();
+        let gate = Arc::new(Gate::new());
+        let own = gate.clone();
         let leaving = Leaving {
             tx: self.tx.clone(),
             ctx: self.ctx.clone(),
@@ -389,40 +408,122 @@ impl Queue {
             // Dropped after everything the work owns, its device too: whoever hears the
             // news may exit.
             let leaving = leaving;
-            work(&leaving.tx, &leaving.ctx, &flag);
+            work(&leaving.tx, &leaving.ctx, &own);
         })?;
         self.worker = Some(Running {
-            stop,
+            gate,
             _thread: thread,
         });
         Ok(())
     }
 
-    pub fn stop(&self) {
-        if let Some(w) = &self.worker {
-            w.stop.store(true, Ordering::Relaxed);
+    fn want(&self, w: Want) {
+        if let Some(r) = &self.worker {
+            r.gate.set(w);
         }
+    }
+
+    pub fn stop(&self) {
+        self.want(Want::Stop);
+    }
+
+    /// Nothing more is drawn until it goes on.
+    pub fn pause(&self) {
+        self.want(Want::Wait);
+    }
+
+    pub fn go_on(&self) {
+        self.want(Want::Run);
     }
 
     /// Take the worker's news.
     pub fn poll(&mut self) {
         for m in self.rx.try_iter().collect::<Vec<_>>() {
             match m {
-                Msg::Started(id) => self.set(id, State::Rendering { done: 0, total: 0 }),
-                Msg::Progress(id, done, total) => self.set(id, State::Rendering { done, total }),
-                Msg::Finished(id, state) => self.set(id, state),
+                Msg::Started(id) => {
+                    self.began = Some(Instant::now());
+                    self.set(
+                        id,
+                        State::Rendering {
+                            done: 0,
+                            total: 0,
+                            left: None,
+                        },
+                    );
+                    self.tell(id, |i| {
+                        let about = [
+                            ("name", i.name.as_str().into()),
+                            ("files", i.outs().into()),
+                            ("from", i.range[0].into()),
+                            ("to", (i.range[1] - 1).into()),
+                        ];
+                        trf("rq-log-start", &about)
+                    });
+                }
+                Msg::Progress {
+                    id,
+                    done,
+                    total,
+                    left,
+                } => self.set(id, State::Rendering { done, total, left }),
+                Msg::Finished(id, state) => {
+                    self.set(id, state);
+                    self.tell_end(id);
+                }
                 Msg::Formats(all) => self.formats = Some(all),
+                Msg::Left(found) => {
+                    self.ask_formats();
+                    for (kept, mut item) in found {
+                        item.id = self.number();
+                        self.left.insert(item.id, kept);
+                        self.items.push(item);
+                    }
+                }
                 Msg::Idle => {
                     self.worker = None;
                     // Begun and never finished: the thread panicked.
-                    for i in &mut self.items {
-                        if matches!(i.state, State::Rendering { .. }) {
-                            i.state = State::Failed(Failure::Crashed);
-                        }
+                    let lost = self.items.iter_mut().filter(|i| i.state.is_rendering());
+                    let mut ids = Vec::new();
+                    for i in lost {
+                        i.state = State::Failed(Failure::Crashed);
+                        ids.push(i.id);
                     }
+                    ids.into_iter().for_each(|id| self.tell_end(id));
                 }
             }
         }
+    }
+
+    fn tell(&mut self, id: u64, what: impl Fn(&Item) -> String) {
+        if let Some(i) = self.items.iter().find(|i| i.id == id) {
+            self.log.add(&what(i));
+        }
+    }
+
+    fn tell_end(&mut self, id: u64) {
+        let took = self.began.take().map(|b| clock(b.elapsed()));
+        let mut more = Vec::new();
+        if let Some(i) = self.items.iter().find(|i| i.id == id)
+            && let State::Done(r) = &i.state
+        {
+            more = details(r);
+        }
+        self.tell(id, |i| {
+            let how = said(&i.state);
+            let name = i.name.as_str();
+            match (&took, &i.state) {
+                (Some(t), State::Done(_)) => trf(
+                    "rq-log-done",
+                    &[
+                        ("name", name.into()),
+                        ("how", how.into()),
+                        ("time", t.as_str().into()),
+                    ],
+                ),
+                _ => trf("rq-log-end", &[("name", name.into()), ("how", how.into())]),
+            }
+        });
+        more.iter().for_each(|m| self.log.add(m));
     }
 
     fn set(&mut self, id: u64, s: State) {
@@ -431,98 +532,48 @@ impl Queue {
         }
     }
 
+    /// Take it out of the queue, with what it left on the disk if it did not end.
     pub fn remove(&mut self, id: u64) {
-        self.items
-            .retain(|i| i.id != id || matches!(i.state, State::Rendering { .. }));
+        let here = self.items.iter().position(|i| i.id == id);
+        let Some(n) = here.filter(|n| !self.items[*n].state.is_rendering()) else {
+            return;
+        };
+        let item = self.items.remove(n);
+        self.left.remove(&id);
+        let unfinished = matches!(item.state, State::CutOff | State::Failed(_) | State::Queued);
+        if item.begun && unfinished {
+            if let Some(dir) = &self.notes {
+                kept::forget(dir, &item.files);
+            }
+            for f in &item.files {
+                mish_export::forget(&path_of(f));
+            }
+        }
     }
 }
 
 impl Drop for Queue {
     fn drop(&mut self) {
-        self.stop();
+        self.want(Want::Leave);
     }
 }
 
-/// What a render wrote and what went wrong on the way, in the language of the window.
-pub fn told(r: &Report) -> String {
-    let frames = |n: i64| trf("comp-frames", &[("n", n.into())]);
-    let mut said = match &r.wrote {
-        Wrote::Frames(n) => frames(*n),
-        Wrote::Movie {
-            frames: n,
-            video,
-            audio,
-        } => {
-            let with = match audio {
-                Some(audio) => format!("{video} + {audio}"),
-                None => video.clone(),
-            };
-            let names = [("frames", frames(*n).into()), ("with", with.into())];
-            trf("rq-with", &names)
-        }
-        Wrote::Sound { seconds } => {
-            let seconds = (seconds * 100.0).round() / 100.0;
-            let time = format!("{seconds}{}", tr("unit-seconds"));
-            trf("rq-sound", &[("time", time.into())])
-        }
-    };
-    let mut broken = 0_i64;
-    let mut warnings = Vec::new();
-    for w in &r.warnings {
-        match w {
-            Warning::Without(files) => warnings.push(named("rq-without", files)),
-            Warning::Expression(_) => broken += 1,
-        }
+/// How it is, in a line.
+pub fn said(s: &State) -> String {
+    match s {
+        State::Queued => tr("rq-queued").to_owned(),
+        State::Rendering { .. } => tr("rq-starting").to_owned(),
+        State::Done(r) => trf("rq-done", &[("what", told(r).into())]),
+        State::Failed(why) => trf("rq-failed", &[("why", why.told().into())]),
+        State::Stopped => tr("rq-stopped").to_owned(),
+        State::CutOff => tr("rq-cut-off").to_owned(),
     }
-    if broken > 0 {
-        warnings.push(trf("expression-problems", &[("n", broken.into())]));
-    }
-    for w in warnings {
-        said = trf("rq-but", &[("what", said.into()), ("warning", w.into())]);
-    }
-    said
-}
-
-/// Which expressions did not work and why, one in a line: too much to be always there.
-pub fn details(r: &Report) -> Vec<String> {
-    const MOST: usize = 8;
-    let broken = r.warnings.iter().filter_map(|w| match w {
-        Warning::Expression(b) => Some(b),
-        Warning::Without(_) => None,
-    });
-    let line = |b: &Broken| format!("{} ({}): {}", b.layer, b.comp, b.problem.message);
-    let mut all: Vec<String> = broken.clone().take(MOST).map(line).collect();
-    if broken.count() > MOST {
-        all.push("…".into());
-    }
-    all
-}
-
-/// A message about footage, which goes by its names in the project.
-pub fn named(key: &str, files: &[Unread]) -> String {
-    let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
-    trf(key, &[("files", names.join(", ").into())])
-}
-
-/// An image sequence's file pattern: `name_#####.ext`.
-fn numbered(out: &std::path::Path) -> PathBuf {
-    if out.to_string_lossy().contains('#') {
-        return out.to_path_buf();
-    }
-    let stem = out
-        .file_stem()
-        .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let ext = out
-        .extension()
-        .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    out.with_file_name(format!("{stem}_#####.{ext}"))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mish_export::Wrote;
 
     fn wait(q: &mut Queue) {
         // NOTE: a panic prints where it came from, and to find that out took 16 s on a busy
@@ -542,7 +593,12 @@ mod tests {
         q.add(Id(1), "b".into(), "b.mp4".into(), [0, 10]);
         q.launch(move |tx, _, _| {
             let _ = tx.send(Msg::Started(a));
-            let _ = tx.send(Msg::Progress(a, 3, 10));
+            let _ = tx.send(Msg::Progress {
+                id: a,
+                done: 3,
+                total: 10,
+                left: None,
+            });
             panic!("a test of a render that panics");
         })
         .expect("thread");
@@ -562,7 +618,7 @@ mod tests {
             wrote,
             warnings: Vec::new(),
         };
-        assert!(matches!(State::of(Ok(report)), State::Done(_)));
+        assert!(matches!(State::of(Ok(vec![report])), State::Done(_)));
         assert!(matches!(
             State::of(Err(ExportError::Stopped)),
             State::Stopped
@@ -598,9 +654,5 @@ mod tests {
             let file = std::path::Path::new("a").with_extension(p.extension());
             assert_eq!(Preset::for_path(&file).extension(), p.extension(), "{p:?}");
         }
-        assert_eq!(
-            numbered(std::path::Path::new("/o/f.png")),
-            PathBuf::from("/o/f_#####.png")
-        );
     }
 }

@@ -7,6 +7,7 @@
 
 use crate::cache_settings::Limits;
 use crate::i18n::Lang;
+use crate::queue::{TEMPLATES, Template};
 use crate::theme::Theme;
 use crate::updates;
 use crate::workspace::Workspaces;
@@ -262,6 +263,8 @@ pub struct Settings {
     pub workspaces: Workspaces,
     /// Sizes of compositions that were saved, width and height, in that order.
     pub comp_sizes: Vec<[u32; 2]>,
+    /// Formats of the render queue that are wanted together, each under a name of its own.
+    pub render_templates: Vec<Template>,
     /// The first-run questions were answered.
     pub welcomed: bool,
     pub preview: Preview,
@@ -293,6 +296,7 @@ impl Default for Settings {
             shortcuts: BTreeMap::new(),
             workspaces: Workspaces::default(),
             comp_sizes: Vec::new(),
+            render_templates: Vec::new(),
             welcomed: false,
             preview: Preview::default(),
             columns: Columns::default(),
@@ -393,6 +397,17 @@ impl Settings {
             }
             s.comp_sizes.truncate(COMP_SIZES);
         }
+        if let Some(serde_json::Value::Array(all)) = field("render_templates") {
+            for v in all {
+                let t = serde_json::from_value::<Template>(v).ok();
+                let good = t.and_then(Template::checked);
+                let new = |t: &Template| s.render_templates.iter().all(|o| o.name != t.name);
+                if let Some(t) = good.filter(new) {
+                    s.render_templates.push(t);
+                }
+            }
+            s.render_templates.truncate(TEMPLATES);
+        }
         if let Some(v) = field("welcomed").and_then(|v| v.as_bool()) {
             s.welcomed = v;
         }
@@ -448,6 +463,10 @@ mod tests {
             },
             motion: false,
             comp_sizes: vec![[1440, 1440], [2560, 1080]],
+            render_templates: vec![Template::of(
+                "both",
+                &[crate::queue::File::new("a.mov".into())],
+            )],
             scroll_bars: true,
             tips: Tips::Late,
             surround: Surround::Grey,

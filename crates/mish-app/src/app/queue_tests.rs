@@ -5,7 +5,7 @@
 use super::scenario::{Folder, ready, wait};
 use super::{Launch, MishApp};
 use crate::i18n::Lang;
-use crate::queue::{Failure, State};
+use crate::queue::{Failure, Preset, State};
 use crate::session::Session;
 use egui::Shape;
 use egui_kittest::Harness;
@@ -15,6 +15,8 @@ use mish_core::project::{CompSettings, Footage, MotionBlur};
 use mish_core::property::Expression;
 use mish_core::{Command, FrameRate, Id, Layer, LayerRef, Time};
 use mish_export::{Broken, ExportError, Report, Unread, Warning, Wrote};
+use mish_project::store::Store;
+use std::path::Path;
 use std::time::Duration;
 
 type Window = Harness<'static, MishApp>;
@@ -23,8 +25,8 @@ const GOOD: Id = Id(1);
 const WRONG: Id = Id(2);
 const LOST: Id = Id(3);
 
-fn comp(s: &mut Session, id: Id, name: &str) {
-    let settings = CompSettings {
+pub(crate) fn settings() -> CompSettings {
+    CompSettings {
         width: 64,
         height: 48,
         pixel_aspect: [1, 1],
@@ -33,7 +35,11 @@ fn comp(s: &mut Session, id: Id, name: &str) {
         start_time: Time::ZERO,
         background: [0.1, 0.2, 0.3],
         motion_blur: MotionBlur::default(),
-    };
+    }
+}
+
+fn comp(s: &mut Session, id: Id, name: &str) {
+    let settings = settings();
     let name = name.into();
     let add = Command::AddComp {
         id,
@@ -45,6 +51,12 @@ fn comp(s: &mut Session, id: Id, name: &str) {
 }
 
 fn window(lang: Lang) -> Window {
+    window_in(lang, None)
+}
+
+/// With what earlier windows left in that folder.
+fn window_in(lang: Lang, store: Option<&Path>) -> Window {
+    let store = store.map(|d| Store::new(d.to_path_buf()));
     let mut s = Session::untitled();
     comp(&mut s, GOOD, "Good");
     comp(&mut s, WRONG, "Wrong");
@@ -59,6 +71,7 @@ fn window(lang: Lang) -> Window {
                     session: Some(s),
                     adapter: "test".into(),
                     lang: Some(lang),
+                    store,
                     ..Launch::default()
                 },
             )
@@ -302,4 +315,245 @@ fn real_renders_tell_how_they_went() {
         assert_said(&h, &want);
     }
     assert!(dir.join("good_00004.png").is_file());
+}
+
+fn click(h: &mut Window, label: &str) {
+    h.get_by_label(label).click();
+    h.run_steps(4);
+}
+
+/// So many that there is time to do something meanwhile.
+const MANY: i64 = 1500;
+
+fn frames_done(h: &Window) -> i64 {
+    match h.state().queue.items[0].state {
+        State::Rendering { done, .. } => done,
+        _ => -1,
+    }
+}
+
+fn until_drawn(h: &mut Window, frames: i64) {
+    wait(h, Duration::from_secs(120), |a| {
+        let s = &a.queue.items[0].state;
+        matches!(s, State::Rendering { done, .. } if *done >= frames) || !a.queue.rendering()
+    });
+    assert!(
+        h.state().queue.rendering(),
+        "{:?}",
+        h.state().queue.items[0].state
+    );
+}
+
+/// Two files from one render, by a template that was saved for an earlier one; it waits when it is
+/// told to, and the log says what happened.
+#[test]
+fn one_render_writes_the_files_of_a_template_and_waits_when_told() {
+    let _turn = super::viewer_tests::gpu_turn();
+    if !ready() {
+        return;
+    }
+    let dir = Folder::new("mish-queue-template");
+    let mut h = window_in(Lang::En, Some(&dir.join("data")));
+    let q = &mut h.state_mut().queue;
+    q.add(GOOD, "First".into(), dir.join("first.mp4"), [0, 5]);
+    h.run_steps(4);
+    click(&mut h, "Write one more file from the same render");
+    let item = &mut h.state_mut().queue.items[0];
+    assert_eq!(item.files.len(), 2);
+    item.set_preset(1, Preset::named("png").expect("known"));
+    h.run_steps(2);
+    click(&mut h, "Templates");
+    h.get_by_label("Name of the template").focus();
+    h.run_steps(2);
+    h.get_by_label("Name of the template")
+        .type_text("Film and stills");
+    h.run_steps(4);
+    click(&mut h, "Save These Formats as a Template");
+    let saved = h.state().settings.render_templates.clone();
+    assert_eq!(saved.len(), 1);
+    assert_eq!(saved[0].name, "Film and stills");
+    h.key_press(egui::Key::Escape);
+    h.run_steps(4);
+
+    let q = &mut h.state_mut().queue;
+    let first = q.items[0].id;
+    q.remove(first);
+    q.add(GOOD, "Second".into(), dir.join("second.mov"), [0, MANY]);
+    h.run_steps(4);
+    click(&mut h, "Templates");
+    click(&mut h, "Film and stills");
+    let names: Vec<_> = (h.state().queue.items[0].files.iter())
+        .map(|f| f.out.file_name().expect("a name").to_os_string())
+        .collect();
+    assert_eq!(names, ["second.mp4", "second.png"]);
+
+    click(&mut h, "Render");
+    until_drawn(&mut h, 5);
+    click(&mut h, "Pause");
+    // The frame that was being drawn may still come.
+    std::thread::sleep(Duration::from_millis(300));
+    h.run_steps(4);
+    let at = frames_done(&h);
+    std::thread::sleep(Duration::from_millis(400));
+    h.run_steps(4);
+    assert_eq!(frames_done(&h), at, "it waits");
+    assert!(h.state().queue.paused() && !h.state().queue.busy());
+    assert_said(&h, &[&format!("Paused: {at} of {MANY} frames")]);
+    click(&mut h, "Go On");
+    wait(&mut h, Duration::from_secs(180), |a| !a.queue.rendering());
+    let state = &h.state().queue.items[0].state;
+    assert!(matches!(state, State::Done(_)), "{state:?}");
+    assert!(dir.join("second.mp4").is_file());
+    assert!(dir.join(format!("second_{:05}.png", MANY - 1)).is_file());
+    click(&mut h, "Log");
+    let log = written(&h).join("\n");
+    let started = format!(
+        "Second: started, frames 0–{} → second.mp4, second.png",
+        MANY - 1
+    );
+    assert!(log.contains(&started), "{log}");
+    assert!(log.contains("Second: Done: "), "{log}");
+}
+
+/// The window closes in the middle of a render, and the next one goes on with it, also when
+/// another project is open there.
+#[test]
+fn a_render_that_was_cut_off_is_in_the_next_window() {
+    let _turn = super::viewer_tests::gpu_turn();
+    if !ready() {
+        return;
+    }
+    let dir = Folder::new("mish-queue-cut");
+    let data = dir.join("data");
+    let mut h = window_in(Lang::En, Some(&data));
+    let q = &mut h.state_mut().queue;
+    q.add(GOOD, "Good".into(), dir.join("film.mp4"), [0, MANY]);
+    h.run_steps(4);
+    click(&mut h, "Render");
+    until_drawn(&mut h, 450);
+    drop(h);
+    assert!(!dir.join("film.mp4").exists());
+    assert!(dir.join("film.mp4.rendering").is_dir());
+
+    let mut h = window_in(Lang::En, Some(&data));
+    wait(&mut h, Duration::from_secs(20), |a| {
+        !a.queue.items.is_empty()
+    });
+    h.run_steps(4);
+    assert_said(&h, &["Good", "Cut off; goes on where it was"]);
+    h.state_mut().session = None;
+    click(&mut h, "Render");
+    until_drawn(&mut h, 1);
+    let at = frames_done(&h);
+    assert!(at >= 400, "two pieces are there already: {at}");
+    wait(&mut h, Duration::from_secs(120), |a| !a.queue.rendering());
+    let state = &h.state().queue.items[0].state;
+    assert!(
+        matches!(state, State::Done(r) if matches!(r.wrote, Wrote::Movie { frames: MANY, .. })),
+        "{state:?}"
+    );
+    assert!(dir.join("film.mp4").is_file());
+    assert!(!dir.join("film.mp4.rendering").exists());
+    drop(h);
+    let mut h = window_in(Lang::En, Some(&data));
+    std::thread::sleep(Duration::from_millis(300));
+    h.run_steps(4);
+    assert!(h.state().queue.items.is_empty(), "it is over");
+}
+
+/// Taken out of the queue, a render that was cut off leaves nothing.
+#[test]
+fn a_render_that_was_cut_off_can_be_given_up() {
+    let _turn = super::viewer_tests::gpu_turn();
+    if !ready() {
+        return;
+    }
+    let dir = Folder::new("mish-queue-up");
+    let data = dir.join("data");
+    let mut h = window_in(Lang::En, Some(&data));
+    let q = &mut h.state_mut().queue;
+    q.add(GOOD, "Good".into(), dir.join("film.mp4"), [0, MANY]);
+    h.run_steps(4);
+    click(&mut h, "Render");
+    until_drawn(&mut h, 250);
+    drop(h);
+    assert!(dir.join("film.mp4.rendering").is_dir());
+    let mut h = window_in(Lang::En, Some(&data));
+    wait(&mut h, Duration::from_secs(20), |a| {
+        !a.queue.items.is_empty()
+    });
+    h.run_steps(4);
+    click(&mut h, "Remove from the queue");
+    assert!(h.state().queue.items.is_empty());
+    assert!(!dir.join("film.mp4.rendering").exists());
+    let notes = std::fs::read_dir(data.join("renders"))
+        .expect("dir")
+        .flatten();
+    let notes = notes.filter(|e| e.path().extension().is_some_and(|e| e == "json"));
+    assert_eq!(notes.count(), 0);
+}
+
+/// Before the start it is said what is missing, and nothing begins until that is answered.
+#[test]
+fn what_is_missing_is_said_before_the_start() {
+    let _turn = super::viewer_tests::gpu_turn();
+    if !ready() {
+        return;
+    }
+    let dir = Folder::new("mish-queue-before");
+    let mut h = window(Lang::En);
+    let s = h.state_mut().session.as_mut().expect("session");
+    let end = Time(mish_core::time::FLICKS_PER_SECOND);
+    let add = Command::AddFootage {
+        id: Id(10),
+        name: "gone.mp4".into(),
+        parent: None,
+        footage: Footage::file(dir.join("gone.mp4").to_string_lossy()),
+    };
+    assert!(s.apply_in(add, None));
+    let layers = [
+        Layer::new("Clip", LayerKind::Footage { item: Id(10) }, Time::ZERO, end),
+        Layer::text("Title", "Title", "No Such Face", 20.0, Time::ZERO, end),
+    ];
+    for (id, layer) in (11..).zip(layers) {
+        let add = Command::AddLayer {
+            comp: LOST,
+            id: Id(id),
+            index: 0,
+            layer: Box::new(layer),
+        };
+        assert!(s.apply_in(add, None));
+    }
+    let q = &mut h.state_mut().queue;
+    q.add(LOST, "Lost".into(), dir.join("lost.png"), [0, 3]);
+    wait(&mut h, Duration::from_secs(60), |a| {
+        !a.gone.fonts().is_empty()
+    });
+    h.run_steps(4);
+    click(&mut h, "Render");
+    let files = "These files are missing, and their layers will be empty: gone.mp4";
+    let fonts = "These fonts are missing, and others will stand in: No Such Face";
+    assert_said(&h, &["Before it starts", files, fonts]);
+    assert!(!h.state().queue.rendering());
+    click(&mut h, "Not Now");
+    assert!(h.state().queue.concerns.is_empty() && !h.state().queue.rendering());
+    click(&mut h, "Render");
+    click(&mut h, "Render Anyway");
+    wait(&mut h, Duration::from_secs(120), |a| !a.queue.rendering());
+    let state = &h.state().queue.items[0].state;
+    let State::Done(r) = state else {
+        panic!("{state:?}");
+    };
+    assert!(matches!(&r.warnings[..], [Warning::Without(f)] if f[0].name == "gone.mp4"));
+
+    // A film of some years does not fit on a disk.
+    let q = &mut h.state_mut().queue;
+    q.items.clear();
+    q.add(GOOD, "Long".into(), dir.join("long.exr"), [0, 1 << 40]);
+    h.run_steps(4);
+    click(&mut h, "Render");
+    let said = written(&h);
+    let room = |s: &String| s.starts_with("The disk may not have enough room: about ");
+    assert!(said.iter().any(room), "{said:?}");
+    assert!(!h.state().queue.rendering());
 }

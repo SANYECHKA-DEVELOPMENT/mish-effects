@@ -62,7 +62,7 @@ impl MishApp {
                 generation: self.generation,
                 preview: &mut self.settings.preview,
                 playing: self.playback.is_some(),
-                rendering: self.queue.rendering(),
+                rendering: self.queue.busy(),
             },
         );
         for a in asks {

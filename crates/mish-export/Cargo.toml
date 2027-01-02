@@ -13,6 +13,8 @@ mish-expr = { workspace = true }
 mish-render = { workspace = true }
 mish-media = { workspace = true }
 mish-audio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 thiserror = { workspace = true }
 image = { workspace = true, features = ["exr"] }
 exr = { workspace = true }

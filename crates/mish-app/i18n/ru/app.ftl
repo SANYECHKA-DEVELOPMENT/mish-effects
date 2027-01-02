@@ -95,6 +95,9 @@ status-imported = Импортировано: { $n ->
        *[many] { $n } файлов
     }
 status-imported-sounds = Звуковых дорожек несколько: какие слышны, выбирается в окне «{ $where }»
+status-imported-film = В полях найдена киноплёнка, pulldown убран; изменить это можно в окне «{ $where }»
+status-imported-layers = В файле несколько слоёв: какой показывать, выбирается в окне «{ $where }»
+status-imported-multiplied = Похоже, цвета умножены на прозрачность; изменить это можно в окне «{ $where }»
 status-import-failed = Не удалось импортировать { $n ->
         [one] { $n } файл
         [few] { $n } файла
@@ -193,6 +196,10 @@ why-drawing-no-size = у рисунка нет размера
 why-drawing-wide = рисунок больше { $n } пикселей по стороне
 why-drawing-shapes = в рисунке больше { $n } фигур
 why-drawing-empty = в нём нет ничего, что можно сделать фигурами
+why-drawing-pdf = это не файл PDF, или он повреждён ({ $why })
+why-drawing-locked = файл закрыт паролем
+why-drawing-postscript = внутри файла нет PDF; сохраните его ещё раз с содержимым PDF
+why-drawing-slow = страница читается слишком долго
 why-picture-too-large = { $w } × { $h } больше, чем может нарисовать видеокарта
 why-too-deep = композиции вложены слишком глубоко
 why-too-many-layers = в кадре слишком много слоёв

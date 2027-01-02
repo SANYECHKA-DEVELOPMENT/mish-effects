@@ -28,6 +28,7 @@ mod fonts;
 mod frame;
 mod layout;
 mod look;
+mod matching;
 mod on_path;
 mod outline;
 mod raster;
@@ -46,6 +47,7 @@ pub use fonts::{
 pub use frame::{Unframed, frame_around, unframed};
 pub use layout::{Face, Laid, Line, Placed, Spot, layout};
 pub use look::{Case, Look, Place, is_on, switch};
+pub use matching::{Kind, Matched, Slant, family_of, matching};
 pub use on_path::{Rails, Track};
 pub use outline::{Outline, Outlines, outlines};
 pub use raster::{MAX_SIDE, Raster, bounds, rasterize};

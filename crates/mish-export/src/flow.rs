@@ -5,8 +5,8 @@
 use crate::layers::{self, Picture};
 use crate::part::Part;
 use crate::report::{self, ExportError};
+use crate::work::Work;
 use mish_core::{Id, Project};
-use mish_media::client::{Encoder, MediaClient};
 use mish_render::{FootageMedia, Leaving, Media, RenderSettings};
 use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
@@ -65,36 +65,11 @@ pub enum Pixels {
     Here(Vec<u16>),
 }
 
-/// A frame of a movie with its sound.
+/// A frame of a movie.
 pub struct Step {
     pub width: u32,
     pub height: u32,
     pub pixels: Pixels,
-    pub sound: Option<Vec<f32>>,
-}
-
-/// Encodes what comes, in order, and finishes the file when no more does.
-pub fn movie(
-    mut client: MediaClient,
-    enc: Encoder,
-    steps: Receiver<Step>,
-) -> Result<(), ExportError> {
-    for s in steps {
-        match s.pixels {
-            Pixels::Leaving(l) => client.encode_video_with(&enc, s.width, s.height, |to| {
-                l.finish(to).map_err(ExportError::from)
-            })?,
-            Pixels::Planes(l) => client.encode_planes(&enc, s.width, s.height, |to| {
-                l.finish(to).map_err(ExportError::from)
-            })?,
-            Pixels::Here(px) => client.encode_video(&enc, s.width, s.height, &px)?,
-        }
-        if let Some(sound) = s.sound {
-            client.encode_audio(&enc, &sound)?;
-        }
-    }
-    client.encode_finish(enc)?;
-    Ok(())
 }
 
 /// How a picture is written.
@@ -124,6 +99,7 @@ pub struct Shot {
 /// frame that could not be written is kept in `failed`, and then they stop.
 pub fn stills(
     kind: Still,
+    work: &Work,
     shots: &Mutex<Receiver<Shot>>,
     failed: &Mutex<Option<(i64, ExportError)>>,
 ) {
@@ -141,7 +117,7 @@ pub fn stills(
             continue;
         }
         let frame = shot.frame;
-        if let Err(e) = write(kind, shot) {
+        if let Err(e) = write(kind, work, shot) {
             let mut first = failed.lock().unwrap_or_else(PoisonError::into_inner);
             if first.as_ref().is_none_or(|(f, _)| *f > frame) {
                 *first = Some((frame, e));
@@ -150,7 +126,7 @@ pub fn stills(
     }
 }
 
-fn write(kind: Still, shot: Shot) -> Result<(), ExportError> {
+fn write(kind: Still, work: &Work, shot: Shot) -> Result<(), ExportError> {
     let (w, h) = (shot.width, shot.height);
     let whole = |v: Values, most: f32| -> Result<Vec<u16>, ExportError> {
         match v {
@@ -166,7 +142,9 @@ fn write(kind: Still, shot: Shot) -> Result<(), ExportError> {
             }
         }
     };
-    let part = Part::new(&shot.out);
+    let ext = if kind == Still::Exr { "exr" } else { "png" };
+    let part = Part::at(work.half(shot.frame, ext), &shot.out);
+    let frame = shot.frame;
     let to = part.path();
     let size = || {
         let kind = image::error::ParameterErrorKind::DimensionMismatch;
@@ -199,7 +177,8 @@ fn write(kind: Still, shot: Shot) -> Result<(), ExportError> {
                 let mut all = vec![(String::new(), px)];
                 all.extend(shot.beside);
                 layers::write(to, [w, h], all).map_err(|e| report::layered(shot.out, e))?;
-                return part.finish();
+                part.finish()?;
+                return Ok(work.did(frame)?);
             }
             image::ImageBuffer::<image::Rgba<f32>, _>::from_raw(w, h, px)
                 .ok_or_else(size)
@@ -207,7 +186,8 @@ fn write(kind: Still, shot: Shot) -> Result<(), ExportError> {
         }
     };
     done.map_err(|e| report::picture(shot.out.clone(), e))?;
-    part.finish()
+    part.finish()?;
+    Ok(work.did(frame)?)
 }
 
 #[cfg(test)]

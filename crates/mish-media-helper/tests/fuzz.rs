@@ -79,6 +79,7 @@ impl Helper {
                 path: path.clone(),
                 sequence: None,
                 hardware: false,
+                layer: None,
             };
             let file = File::open(path).ok();
             // Without this the rest would only show that nothing comes of nothing.
@@ -120,10 +121,13 @@ impl Drop for Helper {
 /// Requests are read and written only where the test may.
 fn tame(req: Request, files: &[String], rng: &mut Rng) -> Request {
     match req {
-        Request::Open { sequence, .. } => Request::Open {
+        Request::Open {
+            sequence, layer, ..
+        } => Request::Open {
             path: rng.pick(files).expect("files"),
             sequence,
             hardware: false,
+            layer,
         },
         Request::EncodeStart { path, mut settings } => {
             let ext = if path.ends_with("mov") { "mov" } else { "mp4" };

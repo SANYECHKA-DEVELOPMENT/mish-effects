@@ -350,6 +350,45 @@ fn drop_files(h: &mut Window, files: &[PathBuf]) {
 }
 
 #[test]
+fn a_picture_in_an_svg_file_is_footage_beside_it() {
+    const DOT: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    let dir = std::env::temp_dir().join(format!("mish-svg-picture-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("dir");
+    let file = dir.join("card.svg");
+    let image = |id: &str, data: &str| {
+        format!(r#"<image id="{id}" width="40" height="40" href="data:image/png;base64,{data}"/>"#)
+    };
+    // The second one only begins as a picture does.
+    let text = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80">{}{}</svg>"#,
+        image("dot", DOT),
+        image("torn", &DOT[..44]),
+    );
+    std::fs::write(&file, text).expect("write");
+
+    let mut h = window();
+    drop_files(&mut h, std::slice::from_ref(&file));
+    let p = project(&h);
+    let (_, _, c) = p.find_comp("card").expect("the composition");
+    let dot = c.layers.values().find(|l| l.name == "dot").expect("dot");
+    let LayerKind::Footage { item } = dot.kind else {
+        panic!("{:?} is no footage", dot.kind)
+    };
+    let ItemKind::Footage(f) = &p.items[&item].kind else {
+        panic!("no footage")
+    };
+    let meta = f.meta.as_ref().expect("read");
+    assert_eq!((meta.width, meta.height), (1, 1));
+    assert!(f.path.ends_with("1.png"), "{}", f.path);
+    assert!(dir.join("card-pictures").join("1.png").is_file());
+    let Dialog::Missed(m) = &h.state().dialog else {
+        panic!("nothing is said about the torn one: {:?}", h.state().notice);
+    };
+    assert_eq!(m.0[0].1[0].what, mish_interop::svg::What::Picture);
+    std::fs::remove_dir_all(&dir).expect("cleans up");
+}
+
+#[test]
 fn a_dropped_svg_file_is_a_composition_with_shapes() {
     let dir = std::env::temp_dir().join(format!("mish-svg-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("dir");
@@ -367,7 +406,7 @@ fn a_dropped_svg_file_is_a_composition_with_shapes() {
     );
     let words = write(
         "words.SVG",
-        r#"<rect width="9" height="9"/><text id="hello" y="20">hello</text>"#,
+        r#"<rect width="9" height="9"/><text id="hello" y="20" font-family="No Such Font">hello</text>"#,
     );
     let broken = write("broken.svg", "<rect");
 
@@ -398,8 +437,8 @@ fn a_dropped_svg_file_is_a_composition_with_shapes() {
     };
     assert_eq!(m.0.len(), 1, "only the file it is about");
     assert_eq!(m.0[0].0, "words");
-    h.get_by_label_contains("Text is left out");
-    h.get_by_label("Once. First at “hello”.");
+    h.get_by_label_contains("A font is not on this computer");
+    h.get_by_label("Once. First at “No Such Font”.");
     h.get_by_label("OK").click();
     h.run_steps(2);
     assert!(!h.state().dialog.is_open());
@@ -429,7 +468,7 @@ fn a_dropped_svg_file_is_a_composition_with_shapes() {
         files: vec![crate::files::Imported {
             folder: None,
             path: logo.clone(),
-            result: Ok((name, crate::files::Content::Drawing(bad))),
+            result: Ok((name, crate::files::Content::Drawing(bad, Vec::new()))),
         }],
     });
     h.run_steps(2);

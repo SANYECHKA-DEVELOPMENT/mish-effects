@@ -17,7 +17,7 @@ use std::io::{self, Read, Write};
 /// Bumped on any change that the other side does not understand; the client checks it in the
 /// answer to `Hello`. That answer has to stay readable for all of them: what is added to it has
 /// a default.
-pub const PROTOCOL: u32 = 7;
+pub const PROTOCOL: u32 = 9;
 
 /// Largest message either side reads. Frame times of a long variable-rate video fit.
 pub const MAX_MESSAGE: usize = 32 << 20;
@@ -45,6 +45,8 @@ pub enum Request {
         sequence: Option<[u32; 2]>,
         /// Allow hardware decoding.
         hardware: bool,
+        /// Which of [`VideoInfo::layers`] is the picture; none named is the usual one.
+        layer: Option<String>,
     },
     Close {
         file: u32,
@@ -101,6 +103,21 @@ pub enum Request {
         id: u32,
         count: u32,
     },
+    /// Start writing a movie out of pieces that were written before, without encoding them again.
+    /// It is a movie like any other after this: sound and the end are sent the same way.
+    JoinStart {
+        path: String,
+        /// Says what the pictures are; its own are added like those of the others.
+        first: String,
+        /// Of the pictures.
+        rate: [u32; 2],
+        audio: Option<AudioEncode>,
+    },
+    /// The pictures of one more piece. Its sound comes before it.
+    JoinPiece {
+        id: u32,
+        path: String,
+    },
     EncodeFinish {
         id: u32,
     },
@@ -120,7 +137,7 @@ pub enum Response {
     Done,
     Opened {
         file: u32,
-        info: MediaInfo,
+        info: Box<MediaInfo>,
     },
     Frame {
         desc: FrameDesc,
@@ -213,6 +230,8 @@ pub struct VideoInfo {
     /// Hardware decoder in use (`videotoolbox`, `d3d11va`, `vaapi`, `cuda`), or `None`
     /// for software decoding.
     pub hardware: Option<String>,
+    /// The layers of an OpenEXR file that can be its picture.
+    pub layers: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

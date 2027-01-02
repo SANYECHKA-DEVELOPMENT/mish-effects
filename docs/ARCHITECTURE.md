@@ -47,11 +47,11 @@ FFmpeg and third-party plugins run in their own processes. If they crash, the ma
 | `mish-effects` | Built-in effects |
 | `mish-scene3d` | Cameras, lights, meshes, shadows |
 | `mish-media` | Client of the media helper: protocol, shared memory, frame conversion, footage timing |
-| `mish-media-helper` | The helper process: decoding and encoding with FFmpeg. The only crate that links FFmpeg ([ADR 009](adr/009-media-helper.md)) |
+| `mish-media-helper` | The helper process: decoding and encoding with FFmpeg. The only crate that links FFmpeg ([ADR 009](adr/009-media-helper.md)). Layers and objects of OpenEXR are read there without it ([ADR 061](adr/061-footage-read-right.md)) |
 | `mish-audio` | Mixer, effects, A/V sync |
 | `mish-track` | Tracking, stabilization, camera solver |
 | `mish-plugin` | OpenFX, WASM, public SDK |
-| `mish-interop` | Files of other programs: SVG as shape layers ([ADR 059](adr/059-svg-as-shapes.md)); later PSD, Lottie, After Effects |
+| `mish-interop` | Files of other programs: SVG as layers ([ADR 059](adr/059-svg-as-shapes.md), [ADR 062](adr/062-svg-whole.md)), PDF and Illustrator files by way of it ([ADR 063](adr/063-pages-as-shapes.md)); later PSD, Lottie, After Effects |
 | `mish-export` | Writing compositions to movies, image sequences and sound files: the CLI's export and the window's render queue |
 | `mish-finder` | What Finder asks the program to open, on macOS |
 | `mish-app` | The application window |

@@ -2,6 +2,16 @@
 
 ## Next
 
+- PDF files and Illustrator files with a PDF in them come in as shapes that can be changed: the first page becomes a composition with its paths, fills, strokes, gradients, patterns, clips, masks, blending and pictures, and its layers keep their names. Text comes as outlines. What did not come over is in the list, and a damaged file or one behind a password is refused with the reason (ADR 063).
+- Footage needs less setting by hand. Colours that are premultiplied are recognised from the picture at import. Film in interlaced video of 29.97 frames is found and comes back as whole pictures at 23.976, from tapes of 24 frames too. What was found is said after the import and changed in Footage Settings (ADR 061).
+- Any layer of an OpenEXR file can be its picture, in every part of the file, depth, normals and other channels included: "Layer of the file" in Footage Settings. Files with their picture in a later part open.
+- OpenEXR files with half floats keep what is brighter than white. It was cut off at 1, and the rest was rounded to 16 bits.
+- SVG files bring their text, pictures, masks, filters and patterns. Text is a text layer where it lies just as in the file, and outlines elsewhere; pictures become footage in a folder beside the file; masks and clips with holes are hidden layers; blurs, shadows and colours are the effects of the program; patterns are copied shapes or tiles; dashes may have several lengths. A group that is transparent or blended as a whole is so now, also inside another one (ADR 062).
+- A render that was cut off goes on. If the program or the computer stops in the middle of one, it is in the queue of the next window, starts where it was, and the file is the same as without that. `mish-cli export` goes on too when the same command is given again (ADR 060).
+- One render can write several files, such as a ProRes for the archive, an MP4 to send and a row of pictures: every frame is drawn once. Formats that are wanted together are saved as a template and taken from a menu.
+- Renders can wait: Pause gives the graphics card back, and Go On carries on. The queue says how much time is left, and a log keeps what was rendered, when, how long it took and what went wrong.
+- Before the start the queue says which files and fonts are missing, and whether the disk may be too small.
+
 ## 0.2.1, January 2027
 
 The third release, still an alpha, and the first one that 0.2.0 gets by itself. Fifteen effects that were missing, eleven on colours and four transitions, and SVG files that come in as shapes.

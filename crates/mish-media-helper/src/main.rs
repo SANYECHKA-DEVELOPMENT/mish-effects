@@ -18,6 +18,7 @@ mod canon;
 mod encode;
 mod hw;
 mod objects;
+mod openexr;
 mod scale;
 mod sounds;
 mod source;
@@ -96,7 +97,7 @@ impl State {
             Request::Open { .. } if self.writes => {
                 error(ErrorKind::BadRequest, "this helper only writes")
             }
-            Request::EncodeStart { .. } if !self.writes => {
+            Request::EncodeStart { .. } | Request::JoinStart { .. } if !self.writes => {
                 error(ErrorKind::BadRequest, "this helper only reads")
             }
             Request::Hello { .. } => Response::Hello {
@@ -116,8 +117,12 @@ impl State {
                 path,
                 sequence,
                 hardware,
-            } => match self.open(Path::new(&path), file, sequence, hardware) {
-                Ok((file, info)) => Response::Opened { file, info },
+                layer,
+            } => match self.open(Path::new(&path), file, sequence, hardware, layer) {
+                Ok((file, info)) => Response::Opened {
+                    file,
+                    info: Box::new(info),
+                },
                 Err(f) => fail(ErrorKind::Unsupported, f),
             },
             Request::Close { file } => {
@@ -179,6 +184,35 @@ impl State {
                     Err(f) => fail(ErrorKind::Encode, f),
                 }
             }
+            Request::JoinStart {
+                path,
+                first,
+                rate,
+                audio,
+            } => {
+                let (path, first) = (Path::new(&path), Path::new(&first));
+                match encode::Movie::join(path, first, rate, audio.as_ref()) {
+                    Ok(m) => {
+                        let id = self.next_id();
+                        let r = Response::EncodeStarted {
+                            id,
+                            video: m.video_name.clone(),
+                            audio: m.audio_name.clone(),
+                            takes: None,
+                        };
+                        self.encoders.insert(id, m);
+                        r
+                    }
+                    Err(f) => fail(ErrorKind::Encode, f),
+                }
+            }
+            Request::JoinPiece { id, path } => match self.encoders.get_mut(&id) {
+                Some(m) => match m.piece(Path::new(&path)) {
+                    Ok(()) => Response::Done,
+                    Err(f) => fail(ErrorKind::Encode, f),
+                },
+                None => error(ErrorKind::BadRequest, "unknown encoder"),
+            },
             Request::EncodeVideo {
                 id,
                 width,
@@ -248,6 +282,7 @@ impl State {
         file: Option<File>,
         sequence: Option<[u32; 2]>,
         hardware: bool,
+        layer: Option<String>,
     ) -> Result<(u32, MediaInfo), Fail> {
         #[cfg(debug_assertions)]
         if let Some(bad) = std::env::var_os("MISH_MEDIA_HELPER_CRASH_ON")
@@ -269,7 +304,7 @@ impl State {
             std::process::abort();
         }
         let (file, info) = if let Some(range) = sequence {
-            let seq = video::Sequence::open(path, range, file)?;
+            let seq = video::Sequence::open(path, range, file, layer)?;
             let v = seq.info.clone();
             let info = MediaInfo {
                 container: "image sequence".into(),
@@ -289,7 +324,7 @@ impl State {
             )
         } else {
             let source = Source::new(path, file)?;
-            let movie = video::Movie::open(&source, hardware)?;
+            let movie = video::Movie::open(&source, hardware, layer)?;
             let origin = movie.as_ref().map(|m| m.origin);
             let mut warnings = Vec::new();
             // A sound track that cannot be decoded does not take the pictures with it.
@@ -581,7 +616,7 @@ mod tests {
             let mut s = state();
             decodes::take();
             let (id, info) = s
-                .open(&path, File::open(&path).ok(), None, false)
+                .open(&path, File::open(&path).ok(), None, false, None)
                 .expect(ext);
             assert!(info.video.expect(ext).still, "{ext}");
             assert_eq!(decodes::take(), 1, "{ext} was opened");

@@ -90,6 +90,9 @@ status-imported = { $n ->
        *[other] { $n } fichiers importés
     }
 status-imported-sounds = Il y a plusieurs pistes sonores ; « { $where } » permet de choisir celles qu’on entend
+status-imported-film = Un film a été trouvé dans les trames et rétabli ; « { $where } » permet de le changer
+status-imported-layers = Le fichier a plusieurs calques ; « { $where } » permet de choisir celui qu’on voit
+status-imported-multiplied = Les couleurs semblent prémultipliées ; « { $where } » permet de le changer
 status-import-failed = { $n ->
         [one] Un fichier n’a pas pu être importé
        *[other] { $n } fichiers n’ont pas pu être importés
@@ -180,6 +183,10 @@ why-drawing-no-size = le dessin n’a pas de taille
 why-drawing-wide = le dessin dépasse { $n } pixels de côté
 why-drawing-shapes = le dessin a plus de { $n } formes
 why-drawing-empty = il n’y a rien dedans que des formes puissent contenir
+why-drawing-pdf = ce n’est pas un fichier PDF, ou il est endommagé ({ $why })
+why-drawing-locked = le fichier est verrouillé par un mot de passe
+why-drawing-postscript = le fichier ne contient pas de PDF ; enregistrez-le à nouveau avec un contenu PDF
+why-drawing-slow = la lecture de la page prend trop de temps
 why-picture-too-large = { $w } × { $h } dépasse ce que la carte graphique peut dessiner
 why-too-deep = les compositions sont imbriquées trop profondément
 why-too-many-layers = il y a trop de calques dans l’image

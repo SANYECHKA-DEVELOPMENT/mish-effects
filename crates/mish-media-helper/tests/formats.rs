@@ -95,13 +95,23 @@ fn settings(codec: VideoCodec, rate: u32, hardware: bool) -> EncodeSettings {
 
 /// Writes the chart, and says which encoder did it.
 fn write(out: &Path, codec: VideoCodec, rate: u32, hardware: bool) -> String {
+    write_part(out, codec, rate, hardware, 0..FRAMES)
+}
+
+fn write_part(
+    out: &Path,
+    codec: VideoCodec,
+    rate: u32,
+    hardware: bool,
+    frames: std::ops::Range<usize>,
+) -> String {
     let mut c = writer();
     let set = settings(codec, rate, hardware);
     let e = c
         .encode_start(out, set)
         .unwrap_or_else(|e| panic!("{codec:?}: {e}"));
     let name = e.video.clone().expect("an encoder");
-    for n in 0..FRAMES {
+    for n in frames {
         c.encode_video(&e, W as u32, H as u32, &frame(codec, n))
             .unwrap_or_else(|e| panic!("{codec:?} with {name}: {e}"));
     }
@@ -278,6 +288,148 @@ fn a_chart_survives_the_graphics_card() {
     ] {
         round_trip(codec, true);
     }
+}
+
+/// The moments of the pictures, in the order of the file, and what they decode to.
+fn pictures(file: &Path) -> (Vec<String>, Vec<String>) {
+    let o = Command::new("ffprobe")
+        .args(["-v", "error", "-select_streams", "v:0", "-show_entries"])
+        .args(["packet=pts_time,dts_time,duration_time", "-of", "csv=p=0"])
+        .arg(file)
+        .output()
+        .expect("ffprobe");
+    let times = String::from_utf8_lossy(&o.stdout).into_owned();
+    let mut a = s(&["-i"]);
+    a.push(file.to_string_lossy().into_owned());
+    a.extend(s(&["-map", "0:v", "-fps_mode", "passthrough"]));
+    a.extend(s(&["-f", "framemd5", "-"]));
+    let sums = String::from_utf8(ffmpeg_out(&a)).expect("text");
+    let sums = sums.lines().filter(|l| !l.starts_with('#'));
+    let sum = |l: &str| l.rsplit(',').next().unwrap_or("").trim().to_owned();
+    let lines = |t: &str| t.lines().map(|l| l.trim().to_owned()).collect();
+    (lines(&times), sums.map(sum).collect())
+}
+
+/// What a render that was stopped in the middle relies on: pieces that were written by encoders
+/// of their own become one movie, the pictures as they are in the pieces and each at its time.
+fn pieces_become_one_movie(codec: VideoCodec, hardware: bool) {
+    // Not a whole number of milliseconds, which is what WebM counts.
+    let rate = 30;
+    let (ext, name, layout, _) = expected(codec);
+    let called = |n: &str| path(&format!("join-{codec:?}-{hardware}-{n}.{ext}"));
+    let whole = called("whole");
+    let with = write(&whole, codec, rate, hardware);
+    let pieces: Vec<PathBuf> = [0..5, 5..10, 10..FRAMES]
+        .into_iter()
+        .enumerate()
+        .map(|(n, part)| {
+            let out = called(&n.to_string());
+            write_part(&out, codec, rate, hardware, part);
+            out
+        })
+        .collect();
+    let joined = called("joined");
+    let sound = match ext {
+        "mp4" => AudioCodec::Aac,
+        "mov" => AudioCodec::Pcm24,
+        _ => AudioCodec::Opus,
+    };
+    let audio = Some(AudioEncode {
+        codec: sound,
+        rate: 48_000,
+    });
+    let mut c = writer();
+    let e = c
+        .join_start(&joined, &pieces[0], [rate, 1], audio)
+        .unwrap_or_else(|e| panic!("{codec:?}: {e}"));
+    for (p, frames) in pieces.iter().zip([5, 5, 2]) {
+        c.encode_audio(&e, &vec![0.1; frames * 1600 * 2])
+            .expect("sound");
+        c.join_piece(&e, p)
+            .unwrap_or_else(|e| panic!("{codec:?} with {with}: {e}"));
+    }
+    c.encode_finish(e)
+        .unwrap_or_else(|e| panic!("{codec:?} with {with}: {e}"));
+
+    let who = format!("{codec:?} with {with}");
+    let (times, sums) = pictures(&joined);
+    let (want, _) = pictures(&whole);
+    assert_eq!(times.len(), FRAMES, "{who}");
+    // In what order an encoder keeps its pictures is its own affair, and may be another
+    // at a seam: when they are shown is not.
+    let shown = |all: &[String]| {
+        let first = |l: &String| l.split(',').next().unwrap_or("").to_owned();
+        let mut all: Vec<String> = all.iter().map(first).collect();
+        all.sort();
+        all
+    };
+    assert_eq!(shown(&times), shown(&want), "{who}");
+    let own: Vec<String> = pieces.iter().flat_map(|p| pictures(p).1).collect();
+    assert_eq!(sums, own, "{who}: the pictures of the pieces");
+    for what in ["codec_name", "codec_tag_string", "pix_fmt", "r_frame_rate"] {
+        assert_eq!(probe(&joined, what), probe(&whole, what), "{who}: {what}");
+    }
+    for what in ["sample_aspect_ratio", "color_space", "color_range"] {
+        assert_eq!(probe(&joined, what), probe(&whole, what), "{who}: {what}");
+    }
+    assert_eq!(probe(&joined, "codec_name"), name, "{who}");
+    assert_eq!(probe(&joined, "pix_fmt"), layout, "{who}");
+    let (_, info) = client()
+        .open(
+            &joined,
+            OpenOptions {
+                sequence: None,
+                hardware: false,
+            },
+        )
+        .expect("opens");
+    let v = info.video.expect("pictures");
+    assert_eq!((v.frames, v.alpha), (FRAMES as u64, codec.alpha()), "{who}");
+    let sound = info.audio.expect("sound");
+    assert!((sound.duration - 0.4).abs() < 0.03, "{who}: {sound:?}");
+    println!("{who}");
+}
+
+#[test]
+fn pieces_of_the_processor_become_one_movie() {
+    if !have_ffmpeg() {
+        return;
+    }
+    for codec in there().into_iter().filter(|c| !c.is_picture()) {
+        pieces_become_one_movie(codec, false);
+    }
+}
+
+#[test]
+fn pieces_of_the_graphics_card_become_one_movie() {
+    if !have_ffmpeg() {
+        return;
+    }
+    for codec in [
+        VideoCodec::H264,
+        VideoCodec::Hevc,
+        VideoCodec::HevcTen,
+        VideoCodec::Av1,
+    ] {
+        pieces_become_one_movie(codec, true);
+    }
+}
+
+/// A piece of another encoder would not decode, so it is refused.
+#[test]
+fn a_piece_of_something_else_is_refused() {
+    if !have_ffmpeg() {
+        return;
+    }
+    let (a, b) = (path("piece-a.mp4"), path("piece-b.mp4"));
+    write(&a, VideoCodec::H264, 25, false);
+    write(&b, VideoCodec::Hevc, 25, false);
+    let mut c = writer();
+    let e = c.join_start(&path("piece-all.mp4"), &a, [25, 1], None);
+    let e = e.expect("start");
+    c.join_piece(&e, &a).expect("its own");
+    assert!(c.join_piece(&e, &b).is_err());
+    assert!(c.join_piece(&e, &path("piece-none.mp4")).is_err());
 }
 
 /// A GIF has no moments between hundredths of a second, and nothing shows one of them as such.

@@ -90,6 +90,9 @@ status-imported = { $n ->
        *[other] { $n } Dateien
     } importiert
 status-imported-sounds = Es gibt mehrere Tonspuren; welche zu hören sind, wird unter „{ $where }“ gewählt
+status-imported-film = In den Halbbildern wurde Film gefunden und herausgelöst; das lässt sich unter „{ $where }“ ändern
+status-imported-layers = Die Datei hat mehrere Ebenen; welche zu sehen ist, wird unter „{ $where }“ gewählt
+status-imported-multiplied = Die Farben sind offenbar vormultipliziert; das lässt sich unter „{ $where }“ ändern
 status-import-failed = { $n ->
         [one] Eine Datei konnte
        *[other] { $n } Dateien konnten
@@ -180,6 +183,10 @@ why-drawing-no-size = die Zeichnung hat keine Größe
 why-drawing-wide = die Zeichnung ist an einer Seite größer als { $n } Pixel
 why-drawing-shapes = die Zeichnung hat mehr als { $n } Formen
 why-drawing-empty = sie enthält nichts, was Formen aufnehmen können
+why-drawing-pdf = dies ist keine PDF-Datei, oder sie ist beschädigt ({ $why })
+why-drawing-locked = die Datei ist mit einem Passwort gesperrt
+why-drawing-postscript = die Datei enthält kein PDF; speichern Sie sie erneut mit PDF-Inhalt
+why-drawing-slow = das Lesen der Seite dauert zu lange
 why-picture-too-large = { $w } × { $h } ist mehr, als die Grafikkarte zeichnen kann
 why-too-deep = die Kompositionen sind zu tief verschachtelt
 why-too-many-layers = das Bild hat zu viele Ebenen

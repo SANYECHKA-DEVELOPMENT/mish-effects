@@ -25,8 +25,9 @@ usage:
   mish-cli bench --scenes <folder> --out <report.json> [--software]
 
 resave reads a project of any supported schema and writes it in the current one.
-import takes an SVG file as a composition of its size with shape layers in it, as long and as
-fast as the composition --comp if that is given; what the file has and shapes cannot hold is
+import takes an SVG, PDF or AI file as a composition of its size with layers in it, as long and
+as fast as the composition --comp if that is given; of a PDF it takes the first page. Its
+pictures are written into a folder beside it, and what the file has and layers cannot hold is
 listed.
 export codecs: h264, hevc, hevc10, av1 (hardware encoder when available), vp9 (alpha);
 prores422proxy, prores422lt, prores422, prores422hq, prores4444, prores4444xq (alpha);
@@ -34,8 +35,10 @@ dnxhrlb, dnxhrsq, dnxhrhq, dnxhrhqx, dnxhr444; gif, apng, webp (alpha); png, png
 exrlayers (one file per frame: name_####.png; the last with every layer by itself); wav.
 AV1 goes into .mp4 or .webm, VP9 into .webm, ProRes and DNxHR into .mov. The
 frame range defaults to the work area; --to is exclusive. Export stops if footage the
-composition uses cannot be read, unless --allow-missing. The background of the composition is
-left out of vp9 and prores4444, and with --transparent of every format with alpha.
+composition uses cannot be read, unless --allow-missing. An export that was cut off goes on when
+the same command is given again; until then its work is in <file>.rendering. The background of
+the composition is left out of vp9 and prores4444, and with --transparent of every format with
+alpha.
 fidelity renders the test scenes and compares them with After Effects renders (EXR) in
 --renders, if given; the report is <out>/report.html. See docs/FIDELITY.md.
 bench times the frames of every project in a folder. See benches/README.md.
@@ -323,10 +326,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
                 ),
                 None => None,
             };
-            let drawn = file
-                .extension()
-                .is_some_and(|x| x.eq_ignore_ascii_case("svg"));
-            let (project, item) = if drawn {
+            let (project, item) = if mish_interop::is_drawing(&file) {
                 media::import_drawing(project, &file, comp).map_err(err)?
             } else {
                 media::import(project, &file, o.sequence, comp).map_err(err)?

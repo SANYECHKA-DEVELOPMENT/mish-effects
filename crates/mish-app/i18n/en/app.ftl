@@ -91,6 +91,9 @@ status-imported = Imported { $n ->
        *[other] { $n } files
     }
 status-imported-sounds = There are several sound tracks; which are heard is chosen in “{ $where }”
+status-imported-film = Film was found in the fields and taken out; this is changed in “{ $where }”
+status-imported-layers = There are several layers in the file; which is shown is chosen in “{ $where }”
+status-imported-multiplied = The colours are premultiplied, as it seems; this is changed in “{ $where }”
 status-import-failed = { $n ->
         [one] One file
        *[other] { $n } files
@@ -187,6 +190,10 @@ why-drawing-no-size = the drawing has no size
 why-drawing-wide = the drawing is larger than { $n } pixels on a side
 why-drawing-shapes = the drawing has more than { $n } shapes
 why-drawing-empty = there is nothing in it that shapes can hold
+why-drawing-pdf = this is not a PDF file, or it is damaged ({ $why })
+why-drawing-locked = the file is locked with a password
+why-drawing-postscript = the file has no PDF in it; save it again with PDF content
+why-drawing-slow = reading the page takes too long
 why-picture-too-large = { $w } × { $h } is more than the graphics card can draw
 why-too-deep = compositions are nested too deep
 why-too-many-layers = there are too many layers in the frame

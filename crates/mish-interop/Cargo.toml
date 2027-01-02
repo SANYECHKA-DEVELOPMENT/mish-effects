@@ -1,6 +1,6 @@
 [package]
 name = "mish-interop"
-description = "Lottie, SVG, PSD and After Effects project import."
+description = "Lottie, SVG, PDF, PSD and After Effects project import."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,7 +9,11 @@ publish.workspace = true
 
 [dependencies]
 mish-core = { workspace = true }
+mish-text = { workspace = true }
 mish-vector = { workspace = true }
+hayro-interpret = { workspace = true }
+image = { workspace = true }
+imagesize = { workspace = true }
 imbl = { workspace = true }
 thiserror = { workspace = true }
 usvg = { workspace = true }
